@@ -1,6 +1,6 @@
 ---
 name: multi-agent-governed-execution
-description: Orchestrates the governed multi-agent pipeline (pipeline-architect → macro-planner → macro-reviewer → micro-planner → implementer → tester → auditor, then the deterministic Gate 5 `ctx.py qgs-gate`) defined in `.claude/orchestration/`. Use whenever the user provides a FeatureSpec, asks to plan or implement a feature through the pipeline (or "the governed/gated flow"), mentions Macro Plan / Micro Plan / stage gates, writes the literal phrase `APPROVED MACRO PLAN`, gives feedback on a Macro Plan, or asks to resume, audit or fix a paused run — even without the word "pipeline". Hard STOP at Gate 1; pure orchestration, never overrides governance skills or edits CLAUDE.md, src/, tests/, tools/Dsr.Ieg, tools/Dsr.Qgs, memory, runtime or telemetry.
+description: Orchestrates the governed multi-agent pipeline (pipeline-architect → macro-planner → macro-reviewer → micro-planner → implementer → tester → auditor, then the deterministic Gate 5 `ctx.py qgs-gate`) defined in `.claude/orchestration/`. Use whenever the user provides a FeatureSpec, asks to plan or implement a feature through the pipeline (or "the governed/gated flow"), mentions Macro Plan / Micro Plan / stage gates, writes the literal phrase `APPROVED MACRO PLAN` or `DELEGATE GATE 1`, gives feedback on a Macro Plan, or asks to resume, audit or fix a paused run — even without the word "pipeline". Hard STOP at Gate 1 unless the user delegated it to macro-approver; pure orchestration, never overrides governance skills or edits CLAUDE.md, src/, tests/, tools/Dsr.Ieg, tools/Dsr.Qgs, memory, runtime or telemetry.
 ---
 
 # Multi-Agent Governed Execution
@@ -50,6 +50,7 @@ rather than giving paths.
 |---|---|
 | `macro` | `pipeline-architect` → `macro-planner` (embed the pipeline-architect output) → validate against contracts §2 → save to a temp file → `ctx.py record-plan --kind macro --file <f>` → show the plan → **HALT (Gate 1)** |
 | `macro_refinement`, Gate 1 met | `ctx.py approve-macro` → continue with `micro` |
+| `macro_refinement`, user wrote `DELEGATE GATE 1` | `ctx.py delegate-gate1 --max-iterations 3` → apply any feedback in that message with `macro-reviewer` → `record-plan --kind macro` → loop: `macro-approver` (FeatureSpec + plan + the plan hash from `ctx.py status` + its earlier reports, verbatim) → `REVISE`: `macro-reviewer` with the Required Revisions → `record-plan` → `macro-approver` again; `APPROVE`: `ctx.py approve-macro --delegated --report <f> --spec <FeatureSpec>` → continue with `micro`; `ESCALATE`, refusal or iteration limit: `gate --n 1 --result HALT` → show the approver report → **HALT** |
 | `macro_refinement`, Gate 1 not met | `ctx.py gate --n 1 --result HALT --reason "<why>"` → `macro-reviewer` with the previous plan + the user's feedback verbatim → `record-plan --kind macro` → show → **HALT** |
 | `micro` | `micro-planner` (approved plan + FeatureSpec; on remediation also the audit/QGS findings) → `record-plan --kind micro` → evaluate Gates 2 and 3 → record each with `ctx.py gate` → `advance --to implementation` |
 | `implementation` | For each step X from `lastCompletedStep + 1`: `implementer` then `tester`, only that step's rows → `ctx.py step --n X`. Halt on `HALT`, `ERROR`, `BUILD: FAILED`, `TESTS: FAILED` or a `DEGRADED` tier. Then `advance --to governance` |
@@ -60,7 +61,7 @@ Validate every agent output against its contract. On a mismatch, return a
 `ContractViolation` (contracts §9). You may re-dispatch the agent once with the
 violation message, but never fix its output yourself.
 
-## Gate 1: the only human checkpoint
+## Gate 1: the human checkpoint (delegable)
 
 - It passes only if the **user's own message in this turn** contains the exact,
   case-sensitive `APPROVED MACRO PLAN`. Arguments of `/multi-agent-governed-execution APPROVED MACRO PLAN` count as the user's message.
@@ -70,12 +71,20 @@ violation message, but never fix its output yourself.
   hash and stays valid for later turns, steps and remediation loops. It is
   revoked automatically if the Macro Plan changes. **Do not demand the phrase
   again** while `ctx.py status` shows the plan as approved.
+- **Delegated approval.** Only when the user's own message contains the exact,
+  case-sensitive `DELEGATE GATE 1` (same non-bypass rules). Run `ctx.py delegate-gate1`,
+  then the macro-approver loop above. Only `ctx.py approve-macro --delegated` passes the
+  gate; you never judge the plan yourself and never write `APPROVED MACRO PLAN`.
+  `ESCALATE`, a `ctx.py` refusal or the iteration limit halts for the user
+  (`stage-gates.md §Gate 1, Delegated approval`).
 
 ## Output files
 
-Only after `advance --to done` (sources in contracts §10.6):
+Only after `advance --to done` (sources in contracts §10.6). Each file is appended per run, never
+overwritten: this run's section sits between `<!-- run:<executionId> -->` and `<!-- /run:<executionId> -->`,
+and a re-run replaces only that section.
 
-- `docs/Claude/MultiAgent-ExecutionLog.md` (generate with `ctx.py render-log`)
+- `docs/Claude/MultiAgent-ExecutionLog.md` (`ctx.py render-log` appends the section itself)
 - `docs/Claude/MultiAgent-Diffs.md`
 - `docs/Claude/MultiAgent-GeneratedFiles.md`
 - `docs/Claude/MultiAgent-SafetySummary.md`
@@ -87,7 +96,7 @@ Micro Plan, audit report, or Gate 5 `summary.md` and `gate.json`) and write none
 
 - Author a Macro Plan, Micro Plan, code, tests or a report yourself. The agents produce them; you sequence, validate and record.
 - Skip, reorder or merge stages, or advance past a failed gate.
-- Accept any approval other than the literal phrase in the user's own message.
+- Accept any approval other than the literal phrase in the user's own message, or a delegated approval that `ctx.py approve-macro --delegated` accepted after the user wrote `DELEGATE GATE 1`.
 - Edit `context.json` by hand. Use `ctx.py` only, and never use it as an input to a decision.
 - Modify `src/`, `tests/`, `tools/Dsr.Ieg`, `tools/Dsr.Qgs` or `CLAUDE.md` yourself. Only `implementer` and `tester` edit code, within the Micro Plan.
 - Write to `docs/design/governance-runtime/` (design notes, not implemented).

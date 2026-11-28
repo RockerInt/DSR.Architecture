@@ -185,6 +185,7 @@ All gates are evaluated by the **orchestrator**, using the source named in "Inpu
 | Gate | Input                 | Predicate (summary)                                         |
 |------|-----------------------|-------------------------------------------------------------|
 | 1    | user message          | Turn contains literal `APPROVED MACRO PLAN`, bound to the current macro plan hash |
+| 1 (delegated) | `macro-approver` | User wrote literal `DELEGATE GATE 1` (`ctx.py delegate-gate1`); report `## Verdict` `APPROVE`, `## Change Level` L0–L1, no AT_RISK/VIOLATION, `public_surface_delta: none`, within the iteration limit (`ctx.py approve-macro --delegated`) |
 | 2    | `micro-planner`       | MicroPlan schema complete (§3)                              |
 | 3    | `micro-planner`       | No unjustified `LOW`/`NONE` IEG tiers                       |
 | 4    | `auditor`             | `APPROVE`, or `CONDITIONAL_APPROVE` with every action `DONE`|
@@ -283,7 +284,11 @@ If `context.json` is missing, unreadable or fails `ctx.py validate`, report the 
 
 ### 10.6 Output files (pipeline end only)
 
-Written once, by the orchestrator, after `advance --to done`:
+Written by the orchestrator after `advance --to done`, **appended per run, never overwritten**.
+Each run's content sits between `<!-- run:<executionId> -->` and `<!-- /run:<executionId> -->`;
+a re-run of the same execution replaces only its own section, and everything outside the markers
+(earlier runs, corrected historical records) is preserved byte for byte. `ctx.py render-log` does
+this for the ExecutionLog; the orchestrator appends the other three files the same way.
 
 | File | Source |
 |------|--------|

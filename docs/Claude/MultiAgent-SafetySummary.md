@@ -186,14 +186,58 @@ Revert = remove three new test files + one new production file + two-line regist
 
 ## 15. Final Verdict
 
-**Stage 6: CLOSED. Provider is production-ready.**
+**Stage 6: CLOSED, with the open items listed below.** (Corrected by FS-NATS-CLOSE; the original verdict overstated coverage.)
 
 - System starts automatically.
-- Full runtime behavior validated (5 user-mandated scenarios).
+- Runtime behavior validated by the NATS test suite as delivered:
+  - Core publish -> consume round trip against a real broker (Scenario 1).
+  - DLQ emission with byte-identical body and four dead-letter headers (Scenario 3).
+  - JetStream ack, nak and term verified against broker state (pending count, redelivery, termination advisory). Settlement is driven through the host's per-message entry point, `ProcessMessageAsync`.
+  - Assert-mode startup discovery against a live JetStream broker: missing stream, missing consumer and a positive control (Scenario 5).
+  - Publisher error classification (Scenario 2) by the existing `Classify_NatsException_*` and `Classify_InvalidOperationException_*` unit tests in `Bus/NatsCoreEventPublisherTests.cs`; the duplicate `Scenario2_*` tests were removed.
 - Observability verified across all enrichment surfaces.
 - All Cardinal Rules PASS.
 - Public surface unchanged (additive only).
 
+Docker gating: locally, tests skip without Docker with a reason carrying `TESTING-ENV-001`; in CI (`CI` set) they never skip, and the NATS CI step fails on any skipped test (`--fail-on-skipped`, with a probe that proves the flag works).
+
+Open items, not covered or not resolved:
+
+- **`UNIFICATION-003`:** the JetStream background consume loop (the runner) is NOT covered by this suite. Settlement is verified only through `ProcessMessageAsync`. The suite makes no claim of end-to-end consume-loop coverage.
+- **`CORRECTNESS-001`:** `NatsInfrastructureDiscoverer` reports any `NatsJSException` as "not found". The fix is an L3 decision and is deferred.
+- **`TESTING-OBSERVABILITY-001`:** the broker-crossing NATS tests do not assert on OpenTelemetry spans (K.3.4).
+- **`SIMPLIFICATION-005`:** one Testcontainers broker per test (8 end-to-end, 6 connection-manager); a per-class fixture is proposed.
+
 Gate 4 = APPROVE. Gate 5 = READY.
 
-The NATS provider has reached production-grade. No outstanding T2 / T1 blockers.
+The NATS provider is not declared free of blockers while `UNIFICATION-003` and `CORRECTNESS-001` are open.
+
+---
+
+<!-- run:exec-4b31d681-3469-4eb4-a016-f3015e0e2735 -->
+## Run FS-NATS-CLOSE — Safety Summary
+
+Run `feat-3f9c0203314f`. Macro Plan v4 (`3414c263…`), approved through delegated Gate 1 (macro-approver APPROVE, L1, iteration 2 of 3). Micro Plan v3 (`5e32b80e…`), the second remediation.
+
+### Auditor Final Decision
+APPROVE. The re-audit after the v3 remediation closed the first audit's CONDITIONAL_APPROVE: RA1–RA3 are DONE. AC6 is met in substance: the duplicate `Scenario2_*` tests were removed, and the existing `Classify_*` Unit tests carry Scenario 2.
+
+### Tier Mapping (verbatim from the auditor report)
+- T0: [C.1 dependency direction — PASS; C.2 provider concepts — PASS; C.3 public surface / src unchanged — PASS; C.4 parity — PASS; C.5 deprecation — PASS (none); K.2.1 seeded randomness and seed logging — PASS; K.2.2 no timing assertions — PASS; K.2.3/K.2.4 isolation (per-test container, per-test names) — PASS; K.2.6 no static mutable fields — PASS; K.2.7 FluentAssertions — PASS; K.2.8 catches (6 typed, now propagating the exception; 2 rethrow) — PASS; K.2.9 skip tracking id TESTING-ENV-001 — PASS; K.2.10 Testcontainers — PASS; K.2.15 bounded polling — PASS; K.5.1–K.5.7 — PASS; FF-T01 — PASS (static plus run evidence 1/1); AC10 closure scan — PASS]
+- T1: [K.3.1 test infrastructure in `Infrastructure/` — PASS (moved); testing-governance HC4 public `NatsBrokerTestBase` — PASS (justified, CS0060 / xUnit1000, not package surface); K.3.3 direct construction of provider internals — PASS (justified, Option D; PR-description copy is a post-gate orchestrator obligation); K.3.4 span assertions — deferred with tracking id TESTING-OBSERVABILITY-001; FeatureSpec AC6 — MET in substance (removal bias); public API surface growth — none; new framework abstractions — none]
+- T2: [Diffs.md / GeneratedFiles.md historical `Scenario2_*` references — PROPOSE a note in this run's appended sections; FF-T01 remedy wording for CS0060-forced base classes — PROPOSE; closure scan should skip doc comments — PROPOSE; one container per test — tracked as SIMPLIFICATION-005; a throwing `DisposeAsync` in the rethrow catch hides the start exception — advisory, accepted; local NuGet audit warnings break the documented strict-build command — PROPOSE backlog entry; governance-tooling changes (`.claude/`, `CLAUDE.md`) in a separate commit — PROPOSE; one overlong doc-comment line — advisory]
+
+### Gate 5
+- Verdict: **READY**. Gate 5 PASS, with the reason "WARN accepted: only environmental (suppressed) failures".
+- `gate.json`:
+  - `outcome` WARN, `mode` strict
+  - counts: HIGH 42, MEDIUM 91, LOW 115, NONE 114, failures 60 (all NO_TEST_PROJECT)
+  - regressions: newNone 0, downgrades 0, newGenuineFailures 0, newEnvironmentalFailures 12
+- The IEG step inside Gate 5 reported FAIL, because its changeset is every `src/*.cs` file (422), not this run's diff. QGS strict classified those failures as environmental. This run changes no file under `src/`.
+- Steps: restore, the strict build with `--no-restore`, the solution tests, and the NATS test project (395/395, `notExecuted=0`) all exited 0.
+
+### Coverage statement
+- JetStream settlement (ack, nak, term) is verified through the host's per-message entry point, `ProcessMessageAsync`, against real broker state.
+- The JetStream background consume loop (the runner) is **not** covered by this suite (`UNIFICATION-003`). This record does not claim end-to-end consume-loop coverage.
+- Open items: `UNIFICATION-003`, `CORRECTNESS-001`, `TESTING-OBSERVABILITY-001` and `SIMPLIFICATION-005`.
+<!-- /run:exec-4b31d681-3469-4eb4-a016-f3015e0e2735 -->

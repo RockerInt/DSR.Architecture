@@ -51,6 +51,14 @@ Runs when the stage is `macro_refinement` and the user's message does not pass G
 
 Exit: the user's message passes Gate 1 → `ctx.py approve-macro` → Stage 2.
 
+**Delegated Gate 1.** When the user's own message contains `DELEGATE GATE 1`, run
+`ctx.py delegate-gate1 --max-iterations 3`, apply any feedback in that message with
+`macro-reviewer`, then loop `macro-approver` → (`REVISE`) `macro-reviewer` with the
+report's Required Revisions → `record-plan --kind macro` → `macro-approver`.
+`APPROVE` → `ctx.py approve-macro --delegated --report <report> --spec <FeatureSpec>` →
+Stage 2, in the same turn. `ESCALATE`, a `ctx.py` refusal or the iteration limit → HALT
+and show the approver report. Full rules: `stage-gates.md §Gate 1, Delegated approval`.
+
 ---
 
 ## Stage 2 — Micro Planning
@@ -114,7 +122,7 @@ New work that is not a fix needs a new FeatureSpec.
 
 ## Output Files (at pipeline end only)
 
-Written **once** per pipeline run, by the orchestrator, only after `advance --to done` (sources in `contracts.md §10.6`):
+Written by the orchestrator, only after `advance --to done` (sources in `contracts.md §10.6`). Each file gets one section per run between `<!-- run:<executionId> -->` and `<!-- /run:<executionId> -->` markers, appended after the existing content; files are never overwritten, and a re-run replaces only its own section:
 
 - `docs/Claude/MultiAgent-ExecutionLog.md` — `ctx.py render-log`
 - `docs/Claude/MultiAgent-Diffs.md`

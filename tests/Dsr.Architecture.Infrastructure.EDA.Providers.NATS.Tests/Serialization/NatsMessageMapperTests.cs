@@ -3,6 +3,7 @@ using System.Text;
 using Dsr.Architecture.Infrastructure.EDA.Abstractions.Contracts;
 using Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Serialization;
 using NATS.Client.Core;
+using Xunit.Abstractions;
 
 namespace Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests.Serialization;
 
@@ -20,6 +21,10 @@ namespace Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests.Serialization
 /// </summary>
 public sealed class NatsMessageMapperTests
 {
+    private readonly ITestOutputHelper _output;
+
+    public NatsMessageMapperTests(ITestOutputHelper output) => _output = output;
+
     private const string DefaultSubject = "orders.created.v1";
 
     // ── Round-trip fidelity ──────────────────────────────────────────────
@@ -272,6 +277,7 @@ public sealed class NatsMessageMapperTests
     public void RoundTrip_Fidelity_Under_Seeded_Fuzz()
     {
         const int seed = 0x0B17_E501;
+        _output.WriteLine($"seed={seed:X}");
         var random = new Random(seed);
         const int iterations = 500;
 
@@ -316,15 +322,22 @@ public sealed class NatsMessageMapperTests
         return new EventEnvelope(headers, body ?? Encoding.UTF8.GetBytes("{}"));
     }
 
+    private static Guid NextGuid(Random random)
+    {
+        var bytes = new byte[16];
+        random.NextBytes(bytes);
+        return new Guid(bytes);
+    }
+
     private static EventEnvelope BuildFuzzEnvelope(Random random)
     {
         var headers = new EnvelopeHeaders
         {
-            MessageId = Guid.NewGuid(), // acceptable: within seeded random, Guid.NewGuid is internally seeded differently — we compare round-trip, not value
+            MessageId = NextGuid(random),
             MessageType = $"urn:dsr:fuzz:type-{random.Next(1, 1000)}",
             SchemaVersion = random.Next(1, 100),
-            CorrelationId = Guid.NewGuid(),
-            CausationId = random.Next(2) == 0 ? Guid.NewGuid() : null,
+            CorrelationId = NextGuid(random),
+            CausationId = random.Next(2) == 0 ? NextGuid(random) : null,
             Topic = $"fuzz.topic.{random.Next(1, 1000)}",
             ContentType = "application/octet-stream",
             OccurredAtUtc = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddTicks(random.NextInt64(1, TimeSpan.TicksPerDay)),

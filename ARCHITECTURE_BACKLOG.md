@@ -112,6 +112,19 @@ target version, and status.
   in EF, Mongo and Dapper in the same PR (Cardinal Rule 4), with round-trip tests.
 - **Status:** Open
 
+### SIMPLIFICATION-005: One Testcontainers broker per NATS integration test
+- **Priority:** Low
+- **Category:** Test cost / simplification
+- **Finding:** Every NATS broker test starts its own container: 8 in `NatsProviderEndToEndTests`
+  (one per `[SkippableFact]`, through `NatsBrokerTestBase`) plus 6 in
+  `NatsConnectionManagerIntegrationTests` (one per `[SkippableFact]`, a non-JetStream container
+  with different options), 14 containers per run. The Connection suite is a candidate to share
+  the same base only if its options can be unified.
+- **Next step:** consider a per-class broker fixture with per-test stream and consumer names.
+  Adopt it only if the shared container holds read-only infrastructure (K.2.3) and every test
+  keeps unique stream and consumer names so no test depends on another's state (K.2.4).
+- **Status:** Open
+
 ---
 
 ## Testing Items
@@ -128,6 +141,31 @@ target version, and status.
 - **Next step:** decide whether coverage stays informational, becomes a per-assembly ratchet
   (no decrease from the measured baseline), or is folded into the IEG/QGS scoring; then
   either delete the report step or wire the chosen gate.
+- **Status:** Open
+
+### TESTING-ENV-001: Docker availability for local NATS integration runs
+- **Priority:** Medium
+- **Category:** Test governance
+- **Finding:** The NATS integration tests (`NatsConnectionManagerIntegrationTests`,
+  `NatsProviderEndToEndTests`) need a Docker daemon for Testcontainers. Locally, when Docker
+  is unavailable, they skip with a reason that carries this id. In CI (`CI` set) they never
+  skip: a missing Docker or a failed container start fails the run. The "Run NATS Tests" step
+  in `.github/workflows/ci.yml` calls `assert-tests-ran.sh --fail-on-skipped` on
+  `test-results/nats.trx`, so any skipped NATS test fails CI.
+- **Next step:** none required. Keep the local skip path until a Docker-free broker double
+  exists; if it does, remove the local skip and close this item.
+- **Status:** Open
+
+### TESTING-OBSERVABILITY-001: OpenTelemetry span assertions in broker-crossing NATS tests
+- **Priority:** Medium
+- **Category:** Test governance (K.3.4)
+- **Finding:** The broker-crossing NATS integration tests do not assert on emitted OpenTelemetry
+  spans (K.3.4: I/O-crossing tests assert on spans). This is outside the FS-NATS-CLOSE scope.
+  `NatsInfrastructureDiscoverer` emits no Activity, so spans can only be asserted on the publish,
+  subscribe and settlement paths. This item makes no claim of end-to-end consume-loop coverage
+  (see `UNIFICATION-003`).
+- **Next step:** add an `ActivityListener` assertion to the publish, subscribe and settlement
+  tests, or record a K.3.4 exemption for them.
 - **Status:** Open
 
 ---
@@ -153,6 +191,41 @@ target version, and status.
   Each provider implements it. Conformance test suite covers all three.
 - **Target:** Next minor after abstraction is designed
 - **Status:** Pending
+
+### UNIFICATION-003: Joint NATS/Kafka Task.Run runner launch
+- **Priority:** Low
+- **Category:** Incidental divergence
+- **Current state:** Three subscription hosts launch their background loop with `Task.Run`:
+  `NatsCoreSubscriptionHost.cs:102`, `JetStreamSubscriptionHost.cs:101` and
+  `KafkaConsumerHost.cs:106`. Each hand-rolls its own start, cancel and drain handling.
+- **Coverage gap:** The JetStream background consume loop (`RunAsync` launched at
+  `JetStreamSubscriptionHost.cs:101`) is NOT covered end to end by the NATS suite. The suite
+  drives settlement (ack, nak, term) through `ProcessMessageAsync` only. Nothing in the suite
+  proves that the runner fetches and dispatches messages from a live consumer.
+- **Proposal:** Decide on one runner launch pattern for NATS and Kafka together (a
+  Task.Run-free or shared approach), then add a runner-driven integration test for the
+  consume loop. Needs an L2+ decision, because it touches hosts in two providers.
+- **Target:** Next minor after the pattern is decided
+- **Status:** Pending
+
+---
+
+## Correctness Items
+
+### CORRECTNESS-001: NatsInfrastructureDiscoverer treats any NatsJSException as "not found"
+- **Priority:** Medium
+- **Category:** Error handling
+- **Finding:** `StreamExistsAsync` (`NatsInfrastructureDiscoverer.cs:164`, catch at line 171)
+  and `ConsumerExistsAsync` (line 179, catch at line 186) catch the broad `NatsJSException`
+  and return `false`. A non-"not found" JetStream failure (for example an API error or a
+  permissions error) is therefore reported as a missing stream or consumer. Under Assert
+  mode this gives a misleading diagnosis, and under create modes it can lead to a create
+  attempt against a stream that exists.
+- **Next step:** narrow the catch to the JetStream "not found" error code. This changes
+  exception and return semantics, so it is an L3 decision under CLAUDE.md B and goes
+  through `breaking-change-pipeline`. It is deferred and is not part of the current test
+  work.
+- **Status:** Open
 
 ---
 

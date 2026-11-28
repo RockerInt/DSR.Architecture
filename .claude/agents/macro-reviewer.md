@@ -56,4 +56,4 @@ Keep all previous Revision Log entries and append one new entry. `N` is the last
 
 ## Gate Behavior
 
-Every Stage 1.1 turn re-triggers `.claude/orchestration/stage-gates.md §Gate 1`, run by the orchestrator. The loop ends only when the user's message contains the literal phrase `APPROVED MACRO PLAN`; you never decide that yourself.
+Every Stage 1.1 turn re-triggers `.claude/orchestration/stage-gates.md §Gate 1`, run by the orchestrator. The loop ends only when the user's message contains the literal phrase `APPROVED MACRO PLAN`, or, under delegated Gate 1, when `macro-approver` returns APPROVE and `ctx.py` accepts it; you never decide that yourself. Under delegation your feedback input may be a `macro-approver` report's Required Revisions instead of user text; treat it the same way.

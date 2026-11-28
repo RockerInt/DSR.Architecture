@@ -174,16 +174,22 @@ jobs:
             --results-directory test-results/
           .github/scripts/assert-tests-ran.sh test-results/mongo.trx
 
-      # Needs Docker: NATS via Testcontainers (broker tests skip only when Docker is absent).
+      # Needs Docker: NATS via Testcontainers. No skips are allowed in CI: a skipped test fails the guard.
       - name: Run NATS Tests
         run: |
+          # Probe: the guard must reject a skipped fixture with the flag and accept it without.
+          if .github/scripts/assert-tests-ran.sh .github/scripts/fixtures/assert-tests-ran/one-skipped.trx.xml --fail-on-skipped; then
+            echo "::error::assert-tests-ran.sh --fail-on-skipped did not reject the skipped fixture"
+            exit 1
+          fi
+          .github/scripts/assert-tests-ran.sh .github/scripts/fixtures/assert-tests-ran/one-skipped.trx.xml
           dotnet test \
             tests/Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests/Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests.csproj \
             --no-restore \
             --logger "console;verbosity=normal" \
             --logger "trx;LogFileName=nats.trx" \
             --results-directory test-results/
-          .github/scripts/assert-tests-ran.sh test-results/nats.trx
+          .github/scripts/assert-tests-ran.sh test-results/nats.trx --fail-on-skipped
 
   dependency-direction:
     name: Dependency Direction (Cardinal Rule 1)

@@ -1,4 +1,5 @@
 using Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Subjects;
+using Xunit.Abstractions;
 
 namespace Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests.Subjects;
 
@@ -12,6 +13,10 @@ namespace Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests.Subjects;
 /// </summary>
 public sealed class NatsSubjectRuleSetTests
 {
+    private readonly ITestOutputHelper _output;
+
+    public NatsSubjectRuleSetTests(ITestOutputHelper output) => _output = output;
+
     private static NatsSubjectRuleSet Ruleset(int maxDepth = 16, bool asciiOnly = true)
         => new(maxDepth, asciiOnly);
 
@@ -182,6 +187,7 @@ public sealed class NatsSubjectRuleSetTests
     public void Depth_Invariant_Holds_Under_Seeded_Fuzz()
     {
         const int seed = 0x5A4B_3C2D; // fixed seed for reproducibility
+        _output.WriteLine($"seed={seed:X}");
         var random = new Random(seed);
         const int iterations = 1_000;
         const int maxDepth = 16;

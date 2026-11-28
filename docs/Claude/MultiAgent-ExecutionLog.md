@@ -53,23 +53,32 @@ services.AddHostedService<NatsStartupHostedService>();
 
 ## TASK 2 — End-to-end Testcontainers integration tests
 
-`tests/.../EndToEnd/NatsProviderEndToEndTests.cs` — 6 `[SkippableFact]` tests, gated on Docker availability:
+> **Correction by FS-NATS-CLOSE.** The TASK 2 description below replaces the original text, which overstated the suite (it described Scenario 2 and Scenario 4 as end-to-end coverage, and gated Docker with a swallowing `try/catch`). It now states the suite that ships.
 
-| Scenario | Test |
-|----------|------|
-| 1 — publish → consume | `Scenario1_Publish_To_Subject_Reaches_Subscriber` — round-trip via NATS.Net subscribe + publish |
-| 2a — transient classified retriable | `Scenario2_Transient_Failures_Are_Classified_As_Retriable` — `NatsException` → PersistenceTransient |
-| 2b — terminal classified non-retriable | `Scenario2_Terminal_Failures_Are_Classified_As_NonRetriable` — `InvalidOperationException` → CriticalUnknown |
-| 3 — DLQ emission | `Scenario3_DLQ_Subject_Receives_Message_With_Augmentation_Headers` — writer publishes; subscriber sees byte-identical body + 4 augmentation headers |
-| 4 — JetStream ack reachability | `Scenario4_JetStream_Ack_Disposition_Is_Honored_By_Broker` — broker reachable; full ack/nak/term mapping is unit-tested at Step 21 |
-| 5 — startup failure on missing infra | `Scenario5_Startup_Fails_When_Expected_Stream_Is_Missing_Under_Assert_Mode` — Assert mode + non-existent stream → InvalidOperationException("DOES_NOT_EXIST") |
+`tests/.../EndToEnd/NatsProviderEndToEndTests.cs` holds 8 `[SkippableFact]` integration tests against a real NATS broker with JetStream enabled (Testcontainers). Scenario 2 is no longer an end-to-end test. The duplicate `Scenario2_*` tests were removed, and the existing `Classify_*` unit tests in `tests/.../Bus/NatsCoreEventPublisherTests.cs` (identical to `main`) carry Scenario 2.
 
-**Docker-availability gating:** `IAsyncLifetime.InitializeAsync` wraps `_container.StartAsync()` in `try/catch`; on exception sets `_dockerAvailable = false`. Each test calls `Skip.IfNot(_dockerAvailable, ...)` first → xunit reports SKIP not FAIL when Docker is absent.
+| Scenario | Test | What it verifies |
+|----------|------|------------------|
+| 1 - publish -> consume (Core NATS) | `Scenario1_Publish_To_Subject_Reaches_Subscriber` | Subscribe + `PingAsync`, publish, bounded receive; the payload arrives intact |
+| 2a - transient classified retriable (unit, `Bus/NatsCoreEventPublisherTests.cs`) | `Classify_NatsException_Returns_Transient_PersistenceTransient` | `Classify` maps `NatsException` to a transient `PersistenceTransient` outcome; no broker |
+| 2b - terminal classified non-retriable (unit, `Bus/NatsCoreEventPublisherTests.cs`) | `Classify_InvalidOperationException_Returns_Terminal_CriticalUnknown` | `Classify` maps `InvalidOperationException` to a terminal `CriticalUnknown` outcome; no broker |
+| 3 - DLQ emission | `Scenario3_DLQ_Subject_Receives_Message_With_Augmentation_Headers` | `NatsDeadLetterWriter` publishes to the DLQ subject; the subscriber sees the byte-identical body and the four dead-letter headers (reason, original subject, timestamp, consumer) |
+| 4 - JetStream settlement (nested `JetStreamSettlement`) | `Scenario4_Ack_Leaves_No_Pending_Message_On_Broker` | After `ProcessMessageAsync` with an Ack verdict, polled broker state shows `NumAckPending == 0`, ack floor advanced, no redelivery |
+| 4 | `Scenario4_Nak_Causes_Broker_Redelivery` | After `ProcessMessageAsync` with a Retry verdict, the broker redelivers the same stream sequence (`NumDelivered` 2) well inside the 30 s AckWait, and records `NumRedelivered` |
+| 4 | `Scenario4_Term_Stops_Redelivery_And_Raises_Termination_Advisory` | After `ProcessMessageAsync` with a DeadLetter verdict, the message settles with no redelivery and the broker publishes a `MSG_TERMINATED` advisory |
+| 5 - Assert-mode discovery (nested `AssertModeDiscovery`) | `Scenario5_Assert_Mode_Fails_When_Expected_Stream_Is_Missing` | Assert mode against a live JetStream broker throws `InvalidOperationException` naming the missing stream |
+| 5 | `Scenario5_Assert_Mode_Fails_When_Expected_Consumer_Is_Missing` | The stream exists; the exception names the missing `stream/consumer` |
+| 5 | `Scenario5_Assert_Mode_Passes_When_Stream_And_Consumer_Exist` | Positive control: stream only, then stream plus consumer, both pass |
+
+Scenario 4 and 5 each prove first that JetStream is enabled on the broker (account-info check), so a broker without JetStream fails the test instead of passing vacuously. Settlement is asserted by bounded polling of broker consumer state (interval, attempt cap and a diagnostic message), with no `Task.Delay` plus single check.
+
+**Docker gating (CI/local split, TESTING-ENV-001):** `InitializeAsync` no longer swallows start failures. The shared broker lifecycle lives in `Infrastructure/NatsBrokerTestBase.cs`, which uses a shared test gate (`Infrastructure/NatsTestEnvironment.cs`) that reads the `CI` variable (read-only) and pings the Docker daemon before `StartAsync`. Locally without Docker, tests skip with a reason that carries `TESTING-ENV-001`. With `CI` set, a missing Docker or a failed container start fails the tests, and the CI failure message carries the Docker probe's exception type and message. CI enforces zero skipped mechanically: the "Run NATS Tests" step in `.github/workflows/ci.yml` first runs a probe that proves `assert-tests-ran.sh --fail-on-skipped` rejects a fixture with one skipped test, then calls the guard on `test-results/nats.trx` with `--fail-on-skipped`. `NatsConnectionManagerIntegrationTests` uses the same gate. Unit tests in `Unit/NatsTestEnvironmentTests.cs` pin the decision table and check that the tracking id resolves to a heading in `ARCHITECTURE_BACKLOG.md`.
 
 ### Notes
 
-- Scenario 4 is bounded — full JetStream ack/nak/term coverage is unit-tested at Step 21 via the disposition mapping. Driving a full JetStream stream + consumer + Ack/Nak/AckTerminate cycle requires Mahmin operations which are out of Stage 6's scope. The test asserts broker reachability + JetStream availability.
-- Scenario 3 instantiates the writer directly with a `NatsConnectionContext` populated by Phase 2; this exercises the Stage-5 cycle-broken path end-to-end.
+- **Scope of Scenario 4:** JetStream ack, nak and term are verified through the host's per-message entry point, `JetStreamSubscriptionHost.ProcessMessageAsync`, with messages fetched from a real durable consumer and the outcome asserted on broker state. The JetStream background consume loop (the runner launched by `StartAsync`) is NOT covered by this suite. Nothing here proves that the runner fetches and dispatches messages from a live consumer. This gap is tracked in `UNIFICATION-003` in `ARCHITECTURE_BACKLOG.md`.
+- **Open item, discoverer error handling:** `NatsInfrastructureDiscoverer` treats any `NatsJSException` in `StreamExistsAsync` and `ConsumerExistsAsync` as "not found". Scenario 5 covers the genuine not-found paths only. Narrowing the catch is an L3 decision, deferred and tracked as `CORRECTNESS-001`.
+- Scenario 3 instantiates the writer directly with a `NatsConnectionContext` populated by Phase 2; this exercises the Stage-5 cycle-broken path against a live broker.
 
 ---
 
@@ -169,3 +178,55 @@ None.
 ## Pipeline Outcome
 
 `APPROVE + READY` → Stage 6 closed.
+
+---
+
+<!-- run:exec-4b31d681-3469-4eb4-a016-f3015e0e2735 -->
+## Run feat-3f9c0203314f — Close out the NATS provider's remaining test debt: make the end-to-end scenarios K.2 compliant, remove swallowing catches, and make the NATS tests fully deterministic
+
+- feature: Close out the NATS provider's remaining test debt: make the end-to-end scenarios K.2 compliant, remove swallowing catches, and make the NATS tests fully deterministic (feat-3f9c0203314f)
+- executionId: exec-4b31d681-3469-4eb4-a016-f3015e0e2735
+- final stage: done
+
+### Events
+
+1. [macro] context_initialized
+2. [macro_refinement] stage_changed — macro plan v1 recorded
+3. [macro_refinement] macro_plan_recorded
+4. Gate 1: HALT — User feedback on Macro Plan v1 (CI skip policy, consume-loop coverage gap, real tracking id); no approval phrase
+5. [macro_refinement] macro_plan_recorded
+6. [macro_refinement] gate1_delegated — max 3 reviewer iterations
+7. [macro_refinement] macro_plan_recorded
+8. Gate 1: HALT — delegated: macro-approver REVISE on v3 (iteration 1): backlog filename outside Architecture; tracking-id format
+9. [macro_refinement] macro_plan_recorded
+10. Gate 1: PASS — delegated: macro-approver APPROVE (L1, iteration 2 of 3)
+11. [micro] stage_changed — Gate 1 passed
+12. [micro] micro_plan_recorded
+13. Gate 2: PASS — Micro Plan v1 matches contracts §3: 15 rows, 8 columns each, sorted, steps 1-4 contiguous covering every file once, all edits outside src/ within Macro §2 scope
+14. Gate 3: PASS — All LOW/NONE rows (6) carry a justification bullet
+15. [implementation] stage_changed — advance
+16. [micro] stage_changed — advance
+17. [micro] micro_plan_recorded
+18. Gate 2: PASS — Micro Plan v2 (FF-T01 remediation) matches contracts §3: 17 rows, 8 columns, sorted, delete row names deleted test file, steps 1-4 cover every file once, all edits outside src/
+19. Gate 3: PASS — All 7 LOW/NONE rows carry a justification bullet
+20. [implementation] stage_changed — advance
+21. [implementation] step_completed
+22. [implementation] step_completed — two testers on disjoint files; full NATS project 395/395 passed, notExecuted=0
+23. [implementation] step_completed — guard --fail-on-skipped + NATS step probe; fixture fails with flag, passes without
+24. [implementation] step_completed — governance records corrected; test_file already exercised in step 2
+25. [governance] stage_changed — advance
+26. Gate 4: HALT — auditor CONDITIONAL_APPROVE with RA1-RA3 OPEN; ctx.py refused PASS. RA1 (no full overwrite of MultiAgent-ExecutionLog/SafetySummary) and RA2 (PR-description trade-offs) cannot be DONE before Gate 4
+27. [micro] stage_changed — Gate 4 remediation: auditor RA1-RA3 plus maintainer directives (v3)
+28. [micro] micro_plan_recorded
+29. Gate 2: PASS — Micro Plan v3 (Gate 4 remediation) matches contracts §3: 17 rows, 8 columns, sorted, steps 1-4 cover every file_path and test_file once, all edits outside src/. (Correction, history append-only: the Gate 2 reason for v2 said 17 rows; v2 had 16.)
+30. Gate 3: PASS — All 6 LOW/NONE rows carry a justification bullet
+31. [implementation] stage_changed — advance
+32. [implementation] step_completed — v3: base class + descriptors moved to Infrastructure/, CI cause carried; 397/397, FF-T01 pass
+33. [implementation] step_completed — v3: duplicate Scenario2_* removed; Bus file now identical to main; 395/395
+34. [implementation] step_completed — v3: backlog TESTING-OBSERVABILITY-001, SIMPLIFICATION-005; TASK 2 and §15 updated
+35. [implementation] step_completed — v3: carried-over rows re-verified, no edits (see v3-verification.txt)
+36. [governance] stage_changed — advance
+37. Gate 4: PASS — APPROVE
+38. Gate 5: PASS — READY — WARN accepted: only environmental (suppressed) failures
+39. [done] stage_changed — advance
+<!-- /run:exec-4b31d681-3469-4eb4-a016-f3015e0e2735 -->

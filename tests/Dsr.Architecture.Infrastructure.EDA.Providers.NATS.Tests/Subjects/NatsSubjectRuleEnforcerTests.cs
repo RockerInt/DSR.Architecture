@@ -1,4 +1,5 @@
 using Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Subjects;
+using Xunit.Abstractions;
 
 namespace Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests.Subjects;
 
@@ -17,6 +18,10 @@ namespace Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests.Subjects;
 /// </remarks>
 public sealed class NatsSubjectRuleEnforcerTests
 {
+    private readonly ITestOutputHelper _output;
+
+    public NatsSubjectRuleEnforcerTests(ITestOutputHelper output) => _output = output;
+
     private static readonly NatsSubjectRuleSet Rules = new(maxTokenDepth: 16, asciiOnly: true);
 
     // ── Constructor ──────────────────────────────────────────────────────
@@ -137,6 +142,7 @@ public sealed class NatsSubjectRuleEnforcerTests
     public void Enforcer_And_Ruleset_Agree_Under_Seeded_Fuzz()
     {
         const int seed = 0x1337_BEEF;
+        _output.WriteLine($"seed={seed:X}");
         var random = new Random(seed);
         const int iterations = 2_000;
         var enforcer = new NatsSubjectRuleEnforcer(Rules);
