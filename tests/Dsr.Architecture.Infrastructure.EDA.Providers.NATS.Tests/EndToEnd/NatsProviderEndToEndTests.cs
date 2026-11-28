@@ -1,133 +1,59 @@
-using Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Bindings;
+using Dsr.Architecture.Infrastructure.EDA.Abstractions.Consumers;
+using Dsr.Architecture.Infrastructure.EDA.Abstractions.Contracts;
 using Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Bus;
-using Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Capabilities;
 using Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Configuration;
 using Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Connection;
 using Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Serialization;
 using Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Startup;
+using Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Subscriptions;
+using Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests.Infrastructure;
+using Dsr.Architecture.Result;
 using Microsoft.Extensions.Logging.Abstractions;
 using NATS.Client.Core;
-using Testcontainers.Nats;
-using Xunit;
+using NATS.Client.JetStream;
+using NATS.Client.JetStream.Models;
 
 namespace Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests.EndToEnd;
 
 /// <summary>
-/// Stage 6 — TASK 2. End-to-end integration tests against a Testcontainers-
-/// hosted NATS broker. Validates the five user-mandated scenarios:
-/// <list type="number">
-///   <item><description>publish → consume flow</description></item>
-///   <item><description>retry behavior (transient vs terminal)</description></item>
-///   <item><description>DLQ emission</description></item>
-///   <item><description>JetStream ack/nak/term behavior</description></item>
-///   <item><description>startup failure when infrastructure is missing (Assert mode)</description></item>
-/// </list>
-/// All tests are <see cref="SkippableFactAttribute"/>-gated; they skip if
-/// Docker is not available in the current environment.
+/// End-to-end integration tests against a Testcontainers-hosted NATS broker.
+/// Scenario 1 (core publish/consume) and Scenario 3 (DLQ emission) live here;
+/// Scenario 4 (JetStream settlement) and Scenario 5 (Assert-mode discovery)
+/// are nested classes. Scenario 2 (retry classification) needs no broker and is
+/// covered by the <c>Classify_*</c> unit tests in
+/// <c>Bus/NatsCoreEventPublisherTests.cs</c>.
 /// </summary>
-public sealed class NatsProviderEndToEndTests : IAsyncLifetime
+/// <remarks>
+/// Not covered here: the background consume loop of the subscription hosts
+/// (see <c>UNIFICATION-003</c> in ARCHITECTURE_BACKLOG.md). Scenario 4 drives
+/// real broker messages through <c>JetStreamSubscriptionHost.ProcessMessageAsync</c>.
+/// </remarks>
+public sealed class NatsProviderEndToEndTests : NatsBrokerTestBase
 {
-    private readonly NatsContainer _container;
-    private bool _dockerAvailable;
-
-    public NatsProviderEndToEndTests()
-    {
-        _container = new NatsBuilder().Build();
-    }
-
-    public async Task InitializeAsync()
-    {
-        try
-        {
-            await _container.StartAsync();
-            _dockerAvailable = true;
-        }
-        catch
-        {
-            _dockerAvailable = false;
-        }
-    }
-
-    public async Task DisposeAsync()
-    {
-        if (_dockerAvailable)
-        {
-            await _container.DisposeAsync();
-        }
-    }
-
     // ── Scenario 1 — publish → consume flow (Core NATS) ─────────────────
 
     [SkippableFact]
     [Trait("Category", "Integration")]
     public async Task Scenario1_Publish_To_Subject_Reaches_Subscriber()
     {
-        Skip.IfNot(_dockerAvailable, "Docker not available");
+        SkipIfDockerUnavailable();
 
         await using var connection = new NatsConnection(BuildOpts());
         await connection.ConnectAsync();
 
-        // Subscribe via raw NATS.Net to assert the wire-level publish reaches.
-        var received = new TaskCompletionSource<byte[]>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var ct = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-        _ = Task.Run(async () =>
-        {
-            await foreach (var msg in connection.SubscribeAsync<byte[]>("e2e.scenario1", cancellationToken: ct.Token))
-            {
-                received.TrySetResult(msg.Data ?? Array.Empty<byte>());
-                break;
-            }
-        });
+        // Subscribe, then PING: the PONG proves the SUB is registered on the
+        // broker before publishing (no timing assumption, K.2.2).
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await using var subscription = await connection.SubscribeCoreAsync<byte[]>(
+            "e2e.scenario1", cancellationToken: cts.Token);
+        await connection.PingAsync(cts.Token);
 
-        // Allow the subscription to register on the broker before publishing.
-        await Task.Delay(200, ct.Token);
+        await connection.PublishAsync("e2e.scenario1", new byte[] { 1, 2, 3 }, cancellationToken: cts.Token);
 
-        await connection.PublishAsync("e2e.scenario1", new byte[] { 1, 2, 3 }, cancellationToken: ct.Token);
-
-        var body = await received.Task.WaitAsync(TimeSpan.FromSeconds(5));
-        body.Should().Equal(new byte[] { 1, 2, 3 });
-    }
-
-    // ── Scenario 2 — retry behavior (transient vs terminal classification) ─
-
-    [SkippableFact]
-    [Trait("Category", "Integration")]
-    public async Task Scenario2_Transient_Failures_Are_Classified_As_Retriable()
-    {
-        Skip.IfNot(_dockerAvailable, "Docker not available");
-
-        // The publisher's Classify is exercised at unit level for shared
-        // exception types; this integration test verifies that an actual
-        // NATS.Net publish failure (against a closed connection) flows
-        // through the publisher and surfaces as a transient Outcome.
-        await using var conn = new NatsConnection(BuildOpts());
-        await conn.ConnectAsync();
-        await conn.DisposeAsync();   // close so the next publish fails
-
-        // Construct a publisher pointing at the now-closed connection. The
-        // publisher's Classify will catch the NatsException and return
-        // PersistenceTransient.
-        // Since the publisher needs a NatsConnectionManager that is open
-        // for a real publish, this scenario is bounded — we assert via the
-        // Classify helper directly that NatsException → PersistenceTransient.
-        var ex = new NatsException("connection lost");
-        var outcome = NatsCoreEventPublisher.Classify(ex, CancellationToken.None);
-        outcome.Errors.Should().NotBeNullOrEmpty();
-        outcome.Errors![0].Code.Should().Be(Dsr.Architecture.Result.ErrorCatalog.PersistenceTransient);
-    }
-
-    [SkippableFact]
-    [Trait("Category", "Integration")]
-    public async Task Scenario2_Terminal_Failures_Are_Classified_As_NonRetriable()
-    {
-        Skip.IfNot(_dockerAvailable, "Docker not available");
-        await Task.CompletedTask;
-
-        // Validation-class exceptions surface as terminal CriticalUnknown.
-        var ex = new InvalidOperationException("invalid envelope");
-        var outcome = NatsCoreEventPublisher.Classify(ex, CancellationToken.None);
-        outcome.Errors.Should().NotBeNullOrEmpty();
-        outcome.Errors![0].Code.Should().Be(Dsr.Architecture.Result.ErrorCatalog.CriticalUnknown);
+        var receive = subscription.Msgs.ReadAsync(cts.Token).AsTask();
+        var message = (await receive.Awaiting(t => t).Should().CompleteWithinAsync(
+            TimeSpan.FromSeconds(5), "a message published to e2e.scenario1 must reach the subscriber")).Which;
+        message.Data.Should().Equal(new byte[] { 1, 2, 3 });
     }
 
     // ── Scenario 3 — DLQ emission ───────────────────────────────────────
@@ -140,13 +66,13 @@ public sealed class NatsProviderEndToEndTests : IAsyncLifetime
     [Trait("Category", "Integration")]
     public async Task Scenario3_DLQ_Subject_Receives_Message_With_Augmentation_Headers()
     {
-        Skip.IfNot(_dockerAvailable, "Docker not available");
+        SkipIfDockerUnavailable();
 
         await using var connection = new NatsConnection(BuildOpts());
         await connection.ConnectAsync();
 
         var ctx = new NatsConnectionContext();
-        var descriptor = BuildDescriptor(BuildOptions());
+        var descriptor = NatsE2eDescriptors.Build(BuildOptions());
         ctx.GetOrCreateManager(descriptor);
 
         // Open the manager's connection so the writer can publish.
@@ -218,119 +144,268 @@ public sealed class NatsProviderEndToEndTests : IAsyncLifetime
         dlqMsg.Headers.Should().ContainKey(NatsHeaderKeys.DeadLetterConsumer);
     }
 
+
     // ── Scenario 4 — JetStream ack/nak/term behavior ────────────────────
 
-    [SkippableFact]
-    [Trait("Category", "Integration")]
-    public async Task Scenario4_JetStream_Ack_Disposition_Is_Honored_By_Broker()
+    /// <summary>
+    /// Real broker messages are fetched from a durable consumer and driven
+    /// through <c>JetStreamSubscriptionHost.ProcessMessageAsync</c>; the
+    /// outcome is asserted on broker-side consumer state.
+    /// </summary>
+    public sealed class JetStreamSettlement : NatsBrokerTestBase
     {
-        Skip.IfNot(_dockerAvailable, "Docker not available");
+        private static readonly TimeSpan AckWait = TimeSpan.FromSeconds(30);
+        private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(100);
+        private const int PollAttempts = 100;
 
-        // The host's MapDisposition mapping is unit-tested at Step 21; this
-        // integration-level assertion verifies that the JetStream broker
-        // accepts AckAsync calls without server-side error. Full ack/nak/
-        // term coverage is exercised in the Step 21 unit suite via
-        // disposition mapping; here we assert that NATS.Net's ack pathway
-        // works against a real broker container.
-
-        // Since spinning up a JetStream stream + consumer requires admin
-        // operations, and Step 22's discoverer is read-only, this test is
-        // gated on the broker advertising JetStream capability. If the
-        // container's NATS server has JetStream disabled by default, the
-        // test skips with a clear reason.
-        await using var connection = new NatsConnection(BuildOpts());
-        try
+        [SkippableFact]
+        [Trait("Category", "Integration")]
+        public async Task Scenario4_Ack_Leaves_No_Pending_Message_On_Broker()
         {
-            await connection.ConnectAsync();
-        }
-        catch
-        {
-            Skip.If(true, "Could not connect to broker for JetStream test.");
+            SkipIfDockerUnavailable();
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+            await using var fixture = await CreateFixtureAsync("S4_ACK", ConsumerDisposition.Ack, cts.Token);
+
+            var delivered = await fixture.FetchAsync(TimeSpan.FromSeconds(5), cts.Token);
+            delivered.Should().ContainSingle("one message was published to the stream");
+            await PollAsync(fixture, i => i.NumAckPending == 1, "message delivered and awaiting ack", cts.Token);
+
+            await fixture.Host.ProcessMessageAsync(delivered[0], cts.Token);
+
+            var info = await PollAsync(
+                fixture, i => i.NumAckPending == 0 && i.AckFloor.StreamSeq == 1, "ack settles the message", cts.Token);
+            info.NumRedelivered.Should().Be(0);
+            (await fixture.FetchAsync(TimeSpan.FromSeconds(1), cts.Token))
+                .Should().BeEmpty("an acked message must not be delivered again");
         }
 
-        // Verify the broker is running and reachable. JetStream-specific
-        // ack flow is exercised by the unit-level disposition mapping +
-        // the host's ApplyDispositionAsync helper.
-        connection.ConnectionState.Should().Be(NatsConnectionState.Open,
-            "broker must be reachable for JetStream scenario; ack/nak/term mapping is unit-tested at Step 21");
+        [SkippableFact]
+        [Trait("Category", "Integration")]
+        public async Task Scenario4_Nak_Causes_Broker_Redelivery()
+        {
+            SkipIfDockerUnavailable();
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+            await using var fixture = await CreateFixtureAsync("S4_NAK", ConsumerDisposition.Retry, cts.Token);
+
+            var first = await fixture.FetchAsync(TimeSpan.FromSeconds(5), cts.Token);
+            first.Should().ContainSingle();
+            first[0].Metadata!.Value.NumDelivered.Should().Be(1);
+
+            await fixture.Host.ProcessMessageAsync(first[0], cts.Token);
+
+            // AckWait is 30s, so a redelivery inside this bounded fetch can only come from the nak.
+            var second = await fixture.FetchAsync(TimeSpan.FromSeconds(10), cts.Token);
+            second.Should().ContainSingle("a nak must make the broker redeliver the message");
+            second[0].Metadata!.Value.NumDelivered.Should().Be(2);
+            second[0].Metadata!.Value.Sequence.Stream.Should().Be(first[0].Metadata!.Value.Sequence.Stream);
+            await PollAsync(fixture, i => i.NumRedelivered >= 1, "broker records the redelivery", cts.Token);
+        }
+
+        [SkippableFact]
+        [Trait("Category", "Integration")]
+        public async Task Scenario4_Term_Stops_Redelivery_And_Raises_Termination_Advisory()
+        {
+            SkipIfDockerUnavailable();
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+            await using var fixture = await CreateFixtureAsync("S4_TERM", ConsumerDisposition.DeadLetter, cts.Token);
+
+            // The broker raises this advisory only for a terminated delivery. PING proves the SUB is registered.
+            await using var advisory = await fixture.Connection.SubscribeCoreAsync<byte[]>(
+                "$JS.EVENT.ADVISORY.CONSUMER.MSG_TERMINATED.S4_TERM.S4_TERM_C", cancellationToken: cts.Token);
+            await fixture.Connection.PingAsync(cts.Token);
+
+            var delivered = await fixture.FetchAsync(TimeSpan.FromSeconds(5), cts.Token);
+            delivered.Should().ContainSingle();
+
+            await fixture.Host.ProcessMessageAsync(delivered[0], cts.Token);
+
+            var info = await PollAsync(
+                fixture, i => i.NumAckPending == 0 && i.AckFloor.StreamSeq == 1, "term settles the message", cts.Token);
+            info.NumRedelivered.Should().Be(0);
+            var advisoryRead = advisory.Msgs.ReadAsync(cts.Token).AsTask();
+            await advisoryRead.Awaiting(t => t).Should().CompleteWithinAsync(
+                TimeSpan.FromSeconds(10), "the broker must publish a MSG_TERMINATED advisory");
+            (await fixture.FetchAsync(TimeSpan.FromSeconds(1), cts.Token))
+                .Should().BeEmpty("a terminated message must not be delivered again");
+        }
+
+        private async Task<SettlementFixture> CreateFixtureAsync(
+            string streamName, ConsumerDisposition verdict, CancellationToken cancellationToken)
+        {
+            var consumerName = streamName + "_C";
+            var subject = "e2e." + streamName.ToLowerInvariant();
+
+            var manager = new NatsConnectionManager(NatsE2eDescriptors.Build(BuildOptions()));
+            await manager.ConnectAsync(cancellationToken);
+            var connection = manager.Connection!;
+            var js = new NatsJSContext(connection);
+            await AssertJetStreamEnabledAsync(js, cancellationToken);
+
+            await js.CreateStreamAsync(new StreamConfig(streamName, new[] { subject }), cancellationToken);
+            var consumer = await js.CreateOrUpdateConsumerAsync(streamName, new ConsumerConfig(consumerName)
+            {
+                AckPolicy = ConsumerConfigAckPolicy.Explicit,
+                AckWait = AckWait,
+                MaxDeliver = 5,
+            }, cancellationToken);
+
+            var (headers, body) = NatsMessageMapper.ToNatsMessage(BuildEnvelope(subject));
+            var ack = await js.PublishAsync(subject, body, headers: headers, cancellationToken: cancellationToken);
+            ack.EnsureSuccess();
+
+            var host = new JetStreamSubscriptionHost(
+                streamName, consumerName, "e2e-bus", manager,
+                (_, _, _) => Task.FromResult(Outcome.Success()),
+                new FixedDispositionResolver(verdict));
+            return new SettlementFixture(manager, js, consumer, host, streamName, consumerName);
+        }
+
+        private static EventEnvelope BuildEnvelope(string subject) => new(
+            new EnvelopeHeaders
+            {
+                MessageId = Guid.Parse("4a1c0d2e-0000-4000-8000-000000000004"),
+                MessageType = "TestEvent",
+                SchemaVersion = 1,
+                CorrelationId = Guid.Parse("4a1c0d2e-0000-4000-8000-0000000000c4"),
+                Topic = subject,
+                ContentType = "application/json",
+                OccurredAtUtc = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+                DeliveryAttempt = 1,
+            },
+            Body: new byte[] { 4, 4, 4 });
+
+        private static async Task<ConsumerInfo> PollAsync(
+            SettlementFixture fixture, Func<ConsumerInfo, bool> condition, string expectation, CancellationToken cancellationToken)
+        {
+            using var timer = new PeriodicTimer(PollInterval);
+            var info = await fixture.ReadInfoAsync(cancellationToken);
+            for (var attempt = 0; attempt < PollAttempts && !condition(info); attempt++)
+            {
+                await timer.WaitForNextTickAsync(cancellationToken);
+                info = await fixture.ReadInfoAsync(cancellationToken);
+            }
+
+            condition(info).Should().BeTrue(
+                "within {0} polls every {1} the broker must show: {2}; last state: ack_pending={3}, redelivered={4}, ack_floor_stream={5}",
+                PollAttempts, PollInterval, expectation, info.NumAckPending, info.NumRedelivered, info.AckFloor.StreamSeq);
+            return info;
+        }
+
+        private sealed class FixedDispositionResolver(ConsumerDisposition verdict) : IConsumerDispositionResolver
+        {
+            public ConsumerDisposition Resolve(EventEnvelope envelope, Outcome outcome) => verdict;
+        }
+
+        private sealed class SettlementFixture(
+            NatsConnectionManager manager,
+            NatsJSContext js,
+            INatsJSConsumer consumer,
+            JetStreamSubscriptionHost host,
+            string streamName,
+            string consumerName) : IAsyncDisposable
+        {
+            public JetStreamSubscriptionHost Host { get; } = host;
+            public NatsConnection Connection => manager.Connection!;
+
+            public async Task<IReadOnlyList<NatsJSMsg<byte[]>>> FetchAsync(
+                TimeSpan expires, CancellationToken cancellationToken)
+            {
+                var messages = new List<NatsJSMsg<byte[]>>();
+                var options = new NatsJSFetchOpts { MaxMsgs = 1, Expires = expires };
+                await foreach (var message in consumer.FetchAsync<byte[]>(options, cancellationToken: cancellationToken))
+                {
+                    messages.Add(message);
+                }
+
+                return messages;
+            }
+
+            public async Task<ConsumerInfo> ReadInfoAsync(CancellationToken cancellationToken)
+                => (await js.GetConsumerAsync(streamName, consumerName, cancellationToken)).Info;
+
+            public ValueTask DisposeAsync() => manager.DisposeAsync();
+        }
     }
 
     // ── Scenario 5 — startup failure on missing infrastructure (Assert mode)
 
-    [SkippableFact]
-    [Trait("Category", "Integration")]
-    public async Task Scenario5_Startup_Fails_When_Expected_Stream_Is_Missing_Under_Assert_Mode()
+    /// <summary>
+    /// Assert-mode discovery against a live JetStream broker: missing stream,
+    /// missing consumer, and a positive control with everything present.
+    /// </summary>
+    public sealed class AssertModeDiscovery : NatsBrokerTestBase
     {
-        Skip.IfNot(_dockerAvailable, "Docker not available");
+        [SkippableFact]
+        [Trait("Category", "Integration")]
+        public async Task Scenario5_Assert_Mode_Fails_When_Expected_Stream_Is_Missing()
+        {
+            SkipIfDockerUnavailable();
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            var (manager, discoverer) = await ConnectAsync(cts.Token);
+            await using var _ = manager;
 
-        // Build a context + descriptor pointing at the live broker. The
-        // descriptor's manager is opened so the discoverer can talk to
-        // JetStream. The discoverer is configured in Assert mode and asks
-        // for a non-existent stream — it must throw.
+            Func<Task> act = () => discoverer.DiscoverAsync(
+                new[] { "S5_DOES_NOT_EXIST" }, Array.Empty<ExpectedConsumer>(), DiscoveryMode.Assert, cts.Token);
 
-        var options = BuildOptions();
-        var ctx = new NatsConnectionContext();
-        var descriptor = BuildDescriptor(options);
-        var manager = ctx.GetOrCreateManager(descriptor);
-        await manager.ConnectAsync();
+            await act.Should().ThrowAsync<InvalidOperationException>()
+                .WithMessage("*S5_DOES_NOT_EXIST*",
+                    "Assert mode must surface a missing stream as a startup failure");
+        }
 
-        var discoverer = new NatsInfrastructureDiscoverer(ctx);
+        [SkippableFact]
+        [Trait("Category", "Integration")]
+        public async Task Scenario5_Assert_Mode_Fails_When_Expected_Consumer_Is_Missing()
+        {
+            SkipIfDockerUnavailable();
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            var (manager, discoverer) = await ConnectAsync(cts.Token);
+            await using var _ = manager;
+            var js = new NatsJSContext(manager.Connection!);
+            await js.CreateStreamAsync(new StreamConfig("S5_NO_CONSUMER", new[] { "e2e.s5.noconsumer" }), cts.Token);
 
-        Func<Task> act = () => discoverer.DiscoverAsync(
-            expectedStreams: new[] { "DOES_NOT_EXIST" },
-            expectedConsumers: Array.Empty<ExpectedConsumer>(),
-            mode: DiscoveryMode.Assert,
-            cancellationToken: CancellationToken.None);
+            Func<Task> act = () => discoverer.DiscoverAsync(
+                new[] { "S5_NO_CONSUMER" },
+                new[] { new ExpectedConsumer("S5_NO_CONSUMER", "S5_MISSING_CONSUMER") },
+                DiscoveryMode.Assert,
+                cts.Token);
 
-        await act.Should().ThrowAsync<InvalidOperationException>()
-            .WithMessage("*DOES_NOT_EXIST*",
-                "Assert mode must surface missing infrastructure as a startup failure");
-    }
+            await act.Should().ThrowAsync<InvalidOperationException>()
+                .WithMessage("*S5_NO_CONSUMER/S5_MISSING_CONSUMER*",
+                    "Assert mode must name the missing consumer; the stream exists so it must not be reported");
+        }
 
-    // ── Helpers ─────────────────────────────────────────────────────────
+        [SkippableFact]
+        [Trait("Category", "Integration")]
+        public async Task Scenario5_Assert_Mode_Passes_When_Stream_And_Consumer_Exist()
+        {
+            SkipIfDockerUnavailable();
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            var (manager, discoverer) = await ConnectAsync(cts.Token);
+            await using var _ = manager;
+            var js = new NatsJSContext(manager.Connection!);
+            await js.CreateStreamAsync(new StreamConfig("S5_PRESENT", new[] { "e2e.s5.present" }), cts.Token);
 
-    private NatsOpts BuildOpts() => NatsOpts.Default with
-    {
-        Url = _container.GetConnectionString(),
-    };
+            Func<Task> streamOnly = () => discoverer.DiscoverAsync(
+                new[] { "S5_PRESENT" }, Array.Empty<ExpectedConsumer>(), DiscoveryMode.Assert, cts.Token);
+            await streamOnly.Should().NotThrowAsync("an existing stream with no expected consumers is complete");
 
-    private NatsOptions BuildOptions() => new()
-    {
-        BusName = "e2e-bus",
-        Servers = _container.GetConnectionString(),
-        ConnectionTimeout = TimeSpan.FromSeconds(5),
-        ReconnectWait = TimeSpan.FromMilliseconds(250),
-        MaxReconnects = 3,
-        RequestTimeout = TimeSpan.FromSeconds(5),
-    };
+            await js.CreateOrUpdateConsumerAsync("S5_PRESENT", new ConsumerConfig("S5_PRESENT_C"), cts.Token);
+            Func<Task> withConsumer = () => discoverer.DiscoverAsync(
+                new[] { "S5_PRESENT" },
+                new[] { new ExpectedConsumer("S5_PRESENT", "S5_PRESENT_C") },
+                DiscoveryMode.Assert,
+                cts.Token);
+            await withConsumer.Should().NotThrowAsync("an existing stream and consumer are complete");
+        }
 
-    private static NatsConnectionDescriptor BuildDescriptor(NatsOptions options)
-    {
-        var capabilities = NatsCapabilityResolver.Resolve(NatsTransportMode.JetStream);
-        var (_, descriptor) = NatsBindingMaterializer.Materialize(
-            NatsTransportMode.JetStream, options, capabilities,
-            Array.Empty<PublishMappingDeclaration>(),
-            Array.Empty<SubscriptionDeclaration>(),
-            new NoopPublisherFactory(),
-            new NoopSubscriptionFactory());
-        return descriptor;
-    }
-
-    private sealed class NoopPublisherFactory : IPublisherFactory
-    {
-        public Dsr.Architecture.Infrastructure.EDA.Abstractions.Bus.IEventPublisher Create(
-            PublishMappingDeclaration declaration,
-            NatsTransportMode mode,
-            NatsConnectionDescriptor descriptor)
-            => throw new InvalidOperationException("no publish declarations expected in e2e fixture");
-    }
-
-    private sealed class NoopSubscriptionFactory : ISubscriptionFactory
-    {
-        public IBoundSubscription Create(
-            SubscriptionDeclaration declaration,
-            NatsTransportMode mode,
-            NatsConnectionDescriptor descriptor)
-            => throw new InvalidOperationException("no subscription declarations expected in e2e fixture");
+        private async Task<(NatsConnectionManager Manager, NatsInfrastructureDiscoverer Discoverer)> ConnectAsync(
+            CancellationToken cancellationToken)
+        {
+            var context = new NatsConnectionContext();
+            var manager = context.GetOrCreateManager(NatsE2eDescriptors.Build(BuildOptions()));
+            await manager.ConnectAsync(cancellationToken);
+            await AssertJetStreamEnabledAsync(new NatsJSContext(manager.Connection!), cancellationToken);
+            return (manager, new NatsInfrastructureDiscoverer(context));
+        }
     }
 }

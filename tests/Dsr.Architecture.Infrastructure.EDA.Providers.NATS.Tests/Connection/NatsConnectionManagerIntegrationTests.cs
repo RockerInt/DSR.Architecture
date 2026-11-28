@@ -2,6 +2,7 @@ using Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Bindings;
 using Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Capabilities;
 using Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Configuration;
 using Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Connection;
+using Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests.Infrastructure;
 using Microsoft.Extensions.Time.Testing;
 using NATS.Client.Core;
 using Testcontainers.Nats;
@@ -16,47 +17,60 @@ namespace Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests.Connection;
 /// lifecycle transitions.
 /// </summary>
 /// <remarks>
-/// All tests are <c>[Trait("Category", "Integration")]</c>. If Docker is not
-/// available in the current environment (<c>DOCKER_HOST</c> unreachable),
-/// the fixture raises a <c>Xunit.SkipException</c> via <see cref="SkippableFact"/>
-/// semantics and the runner reports SKIP rather than FAIL.
+/// All tests are <c>[Trait("Category", "Integration")]</c>. The skip/fail
+/// decision comes from <c>NatsTestEnvironment</c> before the container starts.
+/// Locally, with no Docker daemon, tests skip with the <c>TESTING-ENV-001</c>
+/// reason. Under CI (<c>CI</c> set) a missing daemon or a failed container
+/// start fails the tests; CI never skips.
 /// </remarks>
 public sealed class NatsConnectionManagerIntegrationTests : IAsyncLifetime
 {
-    private readonly NatsContainer _container;
-    private bool _dockerAvailable;
+    private static readonly DateTimeOffset FixedStart = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
-    public NatsConnectionManagerIntegrationTests()
-    {
-        _container = new NatsBuilder().Build();
-    }
+    private readonly NatsContainer _container = new NatsBuilder().Build();
+    private NatsTestEnvironmentDecision _decision;
 
     public async Task InitializeAsync()
     {
-        try
+        var (decision, dockerFailure) = await NatsTestEnvironment.DecideAsync();
+        _decision = decision;
+        if (_decision == NatsTestEnvironmentDecision.FailDockerMissingInCi)
         {
-            await _container.StartAsync();
-            _dockerAvailable = true;
+            throw new InvalidOperationException(
+                NatsTestEnvironment.BuildCiMissingDockerMessage(dockerFailure), dockerFailure);
         }
-        catch
+
+        if (_decision == NatsTestEnvironmentDecision.Start)
         {
-            _dockerAvailable = false;
+            try
+            {
+                await _container.StartAsync();
+            }
+            catch
+            {
+                await _container.DisposeAsync();
+                throw;
+            }
         }
     }
 
     public async Task DisposeAsync()
     {
-        if (_dockerAvailable)
+        if (_decision == NatsTestEnvironmentDecision.Start)
         {
             await _container.DisposeAsync();
         }
     }
 
+    // Xunit skip must be raised from the test body, so every test calls this first.
+    private void SkipIfDockerUnavailable()
+        => Skip.If(_decision == NatsTestEnvironmentDecision.SkipLocally, NatsTestEnvironment.LocalSkipReason);
+
     [SkippableFact]
     [Trait("Category", "Integration")]
     public async Task ConnectAsync_Opens_A_Live_Transport_Connection()
     {
-        Skip.IfNot(_dockerAvailable, "Docker is not available; integration test skipped.");
+        SkipIfDockerUnavailable();
 
         var descriptor = BuildDescriptorFor(_container.GetConnectionString());
         await using var manager = new NatsConnectionManager(descriptor);
@@ -71,7 +85,7 @@ public sealed class NatsConnectionManagerIntegrationTests : IAsyncLifetime
     [Trait("Category", "Integration")]
     public async Task ConnectAsync_Is_Idempotent()
     {
-        Skip.IfNot(_dockerAvailable, "Docker is not available; integration test skipped.");
+        SkipIfDockerUnavailable();
 
         var descriptor = BuildDescriptorFor(_container.GetConnectionString());
         await using var manager = new NatsConnectionManager(descriptor);
@@ -90,7 +104,7 @@ public sealed class NatsConnectionManagerIntegrationTests : IAsyncLifetime
     [Trait("Category", "Integration")]
     public async Task CloseAsync_Performs_Graceful_Shutdown()
     {
-        Skip.IfNot(_dockerAvailable, "Docker is not available; integration test skipped.");
+        SkipIfDockerUnavailable();
 
         var descriptor = BuildDescriptorFor(_container.GetConnectionString());
         await using var manager = new NatsConnectionManager(descriptor);
@@ -106,7 +120,7 @@ public sealed class NatsConnectionManagerIntegrationTests : IAsyncLifetime
     [Trait("Category", "Integration")]
     public async Task ConnectAsync_After_Close_Re_Establishes_Connection()
     {
-        Skip.IfNot(_dockerAvailable, "Docker is not available; integration test skipped.");
+        SkipIfDockerUnavailable();
 
         var descriptor = BuildDescriptorFor(_container.GetConnectionString());
         await using var manager = new NatsConnectionManager(descriptor);
@@ -123,7 +137,7 @@ public sealed class NatsConnectionManagerIntegrationTests : IAsyncLifetime
     [Trait("Category", "Integration")]
     public async Task DisposeAsync_Closes_Live_Connection()
     {
-        Skip.IfNot(_dockerAvailable, "Docker is not available; integration test skipped.");
+        SkipIfDockerUnavailable();
 
         var descriptor = BuildDescriptorFor(_container.GetConnectionString());
         var manager = new NatsConnectionManager(descriptor);
@@ -138,11 +152,11 @@ public sealed class NatsConnectionManagerIntegrationTests : IAsyncLifetime
     [Trait("Category", "Integration")]
     public async Task Backoff_Is_Honoured_Under_Injected_Clock()
     {
-        Skip.IfNot(_dockerAvailable, "Docker is not available; integration test skipped.");
+        SkipIfDockerUnavailable();
 
         // Deterministic time source — the manager exposes TimeProvider for injection,
         // allowing tests to assert on backoff scheduling without wall-clock waits.
-        var fake = new FakeTimeProvider(startDateTime: DateTimeOffset.UtcNow);
+        var fake = new FakeTimeProvider(startDateTime: FixedStart);
 
         var descriptor = BuildDescriptorFor(_container.GetConnectionString());
         await using var manager = new NatsConnectionManager(descriptor)

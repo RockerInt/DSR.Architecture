@@ -20,6 +20,8 @@ namespace Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests.Bus;
 /// </summary>
 public sealed class NatsDeadLetterContractTests
 {
+    private static readonly DateTime FixedUtcNow = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
     // ── 1. DLQ subject derivation — deterministic, matches Kafka fallback ─
 
     [Theory]
@@ -58,7 +60,7 @@ public sealed class NatsDeadLetterContractTests
         original.Add(NatsHeaderKeys.TraceParent, "00-0-0-00");
 
         var dlqHeaders = NatsDeadLetterWriter.BuildDlqHeaders(
-            original, "orders.created", "order-consumer", "boom", DateTime.UtcNow);
+            original, "orders.created", "order-consumer", "boom", FixedUtcNow);
 
         foreach (var kvp in original)
         {
@@ -102,7 +104,7 @@ public sealed class NatsDeadLetterContractTests
             originalHeaders: null,
             originalSubject: "orders.created",
             reason: "malformed-payload",
-            utcNow: DateTime.UtcNow);
+            utcNow: FixedUtcNow);
 
         headers[NatsHeaderKeys.DeadLetterConsumer].ToString().Should().Be("<raw>");
     }
@@ -116,7 +118,7 @@ public sealed class NatsDeadLetterContractTests
         // keys only, no crash.
         Action act = () => NatsDeadLetterWriter.BuildDlqHeaders(
             originalHeaders: null,
-            originalSubject: "s", consumerName: "c", reason: "r", utcNow: DateTime.UtcNow);
+            originalSubject: "s", consumerName: "c", reason: "r", utcNow: FixedUtcNow);
 
         act.Should().NotThrow();
     }
@@ -172,8 +174,8 @@ public sealed class NatsDeadLetterContractTests
         using var activity = new System.Diagnostics.Activity("dlq-test").Start();
 
         NatsDeadLetterWriter.ComputeDlqSubject("s");
-        NatsDeadLetterWriter.BuildDlqHeaders(null, "s", "c", "r", DateTime.UtcNow);
-        NatsDeadLetterWriter.BuildRawDlqHeaders(null, "s", "r", DateTime.UtcNow);
+        NatsDeadLetterWriter.BuildDlqHeaders(null, "s", "c", "r", FixedUtcNow);
+        NatsDeadLetterWriter.BuildRawDlqHeaders(null, "s", "r", FixedUtcNow);
 
         activity.TagObjects.Should().BeEmpty(
             "NatsDeadLetterWriter helpers must not enrich the ambient Activity — parity with KafkaDeadLetterWriter");

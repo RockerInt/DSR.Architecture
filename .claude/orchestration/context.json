@@ -1,449 +1,413 @@
 {
-  "executionId": "exec-8b5e4a7c-1e5a-4d2c-9f3e-eda-nats-v1",
-  "feature": {
-    "id": "legacy-8b5e4a7c",
-    "name": "NATS EDA Provider",
-    "specHash": "30a08edae722730337a75358c87ed0794a04ca69c6d9c5bd6180dddbd6ee8207",
-    "specId": null
+  "delegation": {
+    "gate1": {
+      "baseVersion": 2,
+      "grantedAt": "2026-11-28T17:05:26.439830Z",
+      "maxIterations": 3,
+      "sequence": 6
+    }
   },
-  "gates": {},
+  "executionId": "exec-4b31d681-3469-4eb4-a016-f3015e0e2735",
+  "feature": {
+    "id": "feat-3f9c0203314f",
+    "name": "Close out the NATS provider's remaining test debt: make the end-to-end scenarios K.2 compliant, remove swallowing catches, and make the NATS tests fully deterministic",
+    "specHash": "d8a2e9ccbd392151081494faf2de74ed903833bbd406b61389786aadbe4c4561",
+    "specId": "FS-NATS-CLOSE"
+  },
+  "gates": {
+    "1": {
+      "approvedBy": "agent:macro-approver",
+      "changeLevel": "L1",
+      "planHash": "3414c2631abc0497dc298fc3815166516a65ecf1afb14323c71deb49e06e26e0",
+      "reason": "delegated: macro-approver APPROVE (L1, iteration 2 of 3)",
+      "reportHash": "b17ba8013bad3e258d24305770882d2e9dea1988727e5c45607116eb4aefbcda",
+      "reportPath": ".claude/orchestration/runs/feat-3f9c0203314f/gate-1-approval-10.md",
+      "result": "PASS",
+      "sequence": 10
+    },
+    "2": {
+      "planHash": "5e32b80e3a22911bb1d99dabb721eb0e91c417a899315bebc16a0e5b337bd8c9",
+      "reason": "Micro Plan v3 (Gate 4 remediation) matches contracts §3: 17 rows, 8 columns, sorted, steps 1-4 cover every file_path and test_file once, all edits outside src/. (Correction, history append-only: the Gate 2 reason for v2 said 17 rows; v2 had 16.)",
+      "result": "PASS",
+      "sequence": 29
+    },
+    "3": {
+      "planHash": "5e32b80e3a22911bb1d99dabb721eb0e91c417a899315bebc16a0e5b337bd8c9",
+      "reason": "All 6 LOW/NONE rows carry a justification bullet",
+      "result": "PASS",
+      "sequence": 30
+    },
+    "4": {
+      "planHash": "5e32b80e3a22911bb1d99dabb721eb0e91c417a899315bebc16a0e5b337bd8c9",
+      "reason": "APPROVE",
+      "reportHash": "ebc753b9ce4c9f81c8860ce877969a54aa1408b4a83421266745d7f3eb76901a",
+      "reportPath": ".claude/orchestration/runs/feat-3f9c0203314f/gate-4-report-37.md",
+      "result": "PASS",
+      "sequence": 37
+    },
+    "5": {
+      "planHash": "5e32b80e3a22911bb1d99dabb721eb0e91c417a899315bebc16a0e5b337bd8c9",
+      "reason": "READY — WARN accepted: only environmental (suppressed) failures",
+      "reportHash": "21a5eeb469bd2f0a450ac6aa60321311036e307d5f9eea8e3b68a5339f8038fb",
+      "reportPath": ".claude/orchestration/runs/feat-3f9c0203314f/gate-5-run-38/summary.md",
+      "result": "PASS",
+      "sequence": 38
+    }
+  },
   "history": [
     {
-      "event": "macro_plan_emitted",
-      "hash": "8dfb06bb17f5f48d363239c238bdfdda438c5943c3a45b878800df4413356db6",
-      "legacyStage": "macro",
+      "event": "context_initialized",
+      "hash": "d8a2e9ccbd392151081494faf2de74ed903833bbd406b61389786aadbe4c4561",
       "sequence": 1,
       "stage": "macro",
-      "ts": "2026-04-21T06:16:34Z",
+      "ts": "2026-11-28T16:46:32.015888Z"
+    },
+    {
+      "event": "stage_changed",
+      "from": "macro",
+      "reason": "macro plan v1 recorded",
+      "sequence": 2,
+      "stage": "macro_refinement",
+      "to": "macro_refinement",
+      "ts": "2026-11-28T16:49:29.032234Z"
+    },
+    {
+      "event": "macro_plan_recorded",
+      "hash": "97875aad7a8c167a8a8c690cd50e062a4cd8fc1d3ebbf11839a858f24a9047c4",
+      "sequence": 3,
+      "stage": "macro_refinement",
+      "ts": "2026-11-28T16:49:29.032571Z",
       "version": 1
     },
     {
-      "event": "macro_plan_emitted",
-      "hash": "1c81fea8c5d763c849fe10dc556ee929e412e0c053717dd5b3f5bd65dd41847c",
-      "legacyStage": "macro_refinement",
-      "sequence": 2,
+      "event": "gate_1",
+      "hash": "97875aad7a8c167a8a8c690cd50e062a4cd8fc1d3ebbf11839a858f24a9047c4",
+      "reason": "User feedback on Macro Plan v1 (CI skip policy, consume-loop coverage gap, real tracking id); no approval phrase",
+      "result": "HALT",
+      "sequence": 4,
       "stage": "macro_refinement",
-      "ts": "2026-04-21T06:39:45Z",
+      "ts": "2026-11-28T16:54:05.913114Z"
+    },
+    {
+      "event": "macro_plan_recorded",
+      "hash": "a93e645e0f704933dcdd62f09ef1ee50dd7221489bfe1ab2ab494a5620bbfce3",
+      "sequence": 5,
+      "stage": "macro_refinement",
+      "ts": "2026-11-28T16:57:25.204215Z",
       "version": 2
     },
     {
-      "event": "approval_phrase_received",
-      "legacyStage": "gate_1",
-      "phrase": "APPROVED MACRO PLAN",
-      "sequence": 3,
-      "stage": "macro_refinement",
-      "ts": "2026-04-24T00:00:00Z"
-    },
-    {
-      "event": "gate_2_pass",
-      "legacyStage": "micro_planning",
-      "note": "Micro Plan vNext+6 entries complete; all IEG tier HIGH",
-      "sequence": 4,
-      "stage": "micro",
-      "ts": "2026-04-24T00:00:01Z"
-    },
-    {
-      "event": "gate_3_pass",
-      "legacyStage": "quality_readiness",
-      "note": "All entries IEG tier HIGH; no LOW/NONE entries require justification",
-      "sequence": 5,
-      "stage": "micro",
-      "ts": "2026-04-24T00:00:02Z"
-    },
-    {
-      "event": "step_13_complete",
-      "files_added": 1,
-      "files_modified": 1,
-      "legacyStage": "implementation",
+      "event": "gate1_delegated",
+      "note": "max 3 reviewer iterations",
       "sequence": 6,
-      "stage": "implementation",
-      "ts": "2026-04-24T00:00:03Z"
+      "stage": "macro_refinement",
+      "ts": "2026-11-28T17:05:26.439627Z"
     },
     {
-      "event": "approval_phrase_received_with_explicit_constraints",
-      "legacyStage": "gate_1",
-      "note": "user enumerated nine non-negotiable constraints; verified against current state",
-      "phrase": "APPROVED MACRO PLAN",
+      "event": "macro_plan_recorded",
+      "hash": "833a06b97210ba99621fe51849494d00ca30bbebcc0ac9293fc3e58bce734cae",
       "sequence": 7,
       "stage": "macro_refinement",
-      "ts": "2026-04-24T00:00:04Z"
+      "ts": "2026-11-28T17:08:11.663403Z",
+      "version": 3
     },
     {
-      "event": "step_13_formal_constraint_closure",
-      "files_added": 0,
-      "files_modified": 3,
-      "legacyStage": "implementation",
-      "note": "widened sole-producer guards to catch tuple returns (constraint 2); added instance-level descriptor completeness test (constraint 8); doc hygiene",
+      "event": "gate_1",
+      "hash": "833a06b97210ba99621fe51849494d00ca30bbebcc0ac9293fc3e58bce734cae",
+      "reason": "delegated: macro-approver REVISE on v3 (iteration 1): backlog filename outside Architecture; tracking-id format",
+      "result": "HALT",
       "sequence": 8,
-      "stage": "implementation",
-      "ts": "2026-04-24T00:00:05Z"
+      "stage": "macro_refinement",
+      "ts": "2026-11-28T17:09:47.515491Z"
     },
     {
-      "event": "approval_phrase_received_for_step_14",
-      "legacyStage": "gate_1",
-      "note": "Option A authoritatively resolved: ctor-scope branching allowed; Roslyn guard + Testcontainers authorized",
-      "phrase": "APPROVED MACRO PLAN",
+      "event": "macro_plan_recorded",
+      "hash": "3414c2631abc0497dc298fc3815166516a65ecf1afb14323c71deb49e06e26e0",
       "sequence": 9,
       "stage": "macro_refinement",
-      "ts": "2026-04-24T00:00:06Z"
+      "ts": "2026-11-28T17:11:29.193295Z",
+      "version": 4
     },
     {
-      "event": "step_14_complete",
-      "files_added": 4,
-      "files_modified": 2,
-      "legacyStage": "implementation",
-      "note": "NatsConnectionManager + unit/integration tests + ConnectionManagerPureExecutorGuard (Roslyn); csproj package refs added; ConnectionDescriptorImmutabilityGuard sole-consumer caveat removed",
+      "event": "gate_1",
+      "hash": "3414c2631abc0497dc298fc3815166516a65ecf1afb14323c71deb49e06e26e0",
+      "reason": "delegated: macro-approver APPROVE (L1, iteration 2 of 3)",
+      "report": ".claude/orchestration/runs/feat-3f9c0203314f/gate-1-approval-10.md",
+      "result": "PASS",
       "sequence": 10,
-      "stage": "implementation",
-      "ts": "2026-04-24T00:00:07Z"
+      "stage": "macro_refinement",
+      "ts": "2026-11-28T17:12:29.900796Z"
     },
     {
-      "event": "approval_phrase_received_for_step_15",
-      "legacyStage": "gate_1",
-      "phrase": "APPROVED MACRO PLAN",
+      "event": "stage_changed",
+      "from": "macro_refinement",
+      "reason": "Gate 1 passed",
       "sequence": 11,
-      "stage": "macro_refinement",
-      "ts": "2026-04-24T00:00:08Z"
+      "stage": "micro",
+      "to": "micro",
+      "ts": "2026-11-28T17:12:29.900806Z"
     },
     {
-      "event": "step_15_complete",
-      "files_added": 2,
-      "files_modified": 0,
-      "legacyStage": "implementation",
-      "note": "NatsConfigRedactor + NatsConfigRedactorTests (10 unit tests). No production edits outside Telemetry/; no framework coupling introduced.",
+      "event": "micro_plan_recorded",
+      "hash": "c1fe2ed811a7203b0bc8736e6ea82b2cb00abf439f471b7ab6604858fc66d6ec",
       "sequence": 12,
-      "stage": "implementation",
-      "ts": "2026-04-24T00:00:09Z"
+      "stage": "micro",
+      "ts": "2026-11-28T17:17:22.049189Z",
+      "version": 1
     },
     {
-      "event": "approval_phrase_received_for_step_16",
-      "legacyStage": "gate_1",
-      "phrase": "APPROVED MACRO PLAN",
+      "event": "gate_2",
+      "hash": "c1fe2ed811a7203b0bc8736e6ea82b2cb00abf439f471b7ab6604858fc66d6ec",
+      "reason": "Micro Plan v1 matches contracts §3: 15 rows, 8 columns each, sorted, steps 1-4 contiguous covering every file once, all edits outside src/ within Macro §2 scope",
+      "result": "PASS",
       "sequence": 13,
-      "stage": "macro_refinement",
-      "ts": "2026-04-24T00:00:10Z"
+      "stage": "micro",
+      "ts": "2026-11-28T17:17:22.119751Z"
     },
     {
-      "event": "step_16_complete",
-      "files_added": 2,
-      "files_modified": 0,
-      "legacyStage": "implementation",
-      "note": "NatsActivityEnrichment + 18 unit tests. Attribute taxonomy resolved against actual Kafka provider (messaging.destination.name, operation='receive') — Kafka-parity directive took precedence over literal attribute names in the Step 16 text.",
+      "event": "gate_3",
+      "hash": "c1fe2ed811a7203b0bc8736e6ea82b2cb00abf439f471b7ab6604858fc66d6ec",
+      "reason": "All LOW/NONE rows (6) carry a justification bullet",
+      "result": "PASS",
       "sequence": 14,
-      "stage": "implementation",
-      "ts": "2026-04-24T00:00:11Z"
+      "stage": "micro",
+      "ts": "2026-11-28T17:17:22.182185Z"
     },
     {
-      "event": "approval_phrase_received_for_step_17",
-      "legacyStage": "gate_1",
-      "phrase": "APPROVED MACRO PLAN",
+      "event": "stage_changed",
+      "from": "micro",
+      "reason": "advance",
       "sequence": 15,
-      "stage": "macro_refinement",
-      "ts": "2026-04-24T00:00:12Z"
+      "stage": "implementation",
+      "to": "implementation",
+      "ts": "2026-11-28T17:17:22.263321Z"
     },
     {
-      "event": "step_17_complete",
-      "files_added": 2,
-      "files_modified": 0,
-      "legacyStage": "implementation",
-      "note": "NatsDeadLetterWriter + NatsDeadLetterContractTests (13 tests). Architectural deviation: bindings.GetPublisher(mappingKey) not used — Kafka parity implies shared-transport-handle model; writer takes INatsConnection directly. Deviation flagged explicitly; proceeded on Kafka-parity-first basis per the step's 'HARD REQUIREMENT'.",
+      "event": "stage_changed",
+      "from": "implementation",
+      "reason": "advance",
       "sequence": 16,
-      "stage": "implementation",
-      "ts": "2026-04-24T00:00:13Z"
+      "stage": "micro",
+      "to": "micro",
+      "ts": "2026-11-28T17:21:10.599794Z"
     },
     {
-      "event": "approval_phrase_received_for_step_18",
-      "legacyStage": "gate_1",
-      "phrase": "APPROVED MACRO PLAN",
+      "event": "micro_plan_recorded",
+      "hash": "ab756a3301dd21d00e94bb2777fe9806a24046896baae5d188fadfe78a7dbf91",
       "sequence": 17,
-      "stage": "macro_refinement",
-      "ts": "2026-04-24T00:00:14Z"
+      "stage": "micro",
+      "ts": "2026-11-28T17:24:11.387367Z",
+      "version": 2
     },
     {
-      "event": "step_18_complete",
-      "files_added": 2,
-      "files_modified": 0,
-      "legacyStage": "implementation",
-      "note": "NatsCoreEventPublisher + NatsCoreEventPublisherTests (14 tests). Implements IEventPublisher for Durability=None. No durability branching (capability materialized OUT at Phase 2). Retry classification: NatsException/cancellation -> PersistenceTransient; ArgumentException/InvalidOperationException/unknown -> CriticalUnknown. Classify helper exposed internally for deterministic testing.",
+      "event": "gate_2",
+      "hash": "ab756a3301dd21d00e94bb2777fe9806a24046896baae5d188fadfe78a7dbf91",
+      "reason": "Micro Plan v2 (FF-T01 remediation) matches contracts §3: 17 rows, 8 columns, sorted, delete row names deleted test file, steps 1-4 cover every file once, all edits outside src/",
+      "result": "PASS",
       "sequence": 18,
-      "stage": "implementation",
-      "ts": "2026-04-24T00:00:15Z"
+      "stage": "micro",
+      "ts": "2026-11-28T17:24:11.481037Z"
     },
     {
-      "event": "approval_phrase_received_for_step_19",
-      "legacyStage": "gate_1",
-      "phrase": "APPROVED MACRO PLAN",
+      "event": "gate_3",
+      "hash": "ab756a3301dd21d00e94bb2777fe9806a24046896baae5d188fadfe78a7dbf91",
+      "reason": "All 7 LOW/NONE rows carry a justification bullet",
+      "result": "PASS",
       "sequence": 19,
-      "stage": "macro_refinement",
-      "ts": "2026-04-27T00:00:00Z"
+      "stage": "micro",
+      "ts": "2026-11-28T17:24:11.547263Z"
     },
     {
-      "event": "step_19_complete",
-      "files_added": 2,
-      "files_modified": 0,
-      "legacyStage": "implementation",
-      "note": "JetStreamEventPublisher + JetStreamEventPublisherTests (14 tests). Implements IEventPublisher for Durability=Persistent via NatsJSContext. Awaits server ack; ack.Error -> terminal. Classify mirrors Step 18 verdicts for shared exception types; NatsJSException -> terminal CriticalUnknown (protocol/validation). Strict parity asserted via Classification_Matches_Core_Publisher_For_Shared_Exception_Types theory test.",
+      "event": "stage_changed",
+      "from": "micro",
+      "reason": "advance",
       "sequence": 20,
       "stage": "implementation",
-      "ts": "2026-04-27T00:00:01Z"
+      "to": "implementation",
+      "ts": "2026-11-28T17:24:11.612767Z"
     },
     {
-      "event": "approval_phrase_received_for_step_20",
-      "legacyStage": "gate_1",
-      "phrase": "APPROVED MACRO PLAN",
+      "event": "step_completed",
       "sequence": 21,
-      "stage": "macro_refinement",
-      "ts": "2026-04-27T00:00:02Z"
+      "stage": "implementation",
+      "step": 1,
+      "ts": "2026-11-28T17:25:41.312986Z"
     },
     {
-      "event": "step_20_complete",
-      "files_added": 2,
-      "files_modified": 0,
-      "legacyStage": "implementation",
-      "note": "NatsCoreSubscriptionHost + NatsCoreSubscriptionHostTests (18 tests). Implements IBoundSubscription for Durability=None. At-most-once: no ack/nak. Pipeline failures and mapper-poison logged loudly, never swallowed; DLQ is pipeline-middleware concern. Capability materialized OUT into the type identity; reflection guards verify no NatsOptions/NatsCapabilitySet/NatsTransportBindings references.",
+      "event": "step_completed",
+      "note": "two testers on disjoint files; full NATS project 395/395 passed, notExecuted=0",
       "sequence": 22,
       "stage": "implementation",
-      "ts": "2026-04-27T00:00:03Z"
+      "step": 2,
+      "ts": "2026-11-28T17:32:33.746329Z"
     },
     {
-      "event": "approval_phrase_received_for_step_21",
-      "legacyStage": "gate_1",
-      "phrase": "APPROVED MACRO PLAN",
+      "event": "step_completed",
+      "note": "guard --fail-on-skipped + NATS step probe; fixture fails with flag, passes without",
       "sequence": 23,
-      "stage": "macro_refinement",
-      "ts": "2026-04-27T00:00:04Z"
+      "stage": "implementation",
+      "step": 3,
+      "ts": "2026-11-28T17:34:01.172728Z"
     },
     {
-      "event": "step_21_complete",
-      "files_added": 2,
-      "files_modified": 0,
-      "legacyStage": "implementation",
-      "note": "JetStreamSubscriptionHost + JetStreamSubscriptionHostTests (16 tests). At-least-once via JetStream consume. MapDisposition: Ack→Ack, Retry→Nak, DeadLetter→Term — total over the enum, single decision point. No try/catch decides ack/nak; pipeline contract violation surfaces as log + no-ack (server max-deliver eventually terminates). DLQ via pipeline middleware (host doesn't write); IConsumerDispositionResolver injected per cross-provider parity.",
+      "event": "step_completed",
+      "note": "governance records corrected; test_file already exercised in step 2",
       "sequence": 24,
       "stage": "implementation",
-      "ts": "2026-04-27T00:00:05Z"
+      "step": 4,
+      "ts": "2026-11-28T17:35:13.570618Z"
     },
     {
-      "event": "approval_phrase_received_for_step_22",
-      "legacyStage": "gate_1",
-      "phrase": "APPROVED MACRO PLAN",
+      "event": "stage_changed",
+      "from": "implementation",
+      "reason": "advance",
       "sequence": 25,
-      "stage": "macro_refinement",
-      "ts": "2026-04-27T00:00:06Z"
-    },
-    {
-      "event": "step_22_complete",
-      "files_added": 2,
-      "files_modified": 0,
-      "legacyStage": "implementation",
-      "note": "NatsInfrastructureDiscoverer + NatsInfrastructureDiscovererTests (15 tests). Phase 3 read-only: existence probes via GetStreamAsync/GetConsumerAsync only; no mutating method calls (verified by source-text scan). Two modes: LogOnly (warn) and Assert (throw). No automatic creation, no retries, no fallback. Pure Aggregate helper deterministic and testable without broker.",
-      "sequence": 26,
-      "stage": "implementation",
-      "ts": "2026-04-27T00:00:07Z"
-    },
-    {
-      "event": "approval_phrase_received_for_step_23",
-      "legacyStage": "gate_1",
-      "phrase": "APPROVED MACRO PLAN",
-      "sequence": 27,
-      "stage": "macro_refinement",
-      "ts": "2026-04-27T00:00:08Z"
-    },
-    {
-      "event": "step_23_complete",
-      "files_added": 2,
-      "files_modified": 0,
-      "legacyStage": "implementation",
-      "note": "NatsStartupOrchestrator + NatsStartupOrchestratorTests (14 tests). Three-phase gate executor: Validate → Materialize → Discover. Strict sequential await; no try/catch; no parallel primitives; no retry; no fallback. Source-text fitness functions verify absence of catch/Task.WhenAll/Task.Run/while loops/Retry/Fallback patterns. Phase 1 failure verified to skip Phase 2 via ObservingPublisherFactory.",
-      "sequence": 28,
-      "stage": "implementation",
-      "ts": "2026-04-27T00:00:09Z"
-    },
-    {
-      "event": "approval_phrase_received_for_step_24",
-      "legacyStage": "gate_1",
-      "phrase": "APPROVED MACRO PLAN",
-      "sequence": 29,
-      "stage": "macro_refinement",
-      "ts": "2026-04-27T00:00:10Z"
-    },
-    {
-      "event": "step_24_complete",
-      "files_added": 2,
-      "files_modified": 0,
-      "legacyStage": "implementation",
-      "note": "NatsTransportBuilder + NatsEdaBuilderExtensions + 4 internal mode-bound factories + NatsConnectionContext + NatsTransportRegistration record (single file) + 16 tests. Public surface: NatsTransportBuilder (sealed) + AddNats extension only. UseCoreNats/UseJetStream fluent named methods (no boolean params; no public NatsTransportMode). Build() registers all runtime services via TryAdd*; reflection scan verifies no internal types leak; source-text scan verifies no startup-phase execution at registration.",
-      "sequence": 30,
-      "stage": "implementation",
-      "ts": "2026-04-27T00:00:11Z"
-    },
-    {
-      "event": "audit_complete",
-      "legacyStage": "stage_4_audit",
-      "note": "2 T2 blockers (JetStream stream/subject conflation + factory↔manager↔context circular dep), 1 T1 debt (OptionsRuntimeIsolationGuard missing), 7 weak spots, multiple simplification opportunities.",
-      "sequence": 31,
       "stage": "governance",
-      "ts": "2026-04-27T00:00:12Z",
-      "verdict": "PASS_WITH_WARNINGS"
+      "to": "governance",
+      "ts": "2026-11-28T17:35:13.633273Z"
     },
     {
-      "event": "approval_phrase_received_for_stage_5",
-      "legacyStage": "gate_1",
-      "phrase": "APPROVED MACRO PLAN",
+      "event": "gate_4",
+      "hash": "ab756a3301dd21d00e94bb2777fe9806a24046896baae5d188fadfe78a7dbf91",
+      "reason": "auditor CONDITIONAL_APPROVE with RA1-RA3 OPEN; ctx.py refused PASS. RA1 (no full overwrite of MultiAgent-ExecutionLog/SafetySummary) and RA2 (PR-description trade-offs) cannot be DONE before Gate 4",
+      "result": "HALT",
+      "sequence": 26,
+      "stage": "governance",
+      "ts": "2026-11-28T17:43:12.890088Z"
+    },
+    {
+      "event": "stage_changed",
+      "from": "governance",
+      "reason": "Gate 4 remediation: auditor RA1-RA3 plus maintainer directives (v3)",
+      "sequence": 27,
+      "stage": "micro",
+      "to": "micro",
+      "ts": "2026-11-28T18:26:29.895259Z"
+    },
+    {
+      "event": "micro_plan_recorded",
+      "hash": "5e32b80e3a22911bb1d99dabb721eb0e91c417a899315bebc16a0e5b337bd8c9",
+      "sequence": 28,
+      "stage": "micro",
+      "ts": "2026-11-28T18:31:38.470747Z",
+      "version": 3
+    },
+    {
+      "event": "gate_2",
+      "hash": "5e32b80e3a22911bb1d99dabb721eb0e91c417a899315bebc16a0e5b337bd8c9",
+      "reason": "Micro Plan v3 (Gate 4 remediation) matches contracts §3: 17 rows, 8 columns, sorted, steps 1-4 cover every file_path and test_file once, all edits outside src/. (Correction, history append-only: the Gate 2 reason for v2 said 17 rows; v2 had 16.)",
+      "result": "PASS",
+      "sequence": 29,
+      "stage": "micro",
+      "ts": "2026-11-28T18:31:38.540103Z"
+    },
+    {
+      "event": "gate_3",
+      "hash": "5e32b80e3a22911bb1d99dabb721eb0e91c417a899315bebc16a0e5b337bd8c9",
+      "reason": "All 6 LOW/NONE rows carry a justification bullet",
+      "result": "PASS",
+      "sequence": 30,
+      "stage": "micro",
+      "ts": "2026-11-28T18:31:38.614585Z"
+    },
+    {
+      "event": "stage_changed",
+      "from": "micro",
+      "reason": "advance",
+      "sequence": 31,
+      "stage": "implementation",
+      "to": "implementation",
+      "ts": "2026-11-28T18:31:38.689090Z"
+    },
+    {
+      "event": "step_completed",
+      "note": "v3: base class + descriptors moved to Infrastructure/, CI cause carried; 397/397, FF-T01 pass",
       "sequence": 32,
-      "stage": "macro_refinement",
-      "ts": "2026-04-27T00:00:13Z"
+      "stage": "implementation",
+      "step": 1,
+      "ts": "2026-11-28T18:34:04.777970Z"
     },
     {
-      "event": "stage_5_complete",
-      "files_added": 2,
-      "files_modified": 6,
-      "legacyStage": "stage_5_integration_fixes",
-      "note": "FIX 1: SubscriptionDeclaration.StreamName (init-only optional) + JetStream factory uses it explicitly. FIX 2+3: factories take NatsConnectionContext instead of NatsConnectionManager; Initialize removed; GetOrCreateManager(descriptor)/GetManagerOrNull replace the Initialize pattern. FIX 4: OptionsRuntimeIsolationGuard created (4 fitness tests). New integration test verifies DI graph resolves and materializer executes end-to-end via DI-resolved factories. All audit blockers cleared without architectural changes or new abstractions.",
+      "event": "step_completed",
+      "note": "v3: duplicate Scenario2_* removed; Bus file now identical to main; 395/395",
       "sequence": 33,
       "stage": "implementation",
-      "ts": "2026-04-27T00:00:14Z"
+      "step": 2,
+      "ts": "2026-11-28T18:35:02.756080Z"
     },
     {
-      "event": "approval_phrase_received_for_stage_6",
-      "legacyStage": "gate_1",
-      "phrase": "APPROVED MACRO PLAN",
+      "event": "step_completed",
+      "note": "v3: backlog TESTING-OBSERVABILITY-001, SIMPLIFICATION-005; TASK 2 and §15 updated",
       "sequence": 34,
-      "stage": "macro_refinement",
-      "ts": "2026-04-27T00:00:15Z"
+      "stage": "implementation",
+      "step": 3,
+      "ts": "2026-11-28T18:36:06.491849Z"
     },
     {
-      "event": "stage_6_complete",
-      "files_added": 4,
-      "files_modified": 1,
-      "legacyStage": "stage_6_production_readiness",
-      "note": "TASK 1: NatsStartupHostedService + NatsStartupRequestSource (single file) + DI registration. TASK 2: NatsProviderEndToEndTests (6 [SkippableFact]) covering all 5 user scenarios. TASK 3: ObservabilityVerificationTests (7 tests) verifying attribute completeness across publish/consume/DLQ enrichment surfaces.",
+      "event": "step_completed",
+      "note": "v3: carried-over rows re-verified, no edits (see v3-verification.txt)",
       "sequence": 35,
       "stage": "implementation",
-      "ts": "2026-04-27T00:00:16Z"
+      "step": 4,
+      "ts": "2026-11-28T18:36:36.336229Z"
     },
     {
-      "event": "context_migrated",
-      "note": "pre-v4 context migrated to execution-context/v4",
+      "event": "stage_changed",
+      "from": "implementation",
+      "reason": "advance",
       "sequence": 36,
       "stage": "governance",
-      "ts": "2026-11-27T20:30:00.000000Z"
+      "to": "governance",
+      "ts": "2026-11-28T18:36:36.400436Z"
+    },
+    {
+      "event": "gate_4",
+      "hash": "5e32b80e3a22911bb1d99dabb721eb0e91c417a899315bebc16a0e5b337bd8c9",
+      "reason": "APPROVE",
+      "report": ".claude/orchestration/runs/feat-3f9c0203314f/gate-4-report-37.md",
+      "result": "PASS",
+      "sequence": 37,
+      "stage": "governance",
+      "ts": "2026-11-28T18:41:00.470933Z"
+    },
+    {
+      "event": "gate_5",
+      "hash": "5e32b80e3a22911bb1d99dabb721eb0e91c417a899315bebc16a0e5b337bd8c9",
+      "reason": "READY — WARN accepted: only environmental (suppressed) failures",
+      "report": ".claude/orchestration/runs/feat-3f9c0203314f/gate-5-run-38/summary.md",
+      "result": "PASS",
+      "sequence": 38,
+      "stage": "governance",
+      "ts": "2026-11-28T18:41:56.293417Z"
+    },
+    {
+      "event": "stage_changed",
+      "from": "governance",
+      "reason": "advance",
+      "sequence": 39,
+      "stage": "done",
+      "to": "done",
+      "ts": "2026-11-28T18:42:13.409330Z"
     }
   ],
-  "lastUpdated": "2026-11-27T20:30:00.000000Z",
-  "legacy": {
-    "executionPlanVersionLabel": "vNext+8",
-    "microPlanVersionLabel": "vNext+6",
-    "note": "Migrated on 2026-11-27 from the pre-v4 context (array root, non-enum stage, duplicate keys). Informational only: no gate, agent or score may read this block. Legacy history 'ts' values were synthetic (00:00:00, 00:00:01, ...). microPlan.hash was a copy of macroPlan.hash and was discarded. macroPlan.version was 3 but only versions 1-2 were ever recorded; set to 2. The last audit (PASS_WITH_WARNINGS, a non-contract verdict) predates Stages 5 and 6, so the feature is left in 'governance' awaiting a fresh Auditor + QGS run.",
-    "stage6": {
-      "constraintsVerified": [
-        "TASK 1 — NatsStartupHostedService implements IHostedService; resolves orchestrator; calls RunAsync; rethrows on failure (LogStartupFailed at Critical first); StopAsync is no-op.",
-        "TASK 1 — NatsStartupRequestSource is the registration-pipeline accumulator for intents/declarations/expected-infrastructure/discovery-mode; produces a fresh StartupRequest at host-start.",
-        "TASK 1 — DI registration: TryAddSingleton<NatsStartupRequestSource>() + AddHostedService<NatsStartupHostedService>(). The orchestrator now runs automatically at app start.",
-        "TASK 2 — End-to-end Testcontainers test class with 5 user-mandated scenarios: publish→consume, transient-vs-terminal classification, DLQ emission, JetStream ack reachability, Assert-mode startup failure on missing infra. All [SkippableFact]-gated; skip cleanly if Docker absent.",
-        "TASK 3 — Observability verification: 7 trace-completeness tests covering all three enrichment surfaces (publish/consume/DLQ); attribute names pinned to Kafka-parity literals; operation values pinned ('publish'/'receive'/'dlq'); deterministic snapshot equivalence asserted.",
-        "DO NOT modify architecture — preserved. No prior step artifact altered substantively (only NatsTransportBuilder registers the new HostedService + RequestSource).",
-        "DO NOT introduce new abstractions — preserved. Two new internal types (NatsStartupHostedService implementing existing IHostedService; NatsStartupRequestSource as a plain accumulator). No new interfaces.",
-        "DO NOT weaken guards — preserved. All existing guards remain enforced; OptionsRuntimeIsolationGuard from Stage 5 still active."
-      ],
-      "id": "stage_6",
-      "name": "Production Readiness Completion",
-      "previousSteps": [
-        "step_12_complete",
-        "step_13_formal_constraint_closure",
-        "step_14_complete",
-        "step_15_complete",
-        "step_16_complete",
-        "step_17_complete",
-        "step_18_complete",
-        "step_19_complete",
-        "step_20_complete",
-        "step_21_complete",
-        "step_22_complete",
-        "step_23_complete"
-      ],
-      "scope": [
-        "TASK 1 — src/Startup/NatsStartupHostedService.cs (new IHostedService + co-located NatsStartupRequestSource accumulator)",
-        "TASK 1 — src/Configuration/NatsTransportBuilder.cs (registers NatsStartupRequestSource + AddHostedService<NatsStartupHostedService>)",
-        "TASK 1 — tests/Startup/NatsStartupHostedServiceTests.cs (new — 4 unit tests)",
-        "TASK 2 — tests/EndToEnd/NatsProviderEndToEndTests.cs (new — 6 [SkippableFact] integration tests covering 5 user-mandated scenarios)",
-        "TASK 3 — tests/Telemetry/ObservabilityVerificationTests.cs (new — 7 trace-completeness tests)"
-      ],
-      "status": "complete"
-    },
-    "step24Snapshot": {
-      "constraintsVerified": [
-        "internal sealed partial class NatsDeadLetterWriter",
-        "uses existing DLQ contract (no new abstraction)",
-        "uses NatsMessageMapper: header taxonomy shared via NatsHeaderKeys (Step 7 artifact)",
-        "uses NatsActivityEnrichment: available but intentionally not invoked (Kafka parity)",
-        "uses NatsTransportBindings: NOT taken as ctor dep — see architecturalDeviationsFromStep17Text",
-        "no NatsOptions read",
-        "no NatsCapabilitySet read",
-        "no durability/capability branching",
-        "Kafka parity: byte-for-byte payload preservation, same trigger semantics, same observability (empty) attribute set, same poison-classifier trigger-agnosticism",
-        "no new DLQ abstraction introduced",
-        "no changes to EDA core contracts",
-        "no fallback logic",
-        "no retries inside writer",
-        "no capability-based branching"
-      ],
-      "deferred": [
-        "OptionsRuntimeIsolationGuard scope extension — future hardening step",
-        "Host-start IHostedService that runs NatsStartupOrchestrator and Initialize()s the NatsConnectionContext — out of Step 24 scope (Step 24 is registration only)",
-        "Testcontainers-backed integration test of full DI wiring + bootstrap — covered when host-start step lands",
-        "Step 25 onwards — explicitly out of scope"
-      ],
-      "guardCoverageStatus": {
-        "CapabilityRuntimeIsolationGuard": "covers .Bus/.Subscriptions/.Connection; Configuration/Startup namespaces correctly out-of-scope",
-        "OptionsRuntimeIsolationGuard": "still absent — future hardening step"
-      },
-      "guardsCiBlocking": [
-        "CapabilityRuntimeIsolationGuard",
-        "BindingImmutabilityGuard",
-        "ConnectionDescriptorImmutabilityGuard",
-        "ConnectionManagerPureExecutorGuard"
-      ],
-      "note": "Second copy of duplicated keys, left over from Steps 17-24. Stale: guardCoverageStatus/deferred still list OptionsRuntimeIsolationGuard as absent, but Stage 5 (FIX 4) created it; the host-start IHostedService listed as deferred was delivered in Stage 6.",
-      "previousSteps": [
-        "step_12_complete",
-        "step_13_formal_constraint_closure",
-        "step_14_complete",
-        "step_15_complete",
-        "step_16_complete"
-      ],
-      "publicSurfaceAddition": [
-        "NatsTransportBuilder (sealed, : EdaTransportBuilder)",
-        "NatsTransportBuilder.Options : NatsOptions (pre-existing public type)",
-        "NatsTransportBuilder.UseCoreNats() : NatsTransportBuilder",
-        "NatsTransportBuilder.UseJetStream() : NatsTransportBuilder",
-        "NatsTransportBuilder.ProviderName : string",
-        "NatsEdaBuilderExtensions.AddNats(IEdaBuilder, Action<NatsTransportBuilder>) : IEdaBuilder"
-      ],
-      "untouched": [
-        "All previous step artifacts (Steps 12-23) — strict scope guard: DO NOT modify any previous step",
-        "Kafka provider — untouched",
-        "EDA.Abstractions — untouched"
-      ]
-    }
-  },
+  "lastUpdated": "2026-11-28T18:42:13.409502Z",
   "macroPlan": {
     "approved": true,
-    "approvedAt": "2026-04-24T00:00:00Z",
-    "approvedHash": "1c81fea8c5d763c849fe10dc556ee929e412e0c053717dd5b3f5bd65dd41847c",
-    "hash": "1c81fea8c5d763c849fe10dc556ee929e412e0c053717dd5b3f5bd65dd41847c",
-    "path": null,
-    "version": 2
+    "approvedAt": "2026-11-28T17:12:29.900489Z",
+    "approvedHash": "3414c2631abc0497dc298fc3815166516a65ecf1afb14323c71deb49e06e26e0",
+    "hash": "3414c2631abc0497dc298fc3815166516a65ecf1afb14323c71deb49e06e26e0",
+    "path": ".claude/orchestration/runs/feat-3f9c0203314f/macro-plan-v4.md",
+    "version": 4
   },
   "microPlan": {
-    "hash": null,
-    "parentMacroHash": "1c81fea8c5d763c849fe10dc556ee929e412e0c053717dd5b3f5bd65dd41847c",
-    "path": null,
-    "version": 1
+    "hash": "5e32b80e3a22911bb1d99dabb721eb0e91c417a899315bebc16a0e5b337bd8c9",
+    "parentMacroHash": "3414c2631abc0497dc298fc3815166516a65ecf1afb14323c71deb49e06e26e0",
+    "path": ".claude/orchestration/runs/feat-3f9c0203314f/micro-plan-v3.md",
+    "version": 3
   },
   "progress": {
-    "lastCompletedStep": 0
+    "lastCompletedStep": 4
   },
   "schema": "execution-context/v4",
-  "stage": "governance"
+  "stage": "done"
 }

@@ -97,3 +97,23 @@
 - Governance: four `docs/Claude/MultiAgent-*.md`.
 - No file under any other location touched.
 - Kafka provider, EDA.Abstractions, CLAUDE.md untouched.
+
+---
+
+<!-- run:exec-4b31d681-3469-4eb4-a016-f3015e0e2735 -->
+## Run FS-NATS-CLOSE — Generated Files
+
+Run `feat-3f9c0203314f`. These are the files that are new relative to `main`: the `new` rows of Micro Plan v3, plus test files created in earlier steps of this run.
+
+| file | kind | owner |
+|------|------|-------|
+| `.github/scripts/fixtures/assert-tests-ran/one-skipped.trx.xml` | probe TRX fixture (1 passed, 1 NotExecuted). Named `.trx.xml` because `*.trx` is git-ignored | tester |
+| `tests/Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests/Infrastructure/NatsBrokerTestBase.cs` | public abstract `IAsyncLifetime` broker-lifecycle base; doc comment records the CS0060/HC4, Option D/K.3.3 and FF-T01 justifications | tester |
+| `tests/Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests/Infrastructure/NatsE2eDescriptors.cs` | internal descriptor fixture for the E2E scenarios | tester |
+| `tests/Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests/Infrastructure/NatsTestEnvironment.cs` | internal CI/local Docker gate: reads `CI` only, local skip reason carries `TESTING-ENV-001`, CI failure carries the probe exception | tester |
+| `tests/Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests/Unit/NatsTestEnvironmentTests.cs` | unit tests for the decision table, the tracking-id resolution and the CI failure message | tester |
+| `docs/Claude/featurespecs/FS-NATS-CLOSE.json` | FeatureSpec, committed before the run as `d9205b2` | orchestrator |
+
+- The `Scenario2_*` tests named in this file's earlier run section are gone. This run first moved them to `Bus/NatsCoreEventPublisherTests.cs`, then removed them as duplicates of the existing `Classify_*` unit tests.
+- `Infrastructure/NatsTestEnvironmentTests.cs` existed only briefly during step 1 and was moved to `Unit/`, so it is not in the PR.
+<!-- /run:exec-4b31d681-3469-4eb4-a016-f3015e0e2735 -->

@@ -145,3 +145,43 @@ Seven trace-completeness tests:
 - Kafka provider, EDA.Abstractions — untouched.
 - Test csproj — untouched (no new package refs).
 - `CLAUDE.md`, runtime/memory/telemetry layers — untouched.
+
+---
+
+<!-- run:exec-4b31d681-3469-4eb4-a016-f3015e0e2735 -->
+## Run FS-NATS-CLOSE — Diffs (Implementer Summaries, in step order)
+
+Run `feat-3f9c0203314f`. All changes are outside `src/`, and `git diff main -- src` is empty.
+- This run removed the `Scenario2_*` tests listed in this file's earlier run section as duplicates. Scenario 2 is carried by the existing `Classify_NatsException_Returns_Transient_PersistenceTransient` and `Classify_InvalidOperationException_Returns_Terminal_CriticalUnknown` unit tests, and `tests/Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests/Bus/NatsCoreEventPublisherTests.cs` is identical to `main`.
+
+### Micro Plan v1 → v2, step 1 — `ARCHITECTURE_BACKLOG.md`
+- Added `TESTING-ENV-001` (Docker availability for local NATS integration runs; CI never skips, enforced by `--fail-on-skipped` on the "Run NATS Tests" step).
+- Added `UNIFICATION-003` (the joint NATS/Kafka `Task.Run` runner launch at NatsCoreSubscriptionHost.cs:102, JetStreamSubscriptionHost.cs:101 and KafkaConsumerHost.cs:106; it also records that the JetStream background consume loop is NOT covered).
+- Added `CORRECTNESS-001` (NatsInfrastructureDiscoverer `StreamExistsAsync`/`ConsumerExistsAsync` treat any `NatsJSException` as "not found"; narrowing the catch is an L3 decision, deferred).
+- BUILD: OK.
+
+### Micro Plan v2, step 3 — `.github/scripts/assert-tests-ran.sh`, `.github/workflows/ci.yml`
+- `assert-tests-ran.sh` gains an opt-in `--fail-on-skipped` second argument.
+  - With the flag, the script fails when `<Counters notExecuted>` is above 0 or the attribute is missing.
+  - An unknown or extra argument now exits 2.
+  - Without the flag, the existing exit codes and messages are unchanged for every one of the 16 other callers.
+- `ci.yml` changes only in "Run NATS Tests":
+  - The comment now says no skips are allowed in CI.
+  - The flag probe runs before `dotnet test`: it must fail with the flag and pass without it.
+  - The guard on `test-results/nats.trx` is called with `--fail-on-skipped`.
+- BUILD: OK.
+
+### Micro Plan v2, step 4 — `docs/Claude/MultiAgent-ExecutionLog.md`, `docs/Claude/MultiAgent-SafetySummary.md`
+- Corrected the TASK 2 table, the Docker-gating paragraph and the Notes, and the §15 Final Verdict, to the coverage that actually ships, marked "Correction by FS-NATS-CLOSE".
+- Both state that the consume loop is not covered (`UNIFICATION-003`) and that `CORRECTNESS-001` is open.
+- BUILD: OK.
+
+### Micro Plan v3, step 3 — `ARCHITECTURE_BACKLOG.md`, `docs/Claude/MultiAgent-ExecutionLog.md`, `docs/Claude/MultiAgent-SafetySummary.md`
+- Added `SIMPLIFICATION-005`: one broker container per test, 8 in the E2E suite and 6 in the Connection suite, 14 per run, with the K.2.3/K.2.4 condition for a per-class fixture.
+- Added `TESTING-OBSERVABILITY-001`: missing span assertions (K.3.4), out of scope.
+- TASK 2 rows 2a/2b and §15 now name the `Classify_*` tests.
+- The Docker-gating text names `Infrastructure/NatsBrokerTestBase.cs` and says the CI failure carries the probe exception's type and message.
+- BUILD: OK.
+
+Test-file changes, by the tester and not part of the Implementer Summaries: `tests/Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests/EndToEnd/NatsProviderEndToEndTests.cs`, `Connection/NatsConnectionManagerIntegrationTests.cs`, `Bus/NatsDeadLetterContractTests.cs`, `Serialization/NatsMessageMapperTests.cs`, `Subjects/NatsSubjectRuleEnforcerTests.cs` and `Subjects/NatsSubjectRuleSetTests.cs`, plus the new files listed in MultiAgent-GeneratedFiles.md.
+<!-- /run:exec-4b31d681-3469-4eb4-a016-f3015e0e2735 -->
