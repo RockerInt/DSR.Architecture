@@ -34,7 +34,7 @@ public class IndexInitializer<TContext> : IHostedService
     // ISSUE-C5 FIX: Materialized as IReadOnlyList<Type> so Count is O(1) and the LINQ
     // chain (reflection + filtering) runs only once — not twice (once per .Count() call
     // and once per iteration in StartAsync).
-    private readonly IReadOnlyList<Type> _entityTypes;
+    private readonly List<Type> _entityTypes;
 
     /// <summary>Initializes a new instance of <see cref="IndexInitializer{TContext}"/>.</summary>
     public IndexInitializer(TContext context, ILogger<IndexInitializer<TContext>> logger)
@@ -72,7 +72,7 @@ public class IndexInitializer<TContext> : IHostedService
             .Cast<MongoIndexAttribute>()
             .ToList();
 
-        if (!indexes.Any())
+        if (indexes.Count == 0)
         {
             _logger.LogDebug("No indexes defined for entity type {EntityType}.", entityType.Name);
             return;

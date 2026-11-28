@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using MongoDB.Driver;
 using System.Linq.Expressions;
 
@@ -19,6 +20,7 @@ public sealed class MongoQueryBuilder<T>
     /// <summary>
     /// Creates a new MongoQueryBuilder instance.
     /// </summary>
+    [SuppressMessage("Design", "CA1000:Do not declare static members on generic types", Justification = "Public surface: renaming or reshaping this member is an L3 break (CLAUDE.md §B, §C.3). Existing instance only; new code is still checked.")]
     public static MongoQueryBuilder<T> Create() => new();
 
     /// <summary>

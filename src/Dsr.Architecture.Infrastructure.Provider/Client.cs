@@ -33,7 +33,7 @@ public class Client(HttpClient httpClient, string baseAddress, Dictionary<string
     {
         var result = await WebUtilities.ConectAsync(Utilities.Enums.Method.Get, httpClient, path, null, ValidateHeaders(headers)).ConfigureAwait(false);
 
-        return Outcome<TResponse>.Success(result.MapResponse<TResponse>());
+        return Outcome<TResponse>.Success(result.MapResponse<TResponse>()!);
     }
 
     /// <summary>
@@ -48,7 +48,7 @@ public class Client(HttpClient httpClient, string baseAddress, Dictionary<string
     {
         var result = await WebUtilities.ConectAsync(Utilities.Enums.Method.Post, httpClient, path, request, ValidateHeaders(headers)).ConfigureAwait(false);
 
-        return Outcome<TResponse>.Success(result.MapResponse<TResponse>());
+        return Outcome<TResponse>.Success(result.MapResponse<TResponse>()!);
     }
 
     /// <summary>
@@ -64,7 +64,7 @@ public class Client(HttpClient httpClient, string baseAddress, Dictionary<string
     {
         var result = await WebUtilities.ConectAsync(Utilities.Enums.Method.Post, httpClient, path, request, ValidateHeaders(headers)).ConfigureAwait(false);
 
-        return Outcome<TResponse>.Success(result.MapResponse<TResponse>());
+        return Outcome<TResponse>.Success(result.MapResponse<TResponse>()!);
     }
 
     /// <summary>
@@ -79,7 +79,7 @@ public class Client(HttpClient httpClient, string baseAddress, Dictionary<string
     {
         var result = await WebUtilities.ConectAsync(Utilities.Enums.Method.Put, httpClient, path, request, ValidateHeaders(headers)).ConfigureAwait(false);
 
-        return Outcome<TResponse>.Success(result.MapResponse<TResponse>());
+        return Outcome<TResponse>.Success(result.MapResponse<TResponse>()!);
     }
 
     /// <summary>
@@ -95,7 +95,7 @@ public class Client(HttpClient httpClient, string baseAddress, Dictionary<string
     {
         var result = await WebUtilities.ConectAsync(Utilities.Enums.Method.Put, httpClient, path, request, ValidateHeaders(headers)).ConfigureAwait(false);
 
-        return Outcome<TResponse>.Success(result.MapResponse<TResponse>());
+        return Outcome<TResponse>.Success(result.MapResponse<TResponse>()!);
     }
 
     /// <summary>
@@ -109,7 +109,7 @@ public class Client(HttpClient httpClient, string baseAddress, Dictionary<string
     {
         var result = await WebUtilities.ConectAsync(Utilities.Enums.Method.Delete, httpClient, path, null, ValidateHeaders(headers)).ConfigureAwait(false);
 
-        return Outcome<TResponse>.Success(result.MapResponse<TResponse>());
+        return Outcome<TResponse>.Success(result.MapResponse<TResponse>()!);
     }
 
     /// <summary>

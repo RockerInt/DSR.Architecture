@@ -19,7 +19,6 @@ namespace Dsr.Architecture.Infrastructure.EDA.Providers.Kafka.Serialization;
 /// </summary>
 internal static class KafkaMessageMapper
 {
-    private static readonly KafkaPartitionStrategy PartitionStrategy = new();
     private static readonly Encoding Utf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: false);
     private const string Iso8601Round = "O";
 
@@ -31,7 +30,7 @@ internal static class KafkaMessageMapper
 
         var message = new Message<byte[], byte[]>
         {
-            Key = PartitionStrategy.Resolve(headers) ?? Array.Empty<byte>(),
+            Key = KafkaPartitionStrategy.Resolve(headers) ?? Array.Empty<byte>(),
             Value = envelope.Body.ToArray(),
             Headers = BuildKafkaHeaders(headers),
             Timestamp = new Timestamp(headers.OccurredAtUtc, TimestampType.CreateTime),

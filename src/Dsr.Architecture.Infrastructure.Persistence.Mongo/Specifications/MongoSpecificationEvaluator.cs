@@ -1,3 +1,4 @@
+using System.Globalization;
 using Dsr.Architecture.Domain.Aggregates;
 using Dsr.Architecture.Domain.Specifications.Interfaces;
 using Dsr.Architecture.Infrastructure.Persistence.Mongo.Core;
@@ -209,7 +210,7 @@ public class MongoSpecificationEvaluator : IMongoSpecificationEvaluator
             var value = result["Value"];
             // ISSUE-B4 FIX: preserve original CLR type before conversion.
             var mapped = MongoDB.Bson.BsonTypeMapper.MapToDotNetValue(value);
-            return (T)Convert.ChangeType(mapped, typeof(T));
+            return (T)Convert.ChangeType(mapped, typeof(T), CultureInfo.CurrentCulture);
         }
 
         return default;

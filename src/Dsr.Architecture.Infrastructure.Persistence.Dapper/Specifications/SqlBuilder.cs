@@ -1,3 +1,4 @@
+using System.Globalization;
 using Dapper;
 using Dsr.Architecture.Domain.Aggregates;
 using Dsr.Architecture.Domain.Specifications.Interfaces;
@@ -50,11 +51,11 @@ public class SqlBuilder(DatabaseProvider provider) : ISqlBuilder
 
         if (specification.OrderByExpression != null)
         {
-            orderBy.Append($" ORDER BY {GetColumnName(specification.OrderByExpression)} ASC");
+            orderBy.Append(CultureInfo.CurrentCulture, $" ORDER BY {GetColumnName(specification.OrderByExpression)} ASC");
         }
         else if (specification.OrderByDescendingExpression != null)
         {
-            orderBy.Append($" ORDER BY {GetColumnName(specification.OrderByDescendingExpression)} DESC");
+            orderBy.Append(CultureInfo.CurrentCulture, $" ORDER BY {GetColumnName(specification.OrderByDescendingExpression)} DESC");
         }
 
         return orderBy.ToString();

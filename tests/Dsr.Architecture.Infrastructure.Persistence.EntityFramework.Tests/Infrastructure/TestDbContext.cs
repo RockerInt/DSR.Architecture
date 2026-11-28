@@ -19,7 +19,6 @@ public class TestDbContext(DbContextOptions<TestDbContext> options) : DbContext(
     {
         // Domain types that EF must not attempt to map
         modelBuilder.Ignore<ValidationCollector>();
-        modelBuilder.Ignore<DomainError>();
 
         modelBuilder.Entity<TestAggregate>(b =>
         {

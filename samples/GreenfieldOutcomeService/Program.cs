@@ -5,7 +5,6 @@ using Dsr.Architecture.Api.ProblemDetails;
 using Dsr.Architecture.Application;
 using Dsr.Architecture.Application.Abstractions;
 using AppIDomainEventDispatcher = Dsr.Architecture.Application.Abstractions.IDomainEventDispatcher;
-using Dsr.Architecture.Application.Abstractions;
 using Dsr.Architecture.Domain.Events;
 using Dsr.Architecture.Infrastructure.EDA.Idempotency;
 using Dsr.Architecture.Persistence.Abstractions;

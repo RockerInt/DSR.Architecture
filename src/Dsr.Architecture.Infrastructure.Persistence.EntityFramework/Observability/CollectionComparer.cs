@@ -149,7 +149,7 @@ internal static class CollectionComparer
     /// </summary>
     private static bool IsCompatibleTypePair(Type a, Type b)
     {
-        if (a.Name.StartsWith("<>") && b.Name.StartsWith("<>"))
+        if (a.Name.StartsWith("<>", StringComparison.CurrentCulture) && b.Name.StartsWith("<>", StringComparison.CurrentCulture))
         {
             var aAccessors = GetOrBuildAccessors(a).Select(x => x.Name).OrderBy(n => n).ToList();
             var bAccessors = GetOrBuildAccessors(b).Select(x => x.Name).OrderBy(n => n).ToList();

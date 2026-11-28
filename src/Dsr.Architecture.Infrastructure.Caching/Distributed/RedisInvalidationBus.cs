@@ -105,5 +105,6 @@ public class RedisInvalidationBus : ICacheInvalidationBus, IAsyncDisposable
     {
         _messageChannel.Writer.Complete();
         await Task.Yield();
+        GC.SuppressFinalize(this);
     }
 }

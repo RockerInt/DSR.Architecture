@@ -1,3 +1,4 @@
+using System.Globalization;
 // Dsr.Architecture.Infrastructure.Caching/Observability/HealthChecks/CacheHealthCheck.cs
 using Dsr.Architecture.Infrastructure.Caching.Abstractions;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
@@ -29,7 +30,7 @@ public class CacheHealthCheck : IHealthCheck
         {
             // Simple connectivity check: read/write a heartbeat key
             var heartbeatKey = "__health__ping";
-            var pingValue = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString();
+            var pingValue = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(CultureInfo.CurrentCulture);
 
             await _cacheService.SetAsync(heartbeatKey, pingValue, policy: null, cancellationToken).ConfigureAwait(false);
             var retrieved = await _cacheService.GetAsync<string>(heartbeatKey, cancellationToken).ConfigureAwait(false);

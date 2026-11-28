@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 namespace Dsr.Architecture.Infrastructure.Persistence.EntityFramework.QueryPlan;
 
 /// <summary>
@@ -6,6 +7,7 @@ namespace Dsr.Architecture.Infrastructure.Persistence.EntityFramework.QueryPlan;
 public enum QueryKind
 {
     List,
+    [SuppressMessage("Naming", "CA1720:Identifier contains type name", Justification = "Public surface: renaming or reshaping this member is an L3 break (CLAUDE.md §B, §C.3). Existing instance only; new code is still checked.")]
     Single,
     Scalar,
     Projected,

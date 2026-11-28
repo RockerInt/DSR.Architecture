@@ -78,5 +78,6 @@ public class TransactionalDapperUnitOfWork : ITransactionalDapperUnitOfWork
     /// </summary>
     public void Dispose()
     {
+        GC.SuppressFinalize(this);
     }
 }

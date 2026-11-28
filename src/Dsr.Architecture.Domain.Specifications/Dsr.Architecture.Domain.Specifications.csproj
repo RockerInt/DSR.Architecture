@@ -16,6 +16,12 @@
     <PackageProjectUrl>https://github.com/RockerInt/DSR.Architecture</PackageProjectUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <Version>1.0.5</Version>
+    <!--
+      CA1716 (IAnalyticsSpecification.Select and its 'alias' parameter) and CA1720
+      (SpecificationResultCardinality.Single) flag shipped public members; renaming
+      them is an L3 break (CLAUDE.md §B, §C.3). IAnalyticsSpecification is obsolete (V15).
+    -->
+    <NoWarn>$(NoWarn);CA1716;CA1720</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

@@ -51,7 +51,7 @@ target version, and status.
   - ~~OBSERVABILITY ENGINEER — `OutcomeTelemetry.Annotate` + `dsr.application.outcome` metric registration.~~ **Shipped 2026-04-20.** New `Dsr.Architecture.Observability` NuGet owns the single V2 outcome seam (`Meter("Dsr.Architecture.Observability", "1.0.0")` + `OutcomeTelemetry` activity-tag writer). `dsr.application.outcome` counter consolidated there (removed the Phase-A.2 placeholder from `ApplicationTelemetry`). `OutcomeTelemetrySchema.md` promoted from draft → ratified.
   - ~~CODE AUDITOR — `outcome-conformance` + `outcome-round-trip` CI jobs.~~ **Shipped 2026-04-20.** Two workflow files split into per-truth-table jobs (provider parity / EDA retry / API edge / JSON I9 / idempotency serialize / Observability seam). One-shot `scripts/capture-result-baseline.sh` regenerates the ApiCompat baseline; deliberately NOT wired to CI — baseline refresh is a signed-off operation per plan §Phase 1.6 exit §1.
   - ~~MIGRATION ENGINEER — greenfield sample + EDA V2 consumer dispatcher.~~ **Shipped 2026-04-20.** `samples/GreenfieldOutcomeService/` (minimal-API) flips `UseV2Outcome=true`; `GreenfieldEndToEndTests` asserts success / NotFound catalog / exception-translated Critical paths via `WebApplicationFactory`. `MediatorConsumerDispatcherV2` + `MessageEnvelopeV2` close the deferred EDA V2 consumer wiring. Sample lifecycle: kept until Phase 2 default-flag flip, deleted in Phase 3.
-- **Phase 1 is code-complete 2026-04-20.** Remaining before Phase 2 gate opens: human invokes `scripts/capture-result-baseline.sh` → commits baseline → ARCHITECT tags release → one full release cycle in production at `UseV2Outcome=false` with at least one consumer running `UseV2Outcome=true` (plan §Phase 1.7). Phase 2 soak gate **cannot be closed inside this session**.
+- **Phase 1 is code-complete 2026-04-20.** Remaining before Phase 2 gate opens: the declared surface lives in `src/Dsr.Architecture.Result/PublicAPI.*.txt` (PublicApiAnalyzers, RS0016/RS0017 as errors; replaced the ApiCompat text baseline and `scripts/capture-result-baseline.sh`, 2026-11-28) → ARCHITECT tags release (moving Unshipped → Shipped) → one full release cycle in production at `UseV2Outcome=false` with at least one consumer running `UseV2Outcome=true` (plan §Phase 1.7). Phase 2 soak gate **cannot be closed inside this session**.
   - APPLICATION ENGINEER — eight V2 behaviors + flag-gated DI.
   - DISTRIBUTED SYSTEMS ENGINEER — `DefaultConsumerRetryPolicy`, `OutcomeIdempotencyStore`.
   - OBSERVABILITY ENGINEER — `OutcomeTelemetry.Annotate`, metric registration.
@@ -77,6 +77,28 @@ target version, and status.
 - **Target:** `IAnalyticsSpecification` obsolete(error:true) next minor;
   removed in v2.0
 - **Status:** Pending
+
+### SIMPLIFICATION-002: High-performance logging (CA1848 / CA1873)
+- **Priority:** Low (Tier 2 advisory, CLAUDE.md §D.1)
+- **Category:** Hot-path performance
+- **Finding:** ~270 log call sites in Caching, EF, Mongo, Dapper, EDA, Kafka and NATS use
+  `ILogger.LogX(...)` extension methods instead of `LoggerMessage` delegates (CA1848) or
+  evaluate arguments without an `IsEnabled` guard (CA1873). Kept visible as warnings via
+  `WarningsNotAsErrors` in `src/Directory.Build.props` (PR #5).
+- **Next step:** `hot-path-optimizer` picks the hot paths with BenchmarkDotNet evidence and
+  converts those to `[LoggerMessage]` source generation; the rest stay advisory.
+- **Status:** Open
+
+### SIMPLIFICATION-003: CompiledQueryRewriter is a dead-code candidate
+- **Priority:** Low
+- **Category:** Removal
+- **Finding:** `CompiledQueries/CompiledQueryRewriter.cs` is `internal` and has no callers in
+  `src/`; only the fitness tests (`ArchitecturalFitnessTests`, `ReflectionEliminationFitnessTests`)
+  name it, and it is exempted from FF-002 and FF-020. Its `DbContext.Set` lookup is not cached,
+  contrary to the FF-020 exemption comment.
+- **Next step:** confirm no reflection or `InternalsVisibleTo` consumer, delete the file, and
+  drop the FF-002 / FF-020 exemptions.
+- **Status:** Open
 
 ---
 

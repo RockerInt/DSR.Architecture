@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 // Dsr.Architecture.Infrastructure.Caching/Providers/Memory/MemoryCacheService.cs
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
@@ -10,9 +11,10 @@ namespace Dsr.Architecture.Infrastructure.Caching.Providers.Memory;
 /// In-memory cache service implementation (L1 layer).
 /// Provides fast, local caching with configurable expiration.
 /// </summary>
+[SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable", Justification = "Public surface: renaming or reshaping this member is an L3 break (CLAUDE.md §B, §C.3). Existing instance only; new code is still checked. Adding IDisposable changes the type's contract.")]
 public class MemoryCacheService : IMemoryCacheService
 {
-    private readonly IMemoryCache _cache;
+    private readonly Microsoft.Extensions.Caching.Memory.MemoryCache _cache;
     private readonly MemoryCacheOptions _options;
     private readonly ILogger<MemoryCacheService>? _logger;
     private readonly ConcurrentDictionary<string, CacheEntryMetadata> _metadata;

@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Dsr.Architecture.Result;
 using MongoDB.Bson;
 using MongoDB.Driver;
@@ -32,6 +33,7 @@ public interface IOutboxRepository
     /// <summary>
     /// Marks a message as failed with an error message and schedules its next retry.
     /// </summary>
+    [SuppressMessage("Naming", "CA1716:Identifiers should not match keywords", Justification = "Public surface: renaming or reshaping this member is an L3 break (CLAUDE.md §B, §C.3). Existing instance only; new code is still checked.")]
     Task<Outcome> MarkFailedAsync(
         ObjectId messageId,
         string error,
@@ -41,6 +43,7 @@ public interface IOutboxRepository
     /// <summary>
     /// Moves a message to the dead letter queue after exceeding retry attempts.
     /// </summary>
+    [SuppressMessage("Naming", "CA1716:Identifiers should not match keywords", Justification = "Public surface: renaming or reshaping this member is an L3 break (CLAUDE.md §B, §C.3). Existing instance only; new code is still checked.")]
     Task<Outcome> MarkDeadLetterAsync(ObjectId messageId, string error, CancellationToken cancellationToken = default);
 
     /// <summary>

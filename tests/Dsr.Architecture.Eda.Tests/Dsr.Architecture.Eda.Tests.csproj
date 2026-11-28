@@ -6,6 +6,11 @@
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
+    <!--
+      xUnit1030 conflicts with CA2007 (ConfigureAwait enforcement, src/Directory.Build.props):
+      existing tests call ConfigureAwait(false). Removing the calls changes test bodies (K.1).
+    -->
+    <NoWarn>$(NoWarn);xUnit1030</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

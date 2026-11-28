@@ -79,7 +79,7 @@ public class WarmEntryTests
         {
             Id = "test-entry",
             Key = "cache:test",
-            Factory = () => Task.FromResult<object>("value"),
+            Factory = () => Task.FromResult<object?>("value"),
             Priority = WarmPriority.High,
             Policy = CachePolicy.L1Only()
         };

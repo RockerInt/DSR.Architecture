@@ -31,7 +31,7 @@ public sealed class NatsConnectionManagerIntegrationTests : IAsyncLifetime
         _container = new NatsBuilder().Build();
     }
 
-    public async ValueTask InitializeAsync()
+    public async Task InitializeAsync()
     {
         try
         {
@@ -44,7 +44,7 @@ public sealed class NatsConnectionManagerIntegrationTests : IAsyncLifetime
         }
     }
 
-    public async ValueTask DisposeAsync()
+    public async Task DisposeAsync()
     {
         if (_dockerAvailable)
         {

@@ -30,13 +30,13 @@ public sealed class JetStreamSubscriptionHostTests
 
     [Theory]
     [Trait("Category", "Unit")]
-    [InlineData(ConsumerDisposition.Ack, JetStreamAction.Ack)]
-    [InlineData(ConsumerDisposition.Retry, JetStreamAction.Nak)]
-    [InlineData(ConsumerDisposition.DeadLetter, JetStreamAction.Term)]
+    [InlineData(ConsumerDisposition.Ack, (int)JetStreamAction.Ack)]
+    [InlineData(ConsumerDisposition.Retry, (int)JetStreamAction.Nak)]
+    [InlineData(ConsumerDisposition.DeadLetter, (int)JetStreamAction.Term)]
     public void MapDisposition_Maps_Per_Step21_Table(
-        ConsumerDisposition disposition, JetStreamAction expected)
+        ConsumerDisposition disposition, int expected)
     {
-        JetStreamSubscriptionHost.MapDisposition(disposition).Should().Be(expected);
+        JetStreamSubscriptionHost.MapDisposition(disposition).Should().Be((JetStreamAction)expected);
     }
 
     [Fact]
@@ -66,16 +66,16 @@ public sealed class JetStreamSubscriptionHostTests
 
     [Theory]
     [Trait("Category", "Unit")]
-    [InlineData(ConsumerDisposition.Ack, JetStreamAction.Ack)]
-    [InlineData(ConsumerDisposition.Retry, JetStreamAction.Nak)]
-    [InlineData(ConsumerDisposition.DeadLetter, JetStreamAction.Term)]
+    [InlineData(ConsumerDisposition.Ack, (int)JetStreamAction.Ack)]
+    [InlineData(ConsumerDisposition.Retry, (int)JetStreamAction.Nak)]
+    [InlineData(ConsumerDisposition.DeadLetter, (int)JetStreamAction.Term)]
     public void Disposition_Resolved_From_Outcome_Drives_Correct_JetStreamAction(
-        ConsumerDisposition resolverVerdict, JetStreamAction expectedAction)
+        ConsumerDisposition resolverVerdict, int expectedAction)
     {
         // The host delegates outcome → disposition to IConsumerDispositionResolver.
         // We verify that whatever disposition the resolver returns, the host's
         // mapping produces the corresponding JetStream action.
-        JetStreamSubscriptionHost.MapDisposition(resolverVerdict).Should().Be(expectedAction);
+        JetStreamSubscriptionHost.MapDisposition(resolverVerdict).Should().Be((JetStreamAction)expectedAction);
     }
 
     [Fact]

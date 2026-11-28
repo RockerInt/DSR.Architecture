@@ -31,7 +31,7 @@ public static class MongoAggregationBuilder
         }
 
         // $group stage
-        if (specification.GroupByExpression is not null || specification.Aggregations.Any())
+        if (specification.GroupByExpression is not null || specification.Aggregations.Count > 0)
         {
             pipeline.Add(BuildGroupStage(specification));
         }
@@ -177,7 +177,7 @@ public static class MongoAggregationBuilder
         }
 
         // Scalar aggregation
-        if (specification.Aggregations.Any())
+        if (specification.Aggregations.Count > 0)
         {
             var aggregation = specification.Aggregations.First();
             pipeline.Add(BuildScalarStage(aggregation));
@@ -202,7 +202,7 @@ public static class MongoAggregationBuilder
     /// <summary>
     /// Builds the appropriate accumulator operator based on aggregation type.
     /// </summary>
-    private static BsonValue BuildAccumulator(AggregationDefinition aggregation)
+    private static BsonDocument BuildAccumulator(AggregationDefinition aggregation)
     {
         return aggregation.Type switch
         {

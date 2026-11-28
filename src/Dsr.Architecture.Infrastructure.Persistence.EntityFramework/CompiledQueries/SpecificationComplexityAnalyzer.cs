@@ -70,7 +70,7 @@ public sealed class SpecificationComplexityAnalyzer
     /// <typeparam name="TAggregate">The type of the aggregate.</typeparam>
     /// <param name="spec">The analytics specification to analyze.</param>
     /// <returns>The complexity score for analytics-specific features.</returns>
-    private int AnalyzeAnalyticsComplexity<TId, TAggregate>(
+    private static int AnalyzeAnalyticsComplexity<TId, TAggregate>(
         IAnalyticsSpecification<TId, TAggregate> spec)
         where TAggregate : IAggregateRoot<TId>
         where TId : IEquatable<TId>, IComparable<TId>

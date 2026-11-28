@@ -151,11 +151,11 @@ internal sealed class NatsInfrastructureDiscoverer
 
         foreach (var stream in result.MissingStreams)
         {
-            LogMissingStream(Logger, stream);
+            LogMissingStream(Logger, stream, null);
         }
         foreach (var consumer in result.MissingConsumers)
         {
-            LogMissingConsumer(Logger, consumer.StreamName, consumer.ConsumerName);
+            LogMissingConsumer(Logger, consumer.StreamName, consumer.ConsumerName, null);
         }
     }
 

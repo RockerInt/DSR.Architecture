@@ -43,7 +43,7 @@ public static class OutcomeProblemDetailsMapper
         return problem;
     }
 
-    private static Microsoft.AspNetCore.Mvc.ProblemDetails BuildValidationProblemDetails(
+    private static Microsoft.AspNetCore.Mvc.ValidationProblemDetails BuildValidationProblemDetails(
         IResult outcome, string title, int status)
     {
         // Group validation errors by property. FluentValidation formats the

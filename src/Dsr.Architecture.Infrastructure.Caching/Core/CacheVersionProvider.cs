@@ -1,3 +1,4 @@
+using System.Globalization;
 // Dsr.Architecture.Infrastructure.Caching/Core/CacheVersionProvider.cs
 using Dsr.Architecture.Infrastructure.Caching.Abstractions;
 using Microsoft.Extensions.Caching.Distributed;
@@ -49,7 +50,7 @@ public class CacheVersionProvider : ICacheVersionProvider
         };
     }
 
-    private string GetAssemblyVersion()
+    private static string GetAssemblyVersion()
     {
         var assembly = Assembly.GetEntryAssembly() ?? Assembly.GetExecutingAssembly();
         var version = assembly.GetName().Version?.ToString() ?? "1.0.0";
@@ -170,7 +171,7 @@ public class CacheVersionProvider : ICacheVersionProvider
         var parts = currentVersion.Split('.');
         if (parts.Length > 0 && int.TryParse(parts[^1], out var lastPart))
         {
-            parts[^1] = (lastPart + 1).ToString();
+            parts[^1] = (lastPart + 1).ToString(CultureInfo.CurrentCulture);
             return string.Join(".", parts);
         }
 

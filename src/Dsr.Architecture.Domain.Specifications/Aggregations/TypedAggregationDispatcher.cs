@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 
@@ -99,7 +100,7 @@ public static class TypedAggregationDispatcher
             _ => throw new NotSupportedException(
                 $"AverageAsync is not supported for selector return type {typeof(TValue).Name}.")
         };
-        return (TResult)Convert.ChangeType(result, typeof(TResult));
+        return (TResult)Convert.ChangeType(result, typeof(TResult), CultureInfo.CurrentCulture);
     }
 
     // ===== MaxAsync / MinAsync =====

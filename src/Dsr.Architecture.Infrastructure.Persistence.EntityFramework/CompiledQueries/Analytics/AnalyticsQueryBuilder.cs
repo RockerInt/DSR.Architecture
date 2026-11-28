@@ -117,7 +117,7 @@ public static class AnalyticsQueryBuilder
         return projected.Cast<object>();
     }
 
-    private static Expression BuildAggregationExpression(
+    private static MethodCallExpression BuildAggregationExpression(
         ParameterExpression groupingParam,
         AggregationDefinition aggregation,
         Type elementType)
@@ -133,13 +133,13 @@ public static class AnalyticsQueryBuilder
         };
     }
 
-    private static Expression BuildCountExpression(ParameterExpression groupingParam, Type elementType)
+    private static MethodCallExpression BuildCountExpression(ParameterExpression groupingParam, Type elementType)
     {
         var genericMethod = EnumerableCountMethod.MakeGenericMethod(elementType);
         return Expression.Call(null, genericMethod, groupingParam);
     }
 
-    private static Expression BuildAggregationWithSelector(
+    private static MethodCallExpression BuildAggregationWithSelector(
         ParameterExpression groupingParam,
         AggregationDefinition aggregation,
         MethodInfo cachedMethod,

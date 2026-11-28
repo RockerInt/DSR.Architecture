@@ -205,7 +205,7 @@ public class DapperReadRepository<TContext, TId, TAggregate> : IReadRepository<T
                 specification,
                 Context.Transaction,
                 cancellationToken).ConfigureAwait(false);
-            return Outcome<bool>.Success(results.Any());
+            return Outcome<bool>.Success(results.Count > 0);
         }
         catch (OperationCanceledException) { throw; }
         catch (Exception ex)

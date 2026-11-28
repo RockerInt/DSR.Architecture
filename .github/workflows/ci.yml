@@ -108,15 +108,49 @@ jobs:
           set -euo pipefail
           FAIL=0
 
-          echo "=== Checking Domain (zero ProjectReference allowed) ==="
-          if grep -q '<ProjectReference' src/Dsr.Architecture.Domain/Dsr.Architecture.Domain.csproj 2>/dev/null; then
-            echo "FAIL: Domain has ProjectReference — Cardinal Rule 1 violation"
+          # Leaf packages: Result (no references) and Observability (Result only)
+          # sit below Domain and carry no provider or layer concepts, so any layer
+          # may reference them without reversing the inward flow (CLAUDE.md §C.1).
+          echo "=== Checking leaf packages (Result: none; Observability: Result only) ==="
+          if grep -q '<ProjectReference' src/Dsr.Architecture.Result/Dsr.Architecture.Result.csproj 2>/dev/null; then
+            echo "FAIL: Result is a leaf package and must have no ProjectReference"
+            FAIL=1
+          fi
+          INVALID_OBS=$(grep '<ProjectReference' src/Dsr.Architecture.Observability/Dsr.Architecture.Observability.csproj \
+            | grep -v 'Dsr\.Architecture\.Result\.csproj' || true)
+          if [ -n "$INVALID_OBS" ]; then
+            echo "FAIL: Observability may reference only Result:"
+            echo "$INVALID_OBS"
             FAIL=1
           fi
 
-          echo "=== Checking Application (only Persistence.Abstractions allowed) ==="
+          echo "=== Checking Domain (only the Result leaf package allowed) ==="
+          INVALID_DOM=$(grep '<ProjectReference' src/Dsr.Architecture.Domain/Dsr.Architecture.Domain.csproj \
+            | grep -v 'Dsr\.Architecture\.Result\.csproj' || true)
+          if [ -n "$INVALID_DOM" ]; then
+            echo "FAIL: Domain has ProjectReference — Cardinal Rule 1 violation:"
+            echo "$INVALID_DOM"
+            FAIL=1
+          fi
+
+          # FS-ARCH-C temporary exceptions (docs/Claude/featurespecs/FS-ARCH-C.json).
+          # After the expiry date the job fails until the exceptions are resolved or renewed.
+          ARCH_C_EXPIRES=2027-02-28
+          if [[ "$(date -u +%F)" > "$ARCH_C_EXPIRES" ]]; then
+            echo "FAIL: FS-ARCH-C exceptions expired on $ARCH_C_EXPIRES"
+            FAIL=1
+          fi
+
+          echo "=== Checking Application (Persistence.Abstractions, Domain + leaf packages Result, Observability) ==="
+          # Domain is allowed: it sits further inward (CLAUDE.md §C.1); main referenced it as a package.
+          # FS-ARCH-C-01 (Application.csproj only): Application -> Infrastructure.EDA.Abstractions breaks
+          # Cardinal Rule 1 (IEventPublisher, IMessageContext, MessageEnvelope, IIntegrationEventHandler).
           INVALID_APP=$(grep '<ProjectReference' src/Dsr.Architecture.Application/Dsr.Architecture.Application.csproj \
-            | grep -v 'Persistence.Abstractions' || true)
+            | grep -v 'Persistence\.Abstractions' \
+            | grep -v 'Dsr\.Architecture\.Domain\.csproj' \
+            | grep -v 'Dsr\.Architecture\.Result\.csproj' \
+            | grep -v 'Dsr\.Architecture\.Observability\.csproj' \
+            | grep -v 'Dsr\.Architecture\.Infrastructure\.EDA\.Abstractions\.csproj' || true)
           if [ -n "$INVALID_APP" ]; then
             echo "FAIL: Application has invalid ProjectReference:"
             echo "$INVALID_APP"
@@ -208,12 +242,15 @@ jobs:
         run: |
           set -euo pipefail
           FAIL=0
+          # grep -rn prefixes "file:line:", so a comment filter must skip that prefix.
+          COMMENT_LINE='^[^:]+:[0-9]+:[[:space:]]*//'
 
           echo "=== Checking for Expression.Invoke in specifications ==="
-          EXPR_INV=$(grep -rn --include="*.cs" 'Expression\.Invoke' \
+          # Match call sites only ("Expression.Invoke("), not the name inside strings or docs.
+          EXPR_INV=$(grep -rnE --include="*.cs" 'Expression\.Invoke[[:space:]]*\(' \
             src/Dsr.Architecture.Domain.Specifications/ \
             src/Dsr.Architecture.Infrastructure.Persistence.EntityFramework/ \
-            2>/dev/null | grep -v '^\s*//' | grep -v 'ParameterRebinder' || true)
+            2>/dev/null | grep -vE "$COMMENT_LINE" | grep -v 'ParameterRebinder' || true)
           if [ -n "$EXPR_INV" ]; then
             echo "FAIL: Expression.Invoke in specification code:"
             echo "$EXPR_INV"
@@ -225,7 +262,7 @@ jobs:
           NEWTONSOFT=$(grep -rn --include="*.cs" 'Newtonsoft\.Json' src/ \
             --exclude-dir="Dsr.Architecture.TryCatch" \
             --exclude-dir="Dsr.Architecture.Utilities" \
-            2>/dev/null | grep -v '^\s*//' || true)
+            2>/dev/null | grep -vE "$COMMENT_LINE" || true)
           if [ -n "$NEWTONSOFT" ]; then
             echo "FAIL: Newtonsoft.Json in non-exempted code:"
             echo "$NEWTONSOFT"
@@ -238,7 +275,7 @@ jobs:
             src/Dsr.Architecture.Infrastructure.Persistence.EntityFramework/ \
             src/Dsr.Architecture.Infrastructure.Persistence.Mongo/ \
             src/Dsr.Architecture.Infrastructure.Persistence.Dapper/ \
-            2>/dev/null | grep -v '^\s*//' || true)
+            2>/dev/null | grep -vE "$COMMENT_LINE" || true)
           if [ -n "$SYNC_ASYNC" ]; then
             echo "FAIL: Sync-over-async in persistence layer:"
             echo "$SYNC_ASYNC"

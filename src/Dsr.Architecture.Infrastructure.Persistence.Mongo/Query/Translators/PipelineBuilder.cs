@@ -77,7 +77,7 @@ public static class PipelineBuilder
 
         // 2. $group — grouping and aggregations
         var hasGroupStage = specification.GroupByExpression is not null
-                            || specification.Aggregations.Any();
+                            || specification.Aggregations.Count > 0;
         if (hasGroupStage)
             pipeline.Add(GroupByTranslator.BuildGroupStage(specification));
 
@@ -131,7 +131,7 @@ public static class PipelineBuilder
         where TId : IEquatable<TId>, IComparable<TId>
     {
         // BUG-11 FIX: explicit validation; callers get a clear error instead of wrong results.
-        if (!specification.Aggregations.Any())
+        if (specification.Aggregations.Count == 0)
             throw new InvalidOperationException(
                 "BuildScalarPipeline requires at least one Aggregation definition on the specification. " +
                 "Add a Sum, Count, Avg, Max, or Min aggregation before calling GetScalarAsync.");

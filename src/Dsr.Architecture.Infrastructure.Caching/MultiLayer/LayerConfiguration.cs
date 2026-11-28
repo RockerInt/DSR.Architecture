@@ -33,7 +33,7 @@ public class MultiLayerConfiguration
     /// When true, waits for both layers to confirm writes.
     /// When false, returns after L1 write (faster but less durable).
     /// </summary>
-    public bool SynchronousReplication { get; set; } = false;
+    public bool SynchronousReplication { get; set; }
 
     /// <summary>
     /// Gets or sets the default L1 expiration time.
@@ -89,7 +89,7 @@ public class LayerSynchronizationPolicy
     /// <summary>
     /// Gets or sets a value indicating whether to use optimistic locking.
     /// </summary>
-    public bool UseOptimisticLocking { get; set; } = false;
+    public bool UseOptimisticLocking { get; set; }
 
     /// <summary>
     /// Gets or sets the maximum number of retries for failed synchronizations.

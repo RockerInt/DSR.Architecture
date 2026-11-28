@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Linq.Expressions;
 using Dsr.Architecture.Domain.Aggregates;
 using Dsr.Architecture.Domain.Specifications.Interfaces;
@@ -44,6 +45,6 @@ public abstract class AvgSpecification<TId, TAggregate, TValue, TResult>
             _ => throw new NotSupportedException(
                 $"AverageAsync is not supported for selector return type {typeof(TValue).Name}.")
         };
-        return (TResult)Convert.ChangeType(result, typeof(TResult));
+        return (TResult)Convert.ChangeType(result, typeof(TResult), CultureInfo.CurrentCulture);
     }
 }

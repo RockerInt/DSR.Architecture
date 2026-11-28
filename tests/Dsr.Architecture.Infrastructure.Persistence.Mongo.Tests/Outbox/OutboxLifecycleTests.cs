@@ -46,7 +46,7 @@ public class OutboxLifecycleTests : IClassFixture<MongoTestFixture>
         // Collect all claimed IDs across all consumers
         var allClaimed = results
             .Where(r => r.IsSuccess)
-            .SelectMany(r => r.Value)
+            .SelectMany(r => r.Value!)
             .ToList();
 
         allClaimed.Should().HaveCount(10,
@@ -84,7 +84,7 @@ public class OutboxLifecycleTests : IClassFixture<MongoTestFixture>
 
             var pending = await outboxRepo.GetPendingAsync(1);
             pending.IsSuccess.Should().BeTrue();
-            var claimed = pending.Value.First();
+            var claimed = pending.Value!.First();
 
             // Mark completed — sets LastAttemptAt
             await outboxRepo.MarkCompletedAsync(claimed.Id);
@@ -111,7 +111,7 @@ public class OutboxLifecycleTests : IClassFixture<MongoTestFixture>
 
             // Claim the message
             var pending = await outboxRepo.GetPendingAsync(1);
-            var claimed = pending.Value.First();
+            var claimed = pending.Value!.First();
 
             // Mark as failed with a future ScheduledAt (exponential backoff)
             var scheduledAt = DateTime.UtcNow.AddSeconds(10);
@@ -141,7 +141,7 @@ public class OutboxLifecycleTests : IClassFixture<MongoTestFixture>
             var pending = await outboxRepo.GetPendingAsync(1);
             pending.IsSuccess.Should().BeTrue($"GetPendingAsync must succeed, error: {string.Join(";", pending.Errors.Select(e => e.Message))}");
             pending.Value.Should().NotBeEmpty("AddAsync inserted a pending message, GetPendingAsync must find it");
-            var claimed = pending.Value.First();
+            var claimed = pending.Value!.First();
 
             var result = await outboxRepo.MarkCompletedAsync(claimed.Id);
             result.IsSuccess.Should().BeTrue();
@@ -158,7 +158,7 @@ public class OutboxLifecycleTests : IClassFixture<MongoTestFixture>
             await outboxRepo.AddAsync(msg);
 
             var pending = await outboxRepo.GetPendingAsync(1);
-            var claimed = pending.Value.First();
+            var claimed = pending.Value!.First();
 
             var result = await outboxRepo.MarkDeadLetterAsync(claimed.Id, "permanent failure");
             result.IsSuccess.Should().BeTrue();

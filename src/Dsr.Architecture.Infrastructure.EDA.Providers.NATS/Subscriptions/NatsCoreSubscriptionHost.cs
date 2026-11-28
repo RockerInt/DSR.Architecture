@@ -145,7 +145,7 @@ internal sealed class NatsCoreSubscriptionHost : IBoundSubscription
 
     // ── Receive loop ─────────────────────────────────────────────────────
 
-    private async Task RunAsync(INatsConnection connection, CancellationToken ct)
+    private async Task RunAsync(NatsConnection connection, CancellationToken ct)
     {
         try
         {
@@ -228,7 +228,7 @@ internal sealed class NatsCoreSubscriptionHost : IBoundSubscription
             // Loud diagnostic: pipeline reported a failure. Not swallowed.
             // Pipeline middleware chain (DLQ middleware) is responsible for
             // routing the failure — we just observe and log here.
-            LogPipelineFailed(Logger, _consumerName, subject, outcome.Errors.Count, outcome.Errors[0].Message);
+            LogPipelineFailed(Logger, _consumerName, subject, outcome.Errors.Count, outcome.Errors[0].Message, null);
         }
     }
 

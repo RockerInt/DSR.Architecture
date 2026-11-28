@@ -80,7 +80,7 @@ internal sealed class CanarySpecificationExecutor : ICompiledSpecificationExecut
         {
             // For analytics with projection, execute as list and return single
             var results = await _evaluator.ExecuteListAsync(context, spec, cancellationToken).ConfigureAwait(false);
-            return results.FirstOrDefault() ?? default!;
+            return (results.Count > 0 ? results[0] : default) ?? default!;
         }
 
         // Fallback: execute as single

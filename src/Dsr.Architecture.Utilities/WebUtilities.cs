@@ -236,6 +236,11 @@ public static class WebUtilities
     }
 
 
+    // CS0618: MapResponse, MapListResponse and HttpCallError are synchronous public
+    // members, so they can only call the obsolete synchronous ValidateContent. Moving
+    // them to ValidateContentAsync changes their public signatures (L3, CLAUDE.md §B).
+    // They go with ValidateContent at its v2.0.0 removal.
+#pragma warning disable CS0618
     /// <summary>
     /// Maps an HTTP response to an entity of type T.
     /// </summary>
@@ -265,6 +270,7 @@ public static class WebUtilities
     /// <returns>Generated exception.</returns>
     public static Exception HttpCallError(this HttpResponseMessage response)
         => new($"StatusCode: {Convert.ToInt16(response.StatusCode)}, {Environment.NewLine} Message: {response.ValidateContent()}");
+#pragma warning restore CS0618
 
 }
 

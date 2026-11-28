@@ -126,9 +126,9 @@ public static class Utilities
         {
             try
             {
-                var arg = t.GenericTypeArguments?.FirstOrDefault();
+                var arg = t.GenericTypeArguments.FirstOrDefault();
                 if (arg != null && t.GenericTypeArguments.Length == 0)
-                    return Activator.CreateInstance(t.GenericTypeArguments.FirstOrDefault());
+                    return Activator.CreateInstance(arg);
                 else
                     return Activator.CreateInstance(t);
             }
@@ -265,7 +265,7 @@ public static class Utilities
                             var subObj = CloneParseId(propIn.PropertyType, propOut.PropertyType, item);
 
                             if (subObj != null)
-                                listOut.Add(subObj);
+                                listOut!.Add(subObj);
                         }
                         propOut.SetValue(clone, listOut);
                     }
@@ -353,7 +353,7 @@ public static class Utilities
                             var subObj = CloneParseId(propIn.PropertyType, propOut.PropertyType, item);
 
                             if (subObj != null)
-                                listOut.Add(subObj);
+                                listOut!.Add(subObj);
                         }
                         propOut.SetValue(clone, listOut);
                     }

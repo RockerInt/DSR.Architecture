@@ -263,7 +263,7 @@ public class MongoWriteRepository<TContext, TId, TAggregate> : IWriteRepository<
         }
     }
 
-    private FilterDefinition<TAggregate> BuildOptimisticFilter(TAggregate aggregate)
+    private static FilterDefinition<TAggregate> BuildOptimisticFilter(TAggregate aggregate)
     {
         var builder = Builders<TAggregate>.Filter;
         var filter = builder.Eq(e => e.Id, aggregate.Id);
@@ -274,7 +274,7 @@ public class MongoWriteRepository<TContext, TId, TAggregate> : IWriteRepository<
         return filter;
     }
 
-    private UpdateDefinition<TAggregate> BuildPartialUpdate(TAggregate aggregate, DateTime modifiedAt)
+    private static UpdateDefinition<TAggregate> BuildPartialUpdate(TAggregate aggregate, DateTime modifiedAt)
     {
         var doc = aggregate.ToBsonDocument();
         var builder = Builders<TAggregate>.Update;

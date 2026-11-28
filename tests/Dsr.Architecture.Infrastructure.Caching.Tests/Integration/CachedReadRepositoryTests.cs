@@ -179,7 +179,7 @@ public class CachedReadRepositoryDecoratorTests
         cache.GetOrSetAsync<IEnumerable<TestAggregate>>(
                 Arg.Any<string>(), Arg.Any<Func<Task<IEnumerable<TestAggregate>>>>(),
                 Arg.Any<CachePolicy?>(), Arg.Any<CancellationToken>())
-            .Returns(async ci => await ci.ArgAt<Func<Task<IEnumerable<TestAggregate>>>>(1)());
+            .Returns(async ci => (IEnumerable<TestAggregate>?)await ci.ArgAt<Func<Task<IEnumerable<TestAggregate>>>>(1)());
         cache.GetOrSetAsync<int>(
                 Arg.Any<string>(), Arg.Any<Func<Task<int>>>(),
                 Arg.Any<CachePolicy?>(), Arg.Any<CancellationToken>())
@@ -191,16 +191,16 @@ public class CachedReadRepositoryDecoratorTests
         cache.GetOrSetAsync<TestAggregate>(
                 Arg.Any<string>(), Arg.Any<Func<Task<TestAggregate>>>(),
                 Arg.Any<CachePolicy?>(), Arg.Any<CancellationToken>())
-            .Returns(async ci => await ci.ArgAt<Func<Task<TestAggregate>>>(1)());
+            .Returns(async ci => (TestAggregate?)await ci.ArgAt<Func<Task<TestAggregate>>>(1)());
         cache.GetOrSetAsync<IEnumerable<dynamic>>(
                 Arg.Any<string>(), Arg.Any<Func<Task<IEnumerable<dynamic>>>>(),
                 Arg.Any<CachePolicy?>(), Arg.Any<CancellationToken>())
-            .Returns(async ci => await ci.ArgAt<Func<Task<IEnumerable<dynamic>>>>(1)());
+            .Returns(async ci => (IEnumerable<dynamic>?)await ci.ArgAt<Func<Task<IEnumerable<dynamic>>>>(1)());
 
         cache.GetAsync<IEnumerable<TestAggregate>>(Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<IEnumerable<TestAggregate>>(null!));
+            .Returns(Task.FromResult<IEnumerable<TestAggregate>?>(null));
         cache.GetAsync<TestAggregate>(Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<TestAggregate>(null!));
+            .Returns(Task.FromResult<TestAggregate?>(null));
         cache.GetAsync<int>(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(default(int)));
         cache.GetAsync<bool>(Arg.Any<string>(), Arg.Any<CancellationToken>())

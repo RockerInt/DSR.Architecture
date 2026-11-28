@@ -160,7 +160,7 @@ public class CachedRepositoryTelemetryTests
         cache.GetOrSetAsync<IEnumerable<TelemetryTestAggregate>>(
                 Arg.Any<string>(), Arg.Any<Func<Task<IEnumerable<TelemetryTestAggregate>>>>(),
                 Arg.Any<CachePolicy?>(), Arg.Any<CancellationToken>())
-            .Returns(async ci => await ci.ArgAt<Func<Task<IEnumerable<TelemetryTestAggregate>>>>(1)());
+            .Returns(async ci => (IEnumerable<TelemetryTestAggregate>?)await ci.ArgAt<Func<Task<IEnumerable<TelemetryTestAggregate>>>>(1)());
 
         cache.GetOrSetAsync<int>(
                 Arg.Any<string>(), Arg.Any<Func<Task<int>>>(),
@@ -175,15 +175,15 @@ public class CachedRepositoryTelemetryTests
         cache.GetOrSetAsync<TelemetryTestAggregate>(
                 Arg.Any<string>(), Arg.Any<Func<Task<TelemetryTestAggregate>>>(),
                 Arg.Any<CachePolicy?>(), Arg.Any<CancellationToken>())
-            .Returns(async ci => await ci.ArgAt<Func<Task<TelemetryTestAggregate>>>(1)());
+            .Returns(async ci => (TelemetryTestAggregate?)await ci.ArgAt<Func<Task<TelemetryTestAggregate>>>(1)());
 
         cache.GetOrSetAsync<IEnumerable<dynamic>>(
                 Arg.Any<string>(), Arg.Any<Func<Task<IEnumerable<dynamic>>>>(),
                 Arg.Any<CachePolicy?>(), Arg.Any<CancellationToken>())
-            .Returns(async ci => await ci.ArgAt<Func<Task<IEnumerable<dynamic>>>>(1)());
+            .Returns(async ci => (IEnumerable<dynamic>?)await ci.ArgAt<Func<Task<IEnumerable<dynamic>>>>(1)());
 
         cache.GetAsync<TelemetryTestAggregate>(Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<TelemetryTestAggregate>(null!));
+            .Returns(Task.FromResult<TelemetryTestAggregate?>(null));
 
         return cache;
     }

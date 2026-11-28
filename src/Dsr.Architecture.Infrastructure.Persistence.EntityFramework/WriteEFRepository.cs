@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Dsr.Architecture.Domain.Aggregates;
 using Dsr.Architecture.Domain.Specifications.Interfaces;
 using Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Errors;
@@ -58,6 +59,7 @@ public class WriteEFRepository<TContext, TId, TAggregate> : IWriteRepository<TId
         }
     }
 
+    [SuppressMessage("Naming", "CA1725:Parameter names should match base declaration", Justification = "Public surface: renaming or reshaping this member is an L3 break (CLAUDE.md §B, §C.3). Existing instance only; new code is still checked. Renaming 'entities' to 'aggregates' breaks named-argument callers.")]
     public async Task<Outcome<ICollection<TAggregate>>> AddRangeAsync(ICollection<TAggregate> entities, CancellationToken cancellationToken = default)
     {
         if (entities is null || entities.Count == 0)

@@ -15,12 +15,12 @@ namespace Dsr.Architecture.Infrastructure.EDA.Providers.Kafka.Routing;
 /// explicitly by the publisher; silent changes would break consumer ordering
 /// across versions.
 /// </summary>
-internal sealed class KafkaPartitionStrategy
+internal static class KafkaPartitionStrategy
 {
     private static readonly Encoding Utf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: false);
 
     /// <summary>Returns UTF-8 bytes for the selected key, or <c>null</c> to delegate to the driver partitioner.</summary>
-    public byte[]? Resolve(EnvelopeHeaders headers)
+    public static byte[]? Resolve(EnvelopeHeaders headers)
     {
         if (headers is null) return null;
 

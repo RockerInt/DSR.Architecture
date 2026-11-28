@@ -81,7 +81,7 @@ internal sealed class NatsStartupHostedService : IHostedService
         try
         {
             Result = await _orchestrator.RunAsync(request, cancellationToken).ConfigureAwait(false);
-            LogStartupComplete(Logger, _registration.BusName, _registration.Mode);
+            LogStartupComplete(Logger, _registration.BusName, _registration.Mode, null);
         }
         catch (Exception ex)
         {

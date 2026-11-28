@@ -21,7 +21,7 @@ internal static class KafkaOptionsValidator
             "acks",
         };
 
-    private static readonly IReadOnlySet<string> LoopbackHosts =
+    private static readonly HashSet<string> LoopbackHosts =
         new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "localhost",

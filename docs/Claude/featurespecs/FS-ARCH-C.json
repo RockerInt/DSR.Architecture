@@ -1,0 +1,31 @@
+{
+  "id": "FS-ARCH-C",
+  "title": "Resolve the four temporary architecture exceptions granted in PR #5 (expire 2027-02-28)",
+  "summary": "DRAFT. PR #5 made CI green with four documented, time-boxed exceptions. All of them expire on 2027-02-28: after that date the dependency-direction job (.github/workflows/ci.yml) and the FF-002 Reflection Scanner (.github/workflows/architecture-gates.yml) fail on purpose, and the CA2016 suppression must be resolved. C-01: Dsr.Architecture.Application references Dsr.Architecture.Infrastructure.EDA.Abstractions (Cardinal Rule 1) because IEventPublisher, IMessageContext, MessageEnvelope and IIntegrationEventHandler use EDA.Abstractions.Contracts types. C-02: EfErrorTranslator.TryGetSqlNumber (Persistence.EntityFramework/Errors/EfErrorTranslator.cs) reads SqlException.Number by reflection (GetProperty(\"Number\")) to avoid a SqlClient package reference. C-03: MigrationValidationStrategy.InvokeExecuteListAsync / InvokeExecuteSingleAsync (Persistence.EntityFramework/Validation/MigrationValidationStrategy.cs) dispatch through GetMethod + MakeGenericMethod + MethodInfo.Invoke and read Task.Result by reflection after the await. C-04: ShadowExecutionChannel.ExecuteAsync (Persistence.EntityFramework/Observability/ShadowExecutionChannel.cs) does not forward stoppingToken to Task.Run (CA2016, suppressed in source); forwarding it changes cancellation behaviour.",
+  "acceptance_criteria": [
+    "C-01: Dsr.Architecture.Application.csproj has no ProjectReference to Dsr.Architecture.Infrastructure.EDA.Abstractions, the 'Infrastructure.EDA.Abstractions' exclusion is removed from the dependency-direction job, and the change is classified by ApiCompat (public surface change → breaking-change-pipeline, C.3/C.5)",
+    "C-02: EfErrorTranslator classifies SQL Server error numbers without runtime reflection (e.g. a compile-time provider seam or a SqlClient-aware translator in a provider package), proven by a Testcontainers test against SQL Server (no DbContext mocking, CLAUDE.md §F.9), and its FF-002 exclusion is removed",
+    "C-03: MigrationValidationStrategy dispatches ExecuteListAsync/ExecuteSingleAsync without MethodInfo.Invoke or reflected Task.Result (e.g. a cached generic delegate per spec type), the FF-002 exclusion for MigrationValidationStrategy.cs and its FF-020 exemption are removed, and FF-021 still passes",
+    "C-04: a decision is recorded for ShadowExecutionChannel: either forward stoppingToken to Task.Run with a test proving shutdown does not leak semaphore slots (the hazard described in the source comment), or keep CancellationToken.None explicitly with a written justification; the CA2016 [SuppressMessage] is removed in both cases",
+    "Both ARCH_C_EXPIRES guards (ci.yml, architecture-gates.yml) are removed once every item is resolved",
+    "dotnet build src/Dsr.Architecture.sln -c Release -p:TreatWarningsAsErrors=true succeeds and all PR checks are green"
+  ],
+  "out_of_scope": [
+    "The permanent leaf-package allowances (Result, Observability) and the Application -> Domain reference",
+    "The FF-020-aligned FF-002 exemptions for CompiledQueryRewriter, DbSetAccessor and EntityIdAccessorCache (CompiledQueryRewriter deletion is ARCHITECTURE_BACKLOG SIMPLIFICATION-003)",
+    "CA1848/CA1873 logging conversions (ARCHITECTURE_BACKLOG SIMPLIFICATION-002)"
+  ],
+  "constraints": {
+    "public_surface_delta": "C-01 likely non-zero (Application messaging contracts); C-02, C-03, C-04 none",
+    "providers": ["ef"],
+    "performance": null,
+    "expires": "2027-02-28"
+  },
+  "references": [
+    ".github/workflows/ci.yml (dependency-direction job, FS-ARCH-C-01)",
+    ".github/workflows/architecture-gates.yml (Reflection Scanner FF-002, FS-ARCH-C-02/03)",
+    "src/Dsr.Architecture.Infrastructure.Persistence.EntityFramework/Observability/ShadowExecutionChannel.cs (CA2016, FS-ARCH-C-04)",
+    "tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests/FitnessFunctions/ReflectionEliminationFitnessTests.cs (FF-020, FF-021)",
+    "CLAUDE.md §C.1, §F.9"
+  ]
+}

@@ -1,7 +1,9 @@
 using Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Bindings;
+using Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Bus;
 using Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Capabilities;
 using Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Configuration;
 using Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Connection;
+using Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Serialization;
 using Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Startup;
 using Microsoft.Extensions.Logging.Abstractions;
 using NATS.Client.Core;
@@ -33,7 +35,7 @@ public sealed class NatsProviderEndToEndTests : IAsyncLifetime
         _container = new NatsBuilder().Build();
     }
 
-    public async ValueTask InitializeAsync()
+    public async Task InitializeAsync()
     {
         try
         {
@@ -46,7 +48,7 @@ public sealed class NatsProviderEndToEndTests : IAsyncLifetime
         }
     }
 
-    public async ValueTask DisposeAsync()
+    public async Task DisposeAsync()
     {
         if (_dockerAvailable)
         {
@@ -109,7 +111,7 @@ public sealed class NatsProviderEndToEndTests : IAsyncLifetime
         // for a real publish, this scenario is bounded — we assert via the
         // Classify helper directly that NatsException → PersistenceTransient.
         var ex = new NatsException("connection lost");
-        var outcome = Bus.NatsCoreEventPublisher.Classify(ex, CancellationToken.None);
+        var outcome = NatsCoreEventPublisher.Classify(ex, CancellationToken.None);
         outcome.Errors.Should().NotBeNullOrEmpty();
         outcome.Errors![0].Code.Should().Be(Dsr.Architecture.Result.ErrorCatalog.PersistenceTransient);
     }
@@ -123,12 +125,16 @@ public sealed class NatsProviderEndToEndTests : IAsyncLifetime
 
         // Validation-class exceptions surface as terminal CriticalUnknown.
         var ex = new InvalidOperationException("invalid envelope");
-        var outcome = Bus.NatsCoreEventPublisher.Classify(ex, CancellationToken.None);
+        var outcome = NatsCoreEventPublisher.Classify(ex, CancellationToken.None);
         outcome.Errors.Should().NotBeNullOrEmpty();
         outcome.Errors![0].Code.Should().Be(Dsr.Architecture.Result.ErrorCatalog.CriticalUnknown);
     }
 
     // ── Scenario 3 — DLQ emission ───────────────────────────────────────
+
+    private static readonly Guid Scenario3MessageId = Guid.Parse("3a1c0d2e-0000-4000-8000-000000000003");
+    private static readonly Guid Scenario3CorrelationId = Guid.Parse("3a1c0d2e-0000-4000-8000-0000000000c3");
+    private static readonly DateTime Scenario3OccurredAtUtc = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
     [SkippableFact]
     [Trait("Category", "Integration")]
@@ -147,40 +153,38 @@ public sealed class NatsProviderEndToEndTests : IAsyncLifetime
         var manager = ctx.GetManagerOrNull();
         await manager!.ConnectAsync();
 
-        var writer = new Bus.NatsDeadLetterWriter(ctx, NullLogger<Bus.NatsDeadLetterWriter>.Instance);
+        var writer = new NatsDeadLetterWriter(ctx, NullLogger<NatsDeadLetterWriter>.Instance);
 
-        // Subscribe to the DLQ subject and assert the DLQ message + headers.
-        var dlqReceived = new TaskCompletionSource<NatsMsg<byte[]>>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var ct = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-        _ = Task.Run(async () =>
-        {
-            await foreach (var msg in connection.SubscribeAsync<byte[]>("e2e.scenario3.dlq", cancellationToken: ct.Token))
-            {
-                dlqReceived.TrySetResult(msg);
-                break;
-            }
-        });
-        await Task.Delay(200, ct.Token);
+        // Subscribe to the DLQ subject, then PING: NATS processes a connection's
+        // protocol messages in order, so the PONG proves the SUB is registered
+        // on the broker before the writer publishes (no timing assumption, K.2.2).
+        using var ct = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        await using var dlqSubscription = await connection.SubscribeCoreAsync<byte[]>(
+            "e2e.scenario3.dlq", cancellationToken: ct.Token);
+        await connection.PingAsync(ct.Token);
 
         var registration = new Dsr.Architecture.Infrastructure.EDA.Abstractions.Configuration.ConsumerRegistration(
             ConsumerName: "e2e-consumer",
-            BusName: "e2e",
+            Topic: "e2e.scenario3",
+            MessageType: "TestEvent",
+            EventType: typeof(object),
             ConsumerType: typeof(object),
-            EventType: typeof(object));
+            PipelineFactory: _ => (_, _, _) => Task.FromResult(Dsr.Architecture.Result.Outcome.Success()));
 
+        // Fixed identity and timestamp: deterministic inputs (K.2.1).
         var envelope = new Dsr.Architecture.Infrastructure.EDA.Abstractions.Contracts.EventEnvelope(
             new Dsr.Architecture.Infrastructure.EDA.Abstractions.Contracts.EnvelopeHeaders
             {
-                MessageId = Guid.NewGuid(),
+                MessageId = Scenario3MessageId,
                 MessageType = "TestEvent",
                 SchemaVersion = 1,
-                CorrelationId = Guid.NewGuid(),
+                CorrelationId = Scenario3CorrelationId,
                 Topic = "e2e.scenario3",
                 ContentType = "application/json",
-                OccurredAtUtc = DateTime.UtcNow,
+                OccurredAtUtc = Scenario3OccurredAtUtc,
                 DeliveryAttempt = 1,
             },
-            body: new byte[] { 9, 9, 9 });
+            Body: new byte[] { 9, 9, 9 });
 
         var pipelineFailed = Dsr.Architecture.Result.Outcome.Failure(
             new Dsr.Architecture.Result.Error(
@@ -200,15 +204,18 @@ public sealed class NatsProviderEndToEndTests : IAsyncLifetime
 
         outcome.Errors.Should().BeNullOrEmpty();
 
-        var dlqMsg = await dlqReceived.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        // Bounded wait with a diagnostic message on timeout (K.2.15).
+        var receive = dlqSubscription.Msgs.ReadAsync(ct.Token).AsTask();
+        var dlqMsg = (await receive.Awaiting(t => t).Should().CompleteWithinAsync(
+            TimeSpan.FromSeconds(5), "the DLQ writer must publish to e2e.scenario3.dlq")).Which;
         dlqMsg.Subject.Should().Be("e2e.scenario3.dlq");
         dlqMsg.Data.Should().Equal(new byte[] { 9, 9, 9 },
             "DLQ payload must be byte-for-byte preserved");
         dlqMsg.Headers.Should().NotBeNull();
-        dlqMsg.Headers!.Should().ContainKey(Serialization.NatsHeaderKeys.DeadLetterReason);
-        dlqMsg.Headers.Should().ContainKey(Serialization.NatsHeaderKeys.DeadLetterOriginalSubject);
-        dlqMsg.Headers.Should().ContainKey(Serialization.NatsHeaderKeys.DeadLetterTimestamp);
-        dlqMsg.Headers.Should().ContainKey(Serialization.NatsHeaderKeys.DeadLetterConsumer);
+        dlqMsg.Headers!.Should().ContainKey(NatsHeaderKeys.DeadLetterReason);
+        dlqMsg.Headers.Should().ContainKey(NatsHeaderKeys.DeadLetterOriginalSubject);
+        dlqMsg.Headers.Should().ContainKey(NatsHeaderKeys.DeadLetterTimestamp);
+        dlqMsg.Headers.Should().ContainKey(NatsHeaderKeys.DeadLetterConsumer);
     }
 
     // ── Scenario 4 — JetStream ack/nak/term behavior ────────────────────

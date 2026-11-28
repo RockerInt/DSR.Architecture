@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Linq.Expressions;
 using System.Text;
 using Dsr.Architecture.Domain.Aggregates;
@@ -39,10 +40,10 @@ public static class SpecificationFingerprintShapeKeyGenerator
         }
 
         if (spec.Includes.Count > 0)
-            builder.Append($"|INC:{spec.Includes.Count}");
+            builder.Append(CultureInfo.CurrentCulture, $"|INC:{spec.Includes.Count}");
 
         if (spec.IncludeStrings.Count > 0)
-            builder.Append($"|INCS:{spec.IncludeStrings.Count}");
+            builder.Append(CultureInfo.CurrentCulture, $"|INCS:{spec.IncludeStrings.Count}");
 
         if (spec.OrderBy != null)
             builder.Append("|OB");
@@ -126,7 +127,7 @@ public static class SpecificationFingerprintShapeKeyGenerator
         // Aggregations
         foreach (var agg in spec.Aggregations)
         {
-            builder.Append($"|AGG:{agg.Type}:{agg.Alias}:");
+            builder.Append(CultureInfo.CurrentCulture, $"|AGG:{agg.Type}:{agg.Alias}:");
             var normalized = visitor.Visit(agg.Selector);
             builder.Append(hasher.ComputeHash(normalized));
         }

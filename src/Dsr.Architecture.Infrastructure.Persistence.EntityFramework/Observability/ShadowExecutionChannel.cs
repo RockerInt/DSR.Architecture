@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Diagnostics.Metrics;
 using System.Threading.Channels;
 using Microsoft.Extensions.Hosting;
@@ -71,6 +72,7 @@ internal sealed class ShadowExecutionChannel : BackgroundService
     public long FailedCount => Interlocked.Read(ref _failedCount);
     internal int MaxConcurrency => _maxConcurrency;
 
+    [SuppressMessage("Reliability", "CA2016:Forward the CancellationToken parameter to methods that take one", Justification = "Temporary: forwarding stoppingToken to Task.Run changes cancellation behaviour. Tracked as FS-ARCH-C-04, expires 2027-02-28.")]
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         using var semaphore = new SemaphoreSlim(_maxConcurrency);

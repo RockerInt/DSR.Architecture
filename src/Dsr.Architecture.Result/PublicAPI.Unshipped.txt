@@ -1,0 +1,189 @@
+#nullable enable
+Dsr.Architecture.Result.Error
+Dsr.Architecture.Result.Error.<Clone>$() -> Dsr.Architecture.Result.Error!
+Dsr.Architecture.Result.Error.Category.get -> Dsr.Architecture.Result.ErrorCategory
+Dsr.Architecture.Result.Error.Category.init -> void
+Dsr.Architecture.Result.Error.Cause.get -> System.Exception?
+Dsr.Architecture.Result.Error.Cause.init -> void
+Dsr.Architecture.Result.Error.Code.get -> Dsr.Architecture.Result.ErrorCode
+Dsr.Architecture.Result.Error.Code.init -> void
+Dsr.Architecture.Result.Error.Deconstruct(out Dsr.Architecture.Result.ErrorCode Code, out Dsr.Architecture.Result.ErrorCategory Category, out string! Message, out System.Exception? Cause) -> void
+Dsr.Architecture.Result.Error.Equals(Dsr.Architecture.Result.Error? other) -> bool
+override Dsr.Architecture.Result.Error.Equals(object? obj) -> bool
+Dsr.Architecture.Result.Error.Error(Dsr.Architecture.Result.ErrorCode Code, Dsr.Architecture.Result.ErrorCategory Category, string! Message, System.Exception? Cause = null) -> void
+static Dsr.Architecture.Result.Error.From(Dsr.Architecture.Result.ErrorCode code, Dsr.Architecture.Result.ErrorCategory category, string! message, System.Exception? cause = null) -> Dsr.Architecture.Result.Error!
+override Dsr.Architecture.Result.Error.GetHashCode() -> int
+Dsr.Architecture.Result.Error.Message.get -> string!
+Dsr.Architecture.Result.Error.Message.init -> void
+override Dsr.Architecture.Result.Error.ToString() -> string!
+static Dsr.Architecture.Result.Error.operator !=(Dsr.Architecture.Result.Error? left, Dsr.Architecture.Result.Error? right) -> bool
+static Dsr.Architecture.Result.Error.operator ==(Dsr.Architecture.Result.Error? left, Dsr.Architecture.Result.Error? right) -> bool
+Dsr.Architecture.Result.ErrorCatalog
+static readonly Dsr.Architecture.Result.ErrorCatalog.AuthzForbidden -> Dsr.Architecture.Result.ErrorCode
+static readonly Dsr.Architecture.Result.ErrorCatalog.AuthzUnauthorized -> Dsr.Architecture.Result.ErrorCode
+static readonly Dsr.Architecture.Result.ErrorCatalog.BusinessRuleViolated -> Dsr.Architecture.Result.ErrorCode
+static readonly Dsr.Architecture.Result.ErrorCatalog.CriticalUnknown -> Dsr.Architecture.Result.ErrorCode
+static readonly Dsr.Architecture.Result.ErrorCatalog.IntegrationUpstreamError -> Dsr.Architecture.Result.ErrorCode
+static readonly Dsr.Architecture.Result.ErrorCatalog.PersistenceConcurrency -> Dsr.Architecture.Result.ErrorCode
+static readonly Dsr.Architecture.Result.ErrorCatalog.PersistenceTransient -> Dsr.Architecture.Result.ErrorCode
+static readonly Dsr.Architecture.Result.ErrorCatalog.PersistenceUniqueViolation -> Dsr.Architecture.Result.ErrorCode
+static readonly Dsr.Architecture.Result.ErrorCatalog.PersistenceUnknown -> Dsr.Architecture.Result.ErrorCode
+const Dsr.Architecture.Result.ErrorCatalog.ReservedNamespacePrefix = "dsr." -> string!
+static readonly Dsr.Architecture.Result.ErrorCatalog.ResourceNotFound -> Dsr.Architecture.Result.ErrorCode
+static readonly Dsr.Architecture.Result.ErrorCatalog.SpecTranslationFailed -> Dsr.Architecture.Result.ErrorCode
+static readonly Dsr.Architecture.Result.ErrorCatalog.ValidationFailed -> Dsr.Architecture.Result.ErrorCode
+Dsr.Architecture.Result.ErrorCategory
+Dsr.Architecture.Result.ErrorCategory.BusinessRule = 1 -> Dsr.Architecture.Result.ErrorCategory
+Dsr.Architecture.Result.ErrorCategory.Concurrency = 6 -> Dsr.Architecture.Result.ErrorCategory
+Dsr.Architecture.Result.ErrorCategory.Conflict = 2 -> Dsr.Architecture.Result.ErrorCategory
+Dsr.Architecture.Result.ErrorCategory.Critical = 9 -> Dsr.Architecture.Result.ErrorCategory
+Dsr.Architecture.Result.ErrorCategory.Forbidden = 5 -> Dsr.Architecture.Result.ErrorCategory
+Dsr.Architecture.Result.ErrorCategory.Integration = 7 -> Dsr.Architecture.Result.ErrorCategory
+Dsr.Architecture.Result.ErrorCategory.NotFound = 3 -> Dsr.Architecture.Result.ErrorCategory
+Dsr.Architecture.Result.ErrorCategory.Unauthorized = 4 -> Dsr.Architecture.Result.ErrorCategory
+Dsr.Architecture.Result.ErrorCategory.Unavailable = 8 -> Dsr.Architecture.Result.ErrorCategory
+Dsr.Architecture.Result.ErrorCategory.Validation = 0 -> Dsr.Architecture.Result.ErrorCategory
+Dsr.Architecture.Result.ErrorCode
+Dsr.Architecture.Result.ErrorCode.Deconstruct(out string! Namespace, out string! Key) -> void
+Dsr.Architecture.Result.ErrorCode.Equals(Dsr.Architecture.Result.ErrorCode other) -> bool
+~override Dsr.Architecture.Result.ErrorCode.Equals(object obj) -> bool
+Dsr.Architecture.Result.ErrorCode.ErrorCode() -> void
+Dsr.Architecture.Result.ErrorCode.ErrorCode(string! Namespace, string! Key) -> void
+override Dsr.Architecture.Result.ErrorCode.GetHashCode() -> int
+Dsr.Architecture.Result.ErrorCode.Key.get -> string!
+Dsr.Architecture.Result.ErrorCode.Key.init -> void
+Dsr.Architecture.Result.ErrorCode.Namespace.get -> string!
+Dsr.Architecture.Result.ErrorCode.Namespace.init -> void
+override Dsr.Architecture.Result.ErrorCode.ToString() -> string!
+static Dsr.Architecture.Result.ErrorCode.operator !=(Dsr.Architecture.Result.ErrorCode left, Dsr.Architecture.Result.ErrorCode right) -> bool
+static Dsr.Architecture.Result.ErrorCode.operator ==(Dsr.Architecture.Result.ErrorCode left, Dsr.Architecture.Result.ErrorCode right) -> bool
+Dsr.Architecture.Result.Functional.OutcomeExtensions
+static Dsr.Architecture.Result.Functional.OutcomeExtensions.Bind<TIn, TOut>(this Dsr.Architecture.Result.Outcome<TIn> source, System.Func<TIn, Dsr.Architecture.Result.Outcome<TOut>>! binder) -> Dsr.Architecture.Result.Outcome<TOut>
+static Dsr.Architecture.Result.Functional.OutcomeExtensions.BindAsync<TIn, TOut>(this System.Threading.Tasks.ValueTask<Dsr.Architecture.Result.Outcome<TIn>> source, System.Func<TIn, System.Threading.Tasks.ValueTask<Dsr.Architecture.Result.Outcome<TOut>>>! binder) -> System.Threading.Tasks.ValueTask<Dsr.Architecture.Result.Outcome<TOut>>
+static Dsr.Architecture.Result.Functional.OutcomeExtensions.Combine<T>(this System.Collections.Generic.IEnumerable<Dsr.Architecture.Result.Outcome<T>>! outcomes) -> Dsr.Architecture.Result.Outcome<System.Collections.Generic.IReadOnlyList<T>!>
+static Dsr.Architecture.Result.Functional.OutcomeExtensions.Ensure<T>(this Dsr.Architecture.Result.Outcome<T> source, System.Func<T, bool>! predicate, Dsr.Architecture.Result.Error! onFalse) -> Dsr.Architecture.Result.Outcome<T>
+static Dsr.Architecture.Result.Functional.OutcomeExtensions.Map<TIn, TOut>(this Dsr.Architecture.Result.Outcome<TIn> source, System.Func<TIn, TOut>! selector) -> Dsr.Architecture.Result.Outcome<TOut>
+static Dsr.Architecture.Result.Functional.OutcomeExtensions.MapAsync<TIn, TOut>(this System.Threading.Tasks.ValueTask<Dsr.Architecture.Result.Outcome<TIn>> source, System.Func<TIn, TOut>! selector) -> System.Threading.Tasks.ValueTask<Dsr.Architecture.Result.Outcome<TOut>>
+static Dsr.Architecture.Result.Functional.OutcomeExtensions.Match<T, TResult>(this Dsr.Architecture.Result.Outcome<T> source, System.Func<T, TResult>! onSuccess, System.Func<System.Collections.Generic.IReadOnlyList<Dsr.Architecture.Result.Error!>!, TResult>! onFailure) -> TResult
+static Dsr.Architecture.Result.Functional.OutcomeExtensions.Recover<T>(this Dsr.Architecture.Result.Outcome<T> source, System.Func<System.Collections.Generic.IReadOnlyList<Dsr.Architecture.Result.Error!>!, Dsr.Architecture.Result.Outcome<T>>! recover) -> Dsr.Architecture.Result.Outcome<T>
+static Dsr.Architecture.Result.Functional.OutcomeExtensions.Tap<T>(this Dsr.Architecture.Result.Outcome<T> source, System.Action<T>! action) -> Dsr.Architecture.Result.Outcome<T>
+static Dsr.Architecture.Result.Functional.OutcomeExtensions.TapError<T>(this Dsr.Architecture.Result.Outcome<T> source, System.Action<System.Collections.Generic.IReadOnlyList<Dsr.Architecture.Result.Error!>!>! action) -> Dsr.Architecture.Result.Outcome<T>
+static Dsr.Architecture.Result.Functional.OutcomeExtensions.Try<T>(System.Func<T>! operation, System.Func<System.Exception!, Dsr.Architecture.Result.Error!>! onException) -> Dsr.Architecture.Result.Outcome<T>
+Dsr.Architecture.Result.IResult
+Dsr.Architecture.Result.IResult.CorrelationId.get -> string!
+Dsr.Architecture.Result.IResult.Errors.get -> System.Collections.Generic.IReadOnlyList<Dsr.Architecture.Result.Error!>!
+Dsr.Architecture.Result.IResult.IsFailure.get -> bool
+Dsr.Architecture.Result.IResult.IsSuccess.get -> bool
+Dsr.Architecture.Result.IResult.PrimaryCategory.get -> Dsr.Architecture.Result.ErrorCategory?
+Dsr.Architecture.Result.IResult<T>
+Dsr.Architecture.Result.IResult<T>.Value.get -> T?
+Dsr.Architecture.Result.Outcome
+Dsr.Architecture.Result.Outcome.CorrelationId.get -> string!
+Dsr.Architecture.Result.Outcome.Equals(Dsr.Architecture.Result.Outcome other) -> bool
+~override Dsr.Architecture.Result.Outcome.Equals(object obj) -> bool
+Dsr.Architecture.Result.Outcome.Errors.get -> System.Collections.Generic.IReadOnlyList<Dsr.Architecture.Result.Error!>!
+static Dsr.Architecture.Result.Outcome.Failure(Dsr.Architecture.Result.Error! error, string! correlationId = "") -> Dsr.Architecture.Result.Outcome
+static Dsr.Architecture.Result.Outcome.Failure(System.Collections.Generic.IReadOnlyList<Dsr.Architecture.Result.Error!>! errors, string! correlationId = "") -> Dsr.Architecture.Result.Outcome
+override Dsr.Architecture.Result.Outcome.GetHashCode() -> int
+Dsr.Architecture.Result.Outcome.IsFailure.get -> bool
+Dsr.Architecture.Result.Outcome.IsSuccess.get -> bool
+Dsr.Architecture.Result.Outcome.Outcome() -> void
+Dsr.Architecture.Result.Outcome.PrimaryCategory.get -> Dsr.Architecture.Result.ErrorCategory?
+static Dsr.Architecture.Result.Outcome.Success(string! correlationId = "") -> Dsr.Architecture.Result.Outcome
+~override Dsr.Architecture.Result.Outcome.ToString() -> string
+static Dsr.Architecture.Result.Outcome.operator !=(Dsr.Architecture.Result.Outcome left, Dsr.Architecture.Result.Outcome right) -> bool
+static Dsr.Architecture.Result.Outcome.operator ==(Dsr.Architecture.Result.Outcome left, Dsr.Architecture.Result.Outcome right) -> bool
+Dsr.Architecture.Result.Outcome<T>
+Dsr.Architecture.Result.Outcome<T>.CorrelationId.get -> string!
+Dsr.Architecture.Result.Outcome<T>.Equals(Dsr.Architecture.Result.Outcome<T> other) -> bool
+~override Dsr.Architecture.Result.Outcome<T>.Equals(object obj) -> bool
+Dsr.Architecture.Result.Outcome<T>.Errors.get -> System.Collections.Generic.IReadOnlyList<Dsr.Architecture.Result.Error!>!
+static Dsr.Architecture.Result.Outcome<T>.Failure(Dsr.Architecture.Result.Error! error, string! correlationId = "") -> Dsr.Architecture.Result.Outcome<T>
+static Dsr.Architecture.Result.Outcome<T>.Failure(System.Collections.Generic.IReadOnlyList<Dsr.Architecture.Result.Error!>! errors, string! correlationId = "") -> Dsr.Architecture.Result.Outcome<T>
+override Dsr.Architecture.Result.Outcome<T>.GetHashCode() -> int
+Dsr.Architecture.Result.Outcome<T>.GetValueOrThrow() -> T
+Dsr.Architecture.Result.Outcome<T>.IsFailure.get -> bool
+Dsr.Architecture.Result.Outcome<T>.IsSuccess.get -> bool
+Dsr.Architecture.Result.Outcome<T>.Outcome() -> void
+Dsr.Architecture.Result.Outcome<T>.PrimaryCategory.get -> Dsr.Architecture.Result.ErrorCategory?
+static Dsr.Architecture.Result.Outcome<T>.Success(T value, string! correlationId = "") -> Dsr.Architecture.Result.Outcome<T>
+~override Dsr.Architecture.Result.Outcome<T>.ToString() -> string
+Dsr.Architecture.Result.Outcome<T>.Value.get -> T?
+static Dsr.Architecture.Result.Outcome<T>.operator !=(Dsr.Architecture.Result.Outcome<T> left, Dsr.Architecture.Result.Outcome<T> right) -> bool
+static Dsr.Architecture.Result.Outcome<T>.operator ==(Dsr.Architecture.Result.Outcome<T> left, Dsr.Architecture.Result.Outcome<T> right) -> bool
+Dsr.Architecture.Result.OutcomeJsonSerializerContext
+~Dsr.Architecture.Result.OutcomeJsonSerializerContext.Boolean.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<bool>
+static Dsr.Architecture.Result.OutcomeJsonSerializerContext.Default.get -> Dsr.Architecture.Result.OutcomeJsonSerializerContext!
+~Dsr.Architecture.Result.OutcomeJsonSerializerContext.Error.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Dsr.Architecture.Result.Error>
+~Dsr.Architecture.Result.OutcomeJsonSerializerContext.ErrorCategory.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Dsr.Architecture.Result.ErrorCategory>
+~Dsr.Architecture.Result.OutcomeJsonSerializerContext.ErrorCode.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Dsr.Architecture.Result.ErrorCode>
+~Dsr.Architecture.Result.OutcomeJsonSerializerContext.Exception.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Exception>
+override Dsr.Architecture.Result.OutcomeJsonSerializerContext.GeneratedSerializerOptions.get -> System.Text.Json.JsonSerializerOptions?
+override Dsr.Architecture.Result.OutcomeJsonSerializerContext.GetTypeInfo(System.Type! type) -> System.Text.Json.Serialization.Metadata.JsonTypeInfo?
+~Dsr.Architecture.Result.OutcomeJsonSerializerContext.Guid.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Guid>
+~Dsr.Architecture.Result.OutcomeJsonSerializerContext.IDictionary.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.IDictionary>
+~Dsr.Architecture.Result.OutcomeJsonSerializerContext.IReadOnlyListError.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.IReadOnlyList<Dsr.Architecture.Result.Error>>
+~Dsr.Architecture.Result.OutcomeJsonSerializerContext.IReadOnlyListGuid.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.IReadOnlyList<System.Guid>>
+~Dsr.Architecture.Result.OutcomeJsonSerializerContext.IReadOnlyListInt32.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.IReadOnlyList<int>>
+~Dsr.Architecture.Result.OutcomeJsonSerializerContext.IReadOnlyListString.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.IReadOnlyList<string>>
+~Dsr.Architecture.Result.OutcomeJsonSerializerContext.Int32.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<int>
+~Dsr.Architecture.Result.OutcomeJsonSerializerContext.Int64.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<long>
+~Dsr.Architecture.Result.OutcomeJsonSerializerContext.MethodBase.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Reflection.MethodBase>
+~Dsr.Architecture.Result.OutcomeJsonSerializerContext.Object.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<object>
+~Dsr.Architecture.Result.OutcomeJsonSerializerContext.Outcome.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Dsr.Architecture.Result.Outcome>
+~Dsr.Architecture.Result.OutcomeJsonSerializerContext.OutcomeBoolean.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Dsr.Architecture.Result.Outcome<bool>>
+~Dsr.Architecture.Result.OutcomeJsonSerializerContext.OutcomeGuid.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Dsr.Architecture.Result.Outcome<System.Guid>>
+~Dsr.Architecture.Result.OutcomeJsonSerializerContext.OutcomeInt32.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Dsr.Architecture.Result.Outcome<int>>
+~Dsr.Architecture.Result.OutcomeJsonSerializerContext.OutcomeInt64.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Dsr.Architecture.Result.Outcome<long>>
+Dsr.Architecture.Result.OutcomeJsonSerializerContext.OutcomeJsonSerializerContext() -> void
+Dsr.Architecture.Result.OutcomeJsonSerializerContext.OutcomeJsonSerializerContext(System.Text.Json.JsonSerializerOptions! options) -> void
+~Dsr.Architecture.Result.OutcomeJsonSerializerContext.OutcomeString.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Dsr.Architecture.Result.Outcome<string>>
+~Dsr.Architecture.Result.OutcomeJsonSerializerContext.PageInfo.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Dsr.Architecture.Result.Paging.PageInfo>
+~Dsr.Architecture.Result.OutcomeJsonSerializerContext.PagedOutcomeGuid.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Dsr.Architecture.Result.Paging.PagedOutcome<System.Guid>>
+~Dsr.Architecture.Result.OutcomeJsonSerializerContext.PagedOutcomeInt32.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Dsr.Architecture.Result.Paging.PagedOutcome<int>>
+~Dsr.Architecture.Result.OutcomeJsonSerializerContext.PagedOutcomeString.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Dsr.Architecture.Result.Paging.PagedOutcome<string>>
+~Dsr.Architecture.Result.OutcomeJsonSerializerContext.String.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<string>
+Dsr.Architecture.Result.Paging.PageInfo
+Dsr.Architecture.Result.Paging.PageInfo.<Clone>$() -> Dsr.Architecture.Result.Paging.PageInfo!
+Dsr.Architecture.Result.Paging.PageInfo.Deconstruct(out int Page, out int PageSize, out long TotalCount) -> void
+Dsr.Architecture.Result.Paging.PageInfo.Equals(Dsr.Architecture.Result.Paging.PageInfo? other) -> bool
+override Dsr.Architecture.Result.Paging.PageInfo.Equals(object? obj) -> bool
+override Dsr.Architecture.Result.Paging.PageInfo.GetHashCode() -> int
+Dsr.Architecture.Result.Paging.PageInfo.Page.get -> int
+Dsr.Architecture.Result.Paging.PageInfo.Page.init -> void
+Dsr.Architecture.Result.Paging.PageInfo.PageInfo(int Page, int PageSize, long TotalCount) -> void
+Dsr.Architecture.Result.Paging.PageInfo.PageSize.get -> int
+Dsr.Architecture.Result.Paging.PageInfo.PageSize.init -> void
+override Dsr.Architecture.Result.Paging.PageInfo.ToString() -> string!
+Dsr.Architecture.Result.Paging.PageInfo.TotalCount.get -> long
+Dsr.Architecture.Result.Paging.PageInfo.TotalCount.init -> void
+static Dsr.Architecture.Result.Paging.PageInfo.operator !=(Dsr.Architecture.Result.Paging.PageInfo? left, Dsr.Architecture.Result.Paging.PageInfo? right) -> bool
+static Dsr.Architecture.Result.Paging.PageInfo.operator ==(Dsr.Architecture.Result.Paging.PageInfo? left, Dsr.Architecture.Result.Paging.PageInfo? right) -> bool
+Dsr.Architecture.Result.Paging.PagedOutcome<T>
+Dsr.Architecture.Result.Paging.PagedOutcome<T>.CorrelationId.get -> string!
+Dsr.Architecture.Result.Paging.PagedOutcome<T>.Equals(Dsr.Architecture.Result.Paging.PagedOutcome<T> other) -> bool
+~override Dsr.Architecture.Result.Paging.PagedOutcome<T>.Equals(object obj) -> bool
+Dsr.Architecture.Result.Paging.PagedOutcome<T>.Errors.get -> System.Collections.Generic.IReadOnlyList<Dsr.Architecture.Result.Error!>!
+static Dsr.Architecture.Result.Paging.PagedOutcome<T>.Failure(Dsr.Architecture.Result.Error! error, string! correlationId = "") -> Dsr.Architecture.Result.Paging.PagedOutcome<T>
+override Dsr.Architecture.Result.Paging.PagedOutcome<T>.GetHashCode() -> int
+Dsr.Architecture.Result.Paging.PagedOutcome<T>.IsSuccess.get -> bool
+Dsr.Architecture.Result.Paging.PagedOutcome<T>.Items.get -> System.Collections.Generic.IReadOnlyList<T>!
+Dsr.Architecture.Result.Paging.PagedOutcome<T>.Page.get -> Dsr.Architecture.Result.Paging.PageInfo?
+Dsr.Architecture.Result.Paging.PagedOutcome<T>.PagedOutcome() -> void
+Dsr.Architecture.Result.Paging.PagedOutcome<T>.PrimaryCategory.get -> Dsr.Architecture.Result.ErrorCategory?
+static Dsr.Architecture.Result.Paging.PagedOutcome<T>.Success(System.Collections.Generic.IReadOnlyList<T>! items, Dsr.Architecture.Result.Paging.PageInfo! page, string! correlationId = "") -> Dsr.Architecture.Result.Paging.PagedOutcome<T>
+~override Dsr.Architecture.Result.Paging.PagedOutcome<T>.ToString() -> string
+Dsr.Architecture.Result.Paging.PagedOutcome<T>.Value.get -> System.Collections.Generic.IReadOnlyList<T>?
+static Dsr.Architecture.Result.Paging.PagedOutcome<T>.operator !=(Dsr.Architecture.Result.Paging.PagedOutcome<T> left, Dsr.Architecture.Result.Paging.PagedOutcome<T> right) -> bool
+static Dsr.Architecture.Result.Paging.PagedOutcome<T>.operator ==(Dsr.Architecture.Result.Paging.PagedOutcome<T> left, Dsr.Architecture.Result.Paging.PagedOutcome<T> right) -> bool
+Dsr.Architecture.Result.Validation.ValidationCollector
+Dsr.Architecture.Result.Validation.ValidationCollector.Add(Dsr.Architecture.Result.Error! error) -> Dsr.Architecture.Result.Validation.ValidationCollector!
+Dsr.Architecture.Result.Validation.ValidationCollector.Add(Dsr.Architecture.Result.ErrorCode code, Dsr.Architecture.Result.ErrorCategory category, string! message) -> Dsr.Architecture.Result.Validation.ValidationCollector!
+Dsr.Architecture.Result.Validation.ValidationCollector.Against.get -> Dsr.Architecture.Result.Validation.ValidationCollector!
+Dsr.Architecture.Result.Validation.ValidationCollector.Ensure(System.Func<bool>! predicate, string! message) -> Dsr.Architecture.Result.Validation.ValidationCollector!
+Dsr.Architecture.Result.Validation.ValidationCollector.Ensure(bool predicate, string! message) -> Dsr.Architecture.Result.Validation.ValidationCollector!
+Dsr.Architecture.Result.Validation.ValidationCollector.Errors.get -> System.Collections.Generic.IReadOnlyList<Dsr.Architecture.Result.Error!>!
+Dsr.Architecture.Result.Validation.ValidationCollector.HasErrors.get -> bool
+Dsr.Architecture.Result.Validation.ValidationCollector.ToOutcome(string! correlationId = "") -> Dsr.Architecture.Result.Outcome
+Dsr.Architecture.Result.Validation.ValidationCollector.ToOutcome<T>(T value, string! correlationId = "") -> Dsr.Architecture.Result.Outcome<T>
+Dsr.Architecture.Result.Validation.ValidationCollector.ValidationCollector() -> void

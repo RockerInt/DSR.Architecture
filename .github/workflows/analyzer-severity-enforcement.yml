@@ -44,9 +44,10 @@ jobs:
         # DSR_RES_001 and DSR_RES_002 are already error in the descriptor.
         # DSR_RES_003 ships at warning for a one-release soak, promoted
         # to error here in CI so any new V1 construction blocks the merge.
+        # MSBuild splits -p: values on ';' (MSB1006), so the list separator is escaped as %3B.
         run: |
           dotnet build src/Dsr.Architecture.sln \
             -c Release \
             --no-restore \
             -p:TreatWarningsAsErrors=true \
-            -p:WarningsAsErrors="DSR_RES_001;DSR_RES_002;DSR_RES_003"
+            -p:WarningsAsErrors="DSR_RES_001%3BDSR_RES_002%3BDSR_RES_003"

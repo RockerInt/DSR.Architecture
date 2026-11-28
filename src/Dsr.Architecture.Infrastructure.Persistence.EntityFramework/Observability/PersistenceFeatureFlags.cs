@@ -18,32 +18,32 @@ public sealed class PersistenceFeatureFlags
     /// Use Bounded IMemoryCache instead of ConcurrentDictionary for compiled queries.
     /// Risk: compiled queries may expire and recompile, causing latency spikes.
     /// </summary>
-    public bool UseBoundedCache { get; set; } = false;
+    public bool UseBoundedCache { get; set; }
 
     /// <summary>
     /// Canonicalize expression constant values in cache keys.
     /// Risk: CRITICAL -- changes all cache keys simultaneously.
     /// </summary>
-    public bool EnableCanonicalCacheKeys { get; set; } = false;
+    public bool EnableCanonicalCacheKeys { get; set; }
 
     /// <summary>
     /// Use the new SpecificationEvaluator instead of AutoCompiledSpecificationExecutor.
     /// Risk: HIGH -- replaces the entire execution pipeline.
     /// </summary>
-    public bool UseNewSpecificationEvaluator { get; set; } = false;
+    public bool UseNewSpecificationEvaluator { get; set; }
 
     /// <summary>
     /// Enforce SpecCardinality in terminal operations (First/Single vs FirstOrDefault).
     /// Risk: BREAKING -- changes behavior for specs that set cardinality.
     /// </summary>
-    public bool EnforceSpecCardinality { get; set; } = false;
+    public bool EnforceSpecCardinality { get; set; }
 
     /// <summary>
     /// Run new pipeline in shadow mode alongside old pipeline.
     /// The new pipeline executes in background and results are compared,
     /// but the OLD pipeline result is always returned to the caller.
     /// </summary>
-    public bool ShadowModeEnabled { get; set; } = false;
+    public bool ShadowModeEnabled { get; set; }
 
     /// <summary>
     /// Shadow mode sample rate (0.0 to 1.0).
@@ -57,7 +57,7 @@ public sealed class PersistenceFeatureFlags
     /// When true, sampled queries are re-executed through the legacy evaluator
     /// using an isolated DbContext, and results are compared.
     /// </summary>
-    public bool EnableValidationMode { get; set; } = false;
+    public bool EnableValidationMode { get; set; }
 
     /// <summary>
     /// When true, validation mismatches throw <see cref="Validation.MigrationMismatchException"/>.

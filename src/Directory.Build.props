@@ -24,5 +24,13 @@
       Both scope CS0618 locally via project-level NoWarn / #pragma.
     -->
     <WarningsAsErrors>$(WarningsAsErrors);DSR_RES_001;DSR_RES_002</WarningsAsErrors>
+    <!--
+      CA1848 / CA1873 (LoggerMessage delegates, guarded log argument evaluation):
+      ~270 existing call sites. Tier 2 performance signals (CLAUDE.md §D.1); a
+      conversion needs BenchmarkDotNet evidence (hot-path-optimizer). They stay
+      visible as warnings but never fail TreatWarningsAsErrors builds.
+      Tracked in ARCHITECTURE_BACKLOG.md.
+    -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);CA1848;CA1873</WarningsNotAsErrors>
   </PropertyGroup>
 </Project>

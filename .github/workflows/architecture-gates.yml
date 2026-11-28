@@ -133,6 +133,9 @@ jobs:
         run: |
           # SpecificationEvaluator.cs is excluded — it's on the retirement list
           # and contains known reflection in aggregation helpers (tracked in tech debt)
+          # CompiledQueryRewriter, DbSetAccessor, EntityIdAccessorCache mirror the FF-020
+          # exemptions (ReflectionEliminationFitnessTests.cs): MethodInfo is resolved into
+          # static readonly fields or a per-type ConcurrentDictionary of compiled delegates.
           VIOLATIONS=$(grep -rn --include="*.cs" \
             -E '(GetMethod|GetProperty|GetField|MakeGenericMethod|MakeGenericType)\s*\(' \
             src/Dsr.Architecture.Infrastructure.Persistence.EntityFramework/ \
@@ -140,8 +143,24 @@ jobs:
             --exclude="*AnalyticsQueryBuilder.cs" \
             --exclude="*AggregationExpressionBuilder.cs" \
             --exclude="*DynamicTypeFactory.cs" \
-            | grep -v '^\s*//' \
+            --exclude="CompiledQueryRewriter.cs" \
+            --exclude="DbSetAccessor.cs" \
+            --exclude="EntityIdAccessorCache.cs" \
+            | grep -vE '^[^:]+:[0-9]+:[[:space:]]*//' \
+            | grep -vE 'Errors/EfErrorTranslator\.cs:[0-9]+:.*candidate\.GetType\(\)\.GetProperty\("Number"\)' \
+            | grep -vE 'Validation/MigrationValidationStrategy\.cs:[0-9]+:.*(\.GetMethod\(nameof\(ISpecificationEvaluator\.Execute(List|Single)Async\)\)|\.MakeGenericMethod\(idType, aggregateType\)|\.Invoke\(|task\.GetType\(\)\.GetProperty\("Result"\))' \
             || true)
+
+          # FS-ARCH-C temporary exceptions (docs/Claude/featurespecs/FS-ARCH-C.json), matched on
+          # the current call sites only, so new reflection in these files still fails:
+          #   FS-ARCH-C-02: EfErrorTranslator.TryGetSqlNumber reads SqlException.Number by reflection.
+          #   FS-ARCH-C-03: MigrationValidationStrategy.InvokeExecute*Async dispatches through
+          #                 GetMethod + MakeGenericMethod + MethodInfo.Invoke and reads Task.Result.
+          ARCH_C_EXPIRES=2027-02-28
+          if [[ "$(date -u +%F)" > "$ARCH_C_EXPIRES" ]]; then
+            echo "❌ FS-ARCH-C exceptions expired on $ARCH_C_EXPIRES"
+            exit 1
+          fi
 
           if [ -n "$VIOLATIONS" ]; then
             echo "❌ Reflection found in non-excluded files:"

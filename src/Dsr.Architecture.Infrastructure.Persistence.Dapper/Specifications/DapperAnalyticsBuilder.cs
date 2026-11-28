@@ -1,3 +1,4 @@
+using System.Globalization;
 using Dapper;
 using Dsr.Architecture.Domain.Aggregates;
 using Dsr.Architecture.Domain.Specifications.Enums;
@@ -28,7 +29,7 @@ public class DapperAnalyticsBuilder(DatabaseProvider provider = DatabaseProvider
         sql.Append(BuildSelectClause<TId, TAggregate>(specification));
 
         // FROM clause
-        sql.Append($" FROM {TableNameResolver.GetTableName<TAggregate>(_provider)}");
+        sql.Append(CultureInfo.CurrentCulture, $" FROM {TableNameResolver.GetTableName<TAggregate>(_provider)}");
 
         // WHERE clause (from Criteria)
         if (specification.Criteria != null)
@@ -39,7 +40,7 @@ public class DapperAnalyticsBuilder(DatabaseProvider provider = DatabaseProvider
             
             if (!string.IsNullOrEmpty(whereClause))
             {
-                sql.Append($" WHERE {whereClause}");
+                sql.Append(CultureInfo.CurrentCulture, $" WHERE {whereClause}");
                 parameters.AddDynamicParams(whereParams);
             }
         }
@@ -47,7 +48,7 @@ public class DapperAnalyticsBuilder(DatabaseProvider provider = DatabaseProvider
         // GROUP BY clause
         if (specification.GroupByExpression != null)
         {
-            sql.Append($" GROUP BY {GetColumnName(specification.GroupByExpression)}");
+            sql.Append(CultureInfo.CurrentCulture, $" GROUP BY {GetColumnName(specification.GroupByExpression)}");
         }
 
         // HAVING clause
@@ -60,11 +61,11 @@ public class DapperAnalyticsBuilder(DatabaseProvider provider = DatabaseProvider
         // ORDER BY clause
         if (specification.OrderByExpression != null)
         {
-            sql.Append($" ORDER BY {GetColumnName(specification.OrderByExpression)} ASC");
+            sql.Append(CultureInfo.CurrentCulture, $" ORDER BY {GetColumnName(specification.OrderByExpression)} ASC");
         }
         else if (specification.OrderByDescendingExpression != null)
         {
-            sql.Append($" ORDER BY {GetColumnName(specification.OrderByDescendingExpression)} DESC");
+            sql.Append(CultureInfo.CurrentCulture, $" ORDER BY {GetColumnName(specification.OrderByDescendingExpression)} DESC");
         }
 
         return (sql.ToString(), parameters);

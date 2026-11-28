@@ -263,7 +263,7 @@ public sealed class NatsDeadLetterContractTests
         var dict = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var kvp in headers)
         {
-            dict[kvp.Key] = string.Join(",", kvp.Value.Select(v => v.ToString()));
+            dict[kvp.Key] = string.Join(",", kvp.Value.Select(v => v!.ToString()));
         }
         return dict;
     }

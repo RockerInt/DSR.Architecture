@@ -12,7 +12,7 @@ namespace Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Verificati
 /// </summary>
 internal sealed class PersistenceVerificationHostedService : BackgroundService
 {
-    private readonly IReadOnlyList<IPersistenceVerificationJob> _jobs;
+    private readonly List<IPersistenceVerificationJob> _jobs;
     private readonly ILogger<PersistenceVerificationHostedService> _logger;
 
     public PersistenceVerificationHostedService(

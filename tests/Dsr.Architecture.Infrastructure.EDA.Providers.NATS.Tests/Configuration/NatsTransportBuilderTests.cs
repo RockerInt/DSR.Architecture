@@ -3,6 +3,7 @@ using Dsr.Architecture.Infrastructure.EDA.Abstractions.Configuration;
 using Dsr.Architecture.Infrastructure.EDA.Abstractions.Consumers;
 using Dsr.Architecture.Infrastructure.EDA.Abstractions.Pipeline;
 using Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Bindings;
+using Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Capabilities;
 using Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Configuration;
 using Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Startup;
 using Dsr.Architecture.Result;

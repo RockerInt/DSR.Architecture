@@ -1,3 +1,4 @@
+using System.Globalization;
 using Dapper;
 using System.Linq.Expressions;
 using System.Text;
@@ -7,11 +8,11 @@ namespace Dsr.Architecture.Infrastructure.Persistence.Dapper.Specifications;
 /// <summary>
 /// Expression visitor that converts expression trees to SQL fragments.
 /// </summary>
-internal class SqlExpressionVisitor : ExpressionVisitor
+internal sealed class SqlExpressionVisitor : ExpressionVisitor
 {
     private readonly StringBuilder _sql = new();
     private readonly DynamicParameters _parameters = new();
-    private int _parameterIndex = 0;
+    private int _parameterIndex;
     private readonly string _parameterPrefix;
     private readonly DatabaseProvider _provider;
 
@@ -28,7 +29,7 @@ internal class SqlExpressionVisitor : ExpressionVisitor
 
     protected override Expression VisitBinary(BinaryExpression node)
     {
-        _sql.Append("(");
+        _sql.Append('(');
         Visit(node.Left);
 
         _sql.Append(node.NodeType switch
@@ -45,7 +46,7 @@ internal class SqlExpressionVisitor : ExpressionVisitor
         });
 
         Visit(node.Right);
-        _sql.Append(")");
+        _sql.Append(')');
 
         return node;
     }
@@ -112,7 +113,7 @@ internal class SqlExpressionVisitor : ExpressionVisitor
         if (expression is ConstantExpression constant)
         {
             var paramName = $"@{_parameterPrefix}{_parameterIndex++}";
-            _parameters.Add(paramName, string.Format(format, constant.Value));
+            _parameters.Add(paramName, string.Format(CultureInfo.CurrentCulture, format, constant.Value));
             _sql.Append(paramName);
         }
         else

@@ -132,10 +132,7 @@ internal sealed class NatsConnectionManager : IAsyncDisposable
 
     private void ThrowIfDisposed()
     {
-        if (_disposed == 1)
-        {
-            throw new ObjectDisposedException(nameof(NatsConnectionManager));
-        }
+        ObjectDisposedException.ThrowIf(_disposed == 1, this);
     }
 
     // ── Constructor-scope helpers. Descriptor branching is localized below. ─

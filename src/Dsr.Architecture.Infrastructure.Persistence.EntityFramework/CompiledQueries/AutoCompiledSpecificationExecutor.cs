@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Linq.Expressions;
 using Dsr.Architecture.Domain.Aggregates;
 using Dsr.Architecture.Domain.Specifications;
@@ -294,7 +295,7 @@ public sealed class AutoCompiledSpecificationExecutor(
             Expression<Func<TAggregate, float>> s => await query.SumAsync(s, cancellationToken).ConfigureAwait(false),
             _ => throw new NotSupportedException($"SumAsync is not supported for selector return type {selector.ReturnType.Name}.")
         };
-        return (T)Convert.ChangeType(result, typeof(T));
+        return (T)Convert.ChangeType(result, typeof(T), CultureInfo.CurrentCulture);
     }
 
     private static async Task<T> ExecuteAverageAsync<T, TId, TAggregate>(
@@ -315,7 +316,7 @@ public sealed class AutoCompiledSpecificationExecutor(
             Expression<Func<TAggregate, float>> s => await query.AverageAsync(s, cancellationToken).ConfigureAwait(false),
             _ => throw new NotSupportedException($"AverageAsync is not supported for selector return type {selector.ReturnType.Name}.")
         };
-        return (T)Convert.ChangeType(result, typeof(T));
+        return (T)Convert.ChangeType(result, typeof(T), CultureInfo.CurrentCulture);
     }
 
     private static async Task<T> ExecuteMaxAsync<T, TId, TAggregate>(

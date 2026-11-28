@@ -81,7 +81,7 @@ internal static class CompiledQueryRewriter
             query, ctxParam);
     }
 
-    private static Expression ApplyWhere<TAggregate>(
+    private static MethodCallExpression ApplyWhere<TAggregate>(
         Expression source,
         Expression<Func<TAggregate, bool>> criteria)
     {
@@ -89,7 +89,7 @@ internal static class CompiledQueryRewriter
         return Expression.Call(null, genericMethod, source, Expression.Quote(criteria));
     }
 
-    private static Expression ApplyOrderBy<TAggregate>(
+    private static MethodCallExpression ApplyOrderBy<TAggregate>(
         Expression source,
         Expression<Func<TAggregate, object>> orderBy)
     {
@@ -97,7 +97,7 @@ internal static class CompiledQueryRewriter
         return Expression.Call(null, genericMethod, source, Expression.Quote(orderBy));
     }
 
-    private static Expression ApplyOrderByDescending<TAggregate>(
+    private static MethodCallExpression ApplyOrderByDescending<TAggregate>(
         Expression source,
         Expression<Func<TAggregate, object>> orderByDesc)
     {
@@ -105,19 +105,19 @@ internal static class CompiledQueryRewriter
         return Expression.Call(null, genericMethod, source, Expression.Quote(orderByDesc));
     }
 
-    private static Expression ApplySkip<TAggregate>(Expression source, int count)
+    private static MethodCallExpression ApplySkip<TAggregate>(Expression source, int count)
     {
         var genericMethod = SkipMethod.MakeGenericMethod(typeof(TAggregate));
         return Expression.Call(null, genericMethod, source, Expression.Constant(count));
     }
 
-    private static Expression ApplyTake<TAggregate>(Expression source, int count)
+    private static MethodCallExpression ApplyTake<TAggregate>(Expression source, int count)
     {
         var genericMethod = TakeMethod.MakeGenericMethod(typeof(TAggregate));
         return Expression.Call(null, genericMethod, source, Expression.Constant(count));
     }
 
-    private static Expression ApplyAsNoTracking<TAggregate>(Expression source)
+    private static MethodCallExpression ApplyAsNoTracking<TAggregate>(Expression source)
     {
         var genericMethod = AsNoTrackingMethod.MakeGenericMethod(typeof(TAggregate));
         return Expression.Call(null, genericMethod, source);

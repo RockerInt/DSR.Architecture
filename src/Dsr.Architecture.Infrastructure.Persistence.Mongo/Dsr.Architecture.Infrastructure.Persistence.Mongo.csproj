@@ -15,6 +15,12 @@
     <PackageProjectUrl>https://github.com/RockerInt/DSR.Architecture</PackageProjectUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <Version>1.0.7</Version>
+    <!--
+      CS0618: this provider implements the obsolete IAnalyticsSpecification API
+      (removal: V15, CLAUDE.md §E.6 and §J "three coexisting analytics APIs").
+      Suppressed for this project until the V15 removal deletes the implementation.
+    -->
+    <NoWarn>$(NoWarn);CS0618</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

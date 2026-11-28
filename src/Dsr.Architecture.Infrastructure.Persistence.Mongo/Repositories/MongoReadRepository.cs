@@ -1,3 +1,4 @@
+using System.Globalization;
 using Dsr.Architecture.Domain.Aggregates;
 using Dsr.Architecture.Domain.Specifications.Enums;
 using Dsr.Architecture.Domain.Specifications.Interfaces;
@@ -218,7 +219,7 @@ public class MongoReadRepository<TContext, TId, TAggregate> : IReadRepository<TI
             {
                 var value = result["Value"];
                 var mapped = BsonTypeMapper.MapToDotNetValue(value);
-                return Outcome<T>.Success((T)Convert.ChangeType(mapped, typeof(T)));
+                return Outcome<T>.Success((T)Convert.ChangeType(mapped, typeof(T), CultureInfo.CurrentCulture));
             }
 
             return Outcome<T>.Success(default);

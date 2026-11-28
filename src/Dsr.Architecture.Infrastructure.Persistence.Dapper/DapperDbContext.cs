@@ -98,5 +98,6 @@ public abstract class DapperDbContext : IDisposable
     {
         _transaction?.Dispose();
         _connection?.Dispose();
+        GC.SuppressFinalize(this);
     }
 }
