@@ -1,12 +1,4 @@
-﻿using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
-using System.ComponentModel;
-using System.Globalization;
-using System.Reflection;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace Dsr.Architecture.Utilities.TryCatch;
+﻿namespace Dsr.Architecture.Utilities.TryCatch;
 
 /// <summary>
 /// Provides a structured way to handle try, catch, and finally blocks asynchronously.
@@ -42,7 +34,7 @@ public class TryCatch
         {
             // Attempt to execute the try block if it is not null.
             if (Try is not null)
-                await Try;
+                await Try.ConfigureAwait(false);
         }
         catch (Exception ex)
         {
@@ -51,16 +43,16 @@ public class TryCatch
 
             // Execute the catch function block if it is not null.
             if (CatchFunc is not null)
-                await CatchFunc(ex);
+                await CatchFunc(ex).ConfigureAwait(false);
             // Execute the catch block if it is not null.
             else if (Catch is not null)
-                await Catch;
+                await Catch.ConfigureAwait(false);
         }
         finally
         {
             // Execute the finally block if it is not null.
             if (Finally is not null)
-                await Finally;
+                await Finally.ConfigureAwait(false);
         }
     }
 }
@@ -102,7 +94,7 @@ public class TryCatch<T>
         {
             // Attempt to execute the try block if it is not null and capture the result.
             if (Try is not null)
-                result = await Try;
+                result = await Try.ConfigureAwait(false);
         }
         catch (Exception ex)
         {
@@ -111,16 +103,16 @@ public class TryCatch<T>
 
             // Execute the catch function block if it is not null and capture the result.
             if (CatchFunc is not null)
-                result = await CatchFunc(ex);
+                result = await CatchFunc(ex).ConfigureAwait(false);
             // Execute the catch block if it is not null and capture the result.
             else if (Catch is not null)
-                result = await Catch;
+                result = await Catch.ConfigureAwait(false);
         }
         finally
         {
             // Execute the finally block if it is not null.
             if (Finally is not null)
-                await Finally;
+                await Finally.ConfigureAwait(false);
         }
 
         // Return the result of the try or catch block.

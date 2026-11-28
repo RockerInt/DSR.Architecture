@@ -1,0 +1,89 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://dsr.architecture/.claude/memory/authorization-policy.schema.json",
+  "title": "Memory Write Authorization Policy",
+  "description": "Normative shape of '.claude/memory/authorization-policy.json', the capability matrix mapping actor roles to permitted WriteIntent kinds. See write-safety.md §14 (A-series). Policy updates are themselves authorized writes under the same model; the bootstrap policy is the initial source of truth.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "capabilities"],
+  "properties": {
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+$",
+      "description": "Policy schema revision. Changes require a new version and an audit entry in changeLog."
+    },
+    "capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Map from WriteIntent.kind to the roles authorized to sign, and whether two-actor co-signature is required (A8, G7).",
+      "required": [
+        "create",
+        "updateStatus",
+        "appendDecision",
+        "markInert",
+        "revive",
+        "prune"
+      ],
+      "properties": {
+        "create":         { "$ref": "#/$defs/CapabilityRule" },
+        "updateStatus":   { "$ref": "#/$defs/CapabilityRule" },
+        "appendDecision": { "$ref": "#/$defs/CapabilityRule" },
+        "markInert":      { "$ref": "#/$defs/CapabilityRule" },
+        "revive":         { "$ref": "#/$defs/CapabilityRule" },
+        "prune":          { "$ref": "#/$defs/CapabilityRule" }
+      }
+    },
+    "changeLog": {
+      "type": "array",
+      "description": "Append-only audit trail of policy modifications.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["at", "by", "change", "authorizationTokenId"],
+        "properties": {
+          "at": { "type": "string", "format": "date-time" },
+          "by": { "type": "string", "pattern": "^usr-[a-z0-9][a-z0-9\\-]{2,62}$" },
+          "change": { "type": "string", "minLength": 1 },
+          "authorizationTokenId": {
+            "type": "string",
+            "pattern": "^auth-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "CapabilityRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["roles", "twoActor"],
+      "properties": {
+        "roles": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": ["maintainer", "architect"]
+          },
+          "description": "Roles permitted to sign. 'observer' is never permitted (write-safety.md §16)."
+        },
+        "twoActor": {
+          "type": "boolean",
+          "description": "If true, the authorization token MUST carry at least one counterSignature from a distinct actor also holding a permitted role (A8)."
+        },
+        "maxTtlMinutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60,
+          "default": 15,
+          "description": "Upper bound on (expiresAt - issuedAt) for tokens authorizing this capability. Destructive capabilities SHOULD set a shorter TTL."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Human-readable rationale for this rule."
+        }
+      }
+    }
+  }
+}

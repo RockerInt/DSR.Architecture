@@ -42,8 +42,10 @@ public class MultiContextUnitOfWork(IDbContextAccessor accessor) : ITransactiona
 
         await strategy.ExecuteAsync(async () =>
         {
+#pragma warning disable CA2007 // await using: applying ConfigureAwait to IDbContextTransaction would lose the typed reference
             await using var transaction =
-                await primaryContext.Database.BeginTransactionAsync(cancellationToken);
+                await primaryContext.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+#pragma warning restore CA2007
 
             try
             {
@@ -52,25 +54,25 @@ public class MultiContextUnitOfWork(IDbContextAccessor accessor) : ITransactiona
                 // Share transaction
                 foreach (var context in contexts.Skip(1))
                 {
-                    await context.Database.UseTransactionAsync(dbTransaction, cancellationToken);
+                    await context.Database.UseTransactionAsync(dbTransaction, cancellationToken).ConfigureAwait(false);
                 }
 
-                await operation(cancellationToken);
+                await operation(cancellationToken).ConfigureAwait(false);
 
                 // Save all dynamically
                 foreach (var context in contexts)
                 {
-                    await context.SaveChangesAsync(cancellationToken);
+                    await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
                 }
 
-                await transaction.CommitAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
             }
             catch
             {
-                await transaction.RollbackAsync(cancellationToken);
+                await transaction.RollbackAsync(cancellationToken).ConfigureAwait(false);
                 throw;
             }
-        });
+        }).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -84,7 +86,7 @@ public class MultiContextUnitOfWork(IDbContextAccessor accessor) : ITransactiona
 
         foreach (var context in _accessor.DbContexts)
         {
-            total += await context.SaveChangesAsync(cancellationToken);
+            total += await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
 
         return total;

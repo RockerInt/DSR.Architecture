@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <PackageId>Dsr.Architecture.Observability</PackageId>
+    <Authors>Jonathan Jimenez</Authors>
+    <Company>Jonathan Jimenez</Company>
+    <Description>
+      Framework-wide observability primitives — the SINGLE seam for V2
+      Outcome telemetry (activity-span enrichment + the
+      dsr.application.outcome counter). Per RESULT-2026-Q2 Phase 1,
+      every V2 pipeline (Application, EDA consumer, future edges)
+      reaches the observability surface through this package only.
+    </Description>
+    <PackageTags>observability;opentelemetry;otel;outcome;dsr-architecture</PackageTags>
+    <Copyright>Copyright (c) 2026 Jonathan Jimenez</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/RockerInt/DSR.Architecture</PackageProjectUrl>
+    <Version>1.0.0</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Dsr.Architecture.Result\Dsr.Architecture.Result.csproj" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.*" />
+  </ItemGroup>
+
+</Project>

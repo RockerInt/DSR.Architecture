@@ -38,7 +38,7 @@ internal sealed class CanarySpecificationExecutor : ICompiledSpecificationExecut
         CancellationToken cancellationToken)
         where TAggregate : AggregateRoot<TId>, IAggregateRoot<TId>
         where TId : IEquatable<TId>, IComparable<TId>
-        => (await _evaluator.ExecuteListAsync(context, spec, cancellationToken)).ToList();
+        => (await _evaluator.ExecuteListAsync(context, spec, cancellationToken).ConfigureAwait(false)).ToList();
 
     public async Task<List<TProjected>> ExecuteAsync<TId, TAggregate, TProjected>(
         DbContext context,
@@ -48,7 +48,7 @@ internal sealed class CanarySpecificationExecutor : ICompiledSpecificationExecut
         where TAggregate : AggregateRoot<TId>, IAggregateRoot<TId>
         where TId : IEquatable<TId>, IComparable<TId>
     {
-        var result = await _evaluator.ExecuteProjectedAsync(context, spec, projection, cancellationToken);
+        var result = await _evaluator.ExecuteProjectedAsync(context, spec, projection, cancellationToken).ConfigureAwait(false);
         return result != null ? [result] : [];
     }
 
@@ -58,7 +58,7 @@ internal sealed class CanarySpecificationExecutor : ICompiledSpecificationExecut
         CancellationToken cancellationToken)
         where TAggregate : AggregateRoot<TId>, IAggregateRoot<TId>
         where TId : IEquatable<TId>, IComparable<TId>
-        => await _evaluator.ExecuteSingleAsync(context, spec, cancellationToken);
+        => await _evaluator.ExecuteSingleAsync(context, spec, cancellationToken).ConfigureAwait(false);
 
     public async Task<List<dynamic>> ExecuteDynamicAsync<TId, TAggregate>(
         DbContext context,
@@ -66,7 +66,7 @@ internal sealed class CanarySpecificationExecutor : ICompiledSpecificationExecut
         CancellationToken cancellationToken)
         where TAggregate : AggregateRoot<TId>, IAggregateRoot<TId>
         where TId : IEquatable<TId>, IComparable<TId>
-        => (await _evaluator.ExecuteAnalyticsAsync(context, spec, cancellationToken)).Cast<dynamic>().ToList();
+        => (await _evaluator.ExecuteAnalyticsAsync(context, spec, cancellationToken).ConfigureAwait(false)).Cast<dynamic>().ToList();
 
     public async Task<dynamic> ExecuteDynamicSingleAsync<TId, TAggregate>(
         DbContext context,
@@ -79,12 +79,12 @@ internal sealed class CanarySpecificationExecutor : ICompiledSpecificationExecut
         if (projection != null)
         {
             // For analytics with projection, execute as list and return single
-            var results = await _evaluator.ExecuteListAsync(context, spec, cancellationToken);
+            var results = await _evaluator.ExecuteListAsync(context, spec, cancellationToken).ConfigureAwait(false);
             return results.FirstOrDefault() ?? default!;
         }
 
         // Fallback: execute as single
-        return await _evaluator.ExecuteSingleAsync(context, spec, cancellationToken) ?? default!;
+        return await _evaluator.ExecuteSingleAsync(context, spec, cancellationToken).ConfigureAwait(false) ?? default!;
     }
 
     public async Task<T> ExecuteScalarAsync<T, TId, TAggregate>(
@@ -94,7 +94,7 @@ internal sealed class CanarySpecificationExecutor : ICompiledSpecificationExecut
         where T : struct
         where TAggregate : AggregateRoot<TId>, IAggregateRoot<TId>
         where TId : IEquatable<TId>, IComparable<TId>
-        => await _evaluator.ExecuteScalarAsync<T, TId, TAggregate>(context, spec, cancellationToken);
+        => await _evaluator.ExecuteScalarAsync<T, TId, TAggregate>(context, spec, cancellationToken).ConfigureAwait(false);
 
     public async Task<TProjected> ExecuteSingleAsync<TId, TAggregate, TProjected>(
         DbContext context,
@@ -103,6 +103,6 @@ internal sealed class CanarySpecificationExecutor : ICompiledSpecificationExecut
         CancellationToken cancellationToken)
         where TAggregate : AggregateRoot<TId>, IAggregateRoot<TId>
         where TId : IEquatable<TId>, IComparable<TId>
-    => await _evaluator.ExecuteProjectedAsync(context, spec, projection, cancellationToken)
+    => await _evaluator.ExecuteProjectedAsync(context, spec, projection, cancellationToken).ConfigureAwait(false)
         ?? throw new InvalidOperationException("No results found for the given specification.");
 }

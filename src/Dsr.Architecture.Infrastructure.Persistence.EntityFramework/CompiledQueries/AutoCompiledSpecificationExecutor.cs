@@ -50,14 +50,14 @@ public sealed class AutoCompiledSpecificationExecutor(
         if (!AnalyzeSpecification(key, specification))
         {
             var _query = context.BuildQuery(specification);
-            return await _query.ToListAsync(cancellationToken);
+            return await _query.ToListAsync(cancellationToken).ConfigureAwait(false);
         }
 
         var compiled = _cache.GetOrAdd(key, () => specification.Create());
 
         var query = (Func<DbContext, Task<List<TAggregate>>>)compiled;
 
-        return await query(context);
+        return await query(context).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -84,14 +84,14 @@ public sealed class AutoCompiledSpecificationExecutor(
         if (!AnalyzeSpecification(key, specification))
         {
             var _query = context.BuildQuery(specification, projection);
-            return await _query.ToListAsync(cancellationToken);
+            return await _query.ToListAsync(cancellationToken).ConfigureAwait(false);
         }
 
         var compiled = _cache.GetOrAdd(key, () => specification.Create(projection));
 
         var query = (Func<DbContext, Task<List<TProjected>>>)compiled;
 
-        return await query(context);
+        return await query(context).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -120,12 +120,12 @@ public sealed class AutoCompiledSpecificationExecutor(
         if (!AnalyzeSpecification(key, specification))
         {
             var query = context.Set<TAggregate>().BuildAnalyticsQuery(analyticsSpec);
-            var results = await query.Cast<object>().ToListAsync(cancellationToken);
+            var results = await query.Cast<object>().ToListAsync(cancellationToken).ConfigureAwait(false);
             return results.Cast<dynamic>().ToList();
         }
 
         var analyticsQuery = context.Set<TAggregate>().BuildAnalyticsQuery(analyticsSpec);
-        var results2 = await analyticsQuery.Cast<object>().ToListAsync(cancellationToken);
+        var results2 = await analyticsQuery.Cast<object>().ToListAsync(cancellationToken).ConfigureAwait(false);
         return results2.Cast<dynamic>().ToList();
     }
 
@@ -145,7 +145,7 @@ public sealed class AutoCompiledSpecificationExecutor(
         where TId : IEquatable<TId>, IComparable<TId>
         where TAggregate : AggregateRoot<TId>, IAggregateRoot<TId>
     {
-        var results = await ExecuteDynamicAsync<TId, TAggregate>(context, specification, cancellationToken);
+        var results = await ExecuteDynamicAsync(context, specification, cancellationToken).ConfigureAwait(false);
         return results.FirstOrDefault()!;
     }
 
@@ -168,9 +168,23 @@ public sealed class AutoCompiledSpecificationExecutor(
         where TId : IEquatable<TId>, IComparable<TId>
         where TAggregate : AggregateRoot<TId>, IAggregateRoot<TId>
     {
+        // V14: Prefer typed IAggregationSpecification path — zero reflection
+        if (specification is IAggregationSpecification<TId, TAggregate, T> typedAgg)
+        {
+            var typedQuery = context.Set<TAggregate>().AsQueryable();
+            if (specification.Criteria != null)
+                typedQuery = typedQuery.Where(specification.Criteria);
+            if (specification.NoTracking)
+                typedQuery = typedQuery.AsNoTracking();
+
+            return await typedAgg.ExecuteAsync(typedQuery, cancellationToken).ConfigureAwait(false);
+        }
+
+        // Legacy fallback: old IAnalyticsSpecification path
         if (specification is not IAnalyticsSpecification<TId, TAggregate> analyticsSpec)
         {
-            throw new InvalidOperationException("ExecuteScalarAsync requires an AnalyticsSpecification with aggregations.");
+            throw new InvalidOperationException(
+                "ExecuteScalarAsync requires IAggregationSpecification<TId, TAggregate, T> or IAnalyticsSpecification.");
         }
 
         var query = context.Set<TAggregate>().AsQueryable();
@@ -191,15 +205,17 @@ public sealed class AutoCompiledSpecificationExecutor(
         }
 
         // Execute the appropriate aggregation
+        #pragma warning disable CS0618 // Obsolete legacy path — retained for backward compatibility
         return aggregation.Type switch
         {
-            AggregationType.Count => await ExecuteCountAsync<T, TId, TAggregate>(query, cancellationToken),
-            AggregationType.Sum => await ExecuteSumAsync<T, TId, TAggregate>(query, aggregation, cancellationToken),
-            AggregationType.Avg => await ExecuteAverageAsync<T, TId, TAggregate>(query, aggregation, cancellationToken),
-            AggregationType.Max => await ExecuteMaxAsync<T, TId, TAggregate>(query, aggregation, cancellationToken),
-            AggregationType.Min => await ExecuteMinAsync<T, TId, TAggregate>(query, aggregation, cancellationToken),
+            AggregationType.Count => await ExecuteCountAsync<T, TId, TAggregate>(query, cancellationToken).ConfigureAwait(false),
+            AggregationType.Sum => await ExecuteSumAsync<T, TId, TAggregate>(query, aggregation, cancellationToken).ConfigureAwait(false),
+            AggregationType.Avg => await ExecuteAverageAsync<T, TId, TAggregate>(query, aggregation, cancellationToken).ConfigureAwait(false),
+            AggregationType.Max => await ExecuteMaxAsync<T, TId, TAggregate>(query, aggregation, cancellationToken).ConfigureAwait(false),
+            AggregationType.Min => await ExecuteMinAsync<T, TId, TAggregate>(query, aggregation, cancellationToken).ConfigureAwait(false),
             _ => throw new NotSupportedException($"Aggregation type {aggregation.Type} is not supported for ExecuteScalarAsync.")
         };
+        #pragma warning restore CS0618
     }
 
     /// <summary>
@@ -218,7 +234,7 @@ public sealed class AutoCompiledSpecificationExecutor(
         where TId : IEquatable<TId>, IComparable<TId>
         where TAggregate : AggregateRoot<TId>, IAggregateRoot<TId>
     {
-        var results = await ExecuteAsync(context, specification, cancellationToken);
+        var results = await ExecuteAsync(context, specification, cancellationToken).ConfigureAwait(false);
         return results.FirstOrDefault();
     }
 
@@ -241,11 +257,13 @@ public sealed class AutoCompiledSpecificationExecutor(
         where TId : IEquatable<TId>, IComparable<TId>
         where TAggregate : AggregateRoot<TId>, IAggregateRoot<TId>
     {
-        var results = await ExecuteAsync(context, specification, projection, cancellationToken);
+        var results = await ExecuteAsync(context, specification, projection, cancellationToken).ConfigureAwait(false);
         return results.FirstOrDefault()!;
     }
 
-    #region Private Aggregation Helpers
+
+    // V14: Replaced ReflectionAggregationHelper with typed dispatch via LambdaExpression pattern matching.
+    // These helpers are only used by the legacy IAnalyticsSpecification fallback path.
 
     private static async Task<T> ExecuteCountAsync<T, TId, TAggregate>(
         IQueryable<TAggregate> query,
@@ -254,7 +272,7 @@ public sealed class AutoCompiledSpecificationExecutor(
         where TId : IEquatable<TId>, IComparable<TId>
         where TAggregate : AggregateRoot<TId>, IAggregateRoot<TId>
     {
-        var count = await query.CountAsync(cancellationToken);
+        var count = await query.CountAsync(cancellationToken).ConfigureAwait(false);
         return (T)(object)count;
     }
 
@@ -266,28 +284,17 @@ public sealed class AutoCompiledSpecificationExecutor(
         where TId : IEquatable<TId>, IComparable<TId>
         where TAggregate : AggregateRoot<TId>, IAggregateRoot<TId>
     {
-        var selectorLambda = (LambdaExpression)aggregation.Selector;
-        var result = await ExecuteSumInternalAsync(query, selectorLambda, cancellationToken);
-        return (T)result;
-    }
-
-    private static async Task<object> ExecuteSumInternalAsync<TAggregate>(
-        IQueryable<TAggregate> query,
-        LambdaExpression selector,
-        CancellationToken cancellationToken)
-    {
-        // Fix: Use reflection to invoke correct SumAsync overload matching the selector return type
-        var method = typeof(EntityFrameworkQueryableExtensions).GetMethods()
-            .Where(m => m.Name == nameof(EntityFrameworkQueryableExtensions.SumAsync)
-                        && m.GetParameters().Length == 3
-                        && m.GetGenericArguments().Length == 1)
-            .First(m => m.GetParameters()[1].ParameterType.GetGenericArguments()[0].GetGenericArguments()[1] == selector.ReturnType);
-
-        var genericMethod = method.MakeGenericMethod(typeof(TAggregate));
-        var task = (Task)genericMethod.Invoke(null, [query, selector, cancellationToken])!;
-
-        await task.ConfigureAwait(false);
-        return task.GetType().GetProperty("Result")!.GetValue(task)!;
+        var selector = aggregation.Selector;
+        object result = selector switch
+        {
+            Expression<Func<TAggregate, int>> s => await query.SumAsync(s, cancellationToken).ConfigureAwait(false),
+            Expression<Func<TAggregate, long>> s => await query.SumAsync(s, cancellationToken).ConfigureAwait(false),
+            Expression<Func<TAggregate, decimal>> s => await query.SumAsync(s, cancellationToken).ConfigureAwait(false),
+            Expression<Func<TAggregate, double>> s => await query.SumAsync(s, cancellationToken).ConfigureAwait(false),
+            Expression<Func<TAggregate, float>> s => await query.SumAsync(s, cancellationToken).ConfigureAwait(false),
+            _ => throw new NotSupportedException($"SumAsync is not supported for selector return type {selector.ReturnType.Name}.")
+        };
+        return (T)Convert.ChangeType(result, typeof(T));
     }
 
     private static async Task<T> ExecuteAverageAsync<T, TId, TAggregate>(
@@ -298,22 +305,17 @@ public sealed class AutoCompiledSpecificationExecutor(
         where TId : IEquatable<TId>, IComparable<TId>
         where TAggregate : AggregateRoot<TId>, IAggregateRoot<TId>
     {
-        // Average always returns double
-        var selectorLambda = (LambdaExpression)aggregation.Selector;
-        // Fix: AverageAsync is generic only on TSource, select overload by selector type
-        var avgMethod = typeof(EntityFrameworkQueryableExtensions).GetMethods()
-            .Where(m => m.Name == nameof(EntityFrameworkQueryableExtensions.AverageAsync)
-                        && m.GetParameters().Length == 3
-                        && m.GetGenericArguments().Length == 1)
-            .First(m => m.GetParameters()[1].ParameterType.GetGenericArguments()[0].GetGenericArguments()[1] == selectorLambda.ReturnType);
-
-        var genericMethod = avgMethod.MakeGenericMethod(typeof(TAggregate));
-        var task = (Task)genericMethod.Invoke(null, [query, selectorLambda, cancellationToken])!;
-        
-        await task.ConfigureAwait(false);
-        var resultProperty = task.GetType().GetProperty("Result");
-        var result = resultProperty!.GetValue(task);
-        return result is null ? default : (T)Convert.ChangeType(result, typeof(T));
+        var selector = aggregation.Selector;
+        object result = selector switch
+        {
+            Expression<Func<TAggregate, int>> s => await query.AverageAsync(s, cancellationToken).ConfigureAwait(false),
+            Expression<Func<TAggregate, long>> s => await query.AverageAsync(s, cancellationToken).ConfigureAwait(false),
+            Expression<Func<TAggregate, decimal>> s => await query.AverageAsync(s, cancellationToken).ConfigureAwait(false),
+            Expression<Func<TAggregate, double>> s => await query.AverageAsync(s, cancellationToken).ConfigureAwait(false),
+            Expression<Func<TAggregate, float>> s => await query.AverageAsync(s, cancellationToken).ConfigureAwait(false),
+            _ => throw new NotSupportedException($"AverageAsync is not supported for selector return type {selector.ReturnType.Name}.")
+        };
+        return (T)Convert.ChangeType(result, typeof(T));
     }
 
     private static async Task<T> ExecuteMaxAsync<T, TId, TAggregate>(
@@ -324,27 +326,12 @@ public sealed class AutoCompiledSpecificationExecutor(
         where TId : IEquatable<TId>, IComparable<TId>
         where TAggregate : AggregateRoot<TId>, IAggregateRoot<TId>
     {
-        var selectorLambda = (LambdaExpression)aggregation.Selector;
-        var result = await ExecuteMaxInternalAsync(query, selectorLambda, cancellationToken);
-        return (T)result;
-    }
-
-    private static async Task<object> ExecuteMaxInternalAsync<TAggregate>(
-        IQueryable<TAggregate> query,
-        LambdaExpression selector,
-        CancellationToken cancellationToken)
-    {
-        // Fix: MaxAsync is generic on <TSource, TResult>
-        var method = typeof(EntityFrameworkQueryableExtensions).GetMethods()
-            .First(m => m.Name == nameof(EntityFrameworkQueryableExtensions.MaxAsync)
-                        && m.GetParameters().Length == 3
-                        && m.GetGenericArguments().Length == 2);
-
-        var genericMethod = method.MakeGenericMethod(typeof(TAggregate), selector.ReturnType);
-        var task = (Task)genericMethod.Invoke(null, [query, selector, cancellationToken])!;
-
-        await task.ConfigureAwait(false);
-        return task.GetType().GetProperty("Result")!.GetValue(task)!;
+        var selector = aggregation.Selector;
+        if (selector is Expression<Func<TAggregate, T>> typedSelector)
+        {
+            return await query.MaxAsync(typedSelector, cancellationToken).ConfigureAwait(false);
+        }
+        throw new NotSupportedException($"MaxAsync is not supported for selector return type {selector.ReturnType.Name} with result type {typeof(T).Name}.");
     }
 
     private static async Task<T> ExecuteMinAsync<T, TId, TAggregate>(
@@ -355,30 +342,14 @@ public sealed class AutoCompiledSpecificationExecutor(
         where TId : IEquatable<TId>, IComparable<TId>
         where TAggregate : AggregateRoot<TId>, IAggregateRoot<TId>
     {
-        var selectorLambda = (LambdaExpression)aggregation.Selector;
-        var result = await ExecuteMinInternalAsync(query, selectorLambda, cancellationToken);
-        return (T)result;
+        var selector = aggregation.Selector;
+        if (selector is Expression<Func<TAggregate, T>> typedSelector)
+        {
+            return await query.MinAsync(typedSelector, cancellationToken).ConfigureAwait(false);
+        }
+        throw new NotSupportedException($"MinAsync is not supported for selector return type {selector.ReturnType.Name} with result type {typeof(T).Name}.");
     }
 
-    private static async Task<object> ExecuteMinInternalAsync<TAggregate>(
-        IQueryable<TAggregate> query,
-        LambdaExpression selector,
-        CancellationToken cancellationToken)
-    {
-        // Fix: MinAsync is generic on <TSource, TResult>
-        var method = typeof(EntityFrameworkQueryableExtensions).GetMethods()
-            .First(m => m.Name == nameof(EntityFrameworkQueryableExtensions.MinAsync)
-                        && m.GetParameters().Length == 3
-                        && m.GetGenericArguments().Length == 2);
-
-        var genericMethod = method.MakeGenericMethod(typeof(TAggregate), selector.ReturnType);
-        var task = (Task)genericMethod.Invoke(null, [query, selector, cancellationToken])!;
-
-        await task.ConfigureAwait(false);
-        return task.GetType().GetProperty("Result")!.GetValue(task)!;
-    }
-
-    #endregion Private Aggregation Helpers
 
     /// <summary>
     /// Analyzes the specification to determine if it is suitable for compilation.

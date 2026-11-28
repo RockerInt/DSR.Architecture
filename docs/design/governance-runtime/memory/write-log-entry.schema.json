@@ -1,0 +1,151 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://dsr.architecture/.claude/memory/write-log-entry.schema.json",
+  "title": "Memory Write Log Entry",
+  "description": "Normative shape of a single append in '.claude/memory/.write-log.jsonl'. Each line of the log is one entry. The log is append-only, immutable, and records BOTH committed and rejected intents. See write-safety.md §10 (I9), §12 (X-series), §13 (R-series).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "logEntryId",
+    "intentId",
+    "outcome",
+    "recordedAt",
+    "preconditionHash",
+    "intentKind",
+    "targetPattern",
+    "actor",
+    "authorizations"
+  ],
+  "properties": {
+    "logEntryId": {
+      "type": "string",
+      "pattern": "^wlog-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "description": "UUIDv4-style identifier, prefixed 'wlog-'. Unique per log entry; never reused (R12)."
+    },
+    "intentId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_\\-]{8,64}$",
+      "description": "Identifier of the WriteIntent this entry records. Required. Enables R10 lookup: intentId -> full lifecycle."
+    },
+    "triggeringEvaluationId": {
+      "type": "string",
+      "pattern": "^eval-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "description": "Optional. Mirrors WriteIntent.triggeringEvaluationId when present. Enables R9 lookup: evaluationId -> all resulting writes."
+    },
+    "outcome": {
+      "type": "string",
+      "enum": ["committed", "rejected"],
+      "description": "Terminal disposition of the intent."
+    },
+    "recordedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the log entry was appended. Monotonic clock source (T8, X5)."
+    },
+    "preconditionHash": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$",
+      "description": "File hash the intent expected at apply time."
+    },
+    "resultHash": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$",
+      "description": "Required when outcome='committed'. Hash of patterns.json immediately after the write. Forbidden when outcome='rejected'."
+    },
+    "rejectionReason": {
+      "type": "string",
+      "enum": [
+        "schema_invalid",
+        "precondition_failed",
+        "postcondition_mismatch",
+        "capacity_exceeded",
+        "history_exceeded",
+        "inert_without_revive",
+        "monotonic_regression",
+        "unauthorized_actor",
+        "scope_violation",
+        "timeout",
+        "io_error",
+        "authorization_missing",
+        "authorization_expired",
+        "authorization_mismatch",
+        "authorization_revoked",
+        "two_actor_required",
+        "signature_invalid",
+        "role_insufficient",
+        "policy_violation"
+      ],
+      "description": "Required when outcome='rejected'. Forbidden when outcome='committed'. Codes correspond to invariant families: W*, T*, C*, S*, I*, X*, A*, G*, U*."
+    },
+    "intentKind": {
+      "type": "string",
+      "enum": ["create", "updateStatus", "appendDecision", "markInert", "revive", "prune"],
+      "description": "Mirrors WriteIntent.kind for log query convenience without rehydrating the intent."
+    },
+    "targetPattern": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Mirrors WriteIntent.target.pattern."
+    },
+    "actor": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Mirrors WriteIntent.actor. Anonymous entries are malformed (I12)."
+    },
+    "authorizations": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Authorization tokens that gated this write. Required for every log entry (including rejections that reached the gate — authorization is still recorded if verification was attempted). For two-actor capabilities, every counterSignature is represented as its own entry. See write-safety.md §14-§16 (A*, G*, U*).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tokenId", "actorId", "capability", "proofFingerprint", "verifiedAt"],
+        "properties": {
+          "tokenId": {
+            "type": "string",
+            "pattern": "^auth-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "actorId": {
+            "type": "string",
+            "pattern": "^usr-[a-z0-9][a-z0-9\\-]{2,62}$"
+          },
+          "capability": {
+            "type": "string",
+            "enum": ["create", "updateStatus", "appendDecision", "markInert", "revive", "prune"]
+          },
+          "proofFingerprint": {
+            "type": "string",
+            "pattern": "^sha256:[a-f0-9]{64}$"
+          },
+          "verifiedAt": { "type": "string", "format": "date-time" },
+          "counterSignature": {
+            "type": "boolean",
+            "description": "True iff this entry represents a counterSignature (two-actor) rather than the primary signature."
+          }
+        }
+      }
+    },
+    "telemetryEventIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^tev-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+      },
+      "description": "Optional. IDs of telemetry events emitted in connection with this log entry (e.g. memory.write_committed, memory.write_rejected). Enables R8."
+    }
+  },
+  "allOf": [
+    {
+      "description": "committed writes carry resultHash; rejected writes carry rejectionReason.",
+      "if": { "properties": { "outcome": { "const": "committed" } }, "required": ["outcome"] },
+      "then": {
+        "required": ["resultHash"],
+        "not": { "required": ["rejectionReason"] }
+      },
+      "else": {
+        "required": ["rejectionReason"],
+        "not": { "required": ["resultHash"] }
+      }
+    }
+  ]
+}

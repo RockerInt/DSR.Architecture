@@ -1,55 +1,20 @@
-using Dsr.Architecture.Domain.Exceptions;
-using Dsr.Architecture.Domain.Result;
-using Dsr.Architecture.Domain.Validation;
+using Dsr.Architecture.Result;
 
 namespace Dsr.Architecture.Application.Abstractions;
 
 /// <summary>
-/// Represents a centralized error policy that decides how to:
-/// - Transform errors into domain <see cref="Result"/>
-/// - Map domain errors to HTTP status codes
-/// - Classify and handle technical errors
-/// - Drive logging, retry behavior, and replay handling.
+/// Error policy — translates exceptions into V2 <see cref="Error"/>
+/// records. Single source of truth for catalog-backed exception mapping
+/// consumed by the pipeline's exception-handling behavior.
 /// </summary>
 public interface IErrorPolicy
 {
-    /// <summary>
-    /// Handles a domain exception and produces a policy decision.
-    /// </summary>
-    ErrorPolicyDecision HandleDomainException(DomainException exception);
+    /// <summary>Translates any thrown exception into a catalog-backed <see cref="Error"/>.</summary>
+    Error HandleException(Exception exception);
 
     /// <summary>
-    /// Handles a domain validation or business error.
+    /// Optional hook: inspect an outcome before the pipeline returns it to
+    /// the caller (e.g. enrich log scope, mark metrics). Must not mutate.
     /// </summary>
-    ErrorPolicyDecision HandleDomainError(DomainError error);
-
-    /// <summary>
-    /// Handles an unexpected technical exception.
-    /// </summary>
-    ErrorPolicyDecision HandleException(Exception exception);
-
-    /// <summary>
-    /// Maps a domain <see cref="IResult"/> to an HTTP status code and logging / retry hints.
-    /// </summary>
-    ErrorPolicyDecision FromResult(IResult result);
+    void OnOutcome(IResult outcome) { }
 }
-
-/// <summary>
-/// Describes how the system should react to a particular error.
-/// </summary>
-/// <param name="Result">The domain result to return.</param>
-/// <param name="HttpStatusCode">The suggested HTTP status code.</param>
-/// <param name="LogAsError">Whether to log as error.</param>
-/// <param name="LogAsWarning">Whether to log as warning (if not error).</param>
-/// <param name="ShouldRetry">Whether the caller may safely retry.</param>
-/// <param name="RetryAfter">Optional suggested delay before retry.</param>
-/// <param name="IsReplay">Whether the error corresponds to a replay/duplicate operation.</param>
-public sealed record ErrorPolicyDecision(
-    Result Result,
-    int HttpStatusCode,
-    bool LogAsError,
-    bool LogAsWarning,
-    bool ShouldRetry,
-    TimeSpan? RetryAfter,
-    bool IsReplay);
-

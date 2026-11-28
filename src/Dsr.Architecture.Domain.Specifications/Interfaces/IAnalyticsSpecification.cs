@@ -9,6 +9,7 @@ namespace Dsr.Architecture.Domain.Specifications.Interfaces;
 /// </summary>
 /// <typeparam name="TId">The type of the aggregate identifier.</typeparam>
 /// <typeparam name="TAggregate">The type of the aggregate to be analyzed.</typeparam>
+[Obsolete("Use IAggregationSpecification<TId, TAggregate, TResult> or IGroupedAnalyticsSpecification<TId, TAggregate, TKey, TResult> instead. Will be removed in V15.")]
 public interface IAnalyticsSpecification<TId, TAggregate>
     : ISpecification<TId, TAggregate>
     where TAggregate : IAggregateRoot<TId>

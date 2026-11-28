@@ -1,0 +1,138 @@
+name: outcome-conformance
+
+# RESULT-2026-Q2 Phase 1 — cross-cutting conformance gate.
+# Runs every suite that asserts the ratified truth tables:
+#   * Provider translator parity (EF / Mongo / Dapper)
+#     against docs/Refactors/Application/OutcomeConformanceMatrix.md.
+#   * EDA consumer retry classifier parity against
+#     docs/Refactors/Application/ResultPhase1Ratification.md §2.
+#   * Edge HTTP status parity against the Api.Tests matrix.
+# These suites are the single place where the V2 Outcome contract is
+# proven. A regression here is a Cardinal Rule 4 violation.
+
+on:
+  pull_request:
+    paths:
+      - 'src/Dsr.Architecture.Result/**'
+      - 'src/Dsr.Architecture.Api/**'
+      - 'src/Dsr.Architecture.Infrastructure.Persistence.EntityFramework/**'
+      - 'src/Dsr.Architecture.Infrastructure.Persistence.Mongo/**'
+      - 'src/Dsr.Architecture.Infrastructure.Persistence.Dapper/**'
+      - 'src/Dsr.Architecture.Infrastructure.EDA.Abstractions/**'
+      - 'src/Dsr.Architecture.Infrastructure.EDA/**'
+      - 'tests/Dsr.Architecture.Persistence.Conformance.Tests/**'
+      - 'tests/Dsr.Architecture.Api.Tests/**'
+      - 'tests/Dsr.Architecture.Eda.Tests/**'
+      - 'docs/Refactors/Application/OutcomeConformanceMatrix.md'
+      - 'docs/Refactors/Application/ResultPhase1Ratification.md'
+      - '.github/workflows/outcome-conformance.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/Dsr.Architecture.Result/**'
+      - 'src/Dsr.Architecture.Api/**'
+      - 'src/Dsr.Architecture.Infrastructure.Persistence.**'
+      - 'src/Dsr.Architecture.Infrastructure.EDA**'
+
+concurrency:
+  group: outcome-conformance-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  provider-parity:
+    name: Provider translator parity (EF + Mongo + Dapper)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.x'
+
+      - name: Restore & Build Conformance
+        run: dotnet build tests/Dsr.Architecture.Persistence.Conformance.Tests/Dsr.Architecture.Persistence.Conformance.Tests.csproj -c Release
+
+      - name: Run Conformance
+        run: |
+          dotnet test tests/Dsr.Architecture.Persistence.Conformance.Tests/Dsr.Architecture.Persistence.Conformance.Tests.csproj \
+            --configuration Release \
+            --no-build \
+            --logger "trx;LogFileName=conformance.trx" \
+            --results-directory build-artifacts/ \
+            --filter "Category=Conformance"
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: provider-parity-trx
+          path: build-artifacts/conformance.trx
+          retention-days: 14
+
+  eda-retry-parity:
+    name: EDA consumer retry classifier parity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.x'
+
+      - name: Restore & Build
+        run: dotnet build tests/Dsr.Architecture.Eda.Tests/Dsr.Architecture.Eda.Tests.csproj -c Release
+
+      - name: Run V2 retry conformance
+        run: |
+          dotnet test tests/Dsr.Architecture.Eda.Tests/Dsr.Architecture.Eda.Tests.csproj \
+            --configuration Release \
+            --no-build \
+            --logger "trx;LogFileName=eda-retry.trx" \
+            --results-directory build-artifacts/ \
+            --filter "Category=Conformance&FullyQualifiedName~DefaultConsumerRetryPolicy"
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eda-retry-parity-trx
+          path: build-artifacts/eda-retry.trx
+          retention-days: 14
+
+  edge-http-parity:
+    name: API edge — ErrorCategory→HTTP status parity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.x'
+
+      - name: Restore & Build
+        run: dotnet build tests/Dsr.Architecture.Api.Tests/Dsr.Architecture.Api.Tests.csproj -c Release
+
+      - name: Run edge conformance
+        run: |
+          dotnet test tests/Dsr.Architecture.Api.Tests/Dsr.Architecture.Api.Tests.csproj \
+            --configuration Release \
+            --no-build \
+            --logger "trx;LogFileName=api-edge.trx" \
+            --results-directory build-artifacts/ \
+            --filter "Category=Conformance"
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: edge-http-parity-trx
+          path: build-artifacts/api-edge.trx
+          retention-days: 14

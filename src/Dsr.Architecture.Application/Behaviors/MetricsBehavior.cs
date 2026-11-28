@@ -1,61 +1,65 @@
 using System.Diagnostics;
-using Dsr.Architecture.Application.Abstractions;
-using Dsr.Architecture.Application.UseCases;
-using Dsr.Architecture.Domain.Result;
 using MediatR;
-using Microsoft.Extensions.Logging;
+using Dsr.Architecture.Application.Abstractions;
+using Dsr.Architecture.Application.Telemetry;
+using Dsr.Architecture.Application.UseCases;
+using Dsr.Architecture.Observability.Outcome;
+using Dsr.Architecture.Result;
 
 namespace Dsr.Architecture.Application.Behaviors;
 
 /// <summary>
-/// Pipeline behavior that records basic metrics for each use case execution.
-/// Delegates to one or more <see cref="IUseCaseMetrics"/> implementations.
+/// Metrics behavior. Emits the <c>dsr.application.outcome</c> meter via the
+/// single observability seam (<see cref="OutcomeMetrics"/>) and annotates
+/// the current activity span. Also fans out to any registered
+/// <see cref="IUseCaseMetrics"/> sinks.
 /// </summary>
-/// <typeparam name="TRequest">The request type.</typeparam>
-/// <typeparam name="TResponse">The response type.</typeparam>
-public class MetricsBehavior<TRequest, TResponse>(
-    IEnumerable<IUseCaseMetrics> metrics,
-    ILogger<MetricsBehavior<TRequest, TResponse>> logger)
+public sealed class MetricsBehavior<TRequest, TResponse>(
+    OutcomeMetrics outcomeMetrics,
+    MetricsSinkCache sinkCache,
+    ApplicationTelemetry telemetry)
     : IPipelineBehavior<TRequest, TResponse>
-    where TRequest : IUseCase<TResponse>
+    where TRequest  : IUseCase<TResponse>
     where TResponse : IResult
 {
-    private readonly IReadOnlyCollection<IUseCaseMetrics> _metrics = metrics.ToList();
-    private readonly ILogger<MetricsBehavior<TRequest, TResponse>> _logger = logger;
+    private readonly IUseCaseMetrics[] _sinks = sinkCache.Items;
 
     public async Task<TResponse> Handle(
         TRequest request,
         RequestHandlerDelegate<TResponse> next,
         CancellationToken cancellationToken)
     {
-        if (_metrics.Count == 0)
-        {
-            return await next();
-        }
-
         var requestName = typeof(TRequest).Name;
-        var stopwatch = Stopwatch.StartNew();
+        var sw = Stopwatch.StartNew();
 
-        var response = await next();
-
-        stopwatch.Stop();
-
-        foreach (var metric in _metrics)
+        try
         {
-            try
-            {
-                metric.RecordExecution(requestName, response.Status, stopwatch.ElapsedMilliseconds);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(
-                    ex,
-                    "Failed to record metrics for {RequestName}",
-                    requestName);
-            }
-        }
+            var response = await next(cancellationToken).ConfigureAwait(false);
+            sw.Stop();
 
-        return response;
+            outcomeMetrics.Record(requestName, response);
+            OutcomeTelemetry.Annotate(Activity.Current, response);
+
+            telemetry.UseCaseExecutions.Add(1,
+                new KeyValuePair<string, object?>("name",     requestName),
+                new KeyValuePair<string, object?>("outcome",  response.IsSuccess ? "success" : "failure"),
+                new KeyValuePair<string, object?>("category", response.PrimaryCategory?.ToString() ?? "none"));
+
+            telemetry.UseCaseDurationMs.Record(sw.Elapsed.TotalMilliseconds,
+                new KeyValuePair<string, object?>("name", requestName));
+
+            for (var i = 0; i < _sinks.Length; i++)
+                _sinks[i].RecordExecution(requestName, response, (long)sw.Elapsed.TotalMilliseconds);
+
+            return response;
+        }
+        catch
+        {
+            sw.Stop();
+            telemetry.UseCaseExecutions.Add(1,
+                new KeyValuePair<string, object?>("name",    requestName),
+                new KeyValuePair<string, object?>("outcome", "exception"));
+            throw;
+        }
     }
 }
-

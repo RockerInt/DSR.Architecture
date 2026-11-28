@@ -1,0 +1,128 @@
+name: outcome-round-trip
+
+# RESULT-2026-Q2 Phase 1 — wire-format stability gate.
+# Asserts that the V2 Outcome JSON envelope round-trips byte-exact
+# through OutcomeJsonSerializerContext across every catalog code
+# (invariant I9, plan §Phase 1.6). Also exercises the Observability
+# metric / activity seam.
+# Any break here means a downstream idempotency-replay payload will
+# change shape between framework versions — treat as a wire break.
+
+on:
+  pull_request:
+    paths:
+      - 'src/Dsr.Architecture.Result/**'
+      - 'src/Dsr.Architecture.Observability/**'
+      - 'src/Dsr.Architecture.Infrastructure.EDA/Idempotency/**'
+      - 'tests/Dsr.Architecture.Application.Tests/Runtime/OutcomeV2InvariantsTests.cs'
+      - 'tests/Dsr.Architecture.Eda.Tests/V2/OutcomeIdempotencyStoreTests.cs'
+      - 'tests/Dsr.Architecture.Observability.Tests/**'
+      - '.github/workflows/outcome-round-trip.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/Dsr.Architecture.Result/**'
+      - 'src/Dsr.Architecture.Observability/**'
+      - 'src/Dsr.Architecture.Infrastructure.EDA/**'
+
+concurrency:
+  group: outcome-round-trip-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  json-round-trip:
+    name: JSON round-trip (I9)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.x'
+
+      - name: Restore & Build Application.Tests
+        run: dotnet build tests/Dsr.Architecture.Application.Tests/Dsr.Architecture.Application.Tests.csproj -c Release
+
+      - name: Run OutcomeV2InvariantsTests (byte-exact round-trip)
+        run: |
+          dotnet test tests/Dsr.Architecture.Application.Tests/Dsr.Architecture.Application.Tests.csproj \
+            --configuration Release \
+            --no-build \
+            --logger "trx;LogFileName=round-trip.trx" \
+            --results-directory build-artifacts/ \
+            --filter "FullyQualifiedName~OutcomeV2Invariants"
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: round-trip-trx
+          path: build-artifacts/round-trip.trx
+          retention-days: 14
+
+  idempotency-serialize:
+    name: Idempotency serialize probe (byte stability)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.x'
+
+      - name: Restore & Build Eda.Tests
+        run: dotnet build tests/Dsr.Architecture.Eda.Tests/Dsr.Architecture.Eda.Tests.csproj -c Release
+
+      - name: Run OutcomeIdempotencyStore serialize tests
+        run: |
+          dotnet test tests/Dsr.Architecture.Eda.Tests/Dsr.Architecture.Eda.Tests.csproj \
+            --configuration Release \
+            --no-build \
+            --logger "trx;LogFileName=idem-serialize.trx" \
+            --results-directory build-artifacts/ \
+            --filter "FullyQualifiedName~OutcomeIdempotencyStoreTests"
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: idempotency-serialize-trx
+          path: build-artifacts/idem-serialize.trx
+          retention-days: 14
+
+  observability-seam:
+    name: Observability single-seam emission
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.x'
+
+      - name: Restore & Build Observability.Tests
+        run: dotnet build tests/Dsr.Architecture.Observability.Tests/Dsr.Architecture.Observability.Tests.csproj -c Release
+
+      - name: Run Observability tests
+        run: |
+          dotnet test tests/Dsr.Architecture.Observability.Tests/Dsr.Architecture.Observability.Tests.csproj \
+            --configuration Release \
+            --no-build \
+            --logger "trx;LogFileName=observability.trx" \
+            --results-directory build-artifacts/
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: observability-seam-trx
+          path: build-artifacts/observability.trx
+          retention-days: 14

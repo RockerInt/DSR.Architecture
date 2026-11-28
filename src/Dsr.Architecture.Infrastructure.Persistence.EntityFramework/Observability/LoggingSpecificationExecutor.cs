@@ -41,7 +41,7 @@ internal sealed class LoggingSpecificationExecutor : ICompiledSpecificationExecu
 
         try
         {
-            var result = await _inner.ExecuteAsync(context, specification, cancellationToken);
+            var result = await _inner.ExecuteAsync(context, specification, cancellationToken).ConfigureAwait(false);
             sw.Stop();
 
             _logger.LogInformation(
@@ -77,7 +77,7 @@ internal sealed class LoggingSpecificationExecutor : ICompiledSpecificationExecu
 
         try
         {
-            var result = await _inner.ExecuteAsync(context, specification, projection, cancellationToken);
+            var result = await _inner.ExecuteAsync(context, specification, projection, cancellationToken).ConfigureAwait(false);
             sw.Stop();
 
             _logger.LogInformation(
@@ -109,7 +109,7 @@ internal sealed class LoggingSpecificationExecutor : ICompiledSpecificationExecu
 
         try
         {
-            var result = await _inner.ExecuteScalarAsync<T, TId, TAggregate>(context, specification, cancellationToken);
+            var result = await _inner.ExecuteScalarAsync<T, TId, TAggregate>(context, specification, cancellationToken).ConfigureAwait(false);
             sw.Stop();
 
             _logger.LogInformation(
@@ -140,7 +140,7 @@ internal sealed class LoggingSpecificationExecutor : ICompiledSpecificationExecu
 
         try
         {
-            var result = await _inner.ExecuteDynamicAsync(context, specification, cancellationToken);
+            var result = await _inner.ExecuteDynamicAsync(context, specification, cancellationToken).ConfigureAwait(false);
             sw.Stop();
 
             _logger.LogInformation(
@@ -170,7 +170,7 @@ internal sealed class LoggingSpecificationExecutor : ICompiledSpecificationExecu
 
         try
         {
-            var result = await _inner.ExecuteDynamicSingleAsync(context, specification, cancellationToken);
+            var result = await _inner.ExecuteDynamicSingleAsync(context, specification, cancellationToken).ConfigureAwait(false);
             sw.Stop();
 
             _logger.LogDebug(
@@ -200,7 +200,7 @@ internal sealed class LoggingSpecificationExecutor : ICompiledSpecificationExecu
 
         try
         {
-            var result = await _inner.ExecuteSingleAsync(context, specification, cancellationToken);
+            var result = await _inner.ExecuteSingleAsync(context, specification, cancellationToken).ConfigureAwait(false);
             sw.Stop();
 
             _logger.LogDebug(
@@ -231,7 +231,7 @@ internal sealed class LoggingSpecificationExecutor : ICompiledSpecificationExecu
 
         try
         {
-            var result = await _inner.ExecuteSingleAsync(context, specification, projection, cancellationToken);
+            var result = await _inner.ExecuteSingleAsync(context, specification, projection, cancellationToken).ConfigureAwait(false);
             sw.Stop();
 
             _logger.LogDebug(

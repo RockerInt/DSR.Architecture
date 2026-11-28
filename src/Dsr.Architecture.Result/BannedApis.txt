@@ -1,0 +1,8 @@
+; Dsr.Architecture.Result — post-V1 surface freeze.
+; V1 Result / ResultStatus / ErrorList / implicit conversions were deleted
+; entirely. This file intentionally contains no bans — the framework is
+; now single-surface on Outcome<T> / Outcome / Error / ErrorCatalog /
+; ErrorCategory / ErrorCode. Keep the file (BannedApiAnalyzers still scans
+; it) so it is trivial to add future bans without re-enabling the analyzer.
+;
+; Format: https://github.com/dotnet/roslyn-analyzers/blob/main/docs/Microsoft.CodeAnalysis.BannedApiAnalyzers.md

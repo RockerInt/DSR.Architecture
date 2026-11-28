@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "rules": [
+    {
+      "id": "cb20c6b2-68bd-49a1-9f3c-582da6f78235",
+      "kind": "NO_TEST_PROJECT",
+      "sourcePattern": "src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/**/*.cs",
+      "detailPattern": ".*",
+      "reason": "Renewal of f1c1a4d0-...-0003 (expired 2026-10-20). Pending FeatureSpec FS-QGS-B (docs/Claude/featurespecs/FS-QGS-B.json): dedicated Kafka test project (Testcontainers). Remove when FS-QGS-B lands.",
+      "createdAt": "2026-11-28T04:22:37Z",
+      "expiresAt": "2027-02-28T05:00:00Z",
+      "createdBy": "jjimenez"
+    },
+    {
+      "id": "77ab06f0-3567-4735-be9d-001c12dd4820",
+      "kind": "NO_TEST_PROJECT",
+      "sourcePattern": "src/Dsr.Architecture.Infrastructure.Persistence.Dapper/**/*.cs",
+      "detailPattern": ".*",
+      "reason": "Renewal of f1c1a4d0-...-0002 (expired 2026-10-20). Pending FeatureSpec FS-QGS-B (docs/Claude/featurespecs/FS-QGS-B.json): tests for the 5 Dapper files still without a test project mapping (DapperEntity, DapperErrorTranslator, ExpressionToSqlConverter, SqlStatementBuilder, TableNameResolver). Remove when FS-QGS-B lands.",
+      "createdAt": "2026-11-28T04:22:36Z",
+      "expiresAt": "2027-02-28T05:00:00Z",
+      "createdBy": "jjimenez"
+    }
+  ]
+}

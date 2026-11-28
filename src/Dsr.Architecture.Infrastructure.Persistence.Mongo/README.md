@@ -1,46 +1,167 @@
-# DSR.Architecture.Infrastructure.Persistence.Mongo
+# Dsr.Architecture.Infrastructure.Persistence.Mongo
 
 ![NuGet Version](https://img.shields.io/nuget/v/Dsr.Architecture.Infrastructure.Persistence.Mongo?style=flat-square)
+![License](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)
+![Target Framework](https://img.shields.io/badge/.NET-10.0-512bd4?style=flat-square&logo=dotnet)
 
-This project provides a MongoDB-based implementation of the persistence layer for the DSR.Architecture solution. It includes repository implementations and data access patterns specifically designed for MongoDB, enabling scalable, modular, and testable enterprise solutions as part of the DSR.Architecture ecosystem.
+`Dsr.Architecture.Infrastructure.Persistence.Mongo` is the MongoDB-based implementation of the persistence layer for the **Dsr.Architecture** ecosystem. It provides high-performance, scalable, and modular data access patterns that integrate seamlessly with the Domain and Application layers.
 
-## Features
+## Key Features
 
-- **MongoDB Repository Pattern**: Implements generic repositories for CRUD operations and querying entities in MongoDB.
-- **Integration with Domain Layer**: Works seamlessly with domain entities and value objects from the DSR.Architecture.Domain project.
-- **Configuration and Dependency Injection**: Uses Microsoft.Extensions for configuration and dependency injection.
+- **Unified Repository Pattern**: Implementation of `IRepository<TId, TAggregate>`, `IReadRepository<TId, TAggregate>`, and `IWriteRepository<TId, TAggregate>` for MongoDB.
+- **DDD Alignment**: Native support for `AggregateRoot<TId>` and `IAggregateRoot<TId>` with full audit field support (`CreateDate`, `ModifyDate`).
+- **Specification Pattern Support**: Native support for `ISpecification` and `IAnalyticsSpecification` translating criteria, ordering, and paging into optimized MongoDB queries.
+- **Advanced Analytics**: Support for complex aggregation pipelines (Group By, Sum, Count, Avg, Max, Min) through the Specification pattern.
+- **Unit of Work & Transactions**: Coordinated multi-document operations with MongoDB session and transaction management.
+- **Result-Oriented API**: Consistent use of the `Result<T>` pattern for explicit error handling and signal-based flow control.
+- **Fluent Dependency Injection**: Easy-to-use extension methods for service registration and configuration.
+- **Bson Mapping Support**: Automatic camelCase convention and ObjectId-to-String serialization out of the box.
+
+## Architecture
+
+The library follows the repository pattern with specification support and aligns with the DSR.Architecture core principles:
+
+```
+IRepository<TId, TAggregate> (Combined)
+    ├── MongoReadRepository (Read operations)
+    └── MongoWriteRepository (Write operations)
+```
 
 ## Usage
 
-Reference this package in your infrastructure projects to implement data access and persistence logic using MongoDB for DSR.Architecture-based solutions.
+### 1. Configuration
 
-## Installation
+Register the MongoDB persistence layer in your `Program.cs` or `Startup.cs`:
 
-Once published, install via NuGet:
-
-```bash
-dotnet add package DSR.Architecture.Infrastructure.Persistence.Mongo
+```csharp
+public void ConfigureServices(IServiceCollection services)
+{
+    // Register unified persistence (Read + Write)
+    services.AddUnifiedMongoPersistence<MyDbContext>(options =>
+    {
+        options.ConnectionString = "mongodb://localhost:27017";
+        options.Database = "SalesDb";
+    });
+}
 ```
+
+### 2. Define Entities
+
+Entities should inherit from `MongoEntity` (if using `ObjectId`) or any class that implements `IAggregateRoot<TId>` and inherits from `AggregateRoot<TId>`:
+
+```csharp
+[BsonCollection("orders")]
+public class Order : MongoEntity
+{
+    public Order(ObjectId id) : base(id) { }
+    
+    // Parameterless constructor for MongoDB mapping
+    protected Order() { }
+
+    public string OrderNumber { get; set; } = string.Empty;
+    public decimal TotalAmount { get; set; }
+}
+```
+
+### 3. Custom DbContext
+
+Inherit from `MongoDbContext` to define your database context:
+
+```csharp
+public class MyDbContext : MongoDbContext
+{
+    public MyDbContext(Action<MongoDbContextOptions> options) : base(options)
+    {
+    }
+}
+```
+
+## Usage Examples
+
+### Using the Repository
+
+Inject `IRepository<TId, TAggregate>` into your application services:
+
+```csharp
+public class CreateOrderService
+{
+    private readonly IRepository<ObjectId, Order> _repository;
+    private readonly IUnitOfWork<MyDbContext> _uow;
+
+    public CreateOrderService(IRepository<ObjectId, Order> repository, IUnitOfWork<MyDbContext> uow)
+    {
+        _repository = repository;
+        _uow = uow;
+    }
+
+    public async Task<Result<Order>> ExecuteAsync(Order order)
+    {
+        await _uow.ExecuteInTransactionAsync(async (ct) => 
+        {
+            await _repository.AddAsync(order, ct);
+        });
+        
+        return Result<Order>.Success(order);
+    }
+}
+```
+
+### Querying with Specifications
+
+Define reusable query logic in the Domain layer:
+
+```csharp
+public class ActiveOrdersSpecification : Specification<ObjectId, Order>
+{
+    public ActiveOrdersSpecification(ObjectId customerId)
+    {
+        Criteria = x => x.CustomerId == customerId && x.Status == OrderStatus.Active;
+        OrderBy(x => x.CreatedAt);
+        PagingPerPages(1, 10);
+    }
+}
+
+// In your service:
+var spec = new ActiveOrdersSpecification(customerId);
+var activeOrders = await _repository.ListAsync(spec);
+```
+
+### Analytical Queries
+
+Perform complex aggregations:
+
+```csharp
+public class SalesSummarySpecification : AnalyticsSpecification<ObjectId, Order>
+{
+    public SalesSummarySpecification()
+    {
+        GroupBy(x => x.Category);
+        AddAggregation(AggregationType.Sum, x => x.TotalAmount, "TotalSales");
+    }
+}
+
+// Returns dynamic result containing grouped data and aggregations
+var summary = await _repository.ListDynamicAsync(new SalesSummarySpecification());
+```
+
+## Implementation Details
+
+- **Mapping**: Use `[BsonCollection("name")]` attribute to specify custom collection names.
+- **Serializers**: Uses `ObjectIdSerializer(BsonType.String)` for `ObjectId` properties.
+- **LINQ**: Fully optimized for LINQ3 provider available in MongoDB .NET Driver 3.x.
 
 ## Dependencies
 
-- [MongoDB.Driver](https://www.nuget.org/packages/MongoDB.Driver/)
-- DSR.Architecture.Domain (project reference)
-- DSR.Architecture.Infrastructure.Persistence (project reference)
-- DSR.Architecture.Utilities (project reference)
+- `MongoDB.Driver` (3.x)
+- **[Dsr.Architecture.Persistence.Abstractions](https://github.com/RockerInt/DSR.Architecture/tree/main/src/Dsr.Architecture.Persistence.Abstractions)**: Core interfaces and contracts for the persistence layer.
+- **[Dsr.Architecture.Domain.Specifications](https://github.com/RockerInt/DSR.Architecture/tree/main/src/Dsr.Architecture.Domain.Specifications)**: Provides the specification pattern support for complex queries.
+- **[Dsr.Architecture.Domain](https://github.com/RockerInt/DSR.Architecture/tree/main/src/Dsr.Architecture.Domain)**: Core domain types including `IAggregateRoot<TId>`, `Result<T>`, and `Result`.
+- **[Dsr.Architecture.TryCatch](https://github.com/RockerInt/DSR.Architecture/tree/main/src/Dsr.Architecture.TryCatch)**: Functional extensions for error handling and safe execution.
 
 ## Contributing
 
-Contributions are welcome! Please submit issues or pull requests via [GitHub](https://github.com/RockerInt/DSR.Architecture).
+Please submit issues or pull requests through the official repository on [GitHub](https://github.com/RockerInt/DSR.Architecture).
 
 ## License
 
-This project is licensed under the MIT License. See the [LICENSE](https://github.com/RockerInt/DSR.Architecture/LICENSE) for details.
-
-## Authors
-
-- Jonathan Jimenez
-
-## Tags
-
-infrastructure, persistence, mongodb, repository, data-access, storage, architecture, modular, enterprise, dsr-architecture
+This project is licensed under the MIT License. See the [LICENSE](https://github.com/RockerInt/DSR.Architecture/blob/main/LICENSE) file for more details.

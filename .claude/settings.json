@@ -1,0 +1,31 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(dotnet build *)",
+      "Bash(dotnet test *)",
+      "Bash(dotnet format *)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git show *)",
+      "Bash(python3 .claude/orchestration/scripts/ctx.py *)"
+    ],
+    "ask": [
+      "Edit(/src/Dsr.Architecture.Persistence.Abstractions/**)",
+      "Edit(/src/**/*.csproj)",
+      "Edit(/src/Directory.Build.props)",
+      "Edit(/DEPRECATIONS.md)",
+      "Bash(git push *)",
+      "Bash(git -C *)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./**/*.pfx)",
+      "Read(./**/*.key)",
+      "Edit(/.qgs/baseline.json)",
+      "Edit(/.claude/orchestration/context.json)",
+      "Bash(git push --force *)"
+    ]
+  }
+}

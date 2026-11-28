@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <PackageId>Dsr.Architecture.Api</PackageId>
+    <Authors>Jonathan Jimenez</Authors>
+    <Company>Jonathan Jimenez</Company>
+    <Description>
+      Edge (ASP.NET Core) adapters for DSR.Architecture — the ONLY
+      assembly in the framework permitted to reference HTTP / MVC /
+      ProblemDetails types. Translates Outcome into RFC 7807
+      ProblemDetails and MVC/Minimal-API IResult/IActionResult.
+      RESULT-2026-Q2 Cross-Phase Guarantee: no HTTP concerns leak
+      outside this assembly.
+    </Description>
+    <PackageTags>api;aspnetcore;problemdetails;outcome;edge;dsr-architecture</PackageTags>
+    <Copyright>Copyright (c) 2025 Jonathan Jimenez</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/RockerInt/DSR.Architecture</PackageProjectUrl>
+    <Version>1.0.0</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!--
+      FrameworkReference (not PackageReference) so ASP.NET Core bits are
+      not embedded in the NuGet package — consumers supply them via the
+      shared framework.
+    -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Dsr.Architecture.Result\Dsr.Architecture.Result.csproj" />
+  </ItemGroup>
+
+</Project>

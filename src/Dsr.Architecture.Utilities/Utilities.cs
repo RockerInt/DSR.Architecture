@@ -1,9 +1,10 @@
 using MongoDB.Bson;
-using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
 using System.ComponentModel;
 using System.Globalization;
 using System.Reflection;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 
 namespace Dsr.Architecture.Utilities;
 
@@ -25,12 +26,12 @@ public static class Utilities
     public static TextInfo DsrTextInfo { get { return DsrCulture?.TextInfo ?? CultureInfo.InstalledUICulture.TextInfo; } }
 
     /// <summary>
-    /// JSON settings to ignore circular references and format with indentation.
+    /// JSON options to ignore circular references and format with indentation.
     /// </summary>
-    private static readonly JsonSerializerSettings _settings = new()
+    private static readonly JsonSerializerOptions _options = new()
     {
-        ReferenceLoopHandling = ReferenceLoopHandling.Ignore,
-        Formatting = Formatting.Indented
+        ReferenceHandler = ReferenceHandler.IgnoreCycles,
+        WriteIndented = true
     };
 
     /// <summary>
@@ -531,7 +532,7 @@ public static class Utilities
     public static async Task EachAsync<T>(this IEnumerable<T> items, Action<T> action, CancellationToken cancellationToken)
     {
         foreach (var item in items)
-            await Task.Run(() => action(item), cancellationToken);
+            await Task.Run(() => action(item), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -545,7 +546,7 @@ public static class Utilities
     public static async Task EachAsync<T>(this T[] items, Action<T> action, CancellationToken cancellationToken)
     {
         foreach (var item in items)
-            await Task.Run(() => action(item), cancellationToken);
+            await Task.Run(() => action(item), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -559,7 +560,7 @@ public static class Utilities
     public static async Task EachAsync<T>(this IEnumerable<T> items, Func<T, CancellationToken, Task> func, CancellationToken cancellationToken)
     {
         foreach (var item in items)
-            await func(item, cancellationToken);
+            await func(item, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -573,7 +574,7 @@ public static class Utilities
     public static async Task EachAsync<T>(this T[] items, Func<T, CancellationToken, Task> func, CancellationToken cancellationToken)
     {
         foreach (var item in items)
-            await func(item, cancellationToken);
+            await func(item, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -881,13 +882,13 @@ public static class Utilities
 
 
     /// <summary>
-    /// Serializes an object to JSON using the specified settings.
+    /// Serializes an object to JSON using the specified options.
     /// </summary>
     /// <param name="obj">Object to serialize.</param>
-    /// <param name="settings">Optional JSON serialization settings.</param>
+    /// <param name="options">Optional JSON serialization options.</param>
     /// <returns>Serialized JSON string.</returns>
-    public static string JsonSerialize(this object obj, JsonSerializerSettings? settings = null)
-        => JsonConvert.SerializeObject(obj, settings ?? _settings);
+    public static string JsonSerialize(this object obj, JsonSerializerOptions? options = null)
+        => JsonSerializer.Serialize(obj, options ?? _options);
 
     /// <summary>
     /// Deserializes a JSON string to a simple entity of type T.
@@ -896,7 +897,7 @@ public static class Utilities
     /// <param name="obj">JSON string to deserialize.</param>
     /// <returns>Deserialized entity.</returns>
     public static T? ToEntitySimple<T>(this string? obj)
-        => obj != null ? JsonConvert.DeserializeObject<T>(obj) : default;
+        => obj != null ? JsonSerializer.Deserialize<T>(obj) : default;
 
     /// <summary>
     /// Deserializes a JSON string to an entity of type T.
@@ -912,20 +913,23 @@ public static class Utilities
 
         returnObj = new();
         PropertyInfo[] piProperties = typeof(T).GetProperties();
-        JObject jObj = JObject.Parse(obj);
+        var jObj = JsonNode.Parse(obj)?.AsObject();
 
-        foreach (PropertyInfo piProperty in piProperties)
+        if (jObj != null)
         {
-            try
+            foreach (PropertyInfo piProperty in piProperties)
             {
-                string? stringValue = (string?)jObj.SelectToken(piProperty.Name);
-                if (stringValue != null)
+                try
                 {
-                    TypeConverter tc = TypeDescriptor.GetConverter(piProperty.PropertyType);
-                    piProperty.SetValue(returnObj, tc.ConvertFromString(null, CultureInfo.InvariantCulture, stringValue));
+                    string? stringValue = jObj[piProperty.Name]?.ToString();
+                    if (stringValue != null)
+                    {
+                        TypeConverter tc = TypeDescriptor.GetConverter(piProperty.PropertyType);
+                        piProperty.SetValue(returnObj, tc.ConvertFromString(null, CultureInfo.InvariantCulture, stringValue));
+                    }
                 }
+                catch { }
             }
-            catch { }
         }
 
         return returnObj;
@@ -944,21 +948,21 @@ public static class Utilities
     {
         PropertyInfo[] piProperties = typeof(T).GetProperties();
         List<T> returnObjList = [];
-        var jArray = JsonConvert.DeserializeObject<dynamic[]>(objs);
+        var jArray = JsonNode.Parse(objs)?.AsArray();
 
         if (jArray != null)
         {
-            foreach (var obj in jArray)
+            foreach (var item in jArray)
             {
-                if (obj != null)
+                var jObj = item?.AsObject();
+                if (jObj != null)
                 {
-                    JObject jObj = JObject.Parse(obj.ToString());
                     T preReturnObj = new();
                     foreach (PropertyInfo piProperty in piProperties)
                     {
                         if (!typeof(System.Collections.IList).IsAssignableFrom(piProperty.PropertyType))
                         {
-                            string? stringValue = (string?)jObj.SelectToken(piProperty.Name);
+                            string? stringValue = jObj[piProperty.Name]?.ToString();
                             if (stringValue != null)
                             {
                                 TypeConverter tc = TypeDescriptor.GetConverter(piProperty.PropertyType);
@@ -967,10 +971,10 @@ public static class Utilities
                         }
                         else if (!typeof(T).Equals(typeof(D)))
                         {
-                            if (!string.IsNullOrWhiteSpace(jObj.SelectToken(piProperty.Name)?.ToString()))
+                            var subNode = jObj[piProperty.Name];
+                            if (subNode is JsonArray subArray)
                             {
-                                JArray jArraySub = JArray.Parse(jObj.SelectToken(piProperty.Name)?.ToString() ?? string.Empty);
-                                List<D> asingObjSub = ToEntityList<D, D>(jArraySub.ToString());
+                                List<D> asingObjSub = ToEntityList<D, D>(subArray.ToJsonString());
                                 piProperty.SetValue(preReturnObj, asingObjSub);
                             }
                         }
@@ -989,7 +993,7 @@ public static class Utilities
     /// <param name="objs">JSON string to deserialize.</param>
     /// <returns>List of deserialized entities.</returns>
     public static List<T>? ToEntityListSimple<T>(this string? objs)
-        => objs != null ? JsonConvert.DeserializeObject<List<T>>(objs) : null;
+        => objs != null ? JsonSerializer.Deserialize<List<T>>(objs) : null;
 
     /// <summary>
     /// Deserializes a JSON string to a dictionary.
@@ -999,7 +1003,7 @@ public static class Utilities
     /// <param name="objs">JSON string to deserialize.</param>
     /// <returns>Deserialized dictionary.</returns>
     public static Dictionary<T, D>? ToDictionary<T, D>(this string objs) where T : struct
-        => JsonConvert.DeserializeObject<Dictionary<T, D>>(objs);
+        => JsonSerializer.Deserialize<Dictionary<T, D>>(objs);
 
     /// <summary>
     /// Tries to parse a JSON string to an object of type T.
@@ -1010,23 +1014,22 @@ public static class Utilities
     /// <returns>True if parsing was successful, otherwise false.</returns>
     public static bool TryParseJson<T>(this string json, out T? result)
     {
-        bool success = true;
-
         if (string.IsNullOrEmpty(json))
         {
-            success = false;
             result = default;
-            return success;
+            return false;
         }
 
-        var settings = new JsonSerializerSettings
+        try
         {
-            Error = (sender, args) => { success = false; args.ErrorContext.Handled = true; },
-            MissingMemberHandling = MissingMemberHandling.Error
-        };
-
-        result = JsonConvert.DeserializeObject<T>(json, settings);
-        return success;
+            result = JsonSerializer.Deserialize<T>(json);
+            return true;
+        }
+        catch (JsonException)
+        {
+            result = default;
+            return false;
+        }
     }
 
 }

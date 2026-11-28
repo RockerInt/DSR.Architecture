@@ -9,6 +9,13 @@ namespace Dsr.Architecture.Infrastructure.Persistence.EntityFramework.CompiledQu
 /// </summary>
 public sealed class ExpressionFingerprintVisitor : ExpressionVisitor
 {
+    /// <summary>
+    /// Increment when the fingerprinting algorithm changes.
+    /// Included in <see cref="QueryPlan.QueryShapeKey"/> to auto-invalidate
+    /// cached plans and compiled delegates.
+    /// </summary>
+    public const int FingerprintVersion = 1;
+
     private readonly Dictionary<ParameterExpression, ParameterExpression> _map = [];
     private int _index = 0;
 

@@ -1,0 +1,13 @@
+global using FluentAssertions;
+global using Microsoft.Extensions.Logging.Abstractions;
+global using Microsoft.Extensions.Options;
+global using Xunit;
+global using Xunit.Abstractions;
+global using Dsr.Architecture.Domain.Aggregates;
+global using Dsr.Architecture.Domain.Events;
+global using Dsr.Architecture.Result;
+global using Dsr.Architecture.Application.Abstractions;
+global using Dsr.Architecture.Application.Behaviors;
+global using Dsr.Architecture.Application.Settings;
+global using Dsr.Architecture.Application.UseCases;
+global using Dsr.Architecture.Eda.Tests.Infrastructure;

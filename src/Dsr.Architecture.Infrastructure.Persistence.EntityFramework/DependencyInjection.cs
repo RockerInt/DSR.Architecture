@@ -2,10 +2,15 @@ using Dsr.Architecture.Infrastructure.Persistence.EntityFramework.CompiledQuerie
 using Dsr.Architecture.Infrastructure.Persistence.EntityFramework.CompiledQueries.Interfaces;
 using Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Evaluators;
 using Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Observability;
+using Dsr.Architecture.Infrastructure.Persistence.EntityFramework.QueryPlan;
+using Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Resilience;
+using Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Validation;
+using Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Verification;
 using Dsr.Architecture.Persistence.Abstractions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Dsr.Architecture.Infrastructure.Persistence.EntityFramework;
 
@@ -33,6 +38,13 @@ public static class DependencyInjection
 
         services.AddSingleton(flags);
 
+        // V12 Fix #1: Register bounded shadow execution channel when shadow mode is enabled
+        if (flags.ShadowModeEnabled)
+        {
+            services.AddSingleton<ShadowExecutionChannel>();
+            services.AddHostedService(sp => sp.GetRequiredService<ShadowExecutionChannel>());
+        }
+
         if (flags.UseBoundedCache)
         {
             services.AddMemoryCache(options => options.SizeLimit = 10_000);
@@ -58,7 +70,16 @@ public static class DependencyInjection
 
         services.AddSingleton<SpecificationAnalysisCache>()
                 .AddSingleton<ISpecificationComplexityAnalyzer, SpecificationComplexityAnalyzer>()
-                .AddScoped<ISpecificationEvaluator, SpecificationEvaluator>()
+                // V14.4.3: QueryPlanBuilder — plan cache gated on UseNewSpecificationEvaluator
+                .AddSingleton<QueryPlanBuilder>()
+                // Register core evaluator under a stable key so AddQueryResiliency can wrap it
+                .AddKeyedScoped<ISpecificationEvaluator, SpecificationEvaluator>("dsr.persistence.core")
+                // Default (unkeyed) registration points to the same instance;
+                // AddQueryResiliency() overrides this with the circuit-breaker decorator.
+                .AddScoped<ISpecificationEvaluator>(sp =>
+                    sp.GetRequiredKeyedService<ISpecificationEvaluator>("dsr.persistence.core"))
+                // V14.4.3: Register legacy evaluator as keyed service for validation re-execution
+                .AddKeyedScoped<ISpecificationEvaluator, SpecificationEvaluator>("dsr.persistence.legacy")
                 .AddScoped<ICompiledSpecificationExecutor>(sp =>
                 {
                     var inner = new AutoCompiledSpecificationExecutor(
@@ -85,15 +106,55 @@ public static class DependencyInjection
                             sp.GetRequiredService<ISpecificationEvaluator>(),
                             sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<ShadowSpecificationExecutor>>(),
                             flags,
-                            sp);
+                            sp,
+                            sp.GetService<ShadowExecutionChannel>());
                     }
 
                     return new LoggingSpecificationExecutor(inner, log);
                 });
 
+        // V14.4.3: Register result comparison and validation infrastructure
+        services.AddSingleton<IResultComparerFactory, ResultComparerFactory>();
+        services.AddSingleton<ValidationMode>();
+
         return services;
     }
 
+
+    /// <summary>
+    /// Adds validation mode infrastructure for migration validation (V14.4.3 Phase 3).
+    /// Registers <see cref="IDbContextFactory{TContext}"/> (via TryAdd to avoid conflicts),
+    /// <see cref="MigrationValidationStrategy{TContext}"/>, and <see cref="ValidationMode"/>.
+    /// Must be called after <see cref="AddCompiledQueriesPersistence"/>.
+    /// </summary>
+    public static IServiceCollection AddValidationMode<TContext>(
+        this IServiceCollection services,
+        IConfiguration? configuration = null)
+        where TContext : DbContext
+    {
+        var flags = services.BuildServiceProvider().GetRequiredService<PersistenceFeatureFlags>();
+
+        if (!flags.EnableValidationMode)
+            return services;
+
+        // V14.4.3 D7 Fix: TryAdd to prevent double registration if consumer already registers their factory.
+        // Use AddDbContextFactory which registers IDbContextFactory<TContext> properly.
+        // TryAdd ensures we don't override an existing registration (e.g., AddPooledDbContextFactory).
+        if (!services.Any(d => d.ServiceType == typeof(IDbContextFactory<TContext>)))
+        {
+            services.AddDbContextFactory<TContext>();
+        }
+
+        services.AddSingleton<IValidationStrategy>(sp =>
+            new MigrationValidationStrategy<TContext>(
+                sp.GetRequiredService<IDbContextFactory<TContext>>(),
+                sp.GetRequiredService<IResultComparerFactory>(),
+                sp,
+                sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<MigrationValidationStrategy<TContext>>>(),
+                flags.FailOnValidationMismatch));
+
+        return services;
+    }
 
     /// <summary>
     /// Adds EntityFramework persistence services to the specified IServiceCollection.
@@ -194,6 +255,83 @@ public static class DependencyInjection
                    .AddScoped(typeof(IReadRepository<,>), typeof(ReadEFRepository<,,>))
                    .AddScoped(typeof(IWriteRepository<,>), typeof(WriteEFRepository<,,>));
 
+    /// <summary>
+    /// Adds the query circuit breaker to the evaluator pipeline.
+    /// When the circuit is open, queries fail fast with <see cref="CircuitOpenException"/>
+    /// instead of attempting a database call.
+    ///
+    /// Must be called after <see cref="AddCompiledQueriesPersistence"/> so that
+    /// <see cref="ISpecificationEvaluator"/> is already registered.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="failureThreshold">Consecutive failures before the circuit opens. Default: 5.</param>
+    /// <param name="openDuration">How long the circuit stays open. Default: 30 s.</param>
+    /// <returns>The modified service collection.</returns>
+    public static IServiceCollection AddQueryResiliency(
+        this IServiceCollection services,
+        int failureThreshold = 5,
+        TimeSpan? openDuration = null)
+    {
+        services.AddSingleton<IQueryCircuitBreaker>(sp =>
+            new QueryCircuitBreaker(
+                sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<QueryCircuitBreaker>>(),
+                failureThreshold,
+                openDuration));
+
+        // Override the unkeyed ISpecificationEvaluator with the circuit-breaker decorator.
+        // The inner evaluator is resolved via the keyed registration set by AddCompiledQueriesPersistence.
+        // In .NET DI, the LAST registration wins for unkeyed GetRequiredService<T> lookups.
+        services.AddScoped<ISpecificationEvaluator>(sp =>
+            new CircuitBreakerSpecificationEvaluator(
+                sp.GetRequiredKeyedService<ISpecificationEvaluator>("dsr.persistence.core"),
+                sp.GetRequiredService<IQueryCircuitBreaker>(),
+                sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<CircuitBreakerSpecificationEvaluator>>()));
+
+        return services;
+    }
+
+    /// <summary>
+    /// Adds continuous persistence verification background jobs (Plan v6, §1).
+    /// Jobs run on independent timers and emit metrics and structured log events.
+    /// All jobs are read-only and have zero impact on production write paths.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="configure">Optional callback to override verification options.</param>
+    /// <returns>The modified service collection.</returns>
+    public static IServiceCollection AddPersistenceVerification(
+        this IServiceCollection services,
+        Action<PersistenceVerificationOptions>? configure = null)
+    {
+        var options = new PersistenceVerificationOptions();
+        configure?.Invoke(options);
+        services.AddSingleton(options);
+
+        if (options.EnableCacheValidator)
+            services.AddSingleton<IPersistenceVerificationJob, CacheEfficiencyVerifier>();
+
+        services.AddHostedService<PersistenceVerificationHostedService>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Adds compiled query warmup service that preloads known specifications
+    /// into the compiled query cache at application startup.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="configure">Optional callback to configure warmup options.</param>
+    /// <returns>The modified service collection.</returns>
+    public static IServiceCollection AddCompiledQueryWarmup(
+        this IServiceCollection services,
+        Action<CompiledQueryWarmupOptions>? configure = null)
+    {
+        var options = new CompiledQueryWarmupOptions();
+        configure?.Invoke(options);
+        services.AddSingleton(options);
+        services.AddHostedService<CompiledQueryWarmupService>();
+        return services;
+    }
+
     private static PersistenceFeatureFlags ReadFeatureFlags(IConfiguration? configuration)
     {
         var flags = new PersistenceFeatureFlags();
@@ -207,23 +345,36 @@ public static class DependencyInjection
             switch (child.Key)
             {
                 case "UseBoundedCache":
-                    flags.UseBoundedCache = child.Value == "true";
+                    if (bool.TryParse(child.Value, out var useBoundedCache))
+                        flags.UseBoundedCache = useBoundedCache;
                     break;
                 case "EnableCanonicalCacheKeys":
-                    flags.EnableCanonicalCacheKeys = child.Value == "true";
+                    if (bool.TryParse(child.Value, out var enableCanonical))
+                        flags.EnableCanonicalCacheKeys = enableCanonical;
                     break;
                 case "UseNewSpecificationEvaluator":
-                    flags.UseNewSpecificationEvaluator = child.Value == "true";
+                    if (bool.TryParse(child.Value, out var useNewEval))
+                        flags.UseNewSpecificationEvaluator = useNewEval;
                     break;
                 case "EnforceSpecCardinality":
-                    flags.EnforceSpecCardinality = child.Value == "true";
+                    if (bool.TryParse(child.Value, out var enforceCard))
+                        flags.EnforceSpecCardinality = enforceCard;
                     break;
                 case "ShadowModeEnabled":
-                    flags.ShadowModeEnabled = child.Value == "true";
+                    if (bool.TryParse(child.Value, out var shadowEnabled))
+                        flags.ShadowModeEnabled = shadowEnabled;
                     break;
                 case "ShadowSampleRate":
                     if (double.TryParse(child.Value, out var rate))
                         flags.ShadowSampleRate = rate;
+                    break;
+                case "EnableValidationMode":
+                    if (bool.TryParse(child.Value, out var enableValidation))
+                        flags.EnableValidationMode = enableValidation;
+                    break;
+                case "FailOnValidationMismatch":
+                    if (bool.TryParse(child.Value, out var failOnMismatch))
+                        flags.FailOnValidationMismatch = failOnMismatch;
                     break;
             }
         }

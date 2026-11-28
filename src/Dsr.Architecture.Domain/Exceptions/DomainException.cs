@@ -1,20 +1,19 @@
-using Dsr.Architecture.Domain.Validation;
+using Dsr.Architecture.Result;
 
 namespace Dsr.Architecture.Domain.Exceptions;
 
 /// <summary>
-/// Base class for exceptions that occur within the domain layer. 
-/// This class can be extended to create specific domain exceptions that include additional context or information about the error. 
-/// The DomainError property can be used to provide structured information about the error, which can be useful for logging, debugging, 
-/// or providing feedback to the user. By using a base DomainException class, you can ensure that all domain-related exceptions are 
-/// handled consistently and can be easily identified and managed within the application.
+/// Base class for exceptions that occur within the domain layer. Carries an
+/// optional catalog-backed <see cref="Error"/> so the exception-handling
+/// pipeline can translate the failure into an <see cref="Outcome"/> without
+/// losing domain-specific classification.
 /// </summary>
-/// <param name="message"></param>
-/// <param name="domainError"></param>
-public abstract class DomainException(string message, DomainError? domainError = null) : Exception(message)
+public abstract class DomainException(string message, Error? domainError = null) : Exception(message)
 {
     /// <summary>
-    /// Gets the DomainError associated with this exception, providing structured information about the error that occurred within the domain layer.
+    /// Catalog-backed error describing the domain-layer failure that caused
+    /// this exception. <c>null</c> if the exception is thrown without a
+    /// classifier — the default error policy then maps the exception type.
     /// </summary>
-    public DomainError? DomainError { get; } = domainError;
+    public Error? DomainError { get; } = domainError;
 }

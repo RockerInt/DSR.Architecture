@@ -10,6 +10,7 @@ namespace Dsr.Architecture.Domain.Specifications;
 /// </summary>
 /// <typeparam name="TId">The type of the aggregate identifier.</typeparam>
 /// <typeparam name="TAggregate">The type of the aggregate to be analyzed.</typeparam>
+[Obsolete("Use aggregation base classes (CountSpecification, SumSpecification, etc.) or IGroupedAnalyticsSpecification instead. Will be removed in V15.")]
 public class AnalyticsSpecification<TId, TAggregate>(Expression<Func<TAggregate, bool>>? criteria = null)
     : Specification<TId, TAggregate>(criteria), IAnalyticsSpecification<TId, TAggregate>, ISpecification<TId, TAggregate>
     where TAggregate : IAggregateRoot<TId>

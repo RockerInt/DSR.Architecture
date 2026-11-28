@@ -1,0 +1,136 @@
+name: QGS
+
+# Quality Governance System v1.
+# - PR  → IEG v2 + QGS in NON-STRICT mode + PR comment.
+# - main → IEG v2 + QGS in STRICT mode + dashboard + baseline auto-refresh on PASS.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: write          # required to commit baseline + trend on main
+  pull-requests: write     # required to comment on PRs
+
+jobs:
+  qgs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # need full history for diff + churn
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore (Qgs)
+        run: dotnet restore tools/Dsr.Qgs/Dsr.Qgs.csproj
+
+      - name: Build (Qgs)
+        run: dotnet build -c Release --no-restore tools/Dsr.Qgs/Dsr.Qgs.csproj
+
+      - name: Restore (solution, for IEG workspace load)
+        run: dotnet restore src/Dsr.Architecture.sln
+
+      - name: Run IEG v2
+        # IEG v2 writes docs/Claude/IEGv2-report.json. NEVER modified by QGS.
+        # Full-tree changeset: the QGS baseline is built from the whole tree.
+        # Exit 0 = PASS/WARN, 2 = FAIL (pre-existing debt; QGS judges it against
+        # the baseline). Anything else (1 bad args, 3 internal error) fails the job.
+        run: |
+          git ls-files 'src/*.cs' > "$RUNNER_TEMP/ieg-changeset.txt"
+          set +e
+          dotnet run -c Release --project tools/Dsr.Ieg -- guard \
+            --solution src/Dsr.Architecture.sln \
+            --changeset "$RUNNER_TEMP/ieg-changeset.txt" \
+            --report docs/Claude/IEGv2-report.json
+          rc=$?
+          set -e
+          if [ "$rc" -ne 0 ] && [ "$rc" -ne 2 ]; then
+            echo "::error::IEG v2 exited $rc (expected 0 or 2)"
+            exit "$rc"
+          fi
+          test -f docs/Claude/IEGv2-report.json
+
+      - name: Determine mode
+        id: mode
+        run: |
+          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            echo "mode=strict" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=non-strict" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Ensure baseline exists (PR scope only)
+        if: github.event_name == 'pull_request'
+        run: |
+          if [ ! -f .qgs/baseline.json ]; then
+            echo "::warning::No baseline; bootstrapping a transient one for this PR run."
+            dotnet run --no-build -c Release --project tools/Dsr.Qgs -- baseline create --force
+          fi
+
+      - name: PR score (PR only)
+        if: github.event_name == 'pull_request'
+        run: |
+          dotnet run --no-build -c Release --project tools/Dsr.Qgs -- \
+            pr --base origin/${{ github.base_ref }}
+
+      - name: Gate
+        id: gate
+        # Per spec, NON-STRICT must NOT block on environmental noise — only on
+        # new genuine failures. STRICT additionally blocks on new NONE / downgrades.
+        run: |
+          dotnet run --no-build -c Release --project tools/Dsr.Qgs -- \
+            gate --mode ${{ steps.mode.outputs.mode }}
+
+      - name: Dashboard (main only)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          dotnet run --no-build -c Release --project tools/Dsr.Qgs -- dashboard
+
+      - name: Refresh baseline on green main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && success()
+        run: |
+          dotnet run --no-build -c Release --project tools/Dsr.Qgs -- baseline update
+
+      - name: Persist baseline + trend + dashboard (main only, on PASS)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && success()
+        run: |
+          git config user.name  "qgs-bot"
+          git config user.email "qgs-bot@users.noreply.github.com"
+          git add .qgs/baseline.json .qgs/trend.jsonl .qgs/reports/dashboard.json .qgs/reports/dashboard.md || true
+          if ! git diff --cached --quiet; then
+            git commit -m "qgs: refresh baseline + trend + dashboard [skip ci]"
+            git push
+          fi
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qgs-reports
+          path: |
+            .qgs/reports/
+            .qgs/trend.jsonl
+
+      - name: Comment PR
+        if: github.event_name == 'pull_request' && always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const path = '.qgs/reports/pr.md';
+            if (!fs.existsSync(path)) {
+              core.warning(`PR report not found at ${path}`);
+              return;
+            }
+            const body = fs.readFileSync(path, 'utf8');
+            await github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo:  context.repo.repo,
+              body
+            });

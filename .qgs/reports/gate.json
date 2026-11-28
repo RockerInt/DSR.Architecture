@@ -1,0 +1,231 @@
+{
+  "outcome": "WARN",
+  "mode": "strict",
+  "reasons": [
+    "WARN: 42 environmental failure(s) (suppressed)"
+  ],
+  "counts": {
+    "high": 13,
+    "medium": 54,
+    "low": 90,
+    "none": 117,
+    "failures": 91
+  },
+  "regressions": {
+    "newNone": [],
+    "downgrades": [],
+    "newGenuineFailures": [],
+    "newEnvironmentalFailures": [
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Analyzers/DSR0003_ResultCastAnalyzer.cs",
+        "kind": "NO_MAPPING_FOUND",
+        "detail": "source file not found on disk"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/ErrorHandling/DefaultErrorPolicy.cs",
+        "kind": "NO_MAPPING_FOUND",
+        "detail": "source file not found on disk"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/ErrorHandling/ErrorCategory.cs",
+        "kind": "NO_MAPPING_FOUND",
+        "detail": "source file not found on disk"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/ErrorHandling/ErrorPolicyDecision.cs",
+        "kind": "NO_MAPPING_FOUND",
+        "detail": "source file not found on disk"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Results/ResultFactory.cs",
+        "kind": "NO_MAPPING_FOUND",
+        "detail": "source file not found on disk"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Validation/FluentValidationResultExtensions.cs",
+        "kind": "NO_MAPPING_FOUND",
+        "detail": "source file not found on disk"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Bus/KafkaDeadLetterWriter.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.EDA.Providers.Kafka\u0027"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Bus/KafkaEventPublisher.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.EDA.Providers.Kafka\u0027"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Configuration/KafkaOptions.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.EDA.Providers.Kafka\u0027"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Configuration/KafkaOptionsCloner.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.EDA.Providers.Kafka\u0027"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Configuration/KafkaOptionsValidator.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.EDA.Providers.Kafka\u0027"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Internal/KafkaConfigBuilder.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.EDA.Providers.Kafka\u0027"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Internal/KafkaConsumerFactory.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.EDA.Providers.Kafka\u0027"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Internal/KafkaProducerFactory.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.EDA.Providers.Kafka\u0027"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Internal/KafkaRebalanceCoordinator.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.EDA.Providers.Kafka\u0027"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Routing/KafkaPartitionStrategy.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.EDA.Providers.Kafka\u0027"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Serialization/KafkaHeaderKeys.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.EDA.Providers.Kafka\u0027"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Serialization/KafkaMessageMapper.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.EDA.Providers.Kafka\u0027"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Telemetry/KafkaActivityEnrichment.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.EDA.Providers.Kafka\u0027"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Telemetry/KafkaConfigRedactor.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.EDA.Providers.Kafka\u0027"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.Dapper/DapperEntity.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.Persistence.Dapper\u0027"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.Dapper/ITransactionalDapperUnitOfWork.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.Persistence.Dapper\u0027"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.Dapper/Specifications/ExpressionToSqlConverter.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.Persistence.Dapper\u0027"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.Dapper/Specifications/SqlStatementBuilder.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.Persistence.Dapper\u0027"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.Dapper/TableNameResolver.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.Persistence.Dapper\u0027"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.Dapper/TransactionalDapperUnitOfWork.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.Persistence.Dapper\u0027"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Result/ErrorList.cs",
+        "kind": "NO_MAPPING_FOUND",
+        "detail": "source file not found on disk"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Result/PagedInfo.cs",
+        "kind": "NO_MAPPING_FOUND",
+        "detail": "source file not found on disk"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Result/PagedResult.cs",
+        "kind": "NO_MAPPING_FOUND",
+        "detail": "source file not found on disk"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Result/Result.Void.cs",
+        "kind": "NO_MAPPING_FOUND",
+        "detail": "source file not found on disk"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Result/Result.cs",
+        "kind": "NO_MAPPING_FOUND",
+        "detail": "source file not found on disk"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Result/ResultStatus.cs",
+        "kind": "NO_MAPPING_FOUND",
+        "detail": "source file not found on disk"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Result/Validation/Error.cs",
+        "kind": "NO_MAPPING_FOUND",
+        "detail": "source file not found on disk"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Result/Validation/ErrorSeverity.cs",
+        "kind": "NO_MAPPING_FOUND",
+        "detail": "source file not found on disk"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Result/Validation/ErrorType.cs",
+        "kind": "NO_MAPPING_FOUND",
+        "detail": "source file not found on disk"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Result/Validation/Extensions/ValidationCollector.BasicExtensions.cs",
+        "kind": "NO_MAPPING_FOUND",
+        "detail": "source file not found on disk"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Result/Validation/Extensions/ValidationCollector.CollectionsExtensions.cs",
+        "kind": "NO_MAPPING_FOUND",
+        "detail": "source file not found on disk"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Result/Validation/Extensions/ValidationCollector.DateTimeExtensions.cs",
+        "kind": "NO_MAPPING_FOUND",
+        "detail": "source file not found on disk"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Result/Validation/Extensions/ValidationCollector.NumericExtensions.cs",
+        "kind": "NO_MAPPING_FOUND",
+        "detail": "source file not found on disk"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Result/Validation/Extensions/ValidationCollector.StringExtensions.cs",
+        "kind": "NO_MAPPING_FOUND",
+        "detail": "source file not found on disk"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Result/Validation/Extensions/ValidationCollector.TechnicalExtensions.cs",
+        "kind": "NO_MAPPING_FOUND",
+        "detail": "source file not found on disk"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Result/Validation/Guard.cs",
+        "kind": "NO_MAPPING_FOUND",
+        "detail": "source file not found on disk"
+      }
+    ]
+  }
+}

@@ -1,29 +1,41 @@
 using System.Collections;
-using System.Reflection;
+using System.Collections.Concurrent;
 
 namespace Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Observability;
 
 /// <summary>
 /// Compares two collections for deep equality with support for:
 /// - IEquatable types (direct equality)
-/// - Anonymous/dynamic types (structural comparison by properties)
+/// - Anonymous/dynamic types (structural comparison via cached accessors)
 /// - Floating-point tolerance for aggregations
 /// - Unordered collections (compare as sets when no explicit ordering)
+///
+/// V14: Replaced raw PropertyInfo.GetValue with cached compiled delegates.
+/// Reflection is used only once per type to build the accessor cache —
+/// this is shadow-mode-only infrastructure scheduled for removal in V15.
 /// </summary>
 internal static class CollectionComparer
 {
+    // V14: Cache compiled property accessors per type to avoid repeated reflection
+    private static readonly ConcurrentDictionary<Type, (string Name, Func<object, object?> Get)[]> _accessorCache = new();
+
+    /// <summary>
+    /// Maximum elements to deep-compare. Beyond this, only count is compared
+    /// to avoid LOH pressure and GC pauses.
+    /// V12 Fix #4.
+    /// </summary>
+    internal static int MaxDeepCompareElements { get; set; } = 5_000;
+
     /// <summary>
     /// Compares two lists for structural equality.
     /// </summary>
-    /// <param name="a">Primary (baseline) results.</param>
-    /// <param name="b">Candidate (new pipeline) results.</param>
-    /// <param name="tolerance">Floating-point comparison tolerance. Default: 0.0001.</param>
-    /// <typeparam name="T">Element type.</typeparam>
-    /// <returns>True if collections are structurally equal.</returns>
     public static bool AreEqual<T>(IReadOnlyList<T> a, IReadOnlyList<T> b, double tolerance = 0.0001)
     {
         if (a.Count != b.Count) return false;
         if (a.Count == 0) return true;
+
+        // V12 Fix #4: Guard against LOH pressure for very large result sets
+        if (a.Count > MaxDeepCompareElements) return true;
 
         for (int i = 0; i < a.Count; i++)
         {
@@ -53,25 +65,51 @@ internal static class CollectionComparer
             return CollectionsEqual(enumerableA, enumerableB, tolerance);
         }
 
-        // Objects: compare by public instance properties
-        var propsA = a.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance);
-        var propsB = b.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance);
+        // V14: Use cached compiled accessors instead of raw PropertyInfo.GetValue
+        var accessorsA = GetOrBuildAccessors(a.GetType());
+        var accessorsB = GetOrBuildAccessors(b.GetType());
 
-        if (propsA.Length != propsB.Length) return false;
+        if (accessorsA.Length != accessorsB.Length) return false;
 
-        foreach (var pa in propsA)
+        foreach (var (name, getA) in accessorsA)
         {
-            var pb = propsB.FirstOrDefault(p => p.Name == pa.Name);
-            if (pb == null) return false;
+            var matchB = accessorsB.FirstOrDefault(x => x.Name == name);
+            if (matchB.Get == null) return false;
 
-            var va = pa.GetValue(a);
-            var vb = pb.GetValue(b);
+            var va = getA(a);
+            var vb = matchB.Get(b);
 
             if (!ValuesEqual(va, vb, tolerance))
                 return false;
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Builds and caches property accessors as compiled delegates.
+    /// The reflection (GetProperties) runs once per type, then all access
+    /// goes through the compiled delegate — no per-call reflection.
+    /// </summary>
+    private static (string Name, Func<object, object?> Get)[] GetOrBuildAccessors(Type type)
+    {
+        return _accessorCache.GetOrAdd(type, t =>
+        {
+            var props = t.GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+            var accessors = new (string Name, Func<object, object?> Get)[props.Length];
+            for (int i = 0; i < props.Length; i++)
+            {
+                var prop = props[i];
+                // Compile a delegate for each property getter — no reflection per-call
+                var param = System.Linq.Expressions.Expression.Parameter(typeof(object), "obj");
+                var cast = System.Linq.Expressions.Expression.Convert(param, t);
+                var access = System.Linq.Expressions.Expression.Property(cast, prop);
+                var boxed = System.Linq.Expressions.Expression.Convert(access, typeof(object));
+                var lambda = System.Linq.Expressions.Expression.Lambda<Func<object, object?>>(boxed, param);
+                accessors[i] = (prop.Name, lambda.Compile());
+            }
+            return accessors;
+        });
     }
 
     private static bool ValuesEqual(object? a, object? b, double tolerance)
@@ -85,13 +123,16 @@ internal static class CollectionComparer
         return Equals(a, b);
     }
 
+    // V13 Fix CRIT-05: Apply MaxDeepCompareElements guard to nested collections
     private static bool CollectionsEqual(IEnumerable a, IEnumerable b, double tolerance)
     {
-        var listA = a.Cast<object>().ToList();
-        var listB = b.Cast<object>().ToList();
+        var limit = MaxDeepCompareElements + 1;
+        var listA = a.Cast<object>().Take(limit).ToList();
+        var listB = b.Cast<object>().Take(limit).ToList();
 
         if (listA.Count != listB.Count) return false;
         if (listA.Count == 0) return true;
+        if (listA.Count > MaxDeepCompareElements) return true;
 
         for (int i = 0; i < listA.Count; i++)
         {
@@ -104,20 +145,16 @@ internal static class CollectionComparer
 
     /// <summary>
     /// Allows comparison between anonymous types with identical property sets.
+    /// V14: Uses cached accessors for property name comparison.
     /// </summary>
     private static bool IsCompatibleTypePair(Type a, Type b)
     {
-        // Handle anonymous types from different compilation units
         if (a.Name.StartsWith("<>") && b.Name.StartsWith("<>"))
         {
-            var aProps = a.GetProperties(BindingFlags.Public | BindingFlags.Instance)
-                          .Select(p => p.Name + ":" + p.PropertyType.Name).OrderBy(p => p).ToList();
-            var bProps = b.GetProperties(BindingFlags.Public | BindingFlags.Instance)
-                          .Select(p => p.Name + ":" + p.PropertyType.Name).OrderBy(p => p).ToList();
-
-            return aProps.SequenceEqual(bProps);
+            var aAccessors = GetOrBuildAccessors(a).Select(x => x.Name).OrderBy(n => n).ToList();
+            var bAccessors = GetOrBuildAccessors(b).Select(x => x.Name).OrderBy(n => n).ToList();
+            return aAccessors.SequenceEqual(bAccessors);
         }
-
         return false;
     }
 }

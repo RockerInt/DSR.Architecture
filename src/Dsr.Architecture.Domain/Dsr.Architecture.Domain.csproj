@@ -22,4 +22,9 @@
     <None Include="README.md" Pack="true" PackagePath="\"/>
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\Dsr.Architecture.Result\Dsr.Architecture.Result.csproj" />
+  </ItemGroup>
+
+
 </Project>

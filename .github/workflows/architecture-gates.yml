@@ -1,0 +1,170 @@
+name: Architecture Gates
+
+on:
+  pull_request:
+    paths:
+      - 'src/Dsr.Architecture.Infrastructure.Persistence.EntityFramework/**'
+      - 'tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests/**'
+  push:
+    branches: [main]
+    paths:
+      - 'src/Dsr.Architecture.Infrastructure.Persistence.EntityFramework/**'
+      - 'tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests/**'
+
+concurrency:
+  group: architecture-gates-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  fitness-functions:
+    name: Architectural Fitness Functions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.x'
+
+      - name: Restore dependencies
+        run: dotnet restore src/Dsr.Architecture.Infrastructure.Persistence.EntityFramework/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.csproj
+
+      - name: Build (treat warnings as errors)
+        run: |
+          dotnet build \
+            src/Dsr.Architecture.Infrastructure.Persistence.EntityFramework/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.csproj \
+            --no-restore \
+            -c Release \
+            -p:TreatWarningsAsErrors=true
+
+      - name: Run Architectural Fitness Functions
+        run: |
+          dotnet test \
+            tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests.csproj \
+            --no-restore \
+            --filter "Category=FitnessFunction" \
+            --logger "console;verbosity=detailed" \
+            --fail-on-no-tests
+
+  unit-tests:
+    name: Unit & Integration Tests
+    runs-on: ubuntu-latest
+    needs: fitness-functions
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.x'
+
+      - name: Restore dependencies
+        run: dotnet restore
+
+      - name: Run tests with coverage
+        run: |
+          dotnet test \
+            tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests.csproj \
+            --no-restore \
+            --collect:"XPlat Code Coverage" \
+            --results-directory ./coverage \
+            --logger "console;verbosity=normal"
+
+      - name: Coverage gate — persistence layer ≥85%
+        run: |
+          dotnet tool install --global dotnet-reportgenerator-globaltool || true
+          reportgenerator \
+            -reports:./coverage/**/coverage.cobertura.xml \
+            -targetdir:./coverage/report \
+            -reporttypes:TextSummary
+          cat ./coverage/report/Summary.txt
+
+          LINE_COVERAGE=$(grep "Line coverage:" ./coverage/report/Summary.txt | grep -oP '\d+\.\d+')
+          echo "Line coverage: $LINE_COVERAGE%"
+
+          python3 -c "
+          cov = float('$LINE_COVERAGE')
+          assert cov >= 85.0, f'Coverage {cov:.1f}% is below the 85% gate. Add tests for new code.'
+          print(f'Coverage gate passed: {cov:.1f}% >= 85%')
+          "
+
+      - name: Upload coverage artifact
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-report
+          path: ./coverage/report/
+
+  sync-over-async-scan:
+    name: Sync-Over-Async Scanner (FF-004)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Scan for .GetAwaiter().GetResult() and .Result
+        run: |
+          VIOLATIONS=$(grep -rn --include="*.cs" \
+            -E '\.GetAwaiter\(\)\.GetResult\(\)|(?<!\w)\.Result\b' \
+            src/Dsr.Architecture.Infrastructure.Persistence.EntityFramework/ \
+            | grep -v '^\s*//' \
+            | grep -v '//.*\.Result' \
+            || true)
+
+          if [ -n "$VIOLATIONS" ]; then
+            echo "❌ Sync-over-async violations found:"
+            echo "$VIOLATIONS"
+            exit 1
+          fi
+          echo "✅ No sync-over-async patterns detected."
+
+  reflection-scan:
+    name: Reflection Scanner (FF-002)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Scan for reflection usage in query pipeline
+        run: |
+          # SpecificationEvaluator.cs is excluded — it's on the retirement list
+          # and contains known reflection in aggregation helpers (tracked in tech debt)
+          VIOLATIONS=$(grep -rn --include="*.cs" \
+            -E '(GetMethod|GetProperty|GetField|MakeGenericMethod|MakeGenericType)\s*\(' \
+            src/Dsr.Architecture.Infrastructure.Persistence.EntityFramework/ \
+            --exclude="*SpecificationEvaluator.cs" \
+            --exclude="*AnalyticsQueryBuilder.cs" \
+            --exclude="*AggregationExpressionBuilder.cs" \
+            --exclude="*DynamicTypeFactory.cs" \
+            | grep -v '^\s*//' \
+            || true)
+
+          if [ -n "$VIOLATIONS" ]; then
+            echo "❌ Reflection found in non-excluded files:"
+            echo "$VIOLATIONS"
+            exit 1
+          fi
+          echo "✅ No new reflection usage detected."
+
+  dependency-drift:
+    name: Internal Dependency Drift Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.x'
+
+      - name: Check internal package versions are in sync
+        run: |
+          dotnet tool install --global dotnet-outdated-tool || true
+          dotnet outdated \
+            src/Dsr.Architecture.Infrastructure.Persistence.EntityFramework/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.csproj \
+            --include "Dsr.Architecture" \
+            --fail-on-updates

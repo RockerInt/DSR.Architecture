@@ -1,0 +1,41 @@
+{
+  "version": "1.0",
+  "capabilities": {
+    "create": {
+      "roles": ["maintainer"],
+      "twoActor": false,
+      "maxTtlMinutes": 60,
+      "notes": "Bootstrap capability. Enables authorization-gate pass-through for 'create' intents in SHADOW MODE only. No persistence pathway is active."
+    },
+    "updateStatus": {
+      "roles": ["architect"],
+      "twoActor": true,
+      "maxTtlMinutes": 1,
+      "notes": "Locked. Requires architect role (none registered) AND counter-signature. Unreachable under the bootstrap registry — fail-closed."
+    },
+    "appendDecision": {
+      "roles": ["architect"],
+      "twoActor": true,
+      "maxTtlMinutes": 1,
+      "notes": "Locked. Requires architect role (none registered) AND counter-signature. Unreachable under the bootstrap registry — fail-closed."
+    },
+    "markInert": {
+      "roles": ["architect"],
+      "twoActor": true,
+      "maxTtlMinutes": 1,
+      "notes": "Locked. Requires architect role (none registered) AND counter-signature. Unreachable under the bootstrap registry — fail-closed."
+    },
+    "revive": {
+      "roles": ["architect"],
+      "twoActor": true,
+      "maxTtlMinutes": 1,
+      "notes": "Locked. Requires architect role (none registered) AND counter-signature. Unreachable under the bootstrap registry — fail-closed."
+    },
+    "prune": {
+      "roles": ["architect"],
+      "twoActor": true,
+      "maxTtlMinutes": 1,
+      "notes": "Locked. Requires architect role (none registered) AND counter-signature. Unreachable under the bootstrap registry — fail-closed."
+    }
+  }
+}

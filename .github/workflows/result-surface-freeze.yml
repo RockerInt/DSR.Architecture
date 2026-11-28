@@ -1,0 +1,81 @@
+name: result-surface-freeze
+
+# RESULT-2026-Q2 Phase 0 — ApiCompat surface gate.
+# Prevents silent additions to Dsr.Architecture.Result during the dual-stack
+# migration. The baseline at ApiCompat/Dsr.Architecture.Result.baseline.txt
+# is the contract; any member added, removed, or semantically changed
+# forces an explicit review and baseline update.
+
+on:
+  pull_request:
+    paths:
+      - 'src/Dsr.Architecture.Result/**'
+      - 'ApiCompat/Dsr.Architecture.Result.baseline.txt'
+      - '.github/workflows/result-surface-freeze.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/Dsr.Architecture.Result/**'
+
+concurrency:
+  group: result-surface-freeze-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  RESULT_PROJECT: src/Dsr.Architecture.Result/Dsr.Architecture.Result.csproj
+  BASELINE_FILE:  ApiCompat/Dsr.Architecture.Result.baseline.txt
+
+jobs:
+  surface-freeze:
+    name: ApiCompat surface freeze
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.x'
+
+      - name: Install Microsoft.DotNet.ApiCompat.Tool
+        run: dotnet tool install --global Microsoft.DotNet.ApiCompat.Tool
+
+      - name: Restore Result project
+        run: dotnet restore "$RESULT_PROJECT"
+
+      - name: Build Result project (Release)
+        run: dotnet build "$RESULT_PROJECT" -c Release --no-restore
+
+      - name: Generate current public surface snapshot
+        run: |
+          mkdir -p build-artifacts
+          dotnet apicompat generate \
+            --assembly src/Dsr.Architecture.Result/bin/Release/net10.0/Dsr.Architecture.Result.dll \
+            --output build-artifacts/current-surface.txt
+
+      - name: Ensure baseline exists
+        run: |
+          if [ ! -f "$BASELINE_FILE" ]; then
+            echo "::error::Baseline $BASELINE_FILE is missing. Commit it via /scripts/capture-result-baseline.sh."
+            exit 1
+          fi
+
+      - name: Compare against baseline
+        run: |
+          diff -u "$BASELINE_FILE" build-artifacts/current-surface.txt > build-artifacts/surface.diff || true
+          if [ -s build-artifacts/surface.diff ]; then
+            echo "::error::Dsr.Architecture.Result public surface drifted from baseline. RESULT-2026-Q2 forbids additions during Phase 0. See the diff below."
+            cat build-artifacts/surface.diff
+            exit 1
+          fi
+
+      - name: Upload surface diff (on failure)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: result-surface-diff
+          path: build-artifacts/
+          retention-days: 14

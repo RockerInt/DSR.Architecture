@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <!--
+      RESULT-2026-Q2 Phase 1 conformance test project.
+      Asserts cross-provider parity on (ErrorCode, ErrorCategory) as
+      ratified in docs/Refactors/Application/OutcomeConformanceMatrix.md.
+      Unit-level only — runs against synthesized provider exceptions so
+      the suite is deterministic, fast, and self-contained (per
+      CLAUDE.md §K.7: test projects must not reference other test projects).
+      Testcontainers-backed provider integration tests live in each
+      provider's own test project.
+    -->
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.15.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+    <PackageReference Include="FluentAssertions" Version="8.5.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Dsr.Architecture.Result\Dsr.Architecture.Result.csproj" />
+    <ProjectReference Include="..\..\src\Dsr.Architecture.Infrastructure.Persistence.EntityFramework\Dsr.Architecture.Infrastructure.Persistence.EntityFramework.csproj" />
+    <ProjectReference Include="..\..\src\Dsr.Architecture.Infrastructure.Persistence.Mongo\Dsr.Architecture.Infrastructure.Persistence.Mongo.csproj" />
+    <ProjectReference Include="..\..\src\Dsr.Architecture.Infrastructure.Persistence.Dapper\Dsr.Architecture.Infrastructure.Persistence.Dapper.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -15,7 +15,6 @@ public class Specification<TId, TAggregate>(Expression<Func<TAggregate, bool>>? 
     where TAggregate : IAggregateRoot<TId>
     where TId : IEquatable<TId>, IComparable<TId>
 {
-    #region Properties
 
     /// <summary>
     /// Gets or sets the criteria of the specification. It is used to filter the aggregates.
@@ -70,9 +69,7 @@ public class Specification<TId, TAggregate>(Expression<Func<TAggregate, bool>>? 
     /// </summary>
     public SpecificationResultCardinality SpecCardinality { get; protected set; } = SpecificationResultCardinality.List;
 
-    #endregion Properties
 
-    #region Properties Methods
 
     /// <summary>
     /// Checks if the specification is satisfied by a specific aggregate instance.
@@ -241,9 +238,7 @@ public class Specification<TId, TAggregate>(Expression<Func<TAggregate, bool>>? 
         return this;
     }
 
-    #endregion Properties Methods
 
-    #region Operations
 
     /// <summary>
     /// Clones all properties of the given specification into the current instance, excluding the criteria.
@@ -327,5 +322,4 @@ public class Specification<TId, TAggregate>(Expression<Func<TAggregate, bool>>? 
         return newSpec;
     }
 
-    #endregion Operations
 }

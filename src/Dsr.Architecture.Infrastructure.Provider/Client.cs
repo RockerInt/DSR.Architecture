@@ -1,5 +1,5 @@
-﻿using Dsr.Architecture.Domain.Entities;
-using Dsr.Architecture.Infrastructure.Provider.Interfaces;
+﻿using Dsr.Architecture.Infrastructure.Provider.Interfaces;
+using Dsr.Architecture.Result;
 using Dsr.Architecture.Utilities;
 
 namespace Dsr.Architecture.Infrastructure.Provider;
@@ -29,11 +29,11 @@ public class Client(HttpClient httpClient, string baseAddress, Dictionary<string
     /// <param name="path">Request path</param>
     /// <param name="headers">Additional headers for the request</param>
     /// <returns>A task resulting in a Result object containing the deserialized response</returns>
-    public async Task<Result<TResponse>> Get<TResponse>(string path, Dictionary<string, string>? headers = null)
+    public async Task<Outcome<TResponse>> Get<TResponse>(string path, Dictionary<string, string>? headers = null)
     {
-        var result = await WebUtilities.ConectAsync(Utilities.Enums.Method.Get, httpClient, path, null, ValidateHeaders(headers));
+        var result = await WebUtilities.ConectAsync(Utilities.Enums.Method.Get, httpClient, path, null, ValidateHeaders(headers)).ConfigureAwait(false);
 
-        return new Result<TResponse>(result.MapResponse<TResponse>());
+        return Outcome<TResponse>.Success(result.MapResponse<TResponse>());
     }
 
     /// <summary>
@@ -44,11 +44,11 @@ public class Client(HttpClient httpClient, string baseAddress, Dictionary<string
     /// <param name="request">Request body as a string</param>
     /// <param name="headers">Additional headers for the request</param>
     /// <returns>A task resulting in a Result object containing the deserialized response</returns>
-    public async Task<Result<TResponse>> Post<TResponse>(string path, string request, Dictionary<string, string>? headers = null)
+    public async Task<Outcome<TResponse>> Post<TResponse>(string path, string request, Dictionary<string, string>? headers = null)
     {
-        var result = await WebUtilities.ConectAsync(Utilities.Enums.Method.Post, httpClient, path, request, ValidateHeaders(headers));
+        var result = await WebUtilities.ConectAsync(Utilities.Enums.Method.Post, httpClient, path, request, ValidateHeaders(headers)).ConfigureAwait(false);
 
-        return new Result<TResponse>(result.MapResponse<TResponse>());
+        return Outcome<TResponse>.Success(result.MapResponse<TResponse>());
     }
 
     /// <summary>
@@ -60,11 +60,11 @@ public class Client(HttpClient httpClient, string baseAddress, Dictionary<string
     /// <param name="request">Request body as an object</param>
     /// <param name="headers">Additional headers for the request</param>
     /// <returns>A task resulting in a Result object containing the deserialized response</returns>
-    public async Task<Result<TResponse>> Post<TRequest, TResponse>(string path, TRequest request, Dictionary<string, string>? headers = null)
+    public async Task<Outcome<TResponse>> Post<TRequest, TResponse>(string path, TRequest request, Dictionary<string, string>? headers = null)
     {
-        var result = await WebUtilities.ConectAsync(Utilities.Enums.Method.Post, httpClient, path, request, ValidateHeaders(headers));
+        var result = await WebUtilities.ConectAsync(Utilities.Enums.Method.Post, httpClient, path, request, ValidateHeaders(headers)).ConfigureAwait(false);
 
-        return new Result<TResponse>(result.MapResponse<TResponse>());
+        return Outcome<TResponse>.Success(result.MapResponse<TResponse>());
     }
 
     /// <summary>
@@ -75,11 +75,11 @@ public class Client(HttpClient httpClient, string baseAddress, Dictionary<string
     /// <param name="request">Request body as a string</param>
     /// <param name="headers">Additional headers for the request</param>
     /// <returns>A task resulting in a Result object containing the deserialized response</returns>
-    public async Task<Result<TResponse>> Update<TResponse>(string path, string request, Dictionary<string, string>? headers = null)
+    public async Task<Outcome<TResponse>> Update<TResponse>(string path, string request, Dictionary<string, string>? headers = null)
     {
-        var result = await WebUtilities.ConectAsync(Utilities.Enums.Method.Put, httpClient, path, request, ValidateHeaders(headers));
+        var result = await WebUtilities.ConectAsync(Utilities.Enums.Method.Put, httpClient, path, request, ValidateHeaders(headers)).ConfigureAwait(false);
 
-        return new Result<TResponse>(result.MapResponse<TResponse>());
+        return Outcome<TResponse>.Success(result.MapResponse<TResponse>());
     }
 
     /// <summary>
@@ -91,11 +91,11 @@ public class Client(HttpClient httpClient, string baseAddress, Dictionary<string
     /// <param name="request">Request body as an object</param>
     /// <param name="headers">Additional headers for the request</param>
     /// <returns>A task resulting in a Result object containing the deserialized response</returns>
-    public async Task<Result<TResponse>> Update<TRequest, TResponse>(string path, TRequest request, Dictionary<string, string>? headers = null)
+    public async Task<Outcome<TResponse>> Update<TRequest, TResponse>(string path, TRequest request, Dictionary<string, string>? headers = null)
     {
-        var result = await WebUtilities.ConectAsync(Utilities.Enums.Method.Put, httpClient, path, request, ValidateHeaders(headers));
+        var result = await WebUtilities.ConectAsync(Utilities.Enums.Method.Put, httpClient, path, request, ValidateHeaders(headers)).ConfigureAwait(false);
 
-        return new Result<TResponse>(result.MapResponse<TResponse>());
+        return Outcome<TResponse>.Success(result.MapResponse<TResponse>());
     }
 
     /// <summary>
@@ -105,11 +105,11 @@ public class Client(HttpClient httpClient, string baseAddress, Dictionary<string
     /// <param name="path">Request path</param>
     /// <param name="headers">Additional headers for the request</param>
     /// <returns>A task resulting in a Result object containing the deserialized response</returns>
-    public async Task<Result<TResponse>> Delete<TResponse>(string path, Dictionary<string, string>? headers = null)
+    public async Task<Outcome<TResponse>> Delete<TResponse>(string path, Dictionary<string, string>? headers = null)
     {
-        var result = await WebUtilities.ConectAsync(Utilities.Enums.Method.Delete, httpClient, path, null, ValidateHeaders(headers));
+        var result = await WebUtilities.ConectAsync(Utilities.Enums.Method.Delete, httpClient, path, null, ValidateHeaders(headers)).ConfigureAwait(false);
 
-        return new Result<TResponse>(result.MapResponse<TResponse>());
+        return Outcome<TResponse>.Success(result.MapResponse<TResponse>());
     }
 
     /// <summary>

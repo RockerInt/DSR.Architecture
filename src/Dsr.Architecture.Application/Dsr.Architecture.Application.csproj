@@ -1,21 +1,34 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <IsTrimmable>true</IsTrimmable>
+    <!--
+      Targeted NoWarn. TreatWarningsAsErrors remains ON — these codes are
+      explicitly suppressed because they represent tech debt (CA1848 /
+      CA1873: LoggerMessage source-gen migration), public-surface naming
+      locks that would break consumers (CA1711 IIntegrationEventHandler,
+      CA1716 ICorrelationContextInitializer.Set), or upstream BCL trim
+      annotations (IL2026 on Configure<TOptions>). Tracked in
+      docs/Refactors/Application/AuditFixLog.md "Remaining risks".
+    -->
+    <NoWarn>$(NoWarn);CA1848;CA1873;CA1711;CA1716;IL2026</NoWarn>
     <Authors>Jonathan Jimenez</Authors>
     <Company>Jonathan Jimenez</Company>
     <Description>
-      Application layer for DSR.Architecture. Implements use cases, application services, validation, and orchestration of domain logic. 
-      Bridges the domain model with external interfaces and coordinates business processes in a modular, scalable enterprise solution.
+      Application layer for DSR.Architecture. V3: single pipeline, record-based
+      use cases, atomic idempotency, outbox-only domain event dispatch.
     </Description>
-    <PackageTags>application-layer;use-cases;services;validation;orchestration;architecture;enterprise;modular;dsr-architecture</PackageTags>
+    <PackageTags>application-layer;use-cases;validation;architecture;dsr-architecture</PackageTags>
     <Copyright>Copyright (c) 2025 Jonathan Jimenez</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/RockerInt/DSR.Architecture</PackageProjectUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <Version>1.0.6</Version>
+    <Version>2.0.0</Version>
   </PropertyGroup>
 
   <ItemGroup>
@@ -23,11 +36,20 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Dsr.Architecture.Domain" Version="1.0.6" />
+    <ProjectReference Include="..\Dsr.Architecture.Domain\Dsr.Architecture.Domain.csproj" />
+    <ProjectReference Include="..\Dsr.Architecture.Persistence.Abstractions\Dsr.Architecture.Persistence.Abstractions.csproj" />
+    <ProjectReference Include="..\Dsr.Architecture.Infrastructure.EDA.Abstractions\Dsr.Architecture.Infrastructure.EDA.Abstractions.csproj" />
+    <ProjectReference Include="..\Dsr.Architecture.Result\Dsr.Architecture.Result.csproj" />
+    <!-- RESULT-2026-Q2 Phase 1: single V2 outcome telemetry seam. -->
+    <ProjectReference Include="..\Dsr.Architecture.Observability\Dsr.Architecture.Observability.csproj" />
+
     <PackageReference Include="FluentValidation" Version="12.1.1" />
     <PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="12.1.1" />
     <PackageReference Include="MediatR" Version="14.0.0" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.3" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.3" />
+    <PackageReference Include="Microsoft.Extensions.Options" Version="10.0.3" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.3" />
   </ItemGroup>
 
 </Project>

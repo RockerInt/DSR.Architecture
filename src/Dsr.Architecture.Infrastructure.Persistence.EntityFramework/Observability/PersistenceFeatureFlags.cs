@@ -51,4 +51,18 @@ public sealed class PersistenceFeatureFlags
     /// 0.01 = 1% sampled (useful for high-traffic production).
     /// </summary>
     public double ShadowSampleRate { get; set; } = 1.0;
+
+    /// <summary>
+    /// Enable validation mode (V14.4.3 Phase 3).
+    /// When true, sampled queries are re-executed through the legacy evaluator
+    /// using an isolated DbContext, and results are compared.
+    /// </summary>
+    public bool EnableValidationMode { get; set; } = false;
+
+    /// <summary>
+    /// When true, validation mismatches throw <see cref="Validation.MigrationMismatchException"/>.
+    /// When false, mismatches are logged but execution continues.
+    /// Only applies when <see cref="EnableValidationMode"/> is true.
+    /// </summary>
+    public bool FailOnValidationMismatch { get; set; } = true;
 }
