@@ -1,0 +1,46 @@
+{
+  "id": "FS-RETRY-DETERMINISM",
+  "title": "Deterministic retry/backoff and 'immediate' assertions in resilience tests",
+  "summary": "Replace the wall-clock timing assertions that make ResilienceScenarioTests.Retry_WithExponentialBackoff_ShouldRespectSchedule flaky in CI (and fail on main), plus the same K.2.2 pattern in the same file and in the EDA retry-chain test, with assertions on the backoff schedule the code computes and on task completion state. Test-only change: the retry/backoff code exercised is a private helper in the test class and an internal test-infrastructure executor; nothing in src/ is touched. The swallowing catch in the test-infrastructure ConvergenceAwaiter is also fixed with a body-only change.",
+  "acceptance_criteria": [
+    "ResilienceScenarioTests.Retry_WithExponentialBackoff_ShouldRespectSchedule (EntityFramework.Tests/FailureInjection/FailureInjectionTests.cs) uses no Stopwatch and no wall-clock reading. The private RetryWithBackoffAsync helper receives its delay as an injected delegate (TimeSpan, CancellationToken) -> Task; the test records every requested delay without really waiting and asserts the sequence equals exactly [10 ms, 20 ms, 40 ms] in order, together with result \"success\" and CallCount 4 (K.2.2, K.2.14)",
+    "A new test in ResilienceScenarioTests covers retry exhaustion: with an injector that never stops failing and maxRetries 3, RetryWithBackoffAsync rethrows the injector's exception type after exactly 4 calls, and the recorded delays equal exactly [10 ms, 20 ms, 40 ms] (no delay after the final attempt) (K.2.14)",
+    "ResilienceScenarioTests.Timeout_ShouldThrowTimeoutException_Immediately uses no Stopwatch and no elapsed-time threshold. It asserts that the Task returned by FailureInjector.WrapAsync is already faulted (IsFaulted) before it is awaited, and that awaiting it throws TimeoutException (K.2.2)",
+    "ResilienceScenarioTests.Convergence_ShouldReturnImmediately_WhenAlreadyConverged uses no Stopwatch and no elapsed-time threshold. It asserts that the probe is invoked exactly once and that the Task returned by ConvergenceAwaiter.WaitForAsync has completed successfully (IsCompletedSuccessfully) before it is awaited (K.2.2)",
+    "InProcessRetryExecutor (Eda.Tests/Infrastructure) no longer reads DateTime.UtcNow: its attempt log records, for each failed retryable attempt that is followed by another attempt, the delay it scheduled, computed by the existing formula (initialDelay * 2^(attempt-1), capped at 5 s). It stays internal (K.2.1, K.2.2, K.3.1)",
+    "RetryChainTests.RetryChain_ShouldRespectBackoffSchedule asserts that the scheduled delays recorded by InProcessRetryExecutor equal exactly [20 ms, 40 ms, 80 ms] for 3 failures followed by success; it contains no timestamp subtraction and no jitter tolerance (K.2.2, K.2.14)",
+    "Every other test in RetryChainTests.cs that uses InProcessRetryExecutor passes unchanged in intent (attempt counts and success/failure outcomes asserted as today)",
+    "Each backoff/retry test in ResilienceScenarioTests (FailureInjectionTests.cs) and in RetryChainTests.cs states, in its method name or its XML doc comment, that it verifies the test infrastructure (RetryWithBackoffAsync or InProcessRetryExecutor) and not a production retry policy (K.2.14)",
+    "ConvergenceAwaiter.WaitForAsync (EntityFramework.Tests/Infrastructure/FailureInjector.cs) no longer swallows the exception of its final diagnostic probe (today 'catch { }' at line 220, K.2.8). The catch stays, so a failing final probe still does not mask the timeout, but it captures the exception and the thrown ConvergenceTimeoutException's message includes that exception's type name and message. When the final probe succeeds, the thrown message is unchanged. Body-only change: the signatures of both WaitForAsync overloads and of ConvergenceTimeoutException stay as they are. A new deterministic test (no elapsed-time assertion) asserts that a probe whose final call throws yields a ConvergenceTimeoutException whose message contains that exception's type name and message",
+    "Closure scan (portable POSIX ERE): git grep -nE 'Stopwatch|\\.Elapsed|DateTime(Offset)?\\.(Utc)?Now' on FailureInjectionTests.cs, RetryChainTests.cs and InProcessRetryExecutor.cs returns no match (the unused 'using System.Diagnostics;' in FailureInjectionTests.cs is removed), and git grep -nE 'catch[[:space:]]*\\{' on FailureInjector.cs returns no match",
+    "Stability evidence: dotnet test tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests --filter \"FullyQualifiedName~ResilienceScenarioTests\" and dotnet test tests/Dsr.Architecture.Eda.Tests --filter \"FullyQualifiedName~RetryChainTests\" each pass 20 consecutive runs locally (the filter for the new ConvergenceAwaiter test, if it lives outside ResilienceScenarioTests, is run 20 times as well); the run count and results are recorded in the audit evidence",
+    "The CI check 'Unit & Integration Tests' (Architecture Gates workflow), which failed on main run 46165563234 and on PR #6 run 46182871722 with this test, passes on the PR for this change",
+    "ARCHITECTURE_BACKLOG.md (Testing Items section) gains two items. (a) TESTING-DETERMINISM-001 lists with file:line the wall-clock usages left out of scope: Caching.Tests/Distributed/DistributedIntegrationTests.cs:51 (Timestamp_IsRecent, needs a clock seam in the src InvalidationMessage factories), the DateTime.UtcNow usages in Mongo.Tests (Outbox/OutboxLifecycleTests.cs:32,93,117; Integration/DataConsistencyTests.cs:36; Queries/FilterTranslationTests.cs:185; EdgeCases/EdgeCaseTests.cs:109,153; Infrastructure/TestEntities.cs:18,29) and the fire-and-forget Task.Run producers in Eda.Tests/EventualConsistency/ConvergenceTests.cs:24,149; and it records that the production retry/backoff policies have no deterministic schedule test: Caching Resilience/RetryPolicy.cs (CalculateDelay, line 48; Caching.Tests Resilience/ResilienceTests.cs asserts attempt counts only), Mongo Resilience/MongoResiliencePolicy.cs (CreateRetryPolicy, line 27; Mongo.Tests Resilience/ResiliencePolicyTests.cs asserts attempt counts only) and the Kafka consumer RetryBackoff wait (KafkaConsumerHost.cs:356, untested), noting that EDA DefaultConsumerRetryPolicy is already covered by DefaultConsumerRetryPolicyTests.Backoff_Is_Exponential_And_Capped. (b) A separate item with Priority High records that FF-T09/FF-T10 are report-only and enforce nothing (TestingGovernanceFitnessTests.cs:23, ReportOnly = true), so Thread.Sleep and DateTime.Now in tests never fail a build",
+    "Only these files change: FailureInjectionTests.cs, FailureInjector.cs (ConvergenceAwaiter body only), InProcessRetryExecutor.cs, RetryChainTests.cs and ARCHITECTURE_BACKLOG.md (plus the pipeline records under .claude/orchestration/ and docs/Claude/MultiAgent-*.md)"
+  ],
+  "out_of_scope": [
+    "No public surface change (PublicAPI files, public types, members, signatures or exception contracts)",
+    "No src/ changes, including the production retry/resilience policies (Caching RetryPolicy, Mongo resilience policies, Kafka/NATS backoff)",
+    "No change to FailureInjector or PatternFailureInjector, and no change to the signatures of ConvergenceAwaiter (both WaitForAsync overloads) or ConvergenceTimeoutException; ConvergenceAwaiter changes only in the body described in the acceptance criteria",
+    "No fix of the items recorded in TESTING-DETERMINISM-001 or of the FF-T09/FF-T10 item (Caching Timestamp_IsRecent, Mongo DateTime.UtcNow usages, ConvergenceTests Task.Run producers, production retry/backoff schedule tests)",
+    "No change to FF-T09/FF-T10 enforcement mode (ReportOnly stays true)",
+    "No new package references (FakeTimeProvider is not added to the EntityFramework test project)",
+    "No change to CI workflows or .github/scripts"
+  ],
+  "constraints": {
+    "public_surface_delta": "none",
+    "performance": null
+  },
+  "references": [
+    "tests/CLAUDE.md K.2.1, K.2.2, K.2.8, K.2.14, K.2.15, K.3.1",
+    "CLAUDE.md §B (L1: test-only internal refactor, no public surface change)",
+    "tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests/FailureInjection/FailureInjectionTests.cs",
+    "tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests/Infrastructure/FailureInjector.cs",
+    "tests/Dsr.Architecture.Eda.Tests/Infrastructure/InProcessRetryExecutor.cs",
+    "tests/Dsr.Architecture.Eda.Tests/Retry/RetryChainTests.cs",
+    "tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests/FitnessFunctions/TestingGovernanceFitnessTests.cs",
+    "ARCHITECTURE_BACKLOG.md",
+    "GitHub Actions: Architecture Gates run 46165563234 (main, 74a0d46) and run 46182871722 (PR #6, 5f0da76)",
+    "src/Dsr.Architecture.Infrastructure.Caching/Resilience/RetryPolicy.cs, src/Dsr.Architecture.Infrastructure.Persistence.Mongo/Resilience/MongoResiliencePolicy.cs, src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Consumers/KafkaConsumerHost.cs, tests/Dsr.Architecture.Eda.Tests/DefaultConsumerRetryPolicyTests.cs (read-only, for the backlog items)"
+  ]
+}
