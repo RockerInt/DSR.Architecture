@@ -1,0 +1,50 @@
+{
+  "id": "FS-NATS-CLOSE",
+  "title": "Close out the NATS provider's remaining test debt: make the end-to-end scenarios K.2 compliant, remove swallowing catches, and make the NATS tests fully deterministic",
+  "summary": "DRAFT. The NATS provider shipped through the governed pipeline (docs/Claude/MultiAgent-ExecutionLog.md, TASK 2), and PR #5 fixed Scenario 3 of NatsProviderEndToEndTests. Debt remains in tests/Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests. Scenario 1 syncs with a fire-and-forget Task.Run and Task.Delay(200). Scenario 4 claims to cover JetStream ack/nak/term, but it only checks that the broker is reachable, and a catch turns connection failures into a skip. Scenario 5 cannot tell a missing stream from JetStream being unavailable, because NatsInfrastructureDiscoverer treats every NatsJSException as 'not found'. InitializeAsync in NatsProviderEndToEndTests and NatsConnectionManagerIntegrationTests swallows container start failures and turns them into silent skips (K.2.8). Elsewhere in the project, tests use DateTime.UtcNow, DateTimeOffset.UtcNow and Guid.NewGuid, and the seeded fuzz tests never log their seed to ITestOutputHelper (K.2.1, K.5.2). This spec makes the existing tests compliant under K.1's compliance trigger, files the two source-side findings in the backlog without changing src/, and corrects the execution log entries that overstate coverage.",
+  "acceptance_criteria": [
+    "Scenario1_Publish_To_Subject_Reaches_Subscriber (NatsProviderEndToEndTests) has no Task.Run and no Task.Delay. The subscription is registered with SubscribeCoreAsync and confirmed with PingAsync before publishing, the receive uses a bounded wait with a diagnostic message, and every CancellationTokenSource is disposed (K.2.2, K.2.15, K.5.5)",
+    "Scenario4 runs a real JetStream round trip. The test creates a stream and a durable consumer with names unique to the test, publishes messages, and runs them through JetStreamSubscriptionHost (ProcessMessageAsync or the host runner). For each of Ack, Nak and Term, it reads broker state through NatsJSContext with bounded polling and asserts the effect: ack leaves no pending acks, nak causes a redelivery, term causes no further redelivery (K.2.2, K.2.15)",
+    "Scenario4 has no catch block and no Skip.If(true, ...). A connection failure fails the test (K.2.8)",
+    "Scenario5 is achieved without any src/ change and cannot pass when JetStream is disabled. The container starts with JetStream enabled explicitly. The test first proves JetStream is enabled on the broker: a NatsJSContext account-info call (GetAccountInfoAsync) succeeds and is asserted before discovery runs. Then, in Assert mode, DiscoverAsync with a missing stream throws InvalidOperationException naming that stream, and DiscoverAsync with an existing stream (created by the test under a unique name) but a missing consumer throws InvalidOperationException naming that consumer. A positive control with the existing stream and no expected consumers does not throw. Every call uses a bounded CancellationToken instead of CancellationToken.None, and the NatsConnectionManager is disposed. The discoverer's broad NatsJSException catch is left unchanged (backlog only)",
+    "NatsProviderEndToEndTests.InitializeAsync and NatsConnectionManagerIntegrationTests.InitializeAsync contain no catch that swallows an exception. A container start failure surfaces as a test failure, not a skip. Any Docker-absent skip that remains is decided by an explicit availability check before StartAsync, and its reason carries a tracking ID matching [A-Z]+-\\d+ (K.2.8, K.2.9)",
+    "The two Classify-only Scenario2 tests move out of the Integration category: they carry [Trait(\"Category\", \"Unit\")], use [Fact] with no Docker gating, and no longer live in NatsProviderEndToEndTests. The dead open-and-close connection code in Scenario2_Transient_Failures_Are_Classified_As_Retriable (lines 103-105) and the no-op await Task.CompletedTask in the terminal test are removed (K.4.2)",
+    "NatsMessageMapperTests.RoundTrip_Fidelity_Under_Seeded_Fuzz derives MessageId, CorrelationId and CausationId from the seeded Random instead of Guid.NewGuid(), removes the comment that calls Guid.NewGuid acceptable, and logs its seed to ITestOutputHelper at test start (K.2.1)",
+    "The seeded fuzz tests in NatsSubjectRuleEnforcerTests and NatsSubjectRuleSetTests log their seed to ITestOutputHelper at test start (K.2.1)",
+    "NatsDeadLetterContractTests passes a fixed DateTimeKind.Utc instant instead of DateTime.UtcNow at every call site (lines 61, 105, 119, 175, 176), and NatsConnectionManagerIntegrationTests builds its FakeTimeProvider from a fixed start instant instead of DateTimeOffset.UtcNow (line 145) (K.2.1, K.5.2)",
+    "A scan of tests/Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests for Task.Delay, Thread.Sleep, DateTime.Now, DateTime.UtcNow, DateTimeOffset.Now, DateTimeOffset.UtcNow, Guid.NewGuid, unseeded new Random(), async void, Skip without a tracking ID, and catch blocks that neither rethrow nor assert finds no matches outside source-text guard string literals",
+    "ARCHITECTURE_BACKLOG.md gets two entries. One: NatsInfrastructureDiscoverer.StreamExistsAsync and ConsumerExistsAsync catch every NatsJSException as 'not found'; narrowing the catch changes the exception that escapes startup, so it needs an L3 decision. Two: the subscription hosts start their runner with Task.Run (NatsCoreSubscriptionHost:102, JetStreamSubscriptionHost:101), which mirrors KafkaConsumerHost:106; it is a joint NATS/Kafka concurrency-safety item",
+    "The TASK 2 table and Notes in docs/Claude/MultiAgent-ExecutionLog.md, and the 'production-grade, no outstanding blockers' statement in docs/Claude/MultiAgent-SafetySummary.md, are corrected to describe the coverage that actually ships after this spec",
+    "No file under src/ changes. dotnet build src/Dsr.Architecture.sln -c Release -p:TreatWarningsAsErrors=true passes, the NATS test project passes with Docker running, and the CI 'Run NATS Tests' step still passes .github/scripts/assert-tests-ran.sh"
+  ],
+  "out_of_scope": [
+    "No public surface change (PublicAPI files, public types, members, signatures or exception contracts)",
+    "No Kafka changes (provider or tests)",
+    "No EDA.Abstractions changes (Dsr.Architecture.Infrastructure.EDA.Abstractions), and no Dsr.Architecture.Infrastructure.EDA changes",
+    "Narrowing the NatsJSException catch in NatsInfrastructureDiscoverer (backlog only: changes the exception type that escapes startup)",
+    "Replacing Task.Run in the NATS subscription hosts (backlog only: must move together with KafkaConsumerHost)",
+    "CA1848/CA1873 LoggerMessage conversion (SIMPLIFICATION-002)",
+    "Floating NATS.Net and Microsoft.Extensions package versions (known debt: no Directory.Packages.props)",
+    "Closing or resetting the earlier NATS run in .claude/orchestration/context.json (ClaudeCode-Ecosystem-Audit item 10)"
+  ],
+  "constraints": {
+    "public_surface_delta": "none",
+    "performance": null
+  },
+  "references": [
+    "tests/CLAUDE.md K.1, K.2.1, K.2.2, K.2.8, K.2.9, K.2.15, K.4.2, K.5.2, K.5.5",
+    "tests/Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests/EndToEnd/NatsProviderEndToEndTests.cs",
+    "tests/Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests/Connection/NatsConnectionManagerIntegrationTests.cs",
+    "src/Dsr.Architecture.Infrastructure.EDA.Providers.NATS/Startup/NatsInfrastructureDiscoverer.cs",
+    "src/Dsr.Architecture.Infrastructure.EDA.Providers.NATS/Subscriptions/JetStreamSubscriptionHost.cs",
+    "docs/Claude/MultiAgent-ExecutionLog.md (TASK 2)",
+    "docs/Claude/MultiAgent-SafetySummary.md",
+    "docs/Claude/ClaudeCode-Ecosystem-Audit.md (item 10)",
+    ".claude/skills/testing-governance/SKILL.md",
+    ".claude/skills/testing-concurrency/SKILL.md",
+    ".claude/skills/testing-eda/SKILL.md",
+    ".claude/skills/concurrency-safety/SKILL.md",
+    ".github/workflows/ci.yml (Run NATS Tests)",
+    ".github/scripts/assert-tests-ran.sh"
+  ]
+}
