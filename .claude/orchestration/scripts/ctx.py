@@ -11,7 +11,9 @@ Usage (from the repository root):
     python3 .claude/orchestration/scripts/ctx.py status
     python3 .claude/orchestration/scripts/ctx.py init --spec path/to/FeatureSpec.json
     python3 .claude/orchestration/scripts/ctx.py record-plan --kind macro --file macro.md
-    python3 .claude/orchestration/scripts/ctx.py approve-macro
+    python3 .claude/orchestration/scripts/ctx.py approve-macro          # user wrote APPROVED MACRO PLAN
+    python3 .claude/orchestration/scripts/ctx.py delegate-gate1 --max-iterations 3   # user wrote DELEGATE GATE 1
+    python3 .claude/orchestration/scripts/ctx.py approve-macro --delegated --report approver.md --spec spec.json
     python3 .claude/orchestration/scripts/ctx.py record-plan --kind micro --file micro.md
     python3 .claude/orchestration/scripts/ctx.py gate --n 2 --result PASS --reason "..."
     python3 .claude/orchestration/scripts/ctx.py advance --to implementation
@@ -192,7 +194,7 @@ def gate_ok(ctx, n, plan_hash):
     return bool(g) and g["result"] == "PASS" and g.get("planHash") == plan_hash
 
 
-RESERVED_EVENTS = {"context_initialized", "feature_spec_adopted", "stage_changed", "approval_revoked",
+RESERVED_EVENTS = {"gate1_delegated", "gate1_delegation_revoked", "context_initialized", "feature_spec_adopted", "stage_changed", "approval_revoked",
                    "macro_plan_recorded", "micro_plan_recorded", "step_completed", "context_migrated"}
 GATE_EVENT = re.compile(r"^gate_[1-5]$")
 
@@ -335,18 +337,85 @@ def cmd_record_plan(store, args):
     return 0
 
 
+APPROVER_LEVELS = ("L0", "L1")
+
+
+def cmd_delegate_gate1(store, args):
+    """Record the user's explicit delegation of Gate 1 (literal DELEGATE GATE 1) for this run."""
+    ctx = store.load()
+    if args.revoke:
+        ctx.pop("delegation", None)
+        append(ctx, "gate1_delegation_revoked")
+        store.save(ctx)
+        print("Gate 1 delegation revoked")
+        return 0
+    if ctx["stage"] not in ("macro", "macro_refinement"):
+        raise Fail("Gate 1 can only be delegated before it passes (stage is %s)" % ctx["stage"])
+    if not 1 <= args.max_iterations <= 5:
+        raise Fail("--max-iterations must be between 1 and 5")
+    seq = append(ctx, "gate1_delegated", note="max %d reviewer iterations" % args.max_iterations)
+    ctx["delegation"] = {"gate1": {"maxIterations": args.max_iterations, "grantedAt": now(),
+                                   "baseVersion": ctx["macroPlan"]["version"], "sequence": seq}}
+    store.save(ctx)
+    print("Gate 1 delegated to macro-approver: max %d reviewer iterations after macro plan v%d"
+          % (args.max_iterations, ctx["macroPlan"]["version"]))
+    return 0
+
+
+def approver_verdict(text, plan_hash):
+    quoted, _ = _section_first_line(text, r"^## Plan Hash")
+    if quoted != plan_hash:
+        raise Fail("ESCALATE: approver report is for plan hash %r, the recorded Macro Plan is %s" % (quoted, plan_hash))
+    verdict, _ = _section_first_line(text, r"^## Verdict")
+    if verdict != "APPROVE":
+        raise Fail("ESCALATE: macro-approver verdict is %r, not APPROVE" % verdict)
+    level, _ = _section_first_line(text, r"^## Change Level")
+    if level not in APPROVER_LEVELS:
+        raise Fail("ESCALATE: change level %r is above L1; Gate 1 needs the user" % level)
+    _, rules = _section_first_line(text, r"^## Cardinal Rule Review")
+    if not rules.strip():
+        raise Fail("ESCALATE: approver report has no Cardinal Rule Review section")
+    if re.search(r"\b(AT_RISK|VIOLATION)\b", rules):
+        raise Fail("ESCALATE: a cardinal rule is AT_RISK or VIOLATION; Gate 1 needs the user")
+    return level
+
+
 def cmd_approve_macro(store, args):
     ctx = store.load()
     macro = ctx["macroPlan"]
     if ctx["stage"] != "macro_refinement" or not macro["hash"]:
         raise Fail("approve-macro needs a recorded macro plan in stage macro_refinement (now %s)" % ctx["stage"])
+    entry_extra, reason = {}, "literal APPROVED MACRO PLAN received"
+    if args.delegated:
+        grant = (ctx.get("delegation") or {}).get("gate1")
+        if not grant:
+            raise Fail("no Gate 1 delegation recorded; the user must write DELEGATE GATE 1 first")
+        used = macro["version"] - grant["baseVersion"]
+        if used > grant["maxIterations"]:
+            raise Fail("ESCALATE: %d reviewer iterations used, limit is %d" % (used, grant["maxIterations"]))
+        if not args.report or not args.spec:
+            raise Fail("delegated approval needs --report <macro-approver output> and --spec <FeatureSpec>")
+        spec = load_json(args.spec)
+        if sha256(canonical_json(spec)) != ctx["feature"].get("specHash"):
+            raise Fail("the given FeatureSpec is not the one this run was initialised with")
+        if (spec.get("constraints") or {}).get("public_surface_delta") != "none":
+            raise Fail("ESCALATE: public_surface_delta is not 'none'; Gate 1 needs the user")
+        body = canonical_text(Path(args.report).read_text(encoding="utf-8-sig"))
+        level = approver_verdict(body.decode("utf-8"), macro["hash"])
+        dest = store.run_dir(ctx) / ("gate-1-approval-%d.md" % (len(ctx.get("history", [])) + 1))
+        atomic_write(dest, body)
+        entry_extra = {"approvedBy": "agent:macro-approver", "changeLevel": level,
+                       "reportPath": dest.relative_to(store.repo).as_posix(), "reportHash": sha256(body)}
+        reason = "delegated: macro-approver APPROVE (%s, iteration %d of %d)" % (level, used, grant["maxIterations"])
+    elif args.report or args.spec:
+        raise Fail("--report/--spec are only used with --delegated")
     macro.update({"approved": True, "approvedHash": macro["hash"], "approvedAt": now()})
-    seq = append(ctx, "gate_1", result="PASS", reason="literal APPROVED MACRO PLAN received", hash=macro["hash"])
-    ctx.setdefault("gates", {})["1"] = {"result": "PASS", "planHash": macro["hash"], "sequence": seq,
-                                        "reason": "literal APPROVED MACRO PLAN received"}
+    seq = append(ctx, "gate_1", result="PASS", reason=reason, hash=macro["hash"], report=entry_extra.get("reportPath"))
+    ctx.setdefault("gates", {})["1"] = dict({"result": "PASS", "planHash": macro["hash"], "sequence": seq,
+                                             "reason": reason, "approvedBy": "user"}, **entry_extra)
     set_stage(ctx, "micro", "Gate 1 passed")
     store.save(ctx)
-    print("Gate 1 PASS bound to macro plan v%d (%s)" % (macro["version"], macro["hash"]))
+    print("Gate 1 PASS bound to macro plan v%d (%s) — %s" % (macro["version"], macro["hash"], reason))
     return 0
 
 
@@ -416,7 +485,8 @@ def cmd_gate(store, args):
 
 # Gate 5: real checks (build, tests, IEG, QGS). Order matters; stop at the first failure.
 SOLUTION = "src/Dsr.Architecture.sln"
-GATE5_BUILD = ["dotnet", "build", SOLUTION, "-c", "Release", "-p:TreatWarningsAsErrors=true"]
+GATE5_RESTORE = ["dotnet", "restore", SOLUTION]
+GATE5_BUILD = ["dotnet", "build", SOLUTION, "-c", "Release", "--no-restore", "-p:TreatWarningsAsErrors=true"]
 GATE5_TEST = ["dotnet", "test", SOLUTION, "-c", "Release", "--no-build"]
 GATE5_EXTRA_TEST = ["dotnet", "test", "{project}", "-c", "Release"]
 GATE5_CHANGESET = ["git", "ls-files", "--", "src/*.cs"]
@@ -489,13 +559,13 @@ def cmd_qgs_gate(store, args):
     work = Path(tempfile.mkdtemp(prefix="qgs-gate-"))
     steps, verdict, reason, gate_json = [], None, None, None
     try:
-        plan = [("build", GATE5_BUILD)] + [("test", GATE5_TEST)] + \
+        plan = [("restore", GATE5_RESTORE), ("build", GATE5_BUILD), ("test", GATE5_TEST)] + \
                [("test %s" % p, _fill(GATE5_EXTRA_TEST, project=p)) for p in (args.test_project or [])]
         for name, cmd in plan:
             code, output = _run(cmd, repo)
             steps.append((name, cmd, code, output))
             if code != 0:
-                verdict = "BLOCK" if code is None else "NEEDS_REMEDIATION"
+                verdict = "BLOCK" if code is None or name == "restore" else "NEEDS_REMEDIATION"
                 reason = "%s failed (exit %s)" % (name, code)
                 break
         if verdict is None:
@@ -635,7 +705,7 @@ def cmd_status(store, args):
     m, u = ctx["macroPlan"], ctx["microPlan"]
     print("feature   : %s (%s)" % (ctx["feature"].get("name"), ctx["feature"].get("id")))
     print("stage     : %s" % ctx["stage"])
-    print("macro plan: v%s approved=%s" % (m["version"], m["approved"] and m["approvedHash"] == m["hash"]))
+    print("macro plan: v%s approved=%s hash=%s" % (m["version"], m["approved"] and m["approvedHash"] == m["hash"], m["hash"]))
     print("micro plan: v%s" % u["version"])
     print("last step : %s" % ctx["progress"]["lastCompletedStep"])
     gates = ", ".join("G%s=%s" % (k, v["result"]) for k, v in sorted(ctx.get("gates", {}).items())) or "none"
@@ -698,10 +768,11 @@ def cmd_render_log(store, args):
     if ctx["stage"] != "done" and not args.force:
         raise Fail("output files are written at pipeline end only (stage is %s); use --force to override" % ctx["stage"])
     out = store.repo / args.out
-    lines = ["# Multi-Agent Execution Log", "",
+    run_id = ctx["executionId"]
+    lines = ["<!-- run:%s -->" % run_id, "## Run %s — %s" % (ctx["feature"].get("id"), ctx["feature"].get("name")), "",
              "- feature: %s (%s)" % (ctx["feature"].get("name"), ctx["feature"].get("id")),
              "- executionId: %s" % ctx["executionId"],
-             "- final stage: %s" % ctx["stage"], "", "## Events", ""]
+             "- final stage: %s" % ctx["stage"], "", "### Events", ""]
     for e in ctx.get("history", []):
         if GATE_EVENT.match(e["event"]):
             lines.append("%d. Gate %s: %s — %s" % (e["sequence"], e["event"][5:],
@@ -711,8 +782,18 @@ def cmd_render_log(store, args):
             detail = e.get("note") or e.get("reason") or ""
             lines.append("%d. [%s] %s%s" % (e["sequence"], e["stage"], e["event"],
                                             (" — " + detail) if detail else ""))
-    atomic_write(out, ("\n".join(lines) + "\n").encode("utf-8"))
-    print("wrote %s" % out)
+    lines.append("<!-- /run:%s -->" % run_id)
+    block = "\n".join(lines)
+    existing = out.read_text(encoding="utf-8") if out.exists() else ""
+    marker = re.compile(r"<!-- run:%s -->.*?<!-- /run:%s -->" % (re.escape(run_id), re.escape(run_id)), re.S)
+    if marker.search(existing):
+        text, action = marker.sub(lambda _: block, existing), "replaced this run's section in"
+    elif existing.strip():
+        text, action = existing.rstrip("\n") + "\n\n---\n\n" + block, "appended this run to"
+    else:
+        text, action = "# Multi-Agent Execution Log\n\n" + block, "wrote"
+    atomic_write(out, (text.rstrip("\n") + "\n").encode("utf-8"))
+    print("%s %s (earlier content preserved)" % (action, out))
     return 0
 
 
@@ -728,7 +809,11 @@ def main(argv=None):
     s = sub.add_parser("hash"); s.add_argument("file"); s.set_defaults(fn=cmd_hash)
     s = sub.add_parser("record-plan"); s.add_argument("--kind", choices=["macro", "micro"], required=True)
     s.add_argument("--file", required=True); s.set_defaults(fn=cmd_record_plan)
-    s = sub.add_parser("approve-macro"); s.set_defaults(fn=cmd_approve_macro)
+    s = sub.add_parser("approve-macro"); s.add_argument("--delegated", action="store_true")
+    s.add_argument("--report"); s.add_argument("--spec"); s.set_defaults(fn=cmd_approve_macro)
+    s = sub.add_parser("delegate-gate1", help="record the user's DELEGATE GATE 1 for this run")
+    s.add_argument("--max-iterations", type=int, default=3); s.add_argument("--revoke", action="store_true")
+    s.set_defaults(fn=cmd_delegate_gate1)
     s = sub.add_parser("gate"); s.add_argument("--n", type=int, choices=[1, 2, 3, 4, 5], required=True)
     s.add_argument("--result", choices=["PASS", "HALT"], required=True)
     s.add_argument("--reason"); s.add_argument("--report", help="agent report; required for Gate 4/5 PASS")

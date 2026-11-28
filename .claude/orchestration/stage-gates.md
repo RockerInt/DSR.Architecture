@@ -52,6 +52,47 @@ The orchestrator MUST evaluate gates in the order declared here.
 - Do NOT generate any code.
 - Tell the user the pipeline is paused at Stage 1 pending approval or refinement.
 
+### Delegated approval
+
+The user may delegate Gate 1 for the current run to the `macro-approver` agent.
+
+**Grant:**
+
+- The user's own message for the current turn contains the exact, case-sensitive
+  phrase `DELEGATE GATE 1`, under the same non-bypass rules as `APPROVED MACRO PLAN`
+  (no synonyms, not quoted or fenced, not in quoted assistant text).
+- The orchestrator then runs `ctx.py delegate-gate1 --max-iterations 3`. The grant is
+  recorded for this run only, counts reviewer iterations from the Macro Plan version at
+  the time of the grant, and can be withdrawn with `ctx.py delegate-gate1 --revoke`.
+- Feedback in the same message is applied first: `macro-reviewer` with that feedback,
+  `record-plan --kind macro`. That revision counts toward the iteration limit.
+
+**Loop:**
+
+1. `macro-approver` with the FeatureSpec, the current Macro Plan (verbatim, with its
+   version and the hash printed by `ctx.py status`) and its own earlier reports of this run (verbatim). Save its report to a
+   temp file.
+2. `REVISE` → `macro-reviewer` with the previous Macro Plan and the report's
+   `## Required Revisions` as the feedback, verbatim → `record-plan --kind macro` →
+   back to step 1.
+3. `APPROVE` → `ctx.py approve-macro --delegated --report <report> --spec <FeatureSpec>`.
+   `ctx.py` re-checks the report (`## Plan Hash` equal to the recorded Macro Plan hash,
+   verdict, change level L0–L1, no AT_RISK or VIOLATION),
+   the FeatureSpec hash, `public_surface_delta: none` and the iteration limit, and stores
+   the report under `runs/<feature.id>/`.
+
+**HALT** (record `gate --n 1 --result HALT --reason "<why>"` and show the user the
+latest approver report and Macro Plan) on any of:
+
+- `ESCALATE`
+- a `ctx.py` refusal
+- the iteration limit
+- an approver output that violates its contract after one re-dispatch (`contracts.md §9`)
+
+After a HALT the user can still approve with `APPROVED MACRO PLAN` or give feedback as
+in Stage 1.1. A delegated approval is bound to the Macro Plan hash exactly like a user
+approval, and it is revoked the same way when the plan changes.
+
 ---
 
 ## Gate 2 — Micro Plan Completeness

@@ -25,8 +25,11 @@ with this file. In this repository:
 
 ## Commands & Repository Gotchas
 
-- Build: `dotnet build src/Dsr.Architecture.sln -c Release -p:TreatWarningsAsErrors=true`
-  (CI's analyzer gate). `src/Directory.Build.props` makes `CA2007`
+- Build (CI form, the analyzer gate): `dotnet restore src/Dsr.Architecture.sln`, then
+  `dotnet build src/Dsr.Architecture.sln -c Release --no-restore -p:TreatWarningsAsErrors=true`.
+  Building without `--no-restore` promotes NuGet audit/resolution warnings (NU1902/NU1903/NU1603/NU1701)
+  to errors; those belong to FS-QGS-A (which so far lists the `src/` ones: Dapper, Mongo, Result's
+  BannedApiAnalyzers; the test-project SSH.NET, Test.Sdk and Analyzers.Tests warnings are not yet in it). `src/Directory.Build.props` makes `CA2007`
   (missing `ConfigureAwait`) and `DSR_RES_001/002` (V1 Result usage) errors
   for all `src/` projects.
 - Single test: `dotnet test <tests/Project/Project.csproj> --filter "FullyQualifiedName~<Name>"`.
