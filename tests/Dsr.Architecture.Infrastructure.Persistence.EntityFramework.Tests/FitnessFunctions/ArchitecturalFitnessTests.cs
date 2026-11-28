@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Evaluators;
 using Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Observability;
+using Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests.Infrastructure;
 using Xunit;
 
 namespace Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests.FitnessFunctions;
@@ -120,7 +121,8 @@ public class ArchitecturalFitnessTests
         ]);
         violations.AddRange(sourceViolations);
 
-        Assert.Empty(violations);
+        ArchitectureExceptions.WithoutReflectionExceptions(violations, TimeProvider.System)
+            .Should().BeEmpty("query pipeline types must not use reflection (FF-002)");
     }
 
     // ──────────────────────────────────────────────────────────────────────

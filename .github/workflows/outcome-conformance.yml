@@ -2,8 +2,9 @@ name: outcome-conformance
 
 # RESULT-2026-Q2 Phase 1 — cross-cutting conformance gate.
 # Runs every suite that asserts the ratified truth tables:
-#   * Provider translator parity (EF / Mongo / Dapper)
-#     against docs/Refactors/Application/OutcomeConformanceMatrix.md.
+#   * Provider translator parity (EF / Mongo / Dapper) is REMOVED for now: its test
+#     project had no source files and the job passed on zero tests. It returns with
+#     OutcomeParityTests and a zero-tests check (docs/Claude/featurespecs/FS-CONF-D.json).
 #   * EDA consumer retry classifier parity against
 #     docs/Refactors/Application/ResultPhase1Ratification.md §2.
 #   * Edge HTTP status parity against the Api.Tests matrix.
@@ -20,7 +21,6 @@ on:
       - 'src/Dsr.Architecture.Infrastructure.Persistence.Dapper/**'
       - 'src/Dsr.Architecture.Infrastructure.EDA.Abstractions/**'
       - 'src/Dsr.Architecture.Infrastructure.EDA/**'
-      - 'tests/Dsr.Architecture.Persistence.Conformance.Tests/**'
       - 'tests/Dsr.Architecture.Api.Tests/**'
       - 'tests/Dsr.Architecture.Eda.Tests/**'
       - 'docs/Refactors/Application/OutcomeConformanceMatrix.md'
@@ -44,37 +44,6 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: true
 
 jobs:
-  provider-parity:
-    name: Provider translator parity (EF + Mongo + Dapper)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '10.x'
-
-      - name: Restore & Build Conformance
-        run: dotnet build tests/Dsr.Architecture.Persistence.Conformance.Tests/Dsr.Architecture.Persistence.Conformance.Tests.csproj -c Release
-
-      - name: Run Conformance
-        run: |
-          dotnet test tests/Dsr.Architecture.Persistence.Conformance.Tests/Dsr.Architecture.Persistence.Conformance.Tests.csproj \
-            --configuration Release \
-            --no-build \
-            --logger "trx;LogFileName=conformance.trx" \
-            --results-directory build-artifacts/ \
-            --filter "Category=Conformance"
-
-      - name: Upload results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: provider-parity-trx
-          path: build-artifacts/conformance.trx
-          retention-days: 14
-
   eda-retry-parity:
     name: EDA consumer retry classifier parity
     runs-on: ubuntu-latest
@@ -97,6 +66,9 @@ jobs:
             --logger "trx;LogFileName=eda-retry.trx" \
             --results-directory build-artifacts/ \
             --filter "Category=Conformance&FullyQualifiedName~DefaultConsumerRetryPolicy"
+
+      - name: Fail if no tests ran
+        run: .github/scripts/assert-tests-ran.sh build-artifacts/eda-retry.trx
 
       - name: Upload results
         if: always()
@@ -128,6 +100,9 @@ jobs:
             --logger "trx;LogFileName=api-edge.trx" \
             --results-directory build-artifacts/ \
             --filter "Category=Conformance"
+
+      - name: Fail if no tests ran
+        run: .github/scripts/assert-tests-ran.sh build-artifacts/api-edge.trx
 
       - name: Upload results
         if: always()

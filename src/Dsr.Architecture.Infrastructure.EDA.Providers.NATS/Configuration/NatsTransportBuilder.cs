@@ -75,11 +75,13 @@ public sealed class NatsTransportBuilder : EdaTransportBuilder
         Options.BusName = busName;
         var capturedMode = Mode;
 
-        // 1. Bind NatsOptions with validator hook.
+        // 1. Bind NatsOptions with validator hook. The validation reports the
+        //    validator's reason instead of a fixed message.
         services.AddOptions<NatsOptions>(busName)
             .Configure(o => NatsOptionsCloner.CopyInto(Options, o))
-            .Validate(o => NatsOptionsValidator.Validate(o, out _), "NATS options invalid")
             .ValidateOnStart();
+        services.AddSingleton<Microsoft.Extensions.Options.IValidateOptions<NatsOptions>>(
+            new NatsOptionsValidation(busName));
 
         // 2. Mode-bound publisher / subscription factories. Registration-time
         //    decision; no runtime branching.

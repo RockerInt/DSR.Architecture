@@ -33,11 +33,12 @@ public class ShadowExecutionChannelMetricsTests
     [Fact(DisplayName = "Enqueue emits shadow_tasks_enqueued counter increment")]
     public async Task Enqueue_ShouldEmit_EnqueuedCounter()
     {
-        using var collector = new TestTelemetryCollector(NoOpActivitySource, MeterName);
-
-        var channel = new ShadowExecutionChannel(
+        using var channel = new ShadowExecutionChannel(
             NullLogger<ShadowExecutionChannel>.Instance,
             capacity: 16, maxConcurrency: 2);
+
+        // Listen to this channel's own Meter, so parallel tests cannot leak measurements.
+        using var collector = new TestTelemetryCollector(NoOpActivitySource, channel.Meter);
 
         await channel.StartAsync(CancellationToken.None);
 
@@ -60,11 +61,12 @@ public class ShadowExecutionChannelMetricsTests
     [Fact(DisplayName = "Successful execution emits shadow_tasks_executed counter")]
     public async Task SuccessfulExecution_ShouldEmit_ExecutedCounter()
     {
-        using var collector = new TestTelemetryCollector(NoOpActivitySource, MeterName);
-
-        var channel = new ShadowExecutionChannel(
+        using var channel = new ShadowExecutionChannel(
             NullLogger<ShadowExecutionChannel>.Instance,
             capacity: 16, maxConcurrency: 2);
+
+        // Listen to this channel's own Meter, so parallel tests cannot leak measurements.
+        using var collector = new TestTelemetryCollector(NoOpActivitySource, channel.Meter);
 
         await channel.StartAsync(CancellationToken.None);
 
@@ -85,11 +87,12 @@ public class ShadowExecutionChannelMetricsTests
     [Fact(DisplayName = "Failed execution emits shadow_tasks_failed counter")]
     public async Task FailedExecution_ShouldEmit_FailedCounter()
     {
-        using var collector = new TestTelemetryCollector(NoOpActivitySource, MeterName);
-
-        var channel = new ShadowExecutionChannel(
+        using var channel = new ShadowExecutionChannel(
             NullLogger<ShadowExecutionChannel>.Instance,
             capacity: 16, maxConcurrency: 2);
+
+        // Listen to this channel's own Meter, so parallel tests cannot leak measurements.
+        using var collector = new TestTelemetryCollector(NoOpActivitySource, channel.Meter);
 
         await channel.StartAsync(CancellationToken.None);
 
@@ -118,11 +121,12 @@ public class ShadowExecutionChannelMetricsTests
     [Fact(DisplayName = "All counters are mutually consistent after mixed workload")]
     public async Task AllCounters_ShouldBeConsistent_AfterMixedWorkload()
     {
-        using var collector = new TestTelemetryCollector(NoOpActivitySource, MeterName);
-
-        var channel = new ShadowExecutionChannel(
+        using var channel = new ShadowExecutionChannel(
             NullLogger<ShadowExecutionChannel>.Instance,
             capacity: 32, maxConcurrency: 4);
+
+        // Listen to this channel's own Meter, so parallel tests cannot leak measurements.
+        using var collector = new TestTelemetryCollector(NoOpActivitySource, channel.Meter);
 
         await channel.StartAsync(CancellationToken.None);
 

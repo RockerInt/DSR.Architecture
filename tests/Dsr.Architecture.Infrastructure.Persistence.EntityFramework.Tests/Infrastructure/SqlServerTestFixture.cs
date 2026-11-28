@@ -34,7 +34,7 @@ public sealed class SqlServerTestFixture : IAsyncLifetime
     /// within the SQL Server container. Each call produces a fresh, isolated database.
     /// Caller must call <c>context.Database.EnsureCreatedAsync()</c> to create the schema.
     /// </summary>
-    public DbContextOptions<TestDbContext> CreateDbContextOptions()
+    internal DbContextOptions<TestDbContext> CreateDbContextOptions()
     {
         var dbName = $"test_{Guid.NewGuid():N}";
         return new DbContextOptionsBuilder<TestDbContext>()
@@ -47,7 +47,7 @@ public sealed class SqlServerTestFixture : IAsyncLifetime
     /// database. Used for concurrency tests where multiple scopes must observe the
     /// same state.
     /// </summary>
-    public DbContextOptions<TestDbContext> CreateDbContextOptionsForDatabase(string databaseName)
+    internal DbContextOptions<TestDbContext> CreateDbContextOptionsForDatabase(string databaseName)
     {
         return new DbContextOptionsBuilder<TestDbContext>()
             .UseSqlServer($"{ConnectionString};Database={databaseName};TrustServerCertificate=True")

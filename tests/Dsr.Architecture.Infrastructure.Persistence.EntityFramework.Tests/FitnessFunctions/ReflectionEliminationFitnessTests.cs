@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests.Infrastructure;
 using Xunit;
 
 namespace Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests.FitnessFunctions;
@@ -42,7 +43,8 @@ public class ReflectionEliminationFitnessTests
             "SpecificationTypeCache.cs",
         ]);
 
-        Assert.Empty(violations);
+        ArchitectureExceptions.WithoutReflectionExceptions(violations, TimeProvider.System)
+            .Should().BeEmpty("the EF persistence layer must be free of runtime reflection (FF-020)");
     }
 
     // ──────────────────────────────────────────────────────────────────────

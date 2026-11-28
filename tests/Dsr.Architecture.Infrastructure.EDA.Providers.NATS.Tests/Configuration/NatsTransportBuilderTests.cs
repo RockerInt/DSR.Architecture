@@ -99,7 +99,12 @@ public sealed class NatsTransportBuilderTests
                      && t.Name != "NatsSubjectOptions"
                      && t.Name != "NatsSecurity"
                      && t.Name != "NatsTlsMode"
-                     && t.Name != "NatsCredentialsMode")
+                     && t.Name != "NatsCredentialsMode"
+                     // Approved public surface of the NATS provider (maintainer sign-off,
+                     // PR #5): enum types of the public NatsJetStreamOptions.AssertMode and
+                     // NatsDeadLetterOptions.NamingMode properties.
+                     && t.Name != "JetStreamAssertMode"
+                     && t.Name != "DeadLetterNamingMode")
             .Select(t => t.Name)
             .ToList();
 
@@ -111,12 +116,31 @@ public sealed class NatsTransportBuilderTests
 
     [Fact]
     [Trait("Category", "Unit")]
+    public void Build_Surfaces_Validator_Reason_When_Options_Are_Invalid()
+    {
+        var services = new ServiceCollection();
+        var (sp, _) = BuildAndCompose(services, b =>
+        {
+            b.Options.Servers = "nats://broker:4222";   // non-loopback with TlsMode = None
+        }, busName: "orders");
+
+        var monitor = sp.GetRequiredService<Microsoft.Extensions.Options.IOptionsMonitor<NatsOptions>>();
+        Action act = () => monitor.Get("orders");
+
+        act.Should().Throw<Microsoft.Extensions.Options.OptionsValidationException>()
+            .WithMessage("*NATS options invalid*TlsMode = None is only permitted against loopback servers*");
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
     public void Build_Registers_NatsOptions_With_Bus_Named_Binding()
     {
         var services = new ServiceCollection();
         var (sp, _) = BuildAndCompose(services, b =>
         {
-            b.Options.Servers = "nats://broker:4222";
+            // Loopback, distinct from the helper default (localhost): TlsMode = None is
+            // only valid against loopback servers (NatsOptionsValidator).
+            b.Options.Servers = "nats://127.0.0.1:4222";
             b.Options.ConnectionTimeout = TimeSpan.FromSeconds(7);
             b.Options.ReconnectWait = TimeSpan.FromSeconds(2);
             b.Options.MaxReconnects = 5;
@@ -126,7 +150,7 @@ public sealed class NatsTransportBuilderTests
         var monitor = sp.GetRequiredService<Microsoft.Extensions.Options.IOptionsMonitor<NatsOptions>>();
         var bound = monitor.Get("orders");
 
-        bound.Servers.Should().Be("nats://broker:4222");
+        bound.Servers.Should().Be("nats://127.0.0.1:4222");
         bound.BusName.Should().Be("orders");
         bound.ConnectionTimeout.Should().Be(TimeSpan.FromSeconds(7));
     }

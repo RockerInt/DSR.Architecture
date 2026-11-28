@@ -7,7 +7,7 @@ namespace Dsr.Architecture.Eda.Tests.Infrastructure;
 /// Per K.2.15: poll with predicate until true or timeout, fail with diagnostic message.
 /// Never Task.Delay(N) + single check.
 /// </summary>
-public static class EventualConsistencyAssertion
+internal static class EventualConsistencyAssertion
 {
     public static async Task<T> WaitForConvergenceAsync<T>(
         Func<Task<T>> query,

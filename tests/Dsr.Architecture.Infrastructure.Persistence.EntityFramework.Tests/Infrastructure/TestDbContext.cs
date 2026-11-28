@@ -10,7 +10,7 @@ namespace Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests.Infr
 /// ignores domain internals, and adds SQL Server-specific annotations that
 /// the InMemory provider safely ignores.
 /// </summary>
-public class TestDbContext(DbContextOptions<TestDbContext> options) : DbContext(options)
+internal class TestDbContext(DbContextOptions<TestDbContext> options) : DbContext(options)
 {
     internal DbSet<TestAggregate> Aggregates => Set<TestAggregate>();
     internal DbSet<TestProduct> Products => Set<TestProduct>();

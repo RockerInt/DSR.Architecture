@@ -12,7 +12,7 @@ namespace Dsr.Architecture.Eda.Tests.Infrastructure;
 /// Tracks dispatched events, delivery counts, and supports handler registration
 /// with optional failure injection.
 /// </summary>
-public sealed class InProcessEventBus : IDomainEventDispatcher
+internal sealed class InProcessEventBus : IDomainEventDispatcher
 {
     private readonly ConcurrentDictionary<string, List<Func<IDomainEvent, CancellationToken, Task>>> _handlers = new();
     private readonly ConcurrentBag<IDomainEvent> _dispatched = [];

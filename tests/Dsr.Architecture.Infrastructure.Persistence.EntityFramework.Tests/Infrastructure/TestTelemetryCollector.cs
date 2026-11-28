@@ -39,6 +39,21 @@ internal sealed class TestTelemetryCollector : IDisposable
     /// with this name and captures their measurements.
     /// </param>
     public TestTelemetryCollector(string activitySourceName, string? meterName = null)
+        : this(activitySourceName, meterName is null ? null : instrument => instrument.Meter.Name == meterName)
+    {
+    }
+
+    /// <summary>
+    /// Creates a collector that captures measurements from one <see cref="Meter"/>
+    /// instance only, so tests running in parallel with other instances of the same
+    /// meter name cannot leak measurements into it.
+    /// </summary>
+    public TestTelemetryCollector(string activitySourceName, Meter meter)
+        : this(activitySourceName, instrument => ReferenceEquals(instrument.Meter, meter))
+    {
+    }
+
+    private TestTelemetryCollector(string activitySourceName, Func<Instrument, bool>? includeInstrument)
     {
         // ── Span collection (existing) ──────────────────────────────────────
         _activityListener = new ActivityListener
@@ -51,12 +66,12 @@ internal sealed class TestTelemetryCollector : IDisposable
         ActivitySource.AddActivityListener(_activityListener);
 
         // ── Metric collection (Phase 5) ─────────────────────────────────────
-        if (meterName is not null)
+        if (includeInstrument is not null)
         {
             _meterListener = new MeterListener();
             _meterListener.InstrumentPublished = (instrument, listener) =>
             {
-                if (instrument.Meter.Name == meterName)
+                if (includeInstrument(instrument))
                     listener.EnableMeasurementEvents(instrument);
             };
 

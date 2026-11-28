@@ -13,7 +13,8 @@ namespace Dsr.Architecture.Infrastructure.Caching.Tests.Infrastructure;
 /// Thread-safe: uses <see cref="ConcurrentBag{T}"/> for all collected data.
 ///
 /// <b>Spans:</b> Activities from a named <see cref="ActivitySource"/> are captured when
-/// they stop. Use <see cref="FindByName"/> / <see cref="FindAllByName"/> to query.
+/// they stop, but only those in this collector's own trace (a root activity started by
+/// the constructor), so spans from tests running in parallel cannot leak in. Use <see cref="FindByName"/> / <see cref="FindAllByName"/> to query.
 ///
 /// <b>Metrics:</b> When a <c>meterName</c> is provided, all instruments published by that
 /// <see cref="Meter"/> are subscribed. Measurements are captured as <see cref="MetricMeasurement"/>
@@ -24,6 +25,11 @@ internal sealed class TestTelemetryCollector : IDisposable
 {
     private readonly ActivityListener _activityListener;
     private readonly ConcurrentBag<Activity> _activities = new();
+
+    // Root activity for this collector's scope. Spans started by the code under test
+    // parent on Activity.Current, so they share this trace; spans from tests running
+    // in parallel belong to other traces and are ignored.
+    private readonly Activity _scope;
 
     private readonly MeterListener? _meterListener;
     private readonly ConcurrentBag<MetricMeasurement> _measurements = new();
@@ -41,12 +47,18 @@ internal sealed class TestTelemetryCollector : IDisposable
     public TestTelemetryCollector(string activitySourceName, string? meterName = null)
     {
         // ── Span collection (existing) ──────────────────────────────────────
+        _scope = new Activity("test-telemetry-scope").SetIdFormat(ActivityIdFormat.W3C).Start();
+        var scopeTraceId = _scope.TraceId;
         _activityListener = new ActivityListener
         {
             ShouldListenTo = source => source.Name == activitySourceName,
             Sample = (ref ActivityCreationOptions<ActivityContext> _) =>
                 ActivitySamplingResult.AllDataAndRecorded,
-            ActivityStopped = activity => _activities.Add(activity)
+            ActivityStopped = activity =>
+            {
+                if (activity.TraceId == scopeTraceId)
+                    _activities.Add(activity);
+            }
         };
         ActivitySource.AddActivityListener(_activityListener);
 
@@ -145,6 +157,7 @@ internal sealed class TestTelemetryCollector : IDisposable
     {
         _activityListener.Dispose();
         _meterListener?.Dispose();
+        _scope.Stop();
     }
 }
 

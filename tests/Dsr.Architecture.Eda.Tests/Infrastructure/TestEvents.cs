@@ -1,6 +1,6 @@
 namespace Dsr.Architecture.Eda.Tests.Infrastructure;
 
-public sealed record OrderPlacedEvent : DomainEvent
+internal sealed record OrderPlacedEvent : DomainEvent
 {
     public Guid OrderId { get; init; }
     public string ProductName { get; init; } = string.Empty;
@@ -15,7 +15,7 @@ public sealed record OrderPlacedEvent : DomainEvent
     }
 }
 
-public sealed record OrderCancelledEvent : DomainEvent
+internal sealed record OrderCancelledEvent : DomainEvent
 {
     public Guid OrderId { get; init; }
     public string Reason { get; init; } = string.Empty;
@@ -28,7 +28,7 @@ public sealed record OrderCancelledEvent : DomainEvent
     }
 }
 
-public sealed record InventoryAdjustedEvent : DomainEvent
+internal sealed record InventoryAdjustedEvent : DomainEvent
 {
     public Guid ProductId { get; init; }
     public int Delta { get; init; }

@@ -8,7 +8,7 @@ namespace Dsr.Architecture.Eda.Tests.Infrastructure;
 /// In-memory event store for testing event sourcing patterns without a real store.
 /// Supports optimistic concurrency via expected version checks.
 /// </summary>
-public sealed class InMemoryEventStore : IEventStore
+internal sealed class InMemoryEventStore : IEventStore
 {
     private readonly ConcurrentDictionary<Guid, List<IDomainEvent>> _streams = new();
     private readonly ConcurrentDictionary<Guid, int> _versions = new();

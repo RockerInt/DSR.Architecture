@@ -5,7 +5,7 @@ namespace Dsr.Architecture.Eda.Tests.Infrastructure;
 /// Retries only on <see cref="TransientEventException"/>. Permanent failures are not retried.
 /// Supports exponential backoff simulation via recorded attempt timestamps.
 /// </summary>
-public sealed class InProcessRetryExecutor
+internal sealed class InProcessRetryExecutor
 {
     private readonly int _maxAttempts;
     private readonly TimeSpan _initialDelay;

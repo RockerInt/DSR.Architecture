@@ -7,7 +7,7 @@ namespace Dsr.Architecture.Eda.Tests.Infrastructure;
 /// pipeline. Atomic reserve-or-observe via <see cref="ConcurrentDictionary{TKey,TValue}"/>.
 /// No durability. Thread-safe.
 /// </summary>
-public sealed class InMemoryIdempotencyStore : IIdempotencyStore
+internal sealed class InMemoryIdempotencyStore : IIdempotencyStore
 {
     private readonly ConcurrentDictionary<string, IResult> _committed = new();
 

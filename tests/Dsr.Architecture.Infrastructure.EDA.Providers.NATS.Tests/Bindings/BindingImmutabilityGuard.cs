@@ -47,6 +47,12 @@ public sealed class BindingImmutabilityGuard
     private static readonly string[] AllowedProducerTypeNames =
     [
         "NatsBindingMaterializer",
+        // Pass-through holders, not constructors: NatsStartupOrchestrator.ExecutePhase2
+        // returns NatsBindingMaterializer.Materialize(...) unchanged, and the internal
+        // StartupResult record carries that result for NatsStartupHostedService.Result.
+        // Construction still happens only in NatsBindingMaterializer.
+        "NatsStartupOrchestrator",
+        "StartupResult",
     ];
 
     // ── 1. No mutator methods ────────────────────────────────────────────

@@ -42,7 +42,7 @@ target version, and status.
   - V2 core under `src/Dsr.Architecture.Result/V2/`: `ErrorCategory`, `ErrorCode`, `ErrorCatalog`, `Error`, `IResult`, `Outcome<T>`, `Outcome`, `PagedOutcome<T>`, `OutcomeJsonSerializerContext`, `Functional/OutcomeExtensions`, `Adapters/LegacyResultAdapter`, `ValidationCollectorV2`.
   - `ApplicationPipelineOptions.UseV2Outcome` flag (default `false`).
   - Analyzers `DSR_RES_001` (reserved `dsr.*` namespace) and `DSR_RES_002` (string code construction) at `warning`.
-  - Invariant tests `tests/Dsr.Architecture.Application.Tests/Runtime/OutcomeV2InvariantsTests.cs` (I1, I2, I9 across all 12 catalog codes).
+  - Invariant tests `tests/Dsr.Architecture.Application.Tests/Runtime/OutcomeV2InvariantsTests.cs` (I1, I2, I9 across all 12 catalog codes). **Not written** (found in PR #5: the outcome-round-trip filter matched zero tests, and the job was removed); tracked in `docs/Claude/featurespecs/FS-CONF-D.json`.
 - **Phase 1 handoff (plan §Phase 1.3 steps 7–10) — NOT SHIPPED in this batch:**
   - ~~INFRASTRUCTURE ENGINEER — EF/Mongo/Dapper translators + conformance matrix.~~ **Shipped 2026-04-20** (unit-level). Testcontainers-backed integration variants tracked in the respective provider test projects.
   - ~~APPLICATION ENGINEER — eight V2 behaviors + flag-gated DI.~~ **Shipped 2026-04-20.** `UseV2Outcome=false` keeps V1 pipeline byte-identical; `true` registers V2 chain in V1-parallel order. `dsr.application.outcome` counter emitted by `MetricsBehaviorV2`. V2 command hierarchy is additive (`ICommandV2`/`IQueryV2`/`IUseCaseV2` under `Dsr.Architecture.Application.Abstractions.V2`).
@@ -98,6 +98,36 @@ target version, and status.
   contrary to the FF-020 exemption comment.
 - **Next step:** confirm no reflection or `InternalsVisibleTo` consumer, delete the file, and
   drop the FF-002 / FF-020 exemptions.
+- **Status:** Open
+
+### SIMPLIFICATION-004: Secondary order key on ISpecification (ThenBy)
+- **Priority:** Medium
+- **Category:** Abstraction contract (L3, Cardinal Rule 4)
+- **Finding:** `ISpecification<TId, TAggregate>` exposes a single order key
+  (`OrderByExpression` / `OrderByDescendingExpression`), so the order of rows that tie on
+  that key is undefined, and stable paging over non-unique keys is impossible for consumers.
+  The EF spec fuzzer worked around this by drawing unique Price/Stock seed values (PR #5).
+- **Next step:** design a secondary key (`ThenBy`/`ThenByDescending`) through
+  `breaking-change-pipeline`; it is an additive public interface change (L3) and must land
+  in EF, Mongo and Dapper in the same PR (Cardinal Rule 4), with round-trip tests.
+- **Status:** Open
+
+---
+
+## Testing Items
+
+### TESTING-COVERAGE-001: Decide the coverage policy for the persistence layer
+- **Priority:** Medium
+- **Category:** Test governance
+- **Finding:** `.github/workflows/architecture-gates.yml` had a "≥85% line coverage" gate on
+  the EF persistence tests that never ran (no `coverlet.collector` in the test project, and
+  the job failed earlier on restore). First measured in PR #5: 9.1% line, 8.3% branch over
+  all instrumented assemblies; 14.5% line for `Dsr.Architecture.Infrastructure.Persistence.EntityFramework`.
+  CLAUDE.md "Precedence over global rules" says test requirements are the IEG tiers in
+  `tests/CLAUDE.md`, not a fixed coverage percentage, so the step is now report-only.
+- **Next step:** decide whether coverage stays informational, becomes a per-assembly ratchet
+  (no decrease from the measured baseline), or is folded into the IEG/QGS scoring; then
+  either delete the report step or wire the chosen gate.
 - **Status:** Open
 
 ---

@@ -5,12 +5,15 @@ on:
     paths:
       - 'src/**'
       - 'tests/**'
+      - 'tools/Dsr.Qgs/**'
       - '.github/workflows/ci.yml'
+      - '.github/scripts/**'
   push:
     branches: [main]
     paths:
       - 'src/**'
       - 'tests/**'
+      - 'tools/Dsr.Qgs/**'
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -54,26 +57,96 @@ jobs:
       - name: Restore & Build
         run: dotnet build src/Dsr.Architecture.sln -c Release
 
+      # Not in the solution, so restore it here (the solution build does not).
+      # Needs Docker: SQL Server via Testcontainers (GitHub ubuntu runners provide it).
       - name: Run EF Tests (Unit + FitnessFunction)
         run: |
           dotnet test \
             tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests.csproj \
-            --no-restore \
-            --logger "console;verbosity=normal"
+            --logger "console;verbosity=normal" \
+            --logger "trx;LogFileName=ef.trx" \
+            --results-directory test-results/
+          .github/scripts/assert-tests-ran.sh test-results/ef.trx
 
       - name: Run Caching Tests
         run: |
           dotnet test \
             tests/Dsr.Architecture.Infrastructure.Caching.Tests/Dsr.Architecture.Infrastructure.Caching.Tests.csproj \
             --no-restore \
-            --logger "console;verbosity=normal"
+            --logger "console;verbosity=normal" \
+            --logger "trx;LogFileName=caching.trx" \
+            --results-directory test-results/
+          .github/scripts/assert-tests-ran.sh test-results/caching.trx
 
       - name: Run EDA Tests
         run: |
           dotnet test \
             tests/Dsr.Architecture.Eda.Tests/Dsr.Architecture.Eda.Tests.csproj \
             --no-restore \
-            --logger "console;verbosity=normal"
+            --logger "console;verbosity=normal" \
+            --logger "trx;LogFileName=eda.trx" \
+            --results-directory test-results/
+          .github/scripts/assert-tests-ran.sh test-results/eda.trx
+
+      - name: Run Application Tests (full suite)
+        run: |
+          dotnet test \
+            tests/Dsr.Architecture.Application.Tests/Dsr.Architecture.Application.Tests.csproj \
+            --no-restore \
+            --logger "console;verbosity=normal" \
+            --logger "trx;LogFileName=application.trx" \
+            --results-directory test-results/
+          .github/scripts/assert-tests-ran.sh test-results/application.trx
+
+      - name: Run Api Tests (full suite)
+        run: |
+          dotnet test \
+            tests/Dsr.Architecture.Api.Tests/Dsr.Architecture.Api.Tests.csproj \
+            --no-restore \
+            --logger "console;verbosity=normal" \
+            --logger "trx;LogFileName=api.trx" \
+            --results-directory test-results/
+          .github/scripts/assert-tests-ran.sh test-results/api.trx
+
+      - name: Run Observability Tests
+        run: |
+          dotnet test \
+            tests/Dsr.Architecture.Observability.Tests/Dsr.Architecture.Observability.Tests.csproj \
+            --no-restore \
+            --logger "console;verbosity=normal" \
+            --logger "trx;LogFileName=observability.trx" \
+            --results-directory test-results/
+          .github/scripts/assert-tests-ran.sh test-results/observability.trx
+
+      - name: Run Analyzers Tests
+        run: |
+          dotnet test \
+            tests/Dsr.Architecture.Analyzers.Tests/Dsr.Architecture.Analyzers.Tests.csproj \
+            --no-restore \
+            --logger "console;verbosity=normal" \
+            --logger "trx;LogFileName=analyzers.trx" \
+            --results-directory test-results/
+          .github/scripts/assert-tests-ran.sh test-results/analyzers.trx
+
+      - name: Run Greenfield sample Tests
+        run: |
+          dotnet test \
+            tests/Dsr.Architecture.Samples.Greenfield.Tests/Dsr.Architecture.Samples.Greenfield.Tests.csproj \
+            --no-restore \
+            --logger "console;verbosity=normal" \
+            --logger "trx;LogFileName=greenfield.trx" \
+            --results-directory test-results/
+          .github/scripts/assert-tests-ran.sh test-results/greenfield.trx
+
+      # Not in the solution (tools/Dsr.Qgs), so restore it here.
+      - name: Run QGS Tests
+        run: |
+          dotnet test \
+            tests/Dsr.Qgs.Tests/Dsr.Qgs.Tests.csproj \
+            --logger "console;verbosity=normal" \
+            --logger "trx;LogFileName=qgs.trx" \
+            --results-directory test-results/
+          .github/scripts/assert-tests-ran.sh test-results/qgs.trx
 
   test-integration:
     name: Integration Tests (Testcontainers)
@@ -90,12 +163,27 @@ jobs:
       - name: Restore & Build
         run: dotnet build src/Dsr.Architecture.sln -c Release
 
+      # Needs Docker: MongoDB replica set via Testcontainers.
       - name: Run Mongo Tests
         run: |
           dotnet test \
             tests/Dsr.Architecture.Infrastructure.Persistence.Mongo.Tests/Dsr.Architecture.Infrastructure.Persistence.Mongo.Tests.csproj \
             --no-restore \
-            --logger "console;verbosity=normal"
+            --logger "console;verbosity=normal" \
+            --logger "trx;LogFileName=mongo.trx" \
+            --results-directory test-results/
+          .github/scripts/assert-tests-ran.sh test-results/mongo.trx
+
+      # Needs Docker: NATS via Testcontainers (broker tests skip only when Docker is absent).
+      - name: Run NATS Tests
+        run: |
+          dotnet test \
+            tests/Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests/Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests.csproj \
+            --no-restore \
+            --logger "console;verbosity=normal" \
+            --logger "trx;LogFileName=nats.trx" \
+            --results-directory test-results/
+          .github/scripts/assert-tests-ran.sh test-results/nats.trx
 
   dependency-direction:
     name: Dependency Direction (Cardinal Rule 1)

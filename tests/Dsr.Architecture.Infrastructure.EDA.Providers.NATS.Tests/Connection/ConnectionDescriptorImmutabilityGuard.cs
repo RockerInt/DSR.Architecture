@@ -36,11 +36,20 @@ public sealed class ConnectionDescriptorImmutabilityGuard
     private static readonly string[] AllowedProducerTypeNames =
     [
         "NatsBindingMaterializer",
+        // Pass-through holders, not constructors: NatsStartupOrchestrator.ExecutePhase2
+        // returns NatsBindingMaterializer.Materialize(...) unchanged, and the internal
+        // StartupResult record carries that result for NatsStartupHostedService.Result.
+        // Construction still happens only in NatsBindingMaterializer.
+        "NatsStartupOrchestrator",
+        "StartupResult",
     ];
 
     private static readonly string[] AllowedConsumerTypeNames =
     [
         "NatsConnectionManager",
+        // StartupResult only carries the descriptor produced by the materializer (its
+        // record constructor takes it); it never opens a connection with it.
+        "StartupResult",
     ];
 
     private static readonly string[] ForbiddenTypeFullNames =

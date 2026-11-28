@@ -1,0 +1,44 @@
+{
+  "id": "FS-CONF-D",
+  "title": "Write the Outcome cross-provider parity suite (OutcomeParityTests) and the Outcome V2 invariant tests (OutcomeV2InvariantsTests), and restore their CI gates",
+  "summary": "DRAFT. tests/Dsr.Architecture.Persistence.Conformance.Tests was only ever committed as a .csproj with no source files (commits d5bddab and 7f9013a); OutcomeParityTests.cs exists only as a reference in docs/Refactors/Application/ResultExecutionLog.md. The outcome-conformance 'Provider translator parity (EF + Mongo + Dapper)' job therefore passed on zero tests, because dotnet test exits 0 when nothing is discovered. In PR #5 the job was removed and the empty project was taken out of src/Dsr.Architecture.sln. This spec writes the suite from docs/Refactors/Application/OutcomeConformanceMatrix.md §1 and brings the project and job back with a zero-tests check (.github/scripts/assert-tests-ran.sh). Likewise, tests/Dsr.Architecture.Application.Tests/Runtime/OutcomeV2InvariantsTests.cs (invariants I1, I2, I9 of docs/Refactors/Application/ResultExecutionPlan.md) is recorded as shipped in ResultExecutionLog.md and ARCHITECTURE_BACKLOG.md but was never written, so the outcome-round-trip 'JSON round-trip (I9)' job filter matched zero tests; that job was removed in PR #5 and this spec restores it.",
+  "acceptance_criteria": [
+    "tests/Dsr.Architecture.Persistence.Conformance.Tests contains OutcomeParityTests covering every row of OutcomeConformanceMatrix.md §1: optimistic concurrency, unique-index/PK violation, transient/retryable, other driver-level failure, and cancellation (rethrown, never translated)",
+    "Each row asserts that EfErrorTranslator, the Mongo translator and DapperErrorTranslator produce the same (ErrorCode, ErrorCategory) as the matrix, for every trigger listed in that row (CLAUDE.md §C.4, tests/CLAUDE.md K.2.11)",
+    "Triggers that need a real driver exception (SqlException numbers, MongoWriteException code 11000, MongoCommandException codes) are produced against real servers via Testcontainers (K.2.10), with a unique database or schema per test (K.2.5); no DbContext mocking (CLAUDE.md §F.9)",
+    "All tests carry [Trait(\"Category\", \"Conformance\")] and follow K.2–K.5 (FluentAssertions, no DateTime.Now, no Guid.NewGuid outside the K.2.5 suffix, no static mutable state)",
+    "The project references only the Result, EntityFramework, Mongo and Dapper src projects plus test packages (K.7), and is added back to src/Dsr.Architecture.sln",
+    "The provider-parity job is restored in .github/workflows/outcome-conformance.yml, together with its tests/Dsr.Architecture.Persistence.Conformance.Tests/** trigger path, and runs .github/scripts/assert-tests-ran.sh on its trx so zero discovered tests fails the job",
+    "Rows listed in OutcomeConformanceMatrix.md §2 (deferred) are out of scope, and a test documents each as deferred rather than silently skipping it (no [Fact(Skip)] without a tracking ID, K.2.9)",
+    "No production code under src/ changes, except where a test proves a translator defect; any such fix is a separately justified Micro Plan row",
+    "tests/Dsr.Architecture.Application.Tests/Runtime/OutcomeV2InvariantsTests.cs exists and covers I1: every Outcome, Outcome<T> and PagedOutcome<T> instance built through the public factories satisfies IsSuccess ^ IsFailure, property-based over every ErrorCatalog code and every ErrorCategory",
+    "OutcomeV2InvariantsTests covers I2: Outcome, Outcome<T>, PagedOutcome<T> and Error expose no public setter, no public mutable field and no mutating method (reflection-based); Map/Bind return new instances",
+    "OutcomeV2InvariantsTests covers I9: serialize -> deserialize -> serialize through OutcomeJsonSerializerContext is byte-equal for a canonical corpus containing every ErrorCatalog code (12 codes), a success Outcome<T>, and an empty and a populated PagedOutcome<T>",
+    "The outcome-round-trip 'JSON round-trip (I9)' job is restored with filter FullyQualifiedName~OutcomeV2InvariantsTests, its tests/Dsr.Architecture.Application.Tests/Runtime/OutcomeV2InvariantsTests.cs trigger path, and .github/scripts/assert-tests-ran.sh on its trx",
+    "ResultExecutionLog.md and ARCHITECTURE_BACKLOG.md entries that call OutcomeV2InvariantsTests shipped are corrected to point at this spec until the tests land"
+  ],
+  "out_of_scope": [
+    "Changes to the translators' public surface or to the matrix itself",
+    "Rows in OutcomeConformanceMatrix.md §2 (deferred)",
+    "The EfErrorTranslator reflection exception (FS-ARCH-C-02)"
+  ],
+  "constraints": {
+    "public_surface_delta": "none",
+    "providers": [
+      "ef",
+      "mongo",
+      "dapper"
+    ],
+    "performance": null
+  },
+  "references": [
+    "docs/Refactors/Application/OutcomeConformanceMatrix.md",
+    "docs/Refactors/Application/ResultExecutionLog.md (OutcomeParityTests reference)",
+    ".github/workflows/outcome-conformance.yml",
+    ".github/scripts/assert-tests-ran.sh",
+    "tests/CLAUDE.md K.2.5, K.2.10, K.2.11, K.7",
+    "docs/Refactors/Application/ResultExecutionPlan.md (I1, I2, I9)",
+    "docs/Refactors/Application/ResultPlan.md (invariants I1-I9)",
+    ".github/workflows/outcome-round-trip.yml"
+  ]
+}

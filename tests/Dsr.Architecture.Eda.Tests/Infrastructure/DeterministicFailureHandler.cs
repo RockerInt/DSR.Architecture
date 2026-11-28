@@ -4,7 +4,7 @@ namespace Dsr.Architecture.Eda.Tests.Infrastructure;
 /// Wraps an event handler with deterministic failure injection.
 /// Per K.2.14: "if (callCount &lt; N) throw" — not random failure.
 /// </summary>
-public sealed class DeterministicFailureHandler<TEvent> where TEvent : IDomainEvent
+internal sealed class DeterministicFailureHandler<TEvent> where TEvent : IDomainEvent
 {
     private readonly Func<TEvent, CancellationToken, Task> _inner;
     private readonly int _failuresBeforeSuccess;
@@ -37,9 +37,9 @@ public sealed class DeterministicFailureHandler<TEvent> where TEvent : IDomainEv
 /// <summary>
 /// Represents a transient failure during event processing that should be retried.
 /// </summary>
-public sealed class TransientEventException(string message) : Exception(message);
+internal sealed class TransientEventException(string message) : Exception(message);
 
 /// <summary>
 /// Represents a permanent failure during event processing that should NOT be retried.
 /// </summary>
-public sealed class PermanentEventException(string message) : Exception(message);
+internal sealed class PermanentEventException(string message) : Exception(message);

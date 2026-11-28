@@ -301,14 +301,25 @@ internal sealed class SpecificationGenerator
     /// </summary>
     public static IReadOnlyList<TestProduct> GenerateSeedData(DeterministicRandom rng, int count = 50)
     {
+        // Ordering ties are undefined by contract: ISpecification has a single order key
+        // (no secondary key), so providers may return tied rows in any order. Price and
+        // Stock are the generated order keys that could tie, so they are drawn unique
+        // (redrawn on collision, still from the seeded rng) to keep ordered comparisons
+        // deterministic. Name is unique by construction.
         var products = new List<TestProduct>(count);
+        var usedPrices = new HashSet<decimal>();
+        var usedStocks = new HashSet<int>();
         for (var i = 0; i < count; i++)
         {
             var id = i + 1;
             var name = $"Product-{id:D3}";
-            var price = Math.Round((decimal)(rng.NextDouble() * 499 + 1), 2);
+            decimal price;
+            do { price = Math.Round((decimal)(rng.NextDouble() * 499 + 1), 2); }
+            while (!usedPrices.Add(price));
             var category = Categories[rng.Next(Categories.Length)];
-            var stock = rng.Next(0, 1001);
+            int stock;
+            do { stock = rng.Next(0, 1001); }
+            while (!usedStocks.Add(stock));
 
             // ~40% null discounts, ~60% with value in [0.50, 50.00]
             decimal? discount = rng.Next(100) < 40

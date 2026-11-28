@@ -1,6 +1,6 @@
 namespace Dsr.Architecture.Eda.Tests.Infrastructure;
 
-public sealed class TestOrder : AggregateRoot<Guid>
+internal sealed class TestOrder : AggregateRoot<Guid>
 {
     public string ProductName { get; private set; } = string.Empty;
     public int Quantity { get; private set; }

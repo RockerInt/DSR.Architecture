@@ -29,12 +29,15 @@ internal sealed class ShadowExecutionChannel : BackgroundService
     private long _executedCount;
     private long _failedCount;
 
-    // Observability metrics (System.Diagnostics.Metrics)
-    private static readonly Meter s_meter = new("Dsr.Architecture.Persistence.Shadow", "1.0.0");
-    private static readonly Counter<long> s_enqueuedCounter = s_meter.CreateCounter<long>("shadow_tasks_enqueued", description: "Total shadow tasks enqueued");
-    private static readonly Counter<long> s_droppedCounter = s_meter.CreateCounter<long>("shadow_tasks_dropped", description: "Total shadow tasks dropped due to backpressure");
-    private static readonly Counter<long> s_executedCounter = s_meter.CreateCounter<long>("shadow_tasks_executed", description: "Total shadow tasks executed successfully");
-    private static readonly Counter<long> s_failedCounter = s_meter.CreateCounter<long>("shadow_tasks_failed", description: "Total shadow tasks that failed with exceptions");
+    // Observability metrics (System.Diagnostics.Metrics). One Meter per channel instance,
+    // under the same name, so exporters see the same instruments while each instance's
+    // measurements stay attributable. The channel is a DI singleton, so production has one.
+    internal const string MeterName = "Dsr.Architecture.Persistence.Shadow";
+    private readonly Meter _meter;
+    private readonly Counter<long> _enqueuedCounter;
+    private readonly Counter<long> _droppedCounter;
+    private readonly Counter<long> _executedCounter;
+    private readonly Counter<long> _failedCounter;
 
     public ShadowExecutionChannel(
         ILogger<ShadowExecutionChannel> logger,
@@ -43,6 +46,11 @@ internal sealed class ShadowExecutionChannel : BackgroundService
     {
         _logger = logger;
         _maxConcurrency = maxConcurrency;
+        _meter = new Meter(MeterName, "1.0.0");
+        _enqueuedCounter = _meter.CreateCounter<long>("shadow_tasks_enqueued", description: "Total shadow tasks enqueued");
+        _droppedCounter = _meter.CreateCounter<long>("shadow_tasks_dropped", description: "Total shadow tasks dropped due to backpressure");
+        _executedCounter = _meter.CreateCounter<long>("shadow_tasks_executed", description: "Total shadow tasks executed successfully");
+        _failedCounter = _meter.CreateCounter<long>("shadow_tasks_failed", description: "Total shadow tasks that failed with exceptions");
         _channel = Channel.CreateBounded<Func<CancellationToken, Task>>(
             new BoundedChannelOptions(capacity)
             {
@@ -57,12 +65,12 @@ internal sealed class ShadowExecutionChannel : BackgroundService
         if (_channel.Writer.TryWrite(work))
         {
             Interlocked.Increment(ref _enqueuedCount);
-            s_enqueuedCounter.Add(1);
+            _enqueuedCounter.Add(1);
             return true;
         }
 
         Interlocked.Increment(ref _droppedCount);
-        s_droppedCounter.Add(1);
+        _droppedCounter.Add(1);
         return false;
     }
 
@@ -70,6 +78,15 @@ internal sealed class ShadowExecutionChannel : BackgroundService
     public long EnqueuedCount => Interlocked.Read(ref _enqueuedCount);
     public long ExecutedCount => Interlocked.Read(ref _executedCount);
     public long FailedCount => Interlocked.Read(ref _failedCount);
+
+    /// <summary>This instance's meter; lets tests listen to one channel only.</summary>
+    internal Meter Meter => _meter;
+
+    public override void Dispose()
+    {
+        _meter.Dispose();
+        base.Dispose();
+    }
     internal int MaxConcurrency => _maxConcurrency;
 
     [SuppressMessage("Reliability", "CA2016:Forward the CancellationToken parameter to methods that take one", Justification = "Temporary: forwarding stoppingToken to Task.Run changes cancellation behaviour. Tracked as FS-ARCH-C-04, expires 2027-02-28.")]
@@ -97,7 +114,7 @@ internal sealed class ShadowExecutionChannel : BackgroundService
                 {
                     await work(stoppingToken).ConfigureAwait(false);
                     Interlocked.Increment(ref _executedCount);
-                    s_executedCounter.Add(1);
+                    _executedCounter.Add(1);
                 }
                 catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
                 {
@@ -106,7 +123,7 @@ internal sealed class ShadowExecutionChannel : BackgroundService
                 catch (Exception ex)
                 {
                     Interlocked.Increment(ref _failedCount);
-                    s_failedCounter.Add(1);
+                    _failedCounter.Add(1);
                     _logger.LogError(ex, "Shadow execution failed");
                 }
                 finally

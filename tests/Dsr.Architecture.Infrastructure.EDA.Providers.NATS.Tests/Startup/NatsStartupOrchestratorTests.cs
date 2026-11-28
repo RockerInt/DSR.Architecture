@@ -177,8 +177,7 @@ public sealed class NatsStartupOrchestratorTests
         // The orchestrator MUST NOT wrap any phase in try/catch — exceptions
         // propagate directly to the caller. Source-text scan: no `catch`
         // keyword should appear in the orchestrator's source.
-        var sourcePath = LocateSourceFile();
-        var source = File.ReadAllText(sourcePath);
+        var source = ReadOrchestratorCode();
 
         source.Should().NotContain("catch ",
             "the orchestrator must not catch exceptions — phase failures propagate");
@@ -191,8 +190,7 @@ public sealed class NatsStartupOrchestratorTests
     public void Orchestrator_Source_Contains_No_Parallel_Execution_Primitives()
     {
         // No Task.WhenAll, no Task.Run, no parallel execution.
-        var sourcePath = LocateSourceFile();
-        var source = File.ReadAllText(sourcePath);
+        var source = ReadOrchestratorCode();
 
         var forbiddenFragments = new[]
         {
@@ -214,8 +212,7 @@ public sealed class NatsStartupOrchestratorTests
     [Trait("Category", "FitnessFunction")]
     public void Orchestrator_Source_Contains_No_Retry_Or_Fallback_Patterns()
     {
-        var sourcePath = LocateSourceFile();
-        var source = File.ReadAllText(sourcePath);
+        var source = ReadOrchestratorCode();
 
         var forbiddenFragments = new[]
         {
@@ -327,6 +324,53 @@ public sealed class NatsStartupOrchestratorTests
         var context = new Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Configuration.NatsConnectionContext();
         context.GetOrCreateManager(descriptor);
         return new NatsInfrastructureDiscoverer(context);
+    }
+
+    /// <summary>
+    /// Reads the orchestrator source with comments removed, so the source-text
+    /// guards check code only (doc comments may name the forbidden constructs).
+    /// String and char literals are kept verbatim.
+    /// </summary>
+    private static string ReadOrchestratorCode()
+    {
+        var text = File.ReadAllText(LocateSourceFile());
+        var code = new System.Text.StringBuilder(text.Length);
+        for (var i = 0; i < text.Length; i++)
+        {
+            var c = text[i];
+            var next = i + 1 < text.Length ? text[i + 1] : '\0';
+            if (c == '/' && next == '/')
+            {
+                while (i < text.Length && text[i] != '\n') i++;
+                code.Append('\n');
+            }
+            else if (c == '/' && next == '*')
+            {
+                i += 2;
+                while (i + 1 < text.Length && !(text[i] == '*' && text[i + 1] == '/')) i++;
+                i++;
+            }
+            else if (c is '"' or '\'')
+            {
+                var verbatim = c == '"' && i > 0 && text[i - 1] == '@';
+                code.Append(c);
+                for (i++; i < text.Length; i++)
+                {
+                    code.Append(text[i]);
+                    if (!verbatim && text[i] == '\\' && i + 1 < text.Length) { code.Append(text[++i]); continue; }
+                    if (text[i] == c)
+                    {
+                        if (verbatim && i + 1 < text.Length && text[i + 1] == '"') { code.Append(text[++i]); continue; }
+                        break;
+                    }
+                }
+            }
+            else
+            {
+                code.Append(c);
+            }
+        }
+        return code.ToString();
     }
 
     private static string LocateSourceFile()
