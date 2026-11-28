@@ -106,7 +106,6 @@ public static class SpecificationQueryBuilder
         where TId : IEquatable<TId>, IComparable<TId>
         => query.BuildQuery(spec).Select(projection);
 
-    #region Analytics Specification Support
 
     /// <summary>
     /// Builds an IQueryable for analytics specifications, supporting GroupBy and Aggregations.
@@ -151,5 +150,4 @@ public static class SpecificationQueryBuilder
         => spec is IAnalyticsSpecification<TId, TAggregate> analyticsSpec
            && analyticsSpec.Aggregations.Count > 0;
 
-    #endregion Analytics Specification Support
 }

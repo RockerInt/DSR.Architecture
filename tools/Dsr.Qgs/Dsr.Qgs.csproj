@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Dsr.Qgs — Quality Governance System v1.
+    Sits on top of IEG v2's docs/Claude/IEGv2-report.json output and adds:
+      baseline tracking, regression detection, PR scoring, gating,
+      suppression of environmental false positives, dashboard, debt rank.
+
+    NOT part of the framework public surface. Reversible by deletion.
+    Zero dependency on Dsr.Architecture.* and zero dependency on tools/Dsr.Ieg
+    (consumes only the JSON report contract).
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>Dsr.Qgs</RootNamespace>
+    <AssemblyName>dsr-qgs</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <NuGetAudit>false</NuGetAudit>
+    <NoWarn>$(NoWarn);NU1903;NU1701;NU1603;CS8618;CS8619;CS8620;CS8625;CA1416;CS0436</NoWarn>
+  </PropertyGroup>
+
+  <!-- Block inheritance from src/Directory.Build.props. -->
+  <PropertyGroup>
+    <DisableImplicitNuGetFallbackFolder>true</DisableImplicitNuGetFallbackFolder>
+    <ImportDirectoryBuildProps>false</ImportDirectoryBuildProps>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.FileSystemGlobbing" Version="9.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Dsr.Qgs.Tests" />
+  </ItemGroup>
+
+</Project>

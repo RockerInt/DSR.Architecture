@@ -1,43 +1,28 @@
-using Dsr.Architecture.Application.Abstractions;
-using Dsr.Architecture.Application.UseCases;
-using Dsr.Architecture.Domain.Exceptions;
-using Dsr.Architecture.Domain.Result;
 using MediatR;
 using Microsoft.Extensions.Logging;
+using Dsr.Architecture.Application.Abstractions;
+using Dsr.Architecture.Application.Results;
+using Dsr.Architecture.Application.Telemetry;
+using Dsr.Architecture.Application.UseCases;
+using Dsr.Architecture.Result;
 
 namespace Dsr.Architecture.Application.Behaviors;
 
 /// <summary>
-/// Central excecution manager of MediatR for error handling in UseCases
+/// Exception-handling behavior. Routes every non-cancellation exception
+/// through <see cref="IErrorPolicy"/> and returns a failure
+/// <typeparamref name="TResponse"/> with the translated <see cref="Error"/>.
+/// <see cref="OperationCanceledException"/> is always rethrown — cancellation
+/// is a propagation event, not an outcome.
 /// </summary>
-/// <typeparam name="TRequest"></typeparam>
-/// <typeparam name="TResponse"></typeparam>
-/// <param name="logger">Logger instance for logging information and errors</param>
-/// <param name="errorPolicy">Central error policy for mapping and logging decisions</param>
-public class ExceptionHandlingBehavior<TRequest, TResponse>(
+public sealed class ExceptionHandlingBehavior<TRequest, TResponse>(
     ILogger<ExceptionHandlingBehavior<TRequest, TResponse>> logger,
-    IErrorPolicy errorPolicy)
+    IErrorPolicy errorPolicy,
+    ApplicationTelemetry telemetry)
     : IPipelineBehavior<TRequest, TResponse>
-    where TRequest : IUseCase<TResponse>
+    where TRequest  : IUseCase<TResponse>
     where TResponse : IResult
 {
-    /// <summary>
-    /// Logger instance for logging information and errors
-    /// </summary>
-    private readonly ILogger<ExceptionHandlingBehavior<TRequest, TResponse>> _logger = logger;
-
-    /// <summary>
-    /// Centralized error policy used to transform and classify errors.
-    /// </summary>
-    private readonly IErrorPolicy _errorPolicy = errorPolicy;
-
-    /// <summary>
-    /// Handle method for processing the request and generating a response
-    /// </summary>
-    /// <param name="request">The request object</param>
-    /// <param name="next">Delegate to the next action in the pipeline</param>
-    /// <param name="cancellationToken">Token for cancelling the request</param>
-    /// <returns>A task that represents the asynchronous operation, containing the response</returns>
     public async Task<TResponse> Handle(
         TRequest request,
         RequestHandlerDelegate<TResponse> next,
@@ -45,53 +30,26 @@ public class ExceptionHandlingBehavior<TRequest, TResponse>(
     {
         try
         {
-            return await next();
+            return await next(cancellationToken).ConfigureAwait(false);
         }
-        catch (DomainException ex)
+        catch (OperationCanceledException)
         {
-            var decision = _errorPolicy.HandleDomainException(ex);
-
-            if (decision.LogAsError)
-            {
-                _logger.LogError(ex,
-                    "Domain exception on {RequestName} with status {Status} and http {HttpStatus}",
-                    typeof(TRequest).Name,
-                    decision.Result.Status,
-                    decision.HttpStatusCode);
-            }
-            else if (decision.LogAsWarning)
-            {
-                _logger.LogWarning(ex,
-                    "Domain exception on {RequestName} with status {Status} and http {HttpStatus}",
-                    typeof(TRequest).Name,
-                    decision.Result.Status,
-                    decision.HttpStatusCode);
-            }
-
-            return (TResponse)(object)decision.Result;
+            throw;
         }
         catch (Exception ex)
         {
-            var decision = _errorPolicy.HandleException(ex);
+            telemetry.PipelineExceptions.Add(1,
+                new KeyValuePair<string, object?>("request",   typeof(TRequest).Name),
+                new KeyValuePair<string, object?>("exception", ex.GetType().Name));
 
-            if (decision.LogAsError)
-            {
-                _logger.LogError(ex,
-                    "Unhandled exception on {RequestName} with status {Status} and http {HttpStatus}",
-                    typeof(TRequest).Name,
-                    decision.Result.Status,
-                    decision.HttpStatusCode);
-            }
-            else if (decision.LogAsWarning)
-            {
-                _logger.LogWarning(ex,
-                    "Unhandled exception on {RequestName} with status {Status} and http {HttpStatus}",
-                    typeof(TRequest).Name,
-                    decision.Result.Status,
-                    decision.HttpStatusCode);
-            }
+            var error = errorPolicy.HandleException(ex);
 
-            return (TResponse)(object)decision.Result;
+            if (logger.IsEnabled(LogLevel.Error))
+                logger.LogError(ex,
+                    "{Request} threw; translated to {Code}/{Category}.",
+                    typeof(TRequest).Name, error.Code, error.Category);
+
+            return OutcomeResponseFactory.Failure<TResponse>(error);
         }
     }
 }

@@ -1,0 +1,122 @@
+[
+  {
+    "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Domain.Specifications/AnalyticsSpecification.cs",
+    "tier": "NONE",
+    "score": 0.7667,
+    "suggestedAction": "Add direct tests"
+  },
+  {
+    "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Domain.Specifications/Extensions/SpecificationExtensions.cs",
+    "tier": "NONE",
+    "score": 0.75,
+    "suggestedAction": "Add direct tests"
+  },
+  {
+    "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Domain.Specifications/Interfaces/IAnalyticsSpecification.cs",
+    "tier": "NONE",
+    "score": 0.75,
+    "suggestedAction": "Add direct tests"
+  },
+  {
+    "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Domain/Aggregates/AggregateRoot.cs",
+    "tier": "NONE",
+    "score": 0.7333,
+    "suggestedAction": "Add direct tests"
+  },
+  {
+    "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Domain/Entities/IEntity.cs",
+    "tier": "NONE",
+    "score": 0.7333,
+    "suggestedAction": "Add direct tests"
+  },
+  {
+    "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Abstractions/IErrorPolicy.cs",
+    "tier": "NONE",
+    "score": 0.725,
+    "suggestedAction": "Add direct tests"
+  },
+  {
+    "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Abstractions/IUseCaseAuthorizer.cs",
+    "tier": "NONE",
+    "score": 0.725,
+    "suggestedAction": "Add direct tests"
+  },
+  {
+    "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Abstractions/IUseCaseMetrics.cs",
+    "tier": "NONE",
+    "score": 0.725,
+    "suggestedAction": "Add direct tests"
+  },
+  {
+    "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Behaviors/AuthorizationBehavior.cs",
+    "tier": "NONE",
+    "score": 0.725,
+    "suggestedAction": "Add direct tests"
+  },
+  {
+    "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/UseCases/ICommand.cs",
+    "tier": "NONE",
+    "score": 0.725,
+    "suggestedAction": "Add direct tests"
+  },
+  {
+    "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/UseCases/IQuery.cs",
+    "tier": "NONE",
+    "score": 0.725,
+    "suggestedAction": "Add direct tests"
+  },
+  {
+    "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/UseCases/IUseCase.cs",
+    "tier": "NONE",
+    "score": 0.725,
+    "suggestedAction": "Add direct tests"
+  },
+  {
+    "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Domain.Specifications/Aggregations/AnySpecification.cs",
+    "tier": "NONE",
+    "score": 0.7167,
+    "suggestedAction": "Add direct tests"
+  },
+  {
+    "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Domain.Specifications/Aggregations/AvgSpecification.cs",
+    "tier": "NONE",
+    "score": 0.7167,
+    "suggestedAction": "Add direct tests"
+  },
+  {
+    "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Domain.Specifications/Aggregations/CountSpecification.cs",
+    "tier": "NONE",
+    "score": 0.7167,
+    "suggestedAction": "Add direct tests"
+  },
+  {
+    "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Domain.Specifications/Aggregations/MaxSpecification.cs",
+    "tier": "NONE",
+    "score": 0.7167,
+    "suggestedAction": "Add direct tests"
+  },
+  {
+    "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Domain.Specifications/Aggregations/MinSpecification.cs",
+    "tier": "NONE",
+    "score": 0.7167,
+    "suggestedAction": "Add direct tests"
+  },
+  {
+    "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Domain.Specifications/Aggregations/SumSpecification.cs",
+    "tier": "NONE",
+    "score": 0.7167,
+    "suggestedAction": "Add direct tests"
+  },
+  {
+    "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Domain.Specifications/Aggregations/TypedAggregationDispatcher.cs",
+    "tier": "NONE",
+    "score": 0.7167,
+    "suggestedAction": "Add direct tests"
+  },
+  {
+    "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Domain.Specifications/Interfaces/IAggregationSpecification.cs",
+    "tier": "NONE",
+    "score": 0.7167,
+    "suggestedAction": "Add direct tests"
+  }
+]

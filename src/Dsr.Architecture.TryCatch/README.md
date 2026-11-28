@@ -28,7 +28,7 @@ Contributions are welcome! Please submit issues or pull requests via [GitHub](ht
 
 ## License
 
-This project is licensed under the MIT License. See the [LICENSE](https://github.com/RockerInt/DSR.Architecture/LICENSE) for details.
+This project is licensed under the MIT License. See the [LICENSE](https://github.com/RockerInt/DSR.Architecture/blob/main/LICENSE) for details.
 
 ## Authors
 

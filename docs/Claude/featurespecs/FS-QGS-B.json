@@ -1,0 +1,33 @@
+{
+  "id": "FS-QGS-B",
+  "title": "Kafka provider test project, and tests for the 5 unmapped Dapper files and 3 other untested files",
+  "summary": "IEG v2 reports NO_TEST_PROJECT for 11 files whose QGS suppressions were renewed until 2027-02-28 pending this spec, and for 3 more files that entered the baseline as known genuine failures on the one-off regeneration: Persistence.EntityFramework/Errors/EfErrorTranslator.cs (the EF project's other files map at LOW), Utilities/Enums/UtilitiesEnums.cs and Utilities/Enums/WebUtilitiesEnums.cs (no test project references Dsr.Architecture.Utilities). There are 6 in Dsr.Architecture.Infrastructure.EDA.Providers.Kafka: KafkaOptionsCloner, KafkaOptionsValidator, KafkaConfigBuilder, KafkaRebalanceCoordinator, KafkaPartitionStrategy and KafkaHeaderKeys. No test project references Kafka at all. There are 5 in Dsr.Architecture.Infrastructure.Persistence.Dapper: DapperEntity, Errors/DapperErrorTranslator, Specifications/ExpressionToSqlConverter, Specifications/SqlStatementBuilder and TableNameResolver. Persistence.Conformance.Tests already references Dapper, and 17 other Dapper files map at LOW. Add a self-contained Kafka test project (Testcontainers for the broker-facing paths) and tests that make the 5 Dapper files traceable. Then remove the two QGS suppressions with `qgs suppress remove`.",
+  "acceptance_criteria": [
+    "New test project tests/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka.Tests, added to src/Dsr.Architecture.sln, referencing only the Kafka provider project and test packages (no reference to other test projects, tests/CLAUDE.md K.7)",
+    "Kafka tests cover options cloning/validation, config building, partition strategy and header keys as unit tests; the rebalance coordinator and any broker I/O use Testcontainers (K.2.10), with bounded polling and no Task.Delay-based assertions (K.2.2, K.2.15)",
+    "Dapper: each of the 5 files is exercised by a test that IEG maps at tier LOW or better; ExpressionToSqlConverter and SqlStatementBuilder get round-trip translation tests against a real SQL Server via Testcontainers (K.6 Dapper row, expression-translation-safety)",
+    "src/Dsr.Architecture.Infrastructure.Persistence.EntityFramework/Errors/EfErrorTranslator.cs is exercised by a test that IEG maps at tier LOW or better, against a real database via Testcontainers (no DbContext mocking, CLAUDE.md §F.9)",
+    "src/Dsr.Architecture.Utilities/Enums/UtilitiesEnums.cs and src/Dsr.Architecture.Utilities/Enums/WebUtilitiesEnums.cs are each exercised by a test that IEG maps at tier LOW or better; if this needs a new Utilities test project, it is added to src/Dsr.Architecture.sln and references only Dsr.Architecture.Utilities and test packages (tests/CLAUDE.md K.7)",
+    "All new tests follow tests/CLAUDE.md K.2–K.5: FluentAssertions, no DateTime.Now, no Guid.NewGuid outside the K.2.5 database suffix, no static mutable state, unique schema per Dapper test",
+    "A full-tree IEG run reports zero NO_TEST_PROJECT failures for the Kafka and Dapper projects and for the three files above",
+    "`qgs suppress remove` is run for both renewed rules (Kafka cb20c6b2-68bd-49a1-9f3c-582da6f78235, Dapper 77ab06f0-3567-4735-be9d-001c12dd4820), and `qgs gate --mode strict --no-persist` on a scratch .qgs copy returns PASS (exit 0) with zero newEnvironmentalFailures",
+    "No production code under src/ changes, except where a test proves a defect (then an explicit, separately justified change in the Micro Plan)"
+  ],
+  "out_of_scope": [
+    "New Kafka or Dapper features, or any public surface change",
+    "Closing the Dapper parity gap beyond test traceability (CLAUDE.md §J known debt)",
+    "Package upgrades (FS-QGS-A)",
+    "Regenerating .qgs/baseline.json; CI refreshes it on green main"
+  ],
+  "constraints": {
+    "public_surface_delta": "none",
+    "providers": ["dapper", "ef"],
+    "performance": null
+  },
+  "references": [
+    "docs/Claude/QGS-Repair-Report.md §3, §5 step 7",
+    ".qgs/suppressions.json",
+    "tests/CLAUDE.md",
+    "tests/Dsr.Architecture.Persistence.Conformance.Tests"
+  ]
+}

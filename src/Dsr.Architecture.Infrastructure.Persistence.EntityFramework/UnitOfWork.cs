@@ -45,7 +45,7 @@ public class UnitOfWork<TContext> : IUnitOfWork<TContext>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A task representing the asynchronous operation, containing the number of state entries written to the database.</returns>
     public async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
-        => await Context.SaveChangesAsync(cancellationToken);
+        => await Context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     
     /// <summary>
     /// Disposes the Unit of Work and releases the underlying DbContext resources.

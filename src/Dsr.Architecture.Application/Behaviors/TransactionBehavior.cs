@@ -1,51 +1,128 @@
-using Dsr.Architecture.Application.UseCases;
-using Dsr.Architecture.Domain.Abstractions.Repositories;
-using Dsr.Architecture.Domain.Result;
+using System.Reflection;
 using MediatR;
 using Microsoft.Extensions.Logging;
+using Dsr.Architecture.Application.Abstractions;
+using Dsr.Architecture.Application.Results;
+using Dsr.Architecture.Application.Telemetry;
+using Dsr.Architecture.Application.UseCases;
+using Dsr.Architecture.Persistence.Abstractions;
+using Dsr.Architecture.Persistence.Abstractions.Exceptions;
+using Dsr.Architecture.Result;
 
 namespace Dsr.Architecture.Application.Behaviors;
 
 /// <summary>
-/// Pipeline behavior that commits the unit of work after a successful command execution.
-/// Only runs for <see cref="ICommand{TResponse}"/>; queries are not wrapped in a transaction.
+/// Transaction behavior. Commits iff the handler's response
+/// <see cref="IResult.IsSuccess"/>; otherwise rolls back, carrying the
+/// concrete failure response across the UoW boundary via a typed signal so
+/// MediatR never sees <c>default(TResponse)</c>.
 /// </summary>
-/// <typeparam name="TRequest">The request type (must be ICommand).</typeparam>
-/// <typeparam name="TResponse">The response type (IResult).</typeparam>
-public class TransactionBehavior<TRequest, TResponse>(
-    IUnitOfWork unitOfWork,
+public sealed class TransactionBehavior<TRequest, TResponse>(
+    ITransactionalUnitOfWork unitOfWork,
+    IDomainEventCollector domainEventCollector,
+    ApplicationTelemetry telemetry,
+    ICorrelationContext correlation,
     ILogger<TransactionBehavior<TRequest, TResponse>> logger)
     : IPipelineBehavior<TRequest, TResponse>
-    where TRequest : ICommand<TResponse>
+    where TRequest  : ICommand<TResponse>
     where TResponse : IResult
 {
-    private readonly IUnitOfWork _unitOfWork = unitOfWork;
-    private readonly ILogger<TransactionBehavior<TRequest, TResponse>> _logger = logger;
-
-    /// <inheritdoc />
     public async Task<TResponse> Handle(
         TRequest request,
         RequestHandlerDelegate<TResponse> next,
         CancellationToken cancellationToken)
     {
-        var requestName = typeof(TRequest).Name;
-
-        var response = await next();
-
-        if (response.IsSuccess)
+        try
         {
-            try
-            {
-                await _unitOfWork.CompleteAsync(cancellationToken);
-                _logger.LogDebug("Committed unit of work for {RequestName}", requestName);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Failed to commit unit of work for {RequestName}", requestName);
-                return (TResponse)(object)Result.CriticalError("Failed to persist changes.");
-            }
-        }
+            TResponse response = default!;
+            bool responseAssigned = false;
 
-        return response;
+            await unitOfWork.ExecuteInTransactionAsync(async innerCt =>
+            {
+                response = await next(innerCt).ConfigureAwait(false);
+                responseAssigned = true;
+                if (!response!.IsSuccess)
+                    throw new TransactionRollbackSignal(response!);
+            }, cancellationToken).ConfigureAwait(false);
+
+            if (!responseAssigned)
+            {
+                logger.LogError(
+                    "Transaction for {Request} completed without invoking the handler.",
+                    typeof(TRequest).Name);
+                return OutcomeResponseFactory.Failure<TResponse>(
+                    new Error(ErrorCatalog.CriticalUnknown, ErrorCategory.Critical,
+                        "Transaction completed without invoking the handler."));
+            }
+
+            return response!;
+        }
+        catch (TransactionRollbackSignal signal)
+        {
+            return HandleRollback(signal);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            domainEventCollector.Clear();
+            throw;
+        }
+        catch (ConcurrencyConflictException ex)
+        {
+            domainEventCollector.Clear();
+            logger.LogWarning(ex, "Concurrency conflict for {Request}.", typeof(TRequest).Name);
+            return OutcomeResponseFactory.Failure<TResponse>(
+                new Error(ErrorCatalog.PersistenceConcurrency, ErrorCategory.Concurrency,
+                    "Concurrency conflict. Please retry.", ex));
+        }
+        catch (Exception ex)
+        {
+            if (TryExtract<TransactionRollbackSignal>(ex, out var signal))
+                return HandleRollback(signal!);
+            if (TryExtract<ConcurrencyConflictException>(ex, out var conflict))
+            {
+                domainEventCollector.Clear();
+                return OutcomeResponseFactory.Failure<TResponse>(
+                    new Error(ErrorCatalog.PersistenceConcurrency, ErrorCategory.Concurrency,
+                        "Concurrency conflict. Please retry.", conflict!));
+            }
+
+            domainEventCollector.Clear();
+            logger.LogError(ex, "Transaction failed for {Request}.", typeof(TRequest).Name);
+            return OutcomeResponseFactory.Failure<TResponse>(
+                new Error(ErrorCatalog.CriticalUnknown, ErrorCategory.Critical,
+                    "Failed to persist changes.", ex));
+        }
+    }
+
+    private TResponse HandleRollback(TransactionRollbackSignal signal)
+    {
+        domainEventCollector.Clear();
+        telemetry.PipelineRollbacks.Add(1,
+            new KeyValuePair<string, object?>("request",       typeof(TRequest).Name),
+            new KeyValuePair<string, object?>("correlationId", correlation.CorrelationId ?? string.Empty));
+        return (TResponse)signal.Response;
+    }
+
+    private static bool TryExtract<TException>(Exception? ex, out TException? match)
+        where TException : Exception
+    {
+        const int MaxDepth = 8;
+        for (var depth = 0; ex is not null && depth < MaxDepth; depth++)
+        {
+            if (ex is TException direct) { match = direct; return true; }
+            if (ex is AggregateException agg)
+            {
+                foreach (var inner in agg.InnerExceptions)
+                    if (TryExtract(inner, out match)) return true;
+            }
+            ex = ex is TargetInvocationException tie ? tie.InnerException : ex.InnerException;
+        }
+        match = null;
+        return false;
+    }
+
+    private sealed class TransactionRollbackSignal(object response) : Exception("Handler returned failure; rolling back.")
+    {
+        public object Response { get; } = response;
     }
 }

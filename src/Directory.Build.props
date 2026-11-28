@@ -1,0 +1,36 @@
+<Project>
+  <!--
+    Framework-wide build properties.
+    Applies to all projects under src/ (library code only — tests are excluded).
+  -->
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Enable recommended analyzers to catch governance violations at build time -->
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <!--
+      CA2007: ConfigureAwait enforcement.
+      Framework library code must never capture the SynchronizationContext —
+      doing so causes deadlocks when consumed by UI/ASP.NET sync-context hosts.
+      See CLAUDE.md Section G: "ConfigureAwait(false) in all framework code."
+    -->
+    <WarningsAsErrors>$(WarningsAsErrors);CA2007</WarningsAsErrors>
+    <!--
+      RESULT-2026-Q2 Phase 2: framework-wide CS0618 NoWarn REMOVED.
+      Internal consumption of V1 factories is now scoped to two places:
+        * Dsr.Architecture.Result itself (V1 factory methods reference
+          each other — unavoidable until Phase 3 deletion).
+        * LegacyResultAdapter (the single V1↔V2 bridge).
+      Both scope CS0618 locally via project-level NoWarn / #pragma.
+    -->
+    <WarningsAsErrors>$(WarningsAsErrors);DSR_RES_001;DSR_RES_002</WarningsAsErrors>
+    <!--
+      CA1848 / CA1873 (LoggerMessage delegates, guarded log argument evaluation):
+      ~270 existing call sites. Tier 2 performance signals (CLAUDE.md §D.1); a
+      conversion needs BenchmarkDotNet evidence (hot-path-optimizer). They stay
+      visible as warnings but never fail TreatWarningsAsErrors builds.
+      Tracked in ARCHITECTURE_BACKLOG.md.
+    -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);CA1848;CA1873</WarningsNotAsErrors>
+  </PropertyGroup>
+</Project>

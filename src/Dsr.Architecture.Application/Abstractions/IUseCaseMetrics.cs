@@ -1,19 +1,13 @@
-using Dsr.Architecture.Domain.Result;
+using Dsr.Architecture.Result;
 
 namespace Dsr.Architecture.Application.Abstractions;
 
 /// <summary>
-/// Abstraction for recording metrics about use case execution.
-/// Implementations can forward data to Prometheus, OpenTelemetry, or other systems.
+/// Sink for use-case execution metrics. Receives the final
+/// <see cref="IResult"/> so the sink can derive outcome and category from
+/// the canonical V2 shape.
 /// </summary>
 public interface IUseCaseMetrics
 {
-    /// <summary>
-    /// Records a single use case execution sample.
-    /// </summary>
-    /// <param name="useCaseName">The logical name of the use case (typically the request type).</param>
-    /// <param name="status">The resulting status.</param>
-    /// <param name="elapsedMilliseconds">The elapsed execution time in milliseconds.</param>
-    void RecordExecution(string useCaseName, ResultStatus status, long elapsedMilliseconds);
+    void RecordExecution(string useCaseName, IResult result, long elapsedMilliseconds);
 }
-

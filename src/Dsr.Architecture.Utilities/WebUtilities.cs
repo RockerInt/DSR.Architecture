@@ -1,10 +1,6 @@
 ﻿using Dsr.Architecture.Utilities.Enums;
-using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
-using System.ComponentModel;
-using System.Globalization;
-using System.Reflection;
 using System.Text;
+using System.Text.Json;
 
 namespace Dsr.Architecture.Utilities;
 
@@ -25,7 +21,7 @@ public static class WebUtilities
     /// <returns>HTTP response message.</returns>
     public async static Task<HttpResponseMessage> ConectAsync<T>(Method method, string baseAddress, string path, T data, Dictionary<string, string>? headers = null)
     {
-        string httpContent = JsonConvert.SerializeObject(data);
+        string httpContent = JsonSerializer.Serialize(data);
         using var client = new HttpClient { BaseAddress = new Uri(baseAddress) };
 
         if (headers != null)
@@ -44,10 +40,10 @@ public static class WebUtilities
 
         return method switch
         {
-            Method.Get => await client.GetAsync(path),
-            Method.Put => await client.PutAsync(path, stringContent),
-            Method.Delete => await client.DeleteAsync(path),
-            _ => await client.PostAsync(path, stringContent),
+            Method.Get => await client.GetAsync(path).ConfigureAwait(false),
+            Method.Put => await client.PutAsync(path, stringContent).ConfigureAwait(false),
+            Method.Delete => await client.DeleteAsync(path).ConfigureAwait(false),
+            _ => await client.PostAsync(path, stringContent).ConfigureAwait(false),
         };
     }
 
@@ -80,10 +76,10 @@ public static class WebUtilities
 
         return method switch
         {
-            Method.Get => await client.GetAsync(path),
-            Method.Put => await client.PutAsync(path, stringContent),
-            Method.Delete => await client.DeleteAsync(path),
-            _ => await client.PostAsync(path, stringContent),
+            Method.Get => await client.GetAsync(path).ConfigureAwait(false),
+            Method.Put => await client.PutAsync(path, stringContent).ConfigureAwait(false),
+            Method.Delete => await client.DeleteAsync(path).ConfigureAwait(false),
+            _ => await client.PostAsync(path, stringContent).ConfigureAwait(false),
         };
     }
 
@@ -99,7 +95,7 @@ public static class WebUtilities
     /// <returns>HTTP response message.</returns>
     public async static Task<HttpResponseMessage> ConectAsync<T>(Method method, HttpClient client, string path, T data, Dictionary<string, string>? headers = null)
     {
-        string httpContent = JsonConvert.SerializeObject(data);
+        string httpContent = JsonSerializer.Serialize(data);
 
         if (headers != null)
         {
@@ -117,10 +113,10 @@ public static class WebUtilities
 
         return method switch
         {
-            Method.Get => await client.GetAsync(path),
-            Method.Put => await client.PutAsync(path, stringContent),
-            Method.Delete => await client.DeleteAsync(path),
-            _ => await client.PostAsync(path, stringContent),
+            Method.Get => await client.GetAsync(path).ConfigureAwait(false),
+            Method.Put => await client.PutAsync(path, stringContent).ConfigureAwait(false),
+            Method.Delete => await client.DeleteAsync(path).ConfigureAwait(false),
+            _ => await client.PostAsync(path, stringContent).ConfigureAwait(false),
         };
     }
 
@@ -151,10 +147,10 @@ public static class WebUtilities
 
         return method switch
         {
-            Method.Get => await client.GetAsync(path),
-            Method.Put => await client.PutAsync(path, stringContent),
-            Method.Delete => await client.DeleteAsync(path),
-            _ => await client.PostAsync(path, stringContent),
+            Method.Get => await client.GetAsync(path).ConfigureAwait(false),
+            Method.Put => await client.PutAsync(path, stringContent).ConfigureAwait(false),
+            Method.Delete => await client.DeleteAsync(path).ConfigureAwait(false),
+            _ => await client.PostAsync(path, stringContent).ConfigureAwait(false),
         };
     }
 
@@ -168,8 +164,9 @@ public static class WebUtilities
     /// <param name="data">Data to be sent with the request.</param>
     /// <param name="headers">Optional headers to be included in the request.</param>
     /// <returns>HTTP response message.</returns>
+    [Obsolete("Sync-over-async (.Result) causes deadlocks. Use ConectAsync instead. Removal: v2.0.0")]
     public static HttpResponseMessage Conect<T>(Method method, string baseAddress, string path, T data, Dictionary<string, string>? headers = null)
-        => ConectAsync(method, baseAddress, path, data, headers).Result;
+        => ConectAsync(method, baseAddress, path, data, headers).GetAwaiter().GetResult();
 
     /// <summary>
     /// Synchronously sends an HTTP request with the specified method, base address, path, and content string.
@@ -180,8 +177,9 @@ public static class WebUtilities
     /// <param name="httpContent">Content to be sent with the request as a string.</param>
     /// <param name="headers">Optional headers to be included in the request.</param>
     /// <returns>HTTP response message.</returns>
+    [Obsolete("Sync-over-async (.Result) causes deadlocks. Use ConectAsync instead. Removal: v2.0.0")]
     public static HttpResponseMessage Conect(Method method, string baseAddress, string path, string? httpContent, Dictionary<string, string>? headers = null)
-        => ConectAsync(method, baseAddress, path, httpContent, headers).Result;
+        => ConectAsync(method, baseAddress, path, httpContent, headers).GetAwaiter().GetResult();
 
     /// <summary>
     /// Synchronously sends an HTTP request with the specified method, base address, path, and data.
@@ -193,8 +191,9 @@ public static class WebUtilities
     /// <param name="data">Data to be sent with the request.</param>
     /// <param name="headers">Optional headers to be included in the request.</param>
     /// <returns>HTTP response message.</returns>
+    [Obsolete("Sync-over-async (.Result) causes deadlocks. Use ConectAsync instead. Removal: v2.0.0")]
     public static HttpResponseMessage Conect<T>(Method method, HttpClient client, string path, T data, Dictionary<string, string>? headers = null)
-        => ConectAsync(method, client, path, data, headers).Result;
+        => ConectAsync(method, client, path, data, headers).GetAwaiter().GetResult();
 
     /// <summary>
     /// Synchronously sends an HTTP request with the specified method, base address, path, and content string.
@@ -205,20 +204,31 @@ public static class WebUtilities
     /// <param name="httpContent">Content to be sent with the request as a string.</param>
     /// <param name="headers">Optional headers to be included in the request.</param>
     /// <returns>HTTP response message.</returns>
+    [Obsolete("Sync-over-async (.Result) causes deadlocks. Use ConectAsync instead. Removal: v2.0.0")]
     public static HttpResponseMessage Conect(Method method, HttpClient client, string path, string? httpContent, Dictionary<string, string>? headers = null)
-        => ConectAsync(method, client, path, httpContent, headers).Result;
+        => ConectAsync(method, client, path, httpContent, headers).GetAwaiter().GetResult();
 
     /// <summary>
     /// Validates the content of an HTTP response.
     /// </summary>
     /// <param name="httpResponse">HTTP response to validate.</param>
     /// <returns>Content of the response as a string.</returns>
+    public static async Task<string?> ValidateContentAsync(this HttpResponseMessage httpResponse, CancellationToken cancellationToken = default)
+    {
+        if (httpResponse.Content.Headers.ContentLength > 0)
+        {
+            return await httpResponse.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+        }
+        return null;
+    }
+
+    [Obsolete("Sync-over-async (.Result) causes deadlocks. Use ValidateContentAsync instead. Removal: v2.0.0")]
     public static string? ValidateContent(this HttpResponseMessage httpResponse)
     {
         string? resp = null;
         if (httpResponse.Content.Headers.ContentLength > 0)
         {
-            Stream stream = httpResponse.Content.ReadAsStreamAsync().Result;
+            Stream stream = httpResponse.Content.ReadAsStreamAsync().GetAwaiter().GetResult();
             StreamReader sr = new(stream);
             resp = sr.ReadToEnd();
         }
@@ -226,6 +236,11 @@ public static class WebUtilities
     }
 
 
+    // CS0618: MapResponse, MapListResponse and HttpCallError are synchronous public
+    // members, so they can only call the obsolete synchronous ValidateContent. Moving
+    // them to ValidateContentAsync changes their public signatures (L3, CLAUDE.md §B).
+    // They go with ValidateContent at its v2.0.0 removal.
+#pragma warning disable CS0618
     /// <summary>
     /// Maps an HTTP response to an entity of type T.
     /// </summary>
@@ -255,6 +270,7 @@ public static class WebUtilities
     /// <returns>Generated exception.</returns>
     public static Exception HttpCallError(this HttpResponseMessage response)
         => new($"StatusCode: {Convert.ToInt16(response.StatusCode)}, {Environment.NewLine} Message: {response.ValidateContent()}");
+#pragma warning restore CS0618
 
 }
 

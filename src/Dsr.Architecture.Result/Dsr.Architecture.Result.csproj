@@ -1,0 +1,83 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Authors>Jonathan Jimenez</Authors>
+    <Company>Jonathan Jimenez</Company>
+    <Description>
+      Result pattern library for DSR.Architecture. Contains Result, Result of T, and related abstractions for functional error handling.
+      Designed for modular, scalable enterprise applications as part of the DSR.Architecture solution.
+    </Description>
+    <PackageTags>domain;entities;value-objects;events;architecture;modular;enterprise;dsr-architecture</PackageTags>
+    <Copyright>Copyright (c) 2025 Jonathan Jimenez</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/RockerInt/DSR.Architecture</PackageProjectUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <Version>1.0.0</Version>
+    <!--
+      RESULT-2026-Q2 Phase 2: scoped CS0618 NoWarn. V1 factory methods
+      inside this assembly reference each other's obsoleted members
+      (e.g. Result<T>.Error() calls into Result<T>.ErrorMessages).
+      Unavoidable until Phase 3 V1 deletion.
+    -->
+    <NoWarn>$(NoWarn);CS0618</NoWarn>
+    <!--
+      CA1000 (static members on generic types) and CA1716 (type name `Error`
+      collides with a VB reserved word) flag the shipped public surface:
+      Outcome<T>.Success/Failure, PagedOutcome<T> factories and the Error type.
+      These factories are the Result-pattern idiom consumers call, and renaming
+      or moving them would be an L3 public surface break (CLAUDE.md §B, §C.3)
+      during the RESULT-2026-Q2 surface freeze. Suppressed for this project only.
+    -->
+    <NoWarn>$(NoWarn);CA1000;CA1716</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\"/>
+  </ItemGroup>
+
+  <!--
+    RESULT-2026-Q2 Phase 0: BannedApiAnalyzers wired to BannedApis.txt.
+    Enforces that new consumer code does not adopt the deprecated surface.
+    Existing call sites inside the framework are exempted via
+    CS0618 NoWarn (see src/Directory.Build.props).
+  -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="3.11.0">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+  <ItemGroup>
+    <AdditionalFiles Include="BannedApis.txt" />
+  </ItemGroup>
+
+  <!--
+    RESULT-2026-Q2 public surface freeze (CLAUDE.md §C.3). PublicApiAnalyzers
+    tracks every public member in PublicAPI.Shipped.txt / PublicAPI.Unshipped.txt;
+    RS0016 (public symbol not declared) and RS0017 (declared symbol removed or
+    changed) fail the build, so any surface change must edit these files in the
+    same PR and is visible in review.
+      * Unshipped -> Shipped: at each release, move the Unshipped entries into
+        PublicAPI.Shipped.txt as part of the release PR.
+      * OutcomeJsonSerializerContext is source-generated; when an SDK update
+        changes its generated public members, update the entries in the same PR
+        as the SDK change.
+  -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="4.14.0">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+  <ItemGroup>
+    <AdditionalFiles Include="PublicAPI.Shipped.txt" />
+    <AdditionalFiles Include="PublicAPI.Unshipped.txt" />
+  </ItemGroup>
+  <PropertyGroup>
+    <WarningsAsErrors>$(WarningsAsErrors);RS0016;RS0017</WarningsAsErrors>
+  </PropertyGroup>
+
+</Project>

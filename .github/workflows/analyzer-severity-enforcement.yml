@@ -1,0 +1,53 @@
+name: analyzer-severity-enforcement
+
+# RESULT-2026-Q2 Phase 2 — enforce escalated analyzer severities.
+# Fails closed on any new V1 construction (DSR_RES_003), consumer use
+# of the reserved 'dsr.*' ErrorCode namespace (DSR_RES_001, now error),
+# or raw string ErrorCode construction (DSR_RES_002, now error).
+
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - '.github/workflows/analyzer-severity-enforcement.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+
+concurrency:
+  group: analyzer-severity-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  enforce:
+    name: Build with analyzer errors promoted
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.x'
+
+      - name: Restore
+        run: dotnet restore src/Dsr.Architecture.sln
+
+      - name: Build with TreatWarningsAsErrors + DSR_RES_003 promoted to error
+        # DSR_RES_001 and DSR_RES_002 are already error in the descriptor.
+        # DSR_RES_003 ships at warning for a one-release soak, promoted
+        # to error here in CI so any new V1 construction blocks the merge.
+        # MSBuild splits -p: values on ';' (MSB1006), so the list separator is escaped as %3B.
+        run: |
+          dotnet build src/Dsr.Architecture.sln \
+            -c Release \
+            --no-restore \
+            -p:TreatWarningsAsErrors=true \
+            -p:WarningsAsErrors="DSR_RES_001%3BDSR_RES_002%3BDSR_RES_003"

@@ -1,38 +1,19 @@
 namespace Dsr.Architecture.Application.Settings;
 
 /// <summary>
-/// Configuration options for the MediatR pipeline behaviors in the Application layer.
+/// Feature toggles — one per behavior. Disable only for deliberate isolation
+/// in tests or host-specific hosts.
 /// </summary>
 public sealed class ApplicationPipelineOptions
 {
-    /// <summary>
-    /// Enables the validation behavior in the pipeline.
-    /// </summary>
-    public bool UseValidation { get; set; } = true;
+    public const string SectionName = "Application:Pipeline";
 
-    /// <summary>
-    /// Enables the authorization behavior in the pipeline.
-    /// </summary>
-    public bool UseAuthorization { get; set; } = true;
-
-    /// <summary>
-    /// Enables the logging behavior in the pipeline.
-    /// </summary>
-    public bool UseLogging { get; set; } = true;
-
-    /// <summary>
-    /// Enables the metrics behavior in the pipeline.
-    /// </summary>
-    public bool UseMetrics { get; set; } = true;
-
-    /// <summary>
-    /// Enables the idempotency behavior in the pipeline.
-    /// </summary>
-    public bool UseIdempotency { get; set; } = true;
-
-    /// <summary>
-    /// Enables the transaction behavior in the pipeline.
-    /// </summary>
-    public bool UseTransaction { get; set; } = true;
+    public bool UseValidation          { get; init; } = true;
+    public bool UseAuthorization       { get; init; } = true;
+    public bool UseLogging             { get; init; } = true;
+    public bool UseMetrics             { get; init; } = true;
+    public bool UseExceptionHandling   { get; init; } = true;
+    public bool UseIdempotency         { get; init; } = true;
+    public bool UseTransaction         { get; init; } = true;
+    public bool UseDomainEventDispatch { get; init; } = true;
 }
-

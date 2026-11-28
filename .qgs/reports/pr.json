@@ -1,0 +1,1449 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-04-21T01:32:52Z",
+  "baseRef": "HEAD~1",
+  "headSha": "4f0ed2bac135ec26b7aa56d7a8f8ebcf9ea0e09b",
+  "scoreOutOf100": 27.25,
+  "risk": "BLOCK",
+  "tierHistogram": {
+    "HIGH": 1,
+    "MEDIUM": 12,
+    "LOW": 19,
+    "NONE": 38,
+    "UNKNOWN": 0,
+    "UNKNOWN_NEW": 22
+  },
+  "warnings": [],
+  "penalties": [],
+  "files": [
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Analyzers/DiagnosticDescriptors.cs",
+      "tier": "NONE",
+      "weight": 0,
+      "penalty": 0,
+      "linesChanged": 67,
+      "impactWeight": 0.3833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Abstractions/IErrorPolicy.cs",
+      "tier": "NONE",
+      "weight": 0,
+      "penalty": 0,
+      "linesChanged": 20,
+      "impactWeight": 0.65
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Abstractions/IIdempotencyReservation.cs",
+      "tier": "MEDIUM",
+      "weight": 0.6,
+      "penalty": 0,
+      "linesChanged": 12,
+      "impactWeight": 0.5833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Abstractions/IIdempotencyStore.cs",
+      "tier": "MEDIUM",
+      "weight": 0.6,
+      "penalty": 0,
+      "linesChanged": 2,
+      "impactWeight": 0.65
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Abstractions/IUseCaseAuthorizer.cs",
+      "tier": "NONE",
+      "weight": 0,
+      "penalty": 0,
+      "linesChanged": 12,
+      "impactWeight": 0.65
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Abstractions/IUseCaseMetrics.cs",
+      "tier": "NONE",
+      "weight": 0,
+      "penalty": 0,
+      "linesChanged": 7,
+      "impactWeight": 0.65
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Behaviors/AuthorizationBehavior.cs",
+      "tier": "NONE",
+      "weight": 0,
+      "penalty": 0,
+      "linesChanged": 48,
+      "impactWeight": 0.65
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Behaviors/DomainEventDispatchBehavior.cs",
+      "tier": "LOW",
+      "weight": 0.3,
+      "penalty": 0,
+      "linesChanged": 31,
+      "impactWeight": 0.5833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Behaviors/ExceptionHandlingBehavior.cs",
+      "tier": "LOW",
+      "weight": 0.3,
+      "penalty": 0,
+      "linesChanged": 63,
+      "impactWeight": 0.65
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Behaviors/IdempotencyBehavior.cs",
+      "tier": "MEDIUM",
+      "weight": 0.6,
+      "penalty": 0,
+      "linesChanged": 54,
+      "impactWeight": 0.65
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Behaviors/LoggingBehavior.cs",
+      "tier": "LOW",
+      "weight": 0.3,
+      "penalty": 0,
+      "linesChanged": 75,
+      "impactWeight": 0.65
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Behaviors/MetricsBehavior.cs",
+      "tier": "LOW",
+      "weight": 0.3,
+      "penalty": 0,
+      "linesChanged": 34,
+      "impactWeight": 0.65
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Behaviors/PipelineInstanceCache.cs",
+      "tier": "LOW",
+      "weight": 0.3,
+      "penalty": 0,
+      "linesChanged": 30,
+      "impactWeight": 0.5833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Behaviors/TransactionBehavior.cs",
+      "tier": "MEDIUM",
+      "weight": 0.6,
+      "penalty": 0,
+      "linesChanged": 100,
+      "impactWeight": 0.65
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Behaviors/ValidationBehavior.cs",
+      "tier": "LOW",
+      "weight": 0.3,
+      "penalty": 0,
+      "linesChanged": 43,
+      "impactWeight": 0.65
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/DependencyInjection.cs",
+      "tier": "MEDIUM",
+      "weight": 0.6,
+      "penalty": 0,
+      "linesChanged": 100,
+      "impactWeight": 0.6167
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Messaging/IIntegrationEventHandler.cs",
+      "tier": "NONE",
+      "weight": 0,
+      "penalty": 0,
+      "linesChanged": 7,
+      "impactWeight": 0.5833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Messaging/MessageEnvelope.cs",
+      "tier": "NONE",
+      "weight": 0,
+      "penalty": 0,
+      "linesChanged": 8,
+      "impactWeight": 0.5833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Settings/ApplicationPipelineOptions.cs",
+      "tier": "NONE",
+      "weight": 0,
+      "penalty": 0,
+      "linesChanged": 20,
+      "impactWeight": 0.6167
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Telemetry/ApplicationTelemetry.cs",
+      "tier": "MEDIUM",
+      "weight": 0.6,
+      "penalty": 0,
+      "linesChanged": 1,
+      "impactWeight": 0.5833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/UseCases/ICommand.cs",
+      "tier": "NONE",
+      "weight": 0,
+      "penalty": 0,
+      "linesChanged": 5,
+      "impactWeight": 0.65
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/UseCases/IQuery.cs",
+      "tier": "NONE",
+      "weight": 0,
+      "penalty": 0,
+      "linesChanged": 4,
+      "impactWeight": 0.65
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/UseCases/IUseCase.cs",
+      "tier": "NONE",
+      "weight": 0,
+      "penalty": 0,
+      "linesChanged": 4,
+      "impactWeight": 0.65
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Domain/Aggregates/AggregateRoot.cs",
+      "tier": "NONE",
+      "weight": 0,
+      "penalty": 0,
+      "linesChanged": 79,
+      "impactWeight": 0.7167
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Domain/Exceptions/DomainException.cs",
+      "tier": "LOW",
+      "weight": 0.3,
+      "penalty": 0,
+      "linesChanged": 19,
+      "impactWeight": 0.7167
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.EventSourcing/Abstractions/Repositories/IEventSourcedRepository.cs",
+      "tier": "NONE",
+      "weight": 0,
+      "penalty": 0,
+      "linesChanged": 4,
+      "impactWeight": 0.4167
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.EventSourcing/IEventStore.cs",
+      "tier": "NONE",
+      "weight": 0,
+      "penalty": 0,
+      "linesChanged": 4,
+      "impactWeight": 0.4167
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Caching/Integration/CachedReadRepositoryDecorator.cs",
+      "tier": "HIGH",
+      "weight": 1,
+      "penalty": 0,
+      "linesChanged": 34,
+      "impactWeight": 0.5167
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Bus/IEventBus.cs",
+      "tier": "LOW",
+      "weight": 0.3,
+      "penalty": 0,
+      "linesChanged": 14,
+      "impactWeight": 0.4833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Bus/IEventPublisher.cs",
+      "tier": "NONE",
+      "weight": 0,
+      "penalty": 0,
+      "linesChanged": 23,
+      "impactWeight": 0.4833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Configuration/EdaOptions.cs",
+      "tier": "NONE",
+      "weight": 0,
+      "penalty": 0,
+      "linesChanged": 5,
+      "impactWeight": 0.4833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Configuration/IEdaBuilder.cs",
+      "tier": "NONE",
+      "weight": 0,
+      "penalty": 0,
+      "linesChanged": 7,
+      "impactWeight": 0.4833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Consumers/IConsumerDispositionResolver.cs",
+      "tier": "NONE",
+      "weight": 0,
+      "penalty": 0,
+      "linesChanged": 14,
+      "impactWeight": 0.4833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Consumers/IEventConsumer.cs",
+      "tier": "NONE",
+      "weight": 0,
+      "penalty": 0,
+      "linesChanged": 14,
+      "impactWeight": 0.4833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Inbox/IInboxStore.cs",
+      "tier": "NONE",
+      "weight": 0,
+      "penalty": 0,
+      "linesChanged": 19,
+      "impactWeight": 0.4833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Outbox/IOutboxStore.cs",
+      "tier": "NONE",
+      "weight": 0,
+      "penalty": 0,
+      "linesChanged": 46,
+      "impactWeight": 0.4833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Pipeline/ConsumerDelegate.cs",
+      "tier": "NONE",
+      "weight": 0,
+      "penalty": 0,
+      "linesChanged": 15,
+      "impactWeight": 0.4833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Pipeline/IConsumerMiddleware.cs",
+      "tier": "NONE",
+      "weight": 0,
+      "penalty": 0,
+      "linesChanged": 18,
+      "impactWeight": 0.4833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Reliability/IPoisonClassifier.cs",
+      "tier": "NONE",
+      "weight": 0,
+      "penalty": 0,
+      "linesChanged": 15,
+      "impactWeight": 0.4833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.InMemory/InMemoryConsumerHost.cs",
+      "tier": "LOW",
+      "weight": 0.3,
+      "penalty": 0,
+      "linesChanged": 10,
+      "impactWeight": 0.4833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.InMemory/InMemoryPublisher.cs",
+      "tier": "UNKNOWN_NEW",
+      "weight": 0.5,
+      "penalty": 0,
+      "linesChanged": 43,
+      "impactWeight": 0.4833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Outbox.EntityFramework/EfOutboxStore.cs",
+      "tier": "UNKNOWN_NEW",
+      "weight": 0.5,
+      "penalty": 0,
+      "linesChanged": 103,
+      "impactWeight": 0.4833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Bus/KafkaDeadLetterWriter.cs",
+      "tier": "UNKNOWN_NEW",
+      "weight": 0.5,
+      "penalty": 0,
+      "linesChanged": 78,
+      "impactWeight": 0.4833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Bus/KafkaEventPublisher.cs",
+      "tier": "UNKNOWN_NEW",
+      "weight": 0.5,
+      "penalty": 0,
+      "linesChanged": 141,
+      "impactWeight": 0.4833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Consumers/KafkaConsumerHost.cs",
+      "tier": "LOW",
+      "weight": 0.3,
+      "penalty": 0,
+      "linesChanged": 13,
+      "impactWeight": 0.4833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA/Bus/EventBus.cs",
+      "tier": "LOW",
+      "weight": 0.3,
+      "penalty": 0,
+      "linesChanged": 72,
+      "impactWeight": 0.4833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA/Configuration/EdaBuilder.cs",
+      "tier": "LOW",
+      "weight": 0.3,
+      "penalty": 0,
+      "linesChanged": 8,
+      "impactWeight": 0.4833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA/Configuration/EdaOptionsValidator.cs",
+      "tier": "NONE",
+      "weight": 0,
+      "penalty": 0,
+      "linesChanged": 20,
+      "impactWeight": 0.4833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA/Configuration/EdaServiceCollectionExtensions.cs",
+      "tier": "NONE",
+      "weight": 0,
+      "penalty": 0,
+      "linesChanged": 7,
+      "impactWeight": 0.4833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA/Consumers/MediatorConsumerDispatcher.cs",
+      "tier": "LOW",
+      "weight": 0.3,
+      "penalty": 0,
+      "linesChanged": 57,
+      "impactWeight": 0.4833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA/Dispatch/OutboxDispatcher.cs",
+      "tier": "NONE",
+      "weight": 0,
+      "penalty": 0,
+      "linesChanged": 29,
+      "impactWeight": 0.4833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA/Pipeline/ConsumerPipelineFactory.cs",
+      "tier": "NONE",
+      "weight": 0,
+      "penalty": 0,
+      "linesChanged": 81,
+      "impactWeight": 0.4833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA/Pipeline/Middleware/ConsumerObservabilityMiddleware.cs",
+      "tier": "NONE",
+      "weight": 0,
+      "penalty": 0,
+      "linesChanged": 7,
+      "impactWeight": 0.4833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA/Pipeline/Middleware/InboxIdempotencyMiddleware.cs",
+      "tier": "NONE",
+      "weight": 0,
+      "penalty": 0,
+      "linesChanged": 28,
+      "impactWeight": 0.4833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA/Pipeline/Middleware/RetryClassifierMiddleware.cs",
+      "tier": "NONE",
+      "weight": 0,
+      "penalty": 0,
+      "linesChanged": 55,
+      "impactWeight": 0.4833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA/Reliability/DefaultConsumerDispositionResolver.cs",
+      "tier": "NONE",
+      "weight": 0,
+      "penalty": 0,
+      "linesChanged": 21,
+      "impactWeight": 0.4833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA/Reliability/DefaultPoisonClassifier.cs",
+      "tier": "NONE",
+      "weight": 0,
+      "penalty": 0,
+      "linesChanged": 43,
+      "impactWeight": 0.4833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.Dapper/DapperReadRepository.cs",
+      "tier": "LOW",
+      "weight": 0.3,
+      "penalty": 0,
+      "linesChanged": 221,
+      "impactWeight": 0.5167
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.Dapper/DapperRepository.cs",
+      "tier": "NONE",
+      "weight": 0,
+      "penalty": 0,
+      "linesChanged": 48,
+      "impactWeight": 0.5167
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.Dapper/DapperWriteRepository.cs",
+      "tier": "NONE",
+      "weight": 0,
+      "penalty": 0,
+      "linesChanged": 159,
+      "impactWeight": 0.5167
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.EntityFramework/EFRepository.cs",
+      "tier": "LOW",
+      "weight": 0.3,
+      "penalty": 0,
+      "linesChanged": 149,
+      "impactWeight": 0.5833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.EntityFramework/Observability/TranslationGuard.cs",
+      "tier": "UNKNOWN_NEW",
+      "weight": 0.5,
+      "penalty": 0,
+      "linesChanged": 12,
+      "impactWeight": 0.5167
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.EntityFramework/ReadEFRepository.cs",
+      "tier": "LOW",
+      "weight": 0.3,
+      "penalty": 0,
+      "linesChanged": 319,
+      "impactWeight": 0.6167
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.EntityFramework/WriteEFRepository.cs",
+      "tier": "NONE",
+      "weight": 0,
+      "penalty": 0,
+      "linesChanged": 324,
+      "impactWeight": 0.55
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.Mongo/Outbox/IOutboxRepository.cs",
+      "tier": "MEDIUM",
+      "weight": 0.6,
+      "penalty": 0,
+      "linesChanged": 38,
+      "impactWeight": 0.4833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.Mongo/Outbox/MongoOutboxRepository.cs",
+      "tier": "MEDIUM",
+      "weight": 0.6,
+      "penalty": 0,
+      "linesChanged": 187,
+      "impactWeight": 0.4833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.Mongo/Outbox/OutboxDispatcher.cs",
+      "tier": "LOW",
+      "weight": 0.3,
+      "penalty": 0,
+      "linesChanged": 84,
+      "impactWeight": 0.4833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.Mongo/Repositories/MongoReadRepository.cs",
+      "tier": "MEDIUM",
+      "weight": 0.6,
+      "penalty": 0,
+      "linesChanged": 313,
+      "impactWeight": 0.4833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.Mongo/Repositories/MongoWriteRepository.cs",
+      "tier": "MEDIUM",
+      "weight": 0.6,
+      "penalty": 0,
+      "linesChanged": 299,
+      "impactWeight": 0.4833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Provider/Client.cs",
+      "tier": "LOW",
+      "weight": 0.3,
+      "penalty": 0,
+      "linesChanged": 24,
+      "impactWeight": 0.55
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Provider/Interfaces/IClient.cs",
+      "tier": "UNKNOWN_NEW",
+      "weight": 0.5,
+      "penalty": 0,
+      "linesChanged": 12,
+      "impactWeight": 0.5167
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Persistence.Abstractions/IEventSourcedRepository.cs",
+      "tier": "NONE",
+      "weight": 0,
+      "penalty": 0,
+      "linesChanged": 17,
+      "impactWeight": 0.45
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Persistence.Abstractions/IReadRepository.cs",
+      "tier": "MEDIUM",
+      "weight": 0.6,
+      "penalty": 0,
+      "linesChanged": 59,
+      "impactWeight": 0.55
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Persistence.Abstractions/IWriteRepository.cs",
+      "tier": "LOW",
+      "weight": 0.3,
+      "penalty": 0,
+      "linesChanged": 46,
+      "impactWeight": 0.4833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Result/IResult.cs",
+      "tier": "MEDIUM",
+      "weight": 0.6,
+      "penalty": 0,
+      "linesChanged": 38,
+      "impactWeight": 0.3833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Result/Validation/ValidationCollector.cs",
+      "tier": "NONE",
+      "weight": 0,
+      "penalty": 0,
+      "linesChanged": 140,
+      "impactWeight": 0.3833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/tests/Dsr.Architecture.Application.Tests/Runtime/IdempotencyDoubleDisposeTests.cs",
+      "tier": "UNKNOWN_NEW",
+      "weight": 0.5,
+      "penalty": 0,
+      "linesChanged": 10,
+      "impactWeight": 0.5833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/tests/Dsr.Architecture.Application.Tests/Runtime/TransactionRollbackTests.cs",
+      "tier": "UNKNOWN_NEW",
+      "weight": 0.5,
+      "penalty": 0,
+      "linesChanged": 20,
+      "impactWeight": 0.5833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/tests/Dsr.Architecture.Application.Tests/Samples/CreateOrder.cs",
+      "tier": "UNKNOWN_NEW",
+      "weight": 0.5,
+      "penalty": 0,
+      "linesChanged": 2,
+      "impactWeight": 0.5833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/tests/Dsr.Architecture.Application.Tests/Samples/CreateOrderHandler.cs",
+      "tier": "UNKNOWN_NEW",
+      "weight": 0.5,
+      "penalty": 0,
+      "linesChanged": 6,
+      "impactWeight": 0.5833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/tests/Dsr.Architecture.Application.Tests/Samples/GetOrderById.cs",
+      "tier": "UNKNOWN_NEW",
+      "weight": 0.5,
+      "penalty": 0,
+      "linesChanged": 2,
+      "impactWeight": 0.5833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/tests/Dsr.Architecture.Application.Tests/Samples/GetOrderByIdHandler.cs",
+      "tier": "UNKNOWN_NEW",
+      "weight": 0.5,
+      "penalty": 0,
+      "linesChanged": 6,
+      "impactWeight": 0.5833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/tests/Dsr.Architecture.Application.Tests/Samples/OrderPlacedHandler.cs",
+      "tier": "UNKNOWN_NEW",
+      "weight": 0.5,
+      "penalty": 0,
+      "linesChanged": 4,
+      "impactWeight": 0.5833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/tests/Dsr.Architecture.Eda.Tests/Idempotency/IdempotencyBehaviorTests.cs",
+      "tier": "UNKNOWN_NEW",
+      "weight": 0.5,
+      "penalty": 0,
+      "linesChanged": 24,
+      "impactWeight": 0.4167
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/tests/Dsr.Architecture.Eda.Tests/Infrastructure/InMemoryEventStore.cs",
+      "tier": "UNKNOWN_NEW",
+      "weight": 0.5,
+      "penalty": 0,
+      "linesChanged": 17,
+      "impactWeight": 0.4833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/tests/Dsr.Architecture.Infrastructure.Caching.Tests/Integration/CachedReadRepositoryTests.cs",
+      "tier": "UNKNOWN_NEW",
+      "weight": 0.5,
+      "penalty": 0,
+      "linesChanged": 36,
+      "impactWeight": 0.5167
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/tests/Dsr.Architecture.Infrastructure.Caching.Tests/Observability/CachedRepositoryTelemetryTests.cs",
+      "tier": "UNKNOWN_NEW",
+      "weight": 0.5,
+      "penalty": 0,
+      "linesChanged": 34,
+      "impactWeight": 0.4833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/tests/Dsr.Architecture.Infrastructure.Persistence.Mongo.Tests/Concurrency/OptimisticConcurrencyTests.cs",
+      "tier": "UNKNOWN_NEW",
+      "weight": 0.5,
+      "penalty": 0,
+      "linesChanged": 49,
+      "impactWeight": 0.4833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/tests/Dsr.Architecture.Infrastructure.Persistence.Mongo.Tests/EdgeCases/EdgeCaseTests.cs",
+      "tier": "UNKNOWN_NEW",
+      "weight": 0.5,
+      "penalty": 0,
+      "linesChanged": 4,
+      "impactWeight": 0.4833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/tests/Dsr.Architecture.Infrastructure.Persistence.Mongo.Tests/Integration/DataConsistencyTests.cs",
+      "tier": "UNKNOWN_NEW",
+      "weight": 0.5,
+      "penalty": 0,
+      "linesChanged": 12,
+      "impactWeight": 0.4833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/tests/Dsr.Architecture.Infrastructure.Persistence.Mongo.Tests/Outbox/OutboxLifecycleTests.cs",
+      "tier": "UNKNOWN_NEW",
+      "weight": 0.5,
+      "penalty": 0,
+      "linesChanged": 4,
+      "impactWeight": 0.4833
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/tests/Dsr.Architecture.Infrastructure.Persistence.Mongo.Tests/Queries/ScalarQueryTests.cs",
+      "tier": "UNKNOWN_NEW",
+      "weight": 0.5,
+      "penalty": 0,
+      "linesChanged": 4,
+      "impactWeight": 0.4833
+    }
+  ],
+  "regressions": {
+    "newNone": [],
+    "downgrades": [],
+    "newGenuineFailures": [],
+    "newEnvironmentalFailures": [
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Analyzers/DSR0003_ResultCastAnalyzer.cs",
+        "kind": "NO_MAPPING_FOUND",
+        "detail": "source file not found on disk"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/ErrorHandling/DefaultErrorPolicy.cs",
+        "kind": "NO_MAPPING_FOUND",
+        "detail": "source file not found on disk"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/ErrorHandling/ErrorCategory.cs",
+        "kind": "NO_MAPPING_FOUND",
+        "detail": "source file not found on disk"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/ErrorHandling/ErrorPolicyDecision.cs",
+        "kind": "NO_MAPPING_FOUND",
+        "detail": "source file not found on disk"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Results/ResultFactory.cs",
+        "kind": "NO_MAPPING_FOUND",
+        "detail": "source file not found on disk"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Validation/FluentValidationResultExtensions.cs",
+        "kind": "NO_MAPPING_FOUND",
+        "detail": "source file not found on disk"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Bus/KafkaDeadLetterWriter.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.EDA.Providers.Kafka\u0027"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Bus/KafkaEventPublisher.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.EDA.Providers.Kafka\u0027"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Configuration/KafkaOptions.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.EDA.Providers.Kafka\u0027"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Configuration/KafkaOptionsCloner.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.EDA.Providers.Kafka\u0027"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Configuration/KafkaOptionsValidator.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.EDA.Providers.Kafka\u0027"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Internal/KafkaConfigBuilder.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.EDA.Providers.Kafka\u0027"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Internal/KafkaConsumerFactory.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.EDA.Providers.Kafka\u0027"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Internal/KafkaProducerFactory.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.EDA.Providers.Kafka\u0027"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Internal/KafkaRebalanceCoordinator.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.EDA.Providers.Kafka\u0027"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Routing/KafkaPartitionStrategy.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.EDA.Providers.Kafka\u0027"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Serialization/KafkaHeaderKeys.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.EDA.Providers.Kafka\u0027"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Serialization/KafkaMessageMapper.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.EDA.Providers.Kafka\u0027"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Telemetry/KafkaActivityEnrichment.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.EDA.Providers.Kafka\u0027"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Telemetry/KafkaConfigRedactor.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.EDA.Providers.Kafka\u0027"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.Dapper/DapperEntity.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.Persistence.Dapper\u0027"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.Dapper/ITransactionalDapperUnitOfWork.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.Persistence.Dapper\u0027"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.Dapper/Specifications/ExpressionToSqlConverter.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.Persistence.Dapper\u0027"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.Dapper/Specifications/SqlStatementBuilder.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.Persistence.Dapper\u0027"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.Dapper/TableNameResolver.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.Persistence.Dapper\u0027"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.Dapper/TransactionalDapperUnitOfWork.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.Persistence.Dapper\u0027"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Result/ErrorList.cs",
+        "kind": "NO_MAPPING_FOUND",
+        "detail": "source file not found on disk"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Result/PagedInfo.cs",
+        "kind": "NO_MAPPING_FOUND",
+        "detail": "source file not found on disk"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Result/PagedResult.cs",
+        "kind": "NO_MAPPING_FOUND",
+        "detail": "source file not found on disk"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Result/Result.Void.cs",
+        "kind": "NO_MAPPING_FOUND",
+        "detail": "source file not found on disk"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Result/Result.cs",
+        "kind": "NO_MAPPING_FOUND",
+        "detail": "source file not found on disk"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Result/ResultStatus.cs",
+        "kind": "NO_MAPPING_FOUND",
+        "detail": "source file not found on disk"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Result/Validation/Error.cs",
+        "kind": "NO_MAPPING_FOUND",
+        "detail": "source file not found on disk"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Result/Validation/ErrorSeverity.cs",
+        "kind": "NO_MAPPING_FOUND",
+        "detail": "source file not found on disk"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Result/Validation/ErrorType.cs",
+        "kind": "NO_MAPPING_FOUND",
+        "detail": "source file not found on disk"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Result/Validation/Extensions/ValidationCollector.BasicExtensions.cs",
+        "kind": "NO_MAPPING_FOUND",
+        "detail": "source file not found on disk"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Result/Validation/Extensions/ValidationCollector.CollectionsExtensions.cs",
+        "kind": "NO_MAPPING_FOUND",
+        "detail": "source file not found on disk"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Result/Validation/Extensions/ValidationCollector.DateTimeExtensions.cs",
+        "kind": "NO_MAPPING_FOUND",
+        "detail": "source file not found on disk"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Result/Validation/Extensions/ValidationCollector.NumericExtensions.cs",
+        "kind": "NO_MAPPING_FOUND",
+        "detail": "source file not found on disk"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Result/Validation/Extensions/ValidationCollector.StringExtensions.cs",
+        "kind": "NO_MAPPING_FOUND",
+        "detail": "source file not found on disk"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Result/Validation/Extensions/ValidationCollector.TechnicalExtensions.cs",
+        "kind": "NO_MAPPING_FOUND",
+        "detail": "source file not found on disk"
+      },
+      {
+        "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Result/Validation/Guard.cs",
+        "kind": "NO_MAPPING_FOUND",
+        "detail": "source file not found on disk"
+      }
+    ]
+  },
+  "recommendations": [
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Analyzers/DiagnosticDescriptors.cs",
+      "action": "Add direct tests for DiagnosticDescriptors",
+      "confidence": "MEDIUM",
+      "reason": "File in NONE tier"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Abstractions/IErrorPolicy.cs",
+      "action": "Add direct test for IErrorPolicy in tests/Dsr.Architecture.Application.Tests/",
+      "confidence": "HIGH",
+      "reason": "File in NONE tier in Application layer"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Abstractions/IUseCaseAuthorizer.cs",
+      "action": "Add direct test for IUseCaseAuthorizer in tests/Dsr.Architecture.Application.Tests/",
+      "confidence": "HIGH",
+      "reason": "File in NONE tier in Application layer"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Abstractions/IUseCaseMetrics.cs",
+      "action": "Add direct test for IUseCaseMetrics in tests/Dsr.Architecture.Application.Tests/",
+      "confidence": "HIGH",
+      "reason": "File in NONE tier in Application layer"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Behaviors/AuthorizationBehavior.cs",
+      "action": "Add direct test for AuthorizationBehavior in tests/Dsr.Architecture.Application.Tests/",
+      "confidence": "HIGH",
+      "reason": "File in NONE tier in Application layer"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Behaviors/DomainEventDispatchBehavior.cs",
+      "action": "Improve mapping: rename test class to DomainEventDispatchBehaviorTests, align namespace, or remove helper indirection",
+      "confidence": "MEDIUM",
+      "reason": "File in LOW tier \u2014 IEG could not bind tests with high confidence"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Behaviors/ExceptionHandlingBehavior.cs",
+      "action": "Improve mapping: rename test class to ExceptionHandlingBehaviorTests, align namespace, or remove helper indirection",
+      "confidence": "MEDIUM",
+      "reason": "File in LOW tier \u2014 IEG could not bind tests with high confidence"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Behaviors/LoggingBehavior.cs",
+      "action": "Improve mapping: rename test class to LoggingBehaviorTests, align namespace, or remove helper indirection",
+      "confidence": "MEDIUM",
+      "reason": "File in LOW tier \u2014 IEG could not bind tests with high confidence"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Behaviors/MetricsBehavior.cs",
+      "action": "Improve mapping: rename test class to MetricsBehaviorTests, align namespace, or remove helper indirection",
+      "confidence": "MEDIUM",
+      "reason": "File in LOW tier \u2014 IEG could not bind tests with high confidence"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Behaviors/PipelineInstanceCache.cs",
+      "action": "Improve mapping: rename test class to PipelineInstanceCacheTests, align namespace, or remove helper indirection",
+      "confidence": "MEDIUM",
+      "reason": "File in LOW tier \u2014 IEG could not bind tests with high confidence"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Behaviors/ValidationBehavior.cs",
+      "action": "Improve mapping: rename test class to ValidationBehaviorTests, align namespace, or remove helper indirection",
+      "confidence": "MEDIUM",
+      "reason": "File in LOW tier \u2014 IEG could not bind tests with high confidence"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Messaging/IIntegrationEventHandler.cs",
+      "action": "Add direct test for IIntegrationEventHandler in tests/Dsr.Architecture.Application.Tests/",
+      "confidence": "HIGH",
+      "reason": "File in NONE tier in Application layer"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Messaging/MessageEnvelope.cs",
+      "action": "Add direct test for MessageEnvelope in tests/Dsr.Architecture.Application.Tests/",
+      "confidence": "HIGH",
+      "reason": "File in NONE tier in Application layer"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Settings/ApplicationPipelineOptions.cs",
+      "action": "Add direct test for ApplicationPipelineOptions in tests/Dsr.Architecture.Application.Tests/",
+      "confidence": "HIGH",
+      "reason": "File in NONE tier in Application layer"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/UseCases/ICommand.cs",
+      "action": "Add direct test for ICommand in tests/Dsr.Architecture.Application.Tests/",
+      "confidence": "HIGH",
+      "reason": "File in NONE tier in Application layer"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/UseCases/IQuery.cs",
+      "action": "Add direct test for IQuery in tests/Dsr.Architecture.Application.Tests/",
+      "confidence": "HIGH",
+      "reason": "File in NONE tier in Application layer"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/UseCases/IUseCase.cs",
+      "action": "Add direct test for IUseCase in tests/Dsr.Architecture.Application.Tests/",
+      "confidence": "HIGH",
+      "reason": "File in NONE tier in Application layer"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Domain/Aggregates/AggregateRoot.cs",
+      "action": "Add unit tests for AggregateRoot in tests/Dsr.Architecture.Domain.Tests/AggregateRootTests.cs",
+      "confidence": "HIGH",
+      "reason": "File in NONE tier in Domain layer (highest criticality)"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Domain/Exceptions/DomainException.cs",
+      "action": "Improve mapping: rename test class to DomainExceptionTests, align namespace, or remove helper indirection",
+      "confidence": "MEDIUM",
+      "reason": "File in LOW tier \u2014 IEG could not bind tests with high confidence"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.EventSourcing/Abstractions/Repositories/IEventSourcedRepository.cs",
+      "action": "Add direct tests for IEventSourcedRepository",
+      "confidence": "MEDIUM",
+      "reason": "File in NONE tier"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.EventSourcing/IEventStore.cs",
+      "action": "Add direct tests for IEventStore",
+      "confidence": "MEDIUM",
+      "reason": "File in NONE tier"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Bus/IEventBus.cs",
+      "action": "Improve mapping: rename test class to IEventBusTests, align namespace, or remove helper indirection",
+      "confidence": "MEDIUM",
+      "reason": "File in LOW tier \u2014 IEG could not bind tests with high confidence"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Bus/IEventPublisher.cs",
+      "action": "Add integration test for IEventPublisher via Testcontainers (per CLAUDE.md K.2.10)",
+      "confidence": "MEDIUM",
+      "reason": "Infrastructure file at NONE tier"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Configuration/EdaOptions.cs",
+      "action": "Add integration test for EdaOptions via Testcontainers (per CLAUDE.md K.2.10)",
+      "confidence": "MEDIUM",
+      "reason": "Infrastructure file at NONE tier"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Configuration/IEdaBuilder.cs",
+      "action": "Add integration test for IEdaBuilder via Testcontainers (per CLAUDE.md K.2.10)",
+      "confidence": "MEDIUM",
+      "reason": "Infrastructure file at NONE tier"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Consumers/IConsumerDispositionResolver.cs",
+      "action": "Add integration test for IConsumerDispositionResolver via Testcontainers (per CLAUDE.md K.2.10)",
+      "confidence": "MEDIUM",
+      "reason": "Infrastructure file at NONE tier"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Consumers/IEventConsumer.cs",
+      "action": "Add integration test for IEventConsumer via Testcontainers (per CLAUDE.md K.2.10)",
+      "confidence": "MEDIUM",
+      "reason": "Infrastructure file at NONE tier"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Inbox/IInboxStore.cs",
+      "action": "Add integration test for IInboxStore via Testcontainers (per CLAUDE.md K.2.10)",
+      "confidence": "MEDIUM",
+      "reason": "Infrastructure file at NONE tier"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Outbox/IOutboxStore.cs",
+      "action": "Add integration test for IOutboxStore via Testcontainers (per CLAUDE.md K.2.10)",
+      "confidence": "MEDIUM",
+      "reason": "Infrastructure file at NONE tier"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Pipeline/ConsumerDelegate.cs",
+      "action": "Add integration test for ConsumerDelegate via Testcontainers (per CLAUDE.md K.2.10)",
+      "confidence": "MEDIUM",
+      "reason": "Infrastructure file at NONE tier"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Pipeline/IConsumerMiddleware.cs",
+      "action": "Add integration test for IConsumerMiddleware via Testcontainers (per CLAUDE.md K.2.10)",
+      "confidence": "MEDIUM",
+      "reason": "Infrastructure file at NONE tier"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Reliability/IPoisonClassifier.cs",
+      "action": "Add integration test for IPoisonClassifier via Testcontainers (per CLAUDE.md K.2.10)",
+      "confidence": "MEDIUM",
+      "reason": "Infrastructure file at NONE tier"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.InMemory/InMemoryConsumerHost.cs",
+      "action": "Improve mapping: rename test class to InMemoryConsumerHostTests, align namespace, or remove helper indirection",
+      "confidence": "MEDIUM",
+      "reason": "File in LOW tier \u2014 IEG could not bind tests with high confidence"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.InMemory/InMemoryPublisher.cs",
+      "action": "Re-run IEG so this newly-added file gets tier-rated; then add tests if rated NONE/LOW",
+      "confidence": "MEDIUM",
+      "reason": "Brand-new file not yet analyzed by IEG (UNKNOWN_NEW)"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Outbox.EntityFramework/EfOutboxStore.cs",
+      "action": "Re-run IEG so this newly-added file gets tier-rated; then add tests if rated NONE/LOW",
+      "confidence": "MEDIUM",
+      "reason": "Brand-new file not yet analyzed by IEG (UNKNOWN_NEW)"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Bus/KafkaDeadLetterWriter.cs",
+      "action": "Re-run IEG so this newly-added file gets tier-rated; then add tests if rated NONE/LOW",
+      "confidence": "MEDIUM",
+      "reason": "Brand-new file not yet analyzed by IEG (UNKNOWN_NEW)"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Bus/KafkaEventPublisher.cs",
+      "action": "Re-run IEG so this newly-added file gets tier-rated; then add tests if rated NONE/LOW",
+      "confidence": "MEDIUM",
+      "reason": "Brand-new file not yet analyzed by IEG (UNKNOWN_NEW)"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Consumers/KafkaConsumerHost.cs",
+      "action": "Improve mapping: rename test class to KafkaConsumerHostTests, align namespace, or remove helper indirection",
+      "confidence": "MEDIUM",
+      "reason": "File in LOW tier \u2014 IEG could not bind tests with high confidence"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA/Bus/EventBus.cs",
+      "action": "Improve mapping: rename test class to EventBusTests, align namespace, or remove helper indirection",
+      "confidence": "MEDIUM",
+      "reason": "File in LOW tier \u2014 IEG could not bind tests with high confidence"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA/Configuration/EdaBuilder.cs",
+      "action": "Improve mapping: rename test class to EdaBuilderTests, align namespace, or remove helper indirection",
+      "confidence": "MEDIUM",
+      "reason": "File in LOW tier \u2014 IEG could not bind tests with high confidence"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA/Configuration/EdaOptionsValidator.cs",
+      "action": "Add integration test for EdaOptionsValidator via Testcontainers (per CLAUDE.md K.2.10)",
+      "confidence": "MEDIUM",
+      "reason": "Infrastructure file at NONE tier"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA/Configuration/EdaServiceCollectionExtensions.cs",
+      "action": "Add integration test for EdaServiceCollectionExtensions via Testcontainers (per CLAUDE.md K.2.10)",
+      "confidence": "MEDIUM",
+      "reason": "Infrastructure file at NONE tier"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA/Consumers/MediatorConsumerDispatcher.cs",
+      "action": "Improve mapping: rename test class to MediatorConsumerDispatcherTests, align namespace, or remove helper indirection",
+      "confidence": "MEDIUM",
+      "reason": "File in LOW tier \u2014 IEG could not bind tests with high confidence"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA/Dispatch/OutboxDispatcher.cs",
+      "action": "Add integration test for OutboxDispatcher via Testcontainers (per CLAUDE.md K.2.10)",
+      "confidence": "MEDIUM",
+      "reason": "Infrastructure file at NONE tier"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA/Pipeline/ConsumerPipelineFactory.cs",
+      "action": "Add integration test for ConsumerPipelineFactory via Testcontainers (per CLAUDE.md K.2.10)",
+      "confidence": "MEDIUM",
+      "reason": "Infrastructure file at NONE tier"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA/Pipeline/Middleware/ConsumerObservabilityMiddleware.cs",
+      "action": "Add integration test for ConsumerObservabilityMiddleware via Testcontainers (per CLAUDE.md K.2.10)",
+      "confidence": "MEDIUM",
+      "reason": "Infrastructure file at NONE tier"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA/Pipeline/Middleware/InboxIdempotencyMiddleware.cs",
+      "action": "Add integration test for InboxIdempotencyMiddleware via Testcontainers (per CLAUDE.md K.2.10)",
+      "confidence": "MEDIUM",
+      "reason": "Infrastructure file at NONE tier"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA/Pipeline/Middleware/RetryClassifierMiddleware.cs",
+      "action": "Add integration test for RetryClassifierMiddleware via Testcontainers (per CLAUDE.md K.2.10)",
+      "confidence": "MEDIUM",
+      "reason": "Infrastructure file at NONE tier"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA/Reliability/DefaultConsumerDispositionResolver.cs",
+      "action": "Add integration test for DefaultConsumerDispositionResolver via Testcontainers (per CLAUDE.md K.2.10)",
+      "confidence": "MEDIUM",
+      "reason": "Infrastructure file at NONE tier"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA/Reliability/DefaultPoisonClassifier.cs",
+      "action": "Add integration test for DefaultPoisonClassifier via Testcontainers (per CLAUDE.md K.2.10)",
+      "confidence": "MEDIUM",
+      "reason": "Infrastructure file at NONE tier"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.Dapper/DapperReadRepository.cs",
+      "action": "Improve mapping: rename test class to DapperReadRepositoryTests, align namespace, or remove helper indirection",
+      "confidence": "MEDIUM",
+      "reason": "File in LOW tier \u2014 IEG could not bind tests with high confidence"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.Dapper/DapperRepository.cs",
+      "action": "Add direct tests for DapperRepository",
+      "confidence": "MEDIUM",
+      "reason": "File in NONE tier"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.Dapper/DapperWriteRepository.cs",
+      "action": "Add direct tests for DapperWriteRepository",
+      "confidence": "MEDIUM",
+      "reason": "File in NONE tier"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.EntityFramework/EFRepository.cs",
+      "action": "Improve mapping: rename test class to EFRepositoryTests, align namespace, or remove helper indirection",
+      "confidence": "MEDIUM",
+      "reason": "File in LOW tier \u2014 IEG could not bind tests with high confidence"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.EntityFramework/Observability/TranslationGuard.cs",
+      "action": "Re-run IEG so this newly-added file gets tier-rated; then add tests if rated NONE/LOW",
+      "confidence": "MEDIUM",
+      "reason": "Brand-new file not yet analyzed by IEG (UNKNOWN_NEW)"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.EntityFramework/ReadEFRepository.cs",
+      "action": "Improve mapping: rename test class to ReadEFRepositoryTests, align namespace, or remove helper indirection",
+      "confidence": "MEDIUM",
+      "reason": "File in LOW tier \u2014 IEG could not bind tests with high confidence"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.EntityFramework/WriteEFRepository.cs",
+      "action": "Add direct tests for WriteEFRepository",
+      "confidence": "MEDIUM",
+      "reason": "File in NONE tier"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.Mongo/Outbox/OutboxDispatcher.cs",
+      "action": "Improve mapping: rename test class to OutboxDispatcherTests, align namespace, or remove helper indirection",
+      "confidence": "MEDIUM",
+      "reason": "File in LOW tier \u2014 IEG could not bind tests with high confidence"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Provider/Client.cs",
+      "action": "Improve mapping: rename test class to ClientTests, align namespace, or remove helper indirection",
+      "confidence": "MEDIUM",
+      "reason": "File in LOW tier \u2014 IEG could not bind tests with high confidence"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Provider/Interfaces/IClient.cs",
+      "action": "Re-run IEG so this newly-added file gets tier-rated; then add tests if rated NONE/LOW",
+      "confidence": "MEDIUM",
+      "reason": "Brand-new file not yet analyzed by IEG (UNKNOWN_NEW)"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Persistence.Abstractions/IEventSourcedRepository.cs",
+      "action": "Add cross-provider conformance coverage for IEventSourcedRepository",
+      "confidence": "MEDIUM",
+      "reason": "Persistence abstraction at NONE tier; parity rule (CLAUDE.md C.4) requires triple-provider coverage"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Persistence.Abstractions/IWriteRepository.cs",
+      "action": "Improve mapping: rename test class to IWriteRepositoryTests, align namespace, or remove helper indirection",
+      "confidence": "MEDIUM",
+      "reason": "File in LOW tier \u2014 IEG could not bind tests with high confidence"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Result/Validation/ValidationCollector.cs",
+      "action": "Add direct tests for ValidationCollector",
+      "confidence": "MEDIUM",
+      "reason": "File in NONE tier"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/tests/Dsr.Architecture.Application.Tests/Runtime/IdempotencyDoubleDisposeTests.cs",
+      "action": "Re-run IEG so this newly-added file gets tier-rated; then add tests if rated NONE/LOW",
+      "confidence": "MEDIUM",
+      "reason": "Brand-new file not yet analyzed by IEG (UNKNOWN_NEW)"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/tests/Dsr.Architecture.Application.Tests/Runtime/TransactionRollbackTests.cs",
+      "action": "Re-run IEG so this newly-added file gets tier-rated; then add tests if rated NONE/LOW",
+      "confidence": "MEDIUM",
+      "reason": "Brand-new file not yet analyzed by IEG (UNKNOWN_NEW)"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/tests/Dsr.Architecture.Application.Tests/Samples/CreateOrder.cs",
+      "action": "Re-run IEG so this newly-added file gets tier-rated; then add tests if rated NONE/LOW",
+      "confidence": "MEDIUM",
+      "reason": "Brand-new file not yet analyzed by IEG (UNKNOWN_NEW)"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/tests/Dsr.Architecture.Application.Tests/Samples/CreateOrderHandler.cs",
+      "action": "Re-run IEG so this newly-added file gets tier-rated; then add tests if rated NONE/LOW",
+      "confidence": "MEDIUM",
+      "reason": "Brand-new file not yet analyzed by IEG (UNKNOWN_NEW)"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/tests/Dsr.Architecture.Application.Tests/Samples/GetOrderById.cs",
+      "action": "Re-run IEG so this newly-added file gets tier-rated; then add tests if rated NONE/LOW",
+      "confidence": "MEDIUM",
+      "reason": "Brand-new file not yet analyzed by IEG (UNKNOWN_NEW)"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/tests/Dsr.Architecture.Application.Tests/Samples/GetOrderByIdHandler.cs",
+      "action": "Re-run IEG so this newly-added file gets tier-rated; then add tests if rated NONE/LOW",
+      "confidence": "MEDIUM",
+      "reason": "Brand-new file not yet analyzed by IEG (UNKNOWN_NEW)"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/tests/Dsr.Architecture.Application.Tests/Samples/OrderPlacedHandler.cs",
+      "action": "Re-run IEG so this newly-added file gets tier-rated; then add tests if rated NONE/LOW",
+      "confidence": "MEDIUM",
+      "reason": "Brand-new file not yet analyzed by IEG (UNKNOWN_NEW)"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/tests/Dsr.Architecture.Eda.Tests/Idempotency/IdempotencyBehaviorTests.cs",
+      "action": "Re-run IEG so this newly-added file gets tier-rated; then add tests if rated NONE/LOW",
+      "confidence": "MEDIUM",
+      "reason": "Brand-new file not yet analyzed by IEG (UNKNOWN_NEW)"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/tests/Dsr.Architecture.Eda.Tests/Infrastructure/InMemoryEventStore.cs",
+      "action": "Re-run IEG so this newly-added file gets tier-rated; then add tests if rated NONE/LOW",
+      "confidence": "MEDIUM",
+      "reason": "Brand-new file not yet analyzed by IEG (UNKNOWN_NEW)"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/tests/Dsr.Architecture.Infrastructure.Caching.Tests/Integration/CachedReadRepositoryTests.cs",
+      "action": "Re-run IEG so this newly-added file gets tier-rated; then add tests if rated NONE/LOW",
+      "confidence": "MEDIUM",
+      "reason": "Brand-new file not yet analyzed by IEG (UNKNOWN_NEW)"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/tests/Dsr.Architecture.Infrastructure.Caching.Tests/Observability/CachedRepositoryTelemetryTests.cs",
+      "action": "Re-run IEG so this newly-added file gets tier-rated; then add tests if rated NONE/LOW",
+      "confidence": "MEDIUM",
+      "reason": "Brand-new file not yet analyzed by IEG (UNKNOWN_NEW)"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/tests/Dsr.Architecture.Infrastructure.Persistence.Mongo.Tests/Concurrency/OptimisticConcurrencyTests.cs",
+      "action": "Re-run IEG so this newly-added file gets tier-rated; then add tests if rated NONE/LOW",
+      "confidence": "MEDIUM",
+      "reason": "Brand-new file not yet analyzed by IEG (UNKNOWN_NEW)"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/tests/Dsr.Architecture.Infrastructure.Persistence.Mongo.Tests/EdgeCases/EdgeCaseTests.cs",
+      "action": "Re-run IEG so this newly-added file gets tier-rated; then add tests if rated NONE/LOW",
+      "confidence": "MEDIUM",
+      "reason": "Brand-new file not yet analyzed by IEG (UNKNOWN_NEW)"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/tests/Dsr.Architecture.Infrastructure.Persistence.Mongo.Tests/Integration/DataConsistencyTests.cs",
+      "action": "Re-run IEG so this newly-added file gets tier-rated; then add tests if rated NONE/LOW",
+      "confidence": "MEDIUM",
+      "reason": "Brand-new file not yet analyzed by IEG (UNKNOWN_NEW)"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/tests/Dsr.Architecture.Infrastructure.Persistence.Mongo.Tests/Outbox/OutboxLifecycleTests.cs",
+      "action": "Re-run IEG so this newly-added file gets tier-rated; then add tests if rated NONE/LOW",
+      "confidence": "MEDIUM",
+      "reason": "Brand-new file not yet analyzed by IEG (UNKNOWN_NEW)"
+    },
+    {
+      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/tests/Dsr.Architecture.Infrastructure.Persistence.Mongo.Tests/Queries/ScalarQueryTests.cs",
+      "action": "Re-run IEG so this newly-added file gets tier-rated; then add tests if rated NONE/LOW",
+      "confidence": "MEDIUM",
+      "reason": "Brand-new file not yet analyzed by IEG (UNKNOWN_NEW)"
+    }
+  ]
+}

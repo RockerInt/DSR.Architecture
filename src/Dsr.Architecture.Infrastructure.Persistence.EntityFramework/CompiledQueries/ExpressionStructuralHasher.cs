@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Linq.Expressions;
 using System.Text;
 
@@ -29,7 +30,7 @@ public sealed class ExpressionStructuralHasher : ExpressionVisitor
     /// <returns>The visited expression.</returns>
     protected override Expression VisitBinary(BinaryExpression node)
     {
-        _builder.Append($"BIN:{node.NodeType}");
+        _builder.Append(CultureInfo.CurrentCulture, $"BIN:{node.NodeType}");
         Visit(node.Left);
         Visit(node.Right);
         return node;
@@ -42,7 +43,7 @@ public sealed class ExpressionStructuralHasher : ExpressionVisitor
     /// <returns>The visited expression.</returns>
     protected override Expression VisitMember(MemberExpression node)
     {
-        _builder.Append($"MEM:{node.Member.Name}");
+        _builder.Append(CultureInfo.CurrentCulture, $"MEM:{node.Member.Name}");
         Visit(node.Expression);
         return node;
     }
@@ -54,7 +55,7 @@ public sealed class ExpressionStructuralHasher : ExpressionVisitor
     /// <returns>The visited expression.</returns>
     protected override Expression VisitConstant(ConstantExpression node)
     {
-        _builder.Append($"CONST:{node.Value}");
+        _builder.Append(CultureInfo.CurrentCulture, $"CONST:{node.Value}");
         return node;
     }
 
@@ -65,7 +66,7 @@ public sealed class ExpressionStructuralHasher : ExpressionVisitor
     /// <returns>The visited expression.</returns>
     protected override Expression VisitParameter(ParameterExpression node)
     {
-        _builder.Append($"PARAM:{node.Type.Name}");
+        _builder.Append(CultureInfo.CurrentCulture, $"PARAM:{node.Type.Name}");
         return node;
     }
 
@@ -76,7 +77,7 @@ public sealed class ExpressionStructuralHasher : ExpressionVisitor
     /// <returns>The visited expression.</returns>
     protected override Expression VisitMethodCall(MethodCallExpression node)
     {
-        _builder.Append($"CALL:{node.Method.Name}");
+        _builder.Append(CultureInfo.CurrentCulture, $"CALL:{node.Method.Name}");
 
         foreach (var arg in node.Arguments)
             Visit(arg);

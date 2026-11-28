@@ -9,8 +9,15 @@ namespace Dsr.Architecture.Infrastructure.Persistence.EntityFramework.CompiledQu
 /// </summary>
 public sealed class ExpressionFingerprintVisitor : ExpressionVisitor
 {
+    /// <summary>
+    /// Increment when the fingerprinting algorithm changes.
+    /// Included in <see cref="QueryPlan.QueryShapeKey"/> to auto-invalidate
+    /// cached plans and compiled delegates.
+    /// </summary>
+    public const int FingerprintVersion = 1;
+
     private readonly Dictionary<ParameterExpression, ParameterExpression> _map = [];
-    private int _index = 0;
+    private int _index;
 
     /// <summary>
     /// Visits a parameter expression and replaces it with a standardized placeholder. 
@@ -39,8 +46,8 @@ public sealed class ExpressionFingerprintVisitor : ExpressionVisitor
         // Skip special EF constants and already-canonical constants
         var typeName = node.Type.Name;
         if (node.Value is null ||
-            typeName.StartsWith("CSharpImpl") ||
-            typeName.StartsWith("__") ||
+            typeName.StartsWith("CSharpImpl", StringComparison.CurrentCulture) ||
+            typeName.StartsWith("__", StringComparison.CurrentCulture) ||
             node.Value.GetType().IsDefined(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute), false))
         {
             return node;
@@ -51,5 +58,5 @@ public sealed class ExpressionFingerprintVisitor : ExpressionVisitor
         return Expression.Constant(placeholder, typeof(string));
     }
 
-    private int _constIndex = 0;
+    private int _constIndex;
 }

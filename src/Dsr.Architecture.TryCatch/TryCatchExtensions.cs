@@ -1,11 +1,4 @@
-﻿using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
-using System.ComponentModel;
-using System.Globalization;
-using System.Reflection;
-using System.Text;
-
-namespace Dsr.Architecture.Utilities.TryCatch;
+﻿namespace Dsr.Architecture.Utilities.TryCatch;
 
 /// <summary>
 /// Extension methods for creating and chaining TryCatch and TryCatch<T> objects.
@@ -49,6 +42,7 @@ public static class TryCatchExtensions
     /// <param name="obj">The object from which the method is called.</param>
     /// <param name="func">The function to be executed in the try block.</param>
     /// <returns>A TryCatch object with the specified try task.</returns>
+    [Obsolete("Wraps synchronous delegate in Task.Run, hiding sync-over-async. Use the Task overload instead. Removal: v2.0.0")]
     public static TryCatch Try(this object obj, Action func)
     {
         var tryCatch = new TryCatch
@@ -65,6 +59,7 @@ public static class TryCatchExtensions
     /// <param name="obj">The object from which the method is called.</param>
     /// <param name="func">The function to be executed in the try block.</param>
     /// <returns>A TryCatch<T> object with the specified try task.</returns>
+    [Obsolete("Wraps synchronous delegate in Task.Run, hiding sync-over-async. Use the Task<T> or Func<Task<T>> overload instead. Removal: v2.0.0")]
     public static TryCatch<T> Try<T>(this object obj, Func<T?> func)
     {
         var tryCatch = new TryCatch<T>

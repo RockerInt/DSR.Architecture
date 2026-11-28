@@ -1,0 +1,220 @@
+name: Architecture Gates
+
+on:
+  pull_request:
+    paths:
+      - 'src/Dsr.Architecture.Infrastructure.Persistence.EntityFramework/**'
+      - 'tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests/**'
+      - '.github/workflows/architecture-gates.yml'
+      - '.github/ff004-allowlist.txt'
+      - '.github/scripts/**'
+  push:
+    branches: [main]
+    paths:
+      - 'src/Dsr.Architecture.Infrastructure.Persistence.EntityFramework/**'
+      - 'tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests/**'
+
+concurrency:
+  group: architecture-gates-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  fitness-functions:
+    name: Architectural Fitness Functions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.x'
+
+      # Restore the EF test project (it is not in the solution); this also restores the
+      # EF source project it references.
+      - name: Restore dependencies
+        run: dotnet restore tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests.csproj
+
+      - name: Build (treat warnings as errors)
+        run: |
+          dotnet build \
+            src/Dsr.Architecture.Infrastructure.Persistence.EntityFramework/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.csproj \
+            --no-restore \
+            -c Release \
+            -p:TreatWarningsAsErrors=true
+
+      - name: Run Architectural Fitness Functions
+        run: |
+          dotnet test \
+            tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests.csproj \
+            --no-restore \
+            --filter "Category=FitnessFunction" \
+            --logger "console;verbosity=detailed" \
+            --logger "trx;LogFileName=fitness.trx" \
+            --results-directory test-results/
+          # dotnet test (VSTest) has no --fail-on-no-tests switch (MSB1001); check the trx instead.
+          .github/scripts/assert-tests-ran.sh test-results/fitness.trx
+
+  unit-tests:
+    name: Unit & Integration Tests
+    runs-on: ubuntu-latest
+    needs: fitness-functions
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.x'
+
+      # There is no solution at the repo root (MSB1003); restore the project under test.
+      - name: Restore dependencies
+        run: dotnet restore tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests.csproj
+
+      - name: Run tests with coverage
+        run: |
+          dotnet test \
+            tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests.csproj \
+            --no-restore \
+            --collect:"XPlat Code Coverage" \
+            --results-directory ./coverage \
+            --logger "console;verbosity=normal" \
+            --logger "trx;LogFileName=unit.trx"
+          .github/scripts/assert-tests-ran.sh coverage/unit.trx
+
+      # Report-only. CLAUDE.md "Precedence over global rules": test requirements are the
+      # IEG tiers in tests/CLAUDE.md, not a fixed coverage percentage. The former ≥85% gate
+      # never ran (no coverage collector) and measured 9.1% line / 8.3% branch when first
+      # run. The coverage policy is ARCHITECTURE_BACKLOG.md TESTING-COVERAGE-001.
+      - name: Coverage report (persistence layer, report-only)
+        run: |
+          dotnet tool install --global dotnet-reportgenerator-globaltool || true
+          reportgenerator \
+            -reports:./coverage/**/coverage.cobertura.xml \
+            -targetdir:./coverage/report \
+            -reporttypes:"TextSummary;MarkdownSummaryGithub"
+          cat ./coverage/report/Summary.txt
+          cat ./coverage/report/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage artifact
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-report
+          path: ./coverage/report/
+
+  sync-over-async-scan:
+    name: Sync-Over-Async Scanner (FF-004)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Scan for .GetAwaiter().GetResult() and .Result
+        run: |
+          # Any .Result access (task.Result, (t).Result) or GetAwaiter().GetResult().
+          # -P (PCRE) so the pattern behaves the same everywhere. grep -rn prefixes
+          # "file:line:", so the line filters skip that prefix. using/namespace lines
+          # (e.g. "using Dsr.Architecture.Result;") are not member access.
+          FF004_PATTERN='\.GetAwaiter\(\)\.GetResult\(\)|\.Result\b'
+          ALLOWLIST=.github/ff004-allowlist.txt
+          # Fail loudly if the pattern is rejected (grep exit 2), instead of passing on empty output.
+          rc=0; echo "" | grep -qP "$FF004_PATTERN" || rc=$?
+          if [ "$rc" -gt 1 ]; then echo "❌ FF-004 pattern rejected by grep -P"; exit 1; fi
+          VIOLATIONS=$(grep -rnP --include="*.cs" \
+            "$FF004_PATTERN" \
+            src/Dsr.Architecture.Infrastructure.Persistence.EntityFramework/ \
+            | grep -vE '^[^:]+:[0-9]+:[[:space:]]*//' \
+            | grep -vE '^[^:]+:[0-9]+:[[:space:]]*(global[[:space:]]+)?(using|namespace)[[:space:]]' \
+            | grep -v '//.*\.Result' \
+            || true)
+
+          # Allowlist: one "path | ERE matched against the source line | justification"
+          # per line. Entries without a justification fail the scan.
+          if [ -f "$ALLOWLIST" ]; then
+            while IFS='|' read -r path pattern justification; do
+              path=$(echo "$path" | xargs); pattern=$(echo "$pattern" | sed 's/^ *//; s/ *$//')
+              justification=$(echo "$justification" | xargs)
+              case "$path" in ''|'#'*) continue ;; esac
+              if [ -z "$pattern" ] || [ -z "$justification" ]; then
+                echo "❌ FF-004 allowlist entry for $path needs a pattern and a justification"; exit 1
+              fi
+              VIOLATIONS=$(echo "$VIOLATIONS" | grep -vE "^${path}:[0-9]+:.*${pattern}" || true)
+            done < "$ALLOWLIST"
+          fi
+
+          if [ -n "$VIOLATIONS" ]; then
+            echo "❌ Sync-over-async violations found:"
+            echo "$VIOLATIONS"
+            exit 1
+          fi
+          echo "✅ No sync-over-async patterns detected."
+
+  reflection-scan:
+    name: Reflection Scanner (FF-002)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Scan for reflection usage in query pipeline
+        run: |
+          # SpecificationEvaluator.cs is excluded — it's on the retirement list
+          # and contains known reflection in aggregation helpers (tracked in tech debt)
+          # CompiledQueryRewriter, DbSetAccessor, EntityIdAccessorCache mirror the FF-020
+          # exemptions (ReflectionEliminationFitnessTests.cs): MethodInfo is resolved into
+          # static readonly fields or a per-type ConcurrentDictionary of compiled delegates.
+          VIOLATIONS=$(grep -rn --include="*.cs" \
+            -E '(GetMethod|GetProperty|GetField|MakeGenericMethod|MakeGenericType)\s*\(' \
+            src/Dsr.Architecture.Infrastructure.Persistence.EntityFramework/ \
+            --exclude="*SpecificationEvaluator.cs" \
+            --exclude="*AnalyticsQueryBuilder.cs" \
+            --exclude="*AggregationExpressionBuilder.cs" \
+            --exclude="*DynamicTypeFactory.cs" \
+            --exclude="CompiledQueryRewriter.cs" \
+            --exclude="DbSetAccessor.cs" \
+            --exclude="EntityIdAccessorCache.cs" \
+            | grep -vE '^[^:]+:[0-9]+:[[:space:]]*//' \
+            | grep -vE 'Errors/EfErrorTranslator\.cs:[0-9]+:.*candidate\.GetType\(\)\.GetProperty\("Number"\)' \
+            | grep -vE 'Validation/MigrationValidationStrategy\.cs:[0-9]+:.*(\.GetMethod\(nameof\(ISpecificationEvaluator\.Execute(List|Single)Async\)\)|\.MakeGenericMethod\(idType, aggregateType\)|\.Invoke\(|task\.GetType\(\)\.GetProperty\("Result"\))' \
+            || true)
+
+          # FS-ARCH-C temporary exceptions (docs/Claude/featurespecs/FS-ARCH-C.json), matched on
+          # the current call sites only, so new reflection in these files still fails:
+          #   FS-ARCH-C-02: EfErrorTranslator.TryGetSqlNumber reads SqlException.Number by reflection.
+          #   FS-ARCH-C-03: MigrationValidationStrategy.InvokeExecute*Async dispatches through
+          #                 GetMethod + MakeGenericMethod + MethodInfo.Invoke and reads Task.Result.
+          ARCH_C_EXPIRES=2027-02-28
+          if [[ "$(date -u +%F)" > "$ARCH_C_EXPIRES" ]]; then
+            echo "❌ FS-ARCH-C exceptions expired on $ARCH_C_EXPIRES"
+            exit 1
+          fi
+
+          if [ -n "$VIOLATIONS" ]; then
+            echo "❌ Reflection found in non-excluded files:"
+            echo "$VIOLATIONS"
+            exit 1
+          fi
+          echo "✅ No new reflection usage detected."
+
+  dependency-drift:
+    name: Internal Dependency Drift Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.x'
+
+      - name: Check internal package versions are in sync
+        run: |
+          dotnet tool install --global dotnet-outdated-tool || true
+          dotnet outdated \
+            src/Dsr.Architecture.Infrastructure.Persistence.EntityFramework/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.csproj \
+            --include "Dsr.Architecture" \
+            --fail-on-updates

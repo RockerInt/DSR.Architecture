@@ -1,0 +1,182 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://dsr.architecture/.claude/memory/write-intent.schema.json",
+  "title": "Memory Write Intent Declaration",
+  "description": "Normative shape of a declared write intent. A WriteIntent is the pre-image of a future memory mutation; it is schema-validated before any write. See write-safety.md §10 (I-series). NO WRITER IS AUTHORIZED IN V1 — this schema defines the contract that a future writer must accept.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "target",
+    "rationale",
+    "actor",
+    "declaredAt",
+    "preconditionHash"
+  ],
+  "properties": {
+    "kind": {
+      "type": "string",
+      "enum": [
+        "create",
+        "updateStatus",
+        "appendDecision",
+        "markInert",
+        "revive",
+        "prune"
+      ],
+      "description": "Class of mutation. Determines which 'mutation' fields are permitted (see allOf below)."
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pattern"],
+      "properties": {
+        "pattern": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Canonical pattern key. Cross-references schema.json#pattern."
+        }
+      }
+    },
+    "mutation": {
+      "type": "object",
+      "description": "Kind-specific mutation payload. See allOf constraints.",
+      "additionalProperties": false,
+      "properties": {
+        "status": { "type": "string", "enum": ["observed", "accepted", "dismissed"] },
+        "confidence": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+        "confidenceObservedAt": { "type": "string", "format": "date-time" },
+        "frequency": { "type": "integer", "minimum": 0 },
+        "lastSeen": { "type": "string", "format": "date-time" },
+        "ttlDays": { "type": "integer", "minimum": 1, "maximum": 365 },
+        "decision": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["decision", "reason", "timestamp"],
+          "properties": {
+            "decision": { "type": "string", "enum": ["accepted", "dismissed"] },
+            "reason": { "type": "string", "minLength": 1 },
+            "timestamp": { "type": "string", "format": "date-time" },
+            "actor": { "type": "string" }
+          }
+        },
+        "inertMarker": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["constitutionVersion", "reason"],
+          "properties": {
+            "constitutionVersion": { "type": "string" },
+            "reason": { "type": "string", "minLength": 1 }
+          }
+        },
+        "revive": { "type": "boolean", "const": true }
+      }
+    },
+    "rationale": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Maintainer-authored justification. Not derivable from skill output — must be written by a human. Per I4."
+    },
+    "actor": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Identifier of the maintainer authoring the intent. Anonymous intents are rejected (I12)."
+    },
+    "declaredAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Intent authoring time. Monotonic source per write-safety.md T8."
+    },
+    "preconditionHash": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$",
+      "description": "SHA-256 of patterns.json the intent expects. Mismatch at apply time -> reject with 'precondition_failed' (I3)."
+    },
+    "expectedResultHash": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$",
+      "description": "Optional. If present, the post-apply hash must match or the write is rejected with 'postcondition_mismatch'. Enables strict idempotency (I8)."
+    },
+    "intentId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_\\-]{8,64}$",
+      "description": "Stable identifier for the intent. Used for audit cross-referencing in .write-log.jsonl (I9) and correlation (R-series)."
+    },
+    "triggeringEvaluationId": {
+      "type": "string",
+      "pattern": "^eval-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "description": "Optional. When the intent is motivated by a prior evaluation (e.g. maintainer accepting a surfaced finding), the evaluationId of that evaluation is recorded here for end-to-end correlation (write-safety.md §13 / R-series). MUST be absent when the write is unrelated to any evaluation (e.g. scheduled prune)."
+    }
+  },
+  "allOf": [
+    {
+      "description": "kind=create requires a full record definition.",
+      "if": { "properties": { "kind": { "const": "create" } }, "required": ["kind"] },
+      "then": {
+        "required": ["mutation"],
+        "properties": {
+          "mutation": {
+            "required": ["status", "confidence", "lastSeen"],
+            "not": { "required": ["decision", "inertMarker", "revive"] }
+          }
+        }
+      }
+    },
+    {
+      "description": "kind=updateStatus permits status, confidence, confidenceObservedAt, frequency, lastSeen, ttlDays.",
+      "if": { "properties": { "kind": { "const": "updateStatus" } }, "required": ["kind"] },
+      "then": {
+        "required": ["mutation"],
+        "properties": {
+          "mutation": {
+            "not": { "required": ["decision", "inertMarker", "revive"] }
+          }
+        }
+      }
+    },
+    {
+      "description": "kind=appendDecision requires a decision entry.",
+      "if": { "properties": { "kind": { "const": "appendDecision" } }, "required": ["kind"] },
+      "then": {
+        "required": ["mutation"],
+        "properties": {
+          "mutation": {
+            "required": ["decision"],
+            "not": { "required": ["inertMarker", "revive"] }
+          }
+        }
+      }
+    },
+    {
+      "description": "kind=markInert requires an inertMarker payload.",
+      "if": { "properties": { "kind": { "const": "markInert" } }, "required": ["kind"] },
+      "then": {
+        "required": ["mutation"],
+        "properties": {
+          "mutation": {
+            "required": ["inertMarker"],
+            "not": { "required": ["status", "confidence", "decision", "revive"] }
+          }
+        }
+      }
+    },
+    {
+      "description": "kind=revive requires revive=true and a decision entry documenting the revival (C8).",
+      "if": { "properties": { "kind": { "const": "revive" } }, "required": ["kind"] },
+      "then": {
+        "required": ["mutation"],
+        "properties": {
+          "mutation": {
+            "required": ["revive", "decision"],
+            "not": { "required": ["inertMarker"] }
+          }
+        }
+      }
+    },
+    {
+      "description": "kind=prune carries no mutation body; target.pattern identifies the record to archive-and-remove.",
+      "if": { "properties": { "kind": { "const": "prune" } }, "required": ["kind"] },
+      "then": { "not": { "required": ["mutation"] } }
+    }
+  ]
+}

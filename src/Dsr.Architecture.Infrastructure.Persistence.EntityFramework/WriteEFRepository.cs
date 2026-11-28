@@ -1,22 +1,17 @@
+using System.Diagnostics.CodeAnalysis;
 using Dsr.Architecture.Domain.Aggregates;
-using Dsr.Architecture.Domain.Result;
 using Dsr.Architecture.Domain.Specifications.Interfaces;
+using Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Errors;
 using Dsr.Architecture.Persistence.Abstractions;
-using Dsr.Architecture.Utilities.TryCatch;
+using Dsr.Architecture.Result;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using System.Linq.Expressions;
 
 namespace Dsr.Architecture.Infrastructure.Persistence.EntityFramework;
 
 /// <summary>
 /// Repository implementation for write operations using Entity Framework Core.
-/// This repository provides methods for adding, updating, and removing aggregates from the database.
-/// It uses a DbContext to perform database operations and includes error handling with logging.
 /// </summary>
-/// <typeparam name="TContext">The type of the DbContext.</typeparam>
-/// <typeparam name="TId">The type of the aggregate's unique identifier.</typeparam>
-/// <typeparam name="TAggregate">The type of the aggregate managed by this repository.</typeparam>
 public class WriteEFRepository<TContext, TId, TAggregate> : IWriteRepository<TId, TAggregate>
     where TContext : DbContext
     where TId : IEquatable<TId>, IComparable<TId>
@@ -26,11 +21,6 @@ public class WriteEFRepository<TContext, TId, TAggregate> : IWriteRepository<TId
     private readonly DbSet<TAggregate> _dbSet;
     private readonly ILogger<WriteEFRepository<TContext, TId, TAggregate>> _logger;
 
-    /// <summary>
-    /// Initializes a new instance of the <see cref="WriteEFRepository{TContext, TId, TAggregate}"/> class with the specified unit of work and logger.
-    /// </summary>
-    /// <param name="unitOfWork">The unit of work containing the DbContext.</param>
-    /// <param name="logger">The logger for this repository.</param>
     public WriteEFRepository(IUnitOfWork<TContext> unitOfWork, ILogger<WriteEFRepository<TContext, TId, TAggregate>> logger)
     {
         _context = unitOfWork.Context;
@@ -38,216 +28,174 @@ public class WriteEFRepository<TContext, TId, TAggregate> : IWriteRepository<TId
         _logger = logger;
     }
 
-    /// <summary>
-    /// Initializes a new instance of the <see cref="WriteEFRepository{TContext, TId, TAggregate}"/> class with the specified transactional unit of work and logger.
-    /// </summary>
-    /// <param name="unitOfWork">The transactional unit of work containing the DbContexts.</param>
-    /// <param name="logger">The logger for this repository.</param>
-    /// <exception cref="InvalidOperationException">Thrown if no DbContext of type <typeparamref name="TContext"/> is found in the unit of work.</exception>
     public WriteEFRepository(ITransactionalEFUnitOfWork unitOfWork, ILogger<WriteEFRepository<TContext, TId, TAggregate>> logger)
     {
-        _context = unitOfWork.Accessor.DbContexts.FirstOrDefault(
-            x => x is TContext) ?? throw new InvalidOperationException($"No DbContext of type {typeof(TContext).Name} found in the unit of work."
-        );
+        _context = unitOfWork.Accessor.DbContexts.FirstOrDefault(x => x is TContext)
+            ?? throw new InvalidOperationException($"No DbContext of type {typeof(TContext).Name} found in the unit of work.");
         _dbSet = _context.Set<TAggregate>();
         _logger = logger;
     }
 
+    public async Task<Outcome<TAggregate>> AddAsync(TAggregate entity, CancellationToken cancellationToken = default)
+    {
+        if (entity is null)
+        {
+            return Outcome<TAggregate>.Failure(new Error(
+                ErrorCatalog.ValidationFailed,
+                ErrorCategory.Validation,
+                "Entity cannot be null."));
+        }
 
-    #region CUD
+        try
+        {
+            await _dbSet.AddAsync(entity, cancellationToken).ConfigureAwait(false);
+            return Outcome<TAggregate>.Success(entity);
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "An error occurred while adding the entity.");
+            return Outcome<TAggregate>.Failure(EfErrorTranslator.Translate(ex));
+        }
+    }
 
-    #region Sync
+    [SuppressMessage("Naming", "CA1725:Parameter names should match base declaration", Justification = "Public surface: renaming or reshaping this member is an L3 break (CLAUDE.md §B, §C.3). Existing instance only; new code is still checked. Renaming 'entities' to 'aggregates' breaks named-argument callers.")]
+    public async Task<Outcome<ICollection<TAggregate>>> AddRangeAsync(ICollection<TAggregate> entities, CancellationToken cancellationToken = default)
+    {
+        if (entities is null || entities.Count == 0)
+        {
+            return Outcome<ICollection<TAggregate>>.Failure(new Error(
+                ErrorCatalog.ValidationFailed,
+                ErrorCategory.Validation,
+                "Entities collection cannot be null or empty."));
+        }
 
-    /// <summary>
-    /// Adds a new aggregate to the repository.
-    /// </summary>
-    /// <param name="entity">The aggregate to be added.</param>
-    /// <returns>A <see cref="Result{TAggregate}"/> indicating the outcome.</returns>
-    public Result<TAggregate> Add(TAggregate entity) => AddAsync(entity).GetAwaiter().GetResult();
+        try
+        {
+            await _dbSet.AddRangeAsync(entities, cancellationToken).ConfigureAwait(false);
+            return Outcome<ICollection<TAggregate>>.Success(entities);
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "An error occurred while adding the entities.");
+            return Outcome<ICollection<TAggregate>>.Failure(EfErrorTranslator.Translate(ex));
+        }
+    }
 
-    /// <summary>
-    /// Adds multiple new aggregates to the repository.
-    /// </summary>
-    /// <param name="entities">A collection of aggregates to be added.</param>
-    /// <returns>A <see cref="Result{ICollection{TAggregate}}"/> indicating the outcome.</returns>
-    public Result<ICollection<TAggregate>> AddRange(ICollection<TAggregate> entities) => AddRangeAsync(entities).GetAwaiter().GetResult();
+    public async Task<Outcome<TAggregate>> UpdateAsync(TAggregate entity, CancellationToken cancellationToken = default)
+    {
+        if (entity is null)
+        {
+            return Outcome<TAggregate>.Failure(new Error(
+                ErrorCatalog.ValidationFailed,
+                ErrorCategory.Validation,
+                "Entity cannot be null."));
+        }
+        if (entity.Id is null)
+        {
+            return Outcome<TAggregate>.Failure(new Error(
+                ErrorCatalog.ValidationFailed,
+                ErrorCategory.Validation,
+                "Entity ID cannot be null."));
+        }
 
-    /// <summary>
-    /// Updates an existing aggregate in the repository.
-    /// </summary>
-    /// <param name="entity">The aggregate to be updated.</param>
-    /// <returns>A <see cref="Result{TAggregate}"/> indicating the outcome.</returns>
-    public Result<TAggregate> Update(TAggregate entity) => UpdateAsync(entity).GetAwaiter().GetResult();
-
-    /// <summary>
-    /// Removes an aggregate from the repository based on a specification.
-    /// </summary>
-    /// <param name="specification">The specification to filter the aggregate to be removed.</param>
-    /// <returns>A <see cref="Result"/> indicating the outcome.</returns>
-    public Result Remove(ISpecification<TId, TAggregate> specification) => RemoveAsync(specification).GetAwaiter().GetResult();
-
-    /// <summary>
-    /// Removes an aggregate from the repository by its unique identifier.
-    /// </summary>
-    /// <param name="id">The unique identifier of the aggregate to be removed.</param>
-    /// <returns>A <see cref="Result"/> indicating the outcome.</returns>
-    public Result RemoveById(TId id) => RemoveByIdAsync(id).GetAwaiter().GetResult();
-
-    /// <summary>
-    /// Removes multiple aggregates from the repository based on a specification.
-    /// </summary>
-    /// <param name="specification">The specification to filter the aggregates to be removed.</param>
-    /// <returns>A <see cref="Result"/> indicating the outcome.</returns>
-    public Result RemoveRange(ISpecification<TId, TAggregate> specification) => RemoveRangeAsync(specification).GetAwaiter().GetResult();
-
-    #endregion
-
-    #region Async
-
-    /// <summary>
-    /// Asynchronously adds a new aggregate to the repository.
-    /// </summary>
-    /// <param name="entity">The aggregate to be added.</param>
-    /// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-    /// <returns>A <see cref="Task{TResult}"/> representing the asynchronous operation, containing a <see cref="Result{TAggregate}"/> indicating the outcome.</returns>
-    public async Task<Result<TAggregate>> AddAsync(TAggregate entity, CancellationToken cancellationToken = default)
-        => await this.Try(async () =>
+        try
+        {
+            if (!await _dbSet.AnyAsync(e => e.Id!.Equals(entity.Id), cancellationToken).ConfigureAwait(false))
             {
-                if (entity is null)
-                    return Result<TAggregate>.Invalid(new Error() { Message = "Entity cannot be null." });
-                await _dbSet.AddAsync(entity, cancellationToken);
-                return Result<TAggregate>.Success(entity);
-            })
-            .Catch(async (error) =>
-            {
-                _logger.LogError(error, "An error occurred while adding the entity.");
-                return await Task.FromResult(Result<TAggregate>.Error(error.Message));
-            })
-            .Apply() ?? Result<TAggregate>.Error("An error occurred while adding the entity.");
+                return Outcome<TAggregate>.Failure(new Error(
+                    ErrorCatalog.ResourceNotFound,
+                    ErrorCategory.NotFound,
+                    "Entity not found in the database."));
+            }
 
-    /// <summary>
-    /// Asynchronously adds multiple new aggregates to the repository.
-    /// </summary>
-    /// <param name="entities">A collection of aggregates to be added.</param>
-    /// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-    /// <returns>A <see cref="Task{TResult}"/> representing the asynchronous operation, containing a <see cref="Result{ICollection{TAggregate}}"/> indicating the outcome.</returns>
-    public async Task<Result<ICollection<TAggregate>>> AddRangeAsync(ICollection<TAggregate> entities, CancellationToken cancellationToken = default)
-        => await this.Try(async () =>
-            {
-                if (entities is null || entities.Count == 0)
-                    return Result<ICollection<TAggregate>>.Invalid(new Error() { Message = "Entities collection cannot be null or empty." });
-                await _dbSet.AddRangeAsync(entities, cancellationToken);
-                return Result<ICollection<TAggregate>>.Success(entities);
-            })
-            .Catch(async (error) =>
-            {
-                _logger.LogError(error, "An error occurred while adding the entities.");
-                return await Task.FromResult(Result<ICollection<TAggregate>>.Error(error.Message));
-            })
-            .Apply() ?? Result<ICollection<TAggregate>>.Error("An error occurred while adding the entities.");
+            _context.Entry(entity).State = EntityState.Modified;
+            return Outcome<TAggregate>.Success(entity);
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "An error occurred while updating the entity.");
+            return Outcome<TAggregate>.Failure(EfErrorTranslator.Translate(ex));
+        }
+    }
 
-    /// <summary>
-    /// Asynchronously updates an existing aggregate in the repository.
-    /// </summary>
-    /// <param name="entity">The aggregate to be updated.</param>
-    /// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-    /// <returns>A <see cref="Task{TResult}"/> representing the asynchronous operation, containing a <see cref="Result{TAggregate}"/> indicating the outcome.</returns>
-    public async Task<Result<TAggregate>> UpdateAsync(TAggregate entity, CancellationToken cancellationToken = default)
-        => await this.Try(async () =>
-            {
-                if (entity is null)
-                    return Result<TAggregate>.Invalid(new Error() { Message = "Entity cannot be null." });
-                if (entity.Id is null)
-                    return Result<TAggregate>.Invalid(new Error() { Message = "Entity ID cannot be null." });
-                if (!await _dbSet.AnyAsync(e => e.Id!.Equals(entity.Id), cancellationToken))
-                    return Result<TAggregate>.Invalid(new Error() { Message = "Entity not found in the database." });
+    public async Task<Outcome> RemoveAsync(ISpecification<TId, TAggregate> specification, CancellationToken cancellationToken = default)
+    {
+        if (specification.Criteria is null)
+        {
+            return Outcome.Failure(new Error(
+                ErrorCatalog.ValidationFailed,
+                ErrorCategory.Validation,
+                "The criteria of the specification cannot be null."));
+        }
 
-                _context.Entry(entity).State = EntityState.Modified;
-                return Result<TAggregate>.Success(entity);
-            })
-            .Catch(async (error) =>
-            {
-                _logger.LogError(error, "An error occurred while updating the entity.");
-                return await Task.FromResult(Result<TAggregate>.Error(error.Message));
-            })
-            .Apply() ?? Result<TAggregate>.Error("An error occurred while updating the entity.");
+        try
+        {
+            var entity = await _dbSet.FirstOrDefaultAsync(specification.Criteria, cancellationToken).ConfigureAwait(false);
+            if (entity != null)
+                _dbSet.Remove(entity);
 
-    /// <summary>
-    /// Asynchronously removes an aggregate from the repository based on a specification.
-    /// </summary>
-    /// <param name="specification">The specification to filter the aggregate to be removed.</param>
-    /// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-    /// <returns>A <see cref="Task{TResult}"/> representing the asynchronous operation, containing a <see cref="Result"/> indicating the outcome.</returns>
-    public async Task<Result> RemoveAsync(ISpecification<TId, TAggregate> specification, CancellationToken cancellationToken = default)
-        => await this.Try(async () =>
-            {
-                if (specification.Criteria is null)
-                    return Result.Invalid(new Error() { Message = "The criteria of the specification cannot be null." });
+            return Outcome.Success();
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "An error occurred while removing the entity by specification.");
+            return Outcome.Failure(EfErrorTranslator.Translate(ex));
+        }
+    }
 
-                var entity = await _dbSet.FirstOrDefaultAsync(specification.Criteria, cancellationToken);
-                if (entity != null)
-                    _dbSet.Remove(entity);
+    public async Task<Outcome> RemoveByIdAsync(TId id, CancellationToken cancellationToken = default)
+    {
+        if (id is null)
+        {
+            return Outcome.Failure(new Error(
+                ErrorCatalog.ValidationFailed,
+                ErrorCategory.Validation,
+                "ID cannot be null."));
+        }
 
-                return Result.Success();
-            })
-            .Catch(async (error) =>
-            {
-                _logger.LogError(error, "An error occurred while removing the entity by specification.");
-                return await Task.FromResult(Result.Error(error.Message));
-            })
-            .Apply() ?? Result.Error("An error occurred while removing the entity by specification.");
+        try
+        {
+            var entity = await _dbSet.FindAsync([id], cancellationToken).ConfigureAwait(false);
+            if (entity != null)
+                _dbSet.Remove(entity);
 
-    /// <summary>
-    /// Asynchronously removes an aggregate from the repository by its unique identifier.
-    /// </summary>
-    /// <param name="id">The unique identifier of the aggregate to be removed.</param>
-    /// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-    /// <returns>A <see cref="Task{TResult}"/> representing the asynchronous operation, containing a <see cref="Result"/> indicating the outcome.</returns>
-    public async Task<Result> RemoveByIdAsync(TId id, CancellationToken cancellationToken = default)
-        => await this.Try(async () =>
-            {
-                if (id is null)
-                    return Result.Invalid(new Error() { Message = "ID cannot be null." });
+            return Outcome.Success();
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "An error occurred while removing the entity by ID.");
+            return Outcome.Failure(EfErrorTranslator.Translate(ex));
+        }
+    }
 
-                var entity = await _dbSet.FindAsync([id], cancellationToken);
-                if (entity != null)
-                    _dbSet.Remove(entity);
+    public async Task<Outcome> RemoveRangeAsync(ISpecification<TId, TAggregate> specification, CancellationToken cancellationToken = default)
+    {
+        if (specification.Criteria is null)
+        {
+            return Outcome.Failure(new Error(
+                ErrorCatalog.ValidationFailed,
+                ErrorCategory.Validation,
+                "Filter expression cannot be null."));
+        }
 
-                return Result.Success();
-            })
-            .Catch(async (error) =>
-            {
-                _logger.LogError(error, "An error occurred while removing the entity by ID.");
-                return await Task.FromResult(Result.Error(error.Message));
-            })
-            .Apply() ?? Result.Error("An error occurred while removing the entity by ID.");
+        try
+        {
+            var entities = await _dbSet.Where(specification.Criteria).ToListAsync(cancellationToken).ConfigureAwait(false);
+            if (entities is not null && entities.Count != 0)
+                _dbSet.RemoveRange(entities);
 
-    /// <summary>
-    /// Asynchronously removes multiple aggregates from the repository based on a specification.
-    /// </summary>
-    /// <param name="specification">The specification to filter the aggregates to be removed.</param>
-    /// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-    /// <returns>A <see cref="Task{TResult}"/> representing the asynchronous operation, containing a <see cref="Result"/> indicating the outcome.</returns>
-    public async Task<Result> RemoveRangeAsync(ISpecification<TId, TAggregate> specification, CancellationToken cancellationToken = default)
-        => await this.Try(async () =>
-            {
-                if (specification.Criteria is null)
-                    return Result.Invalid(new Error() { Message = "Filter expression cannot be null." });
-
-                var entities = await _dbSet.Where(specification.Criteria).ToListAsync(cancellationToken);
-                if (entities is not null && entities.Count != 0)
-                    _dbSet.RemoveRange(entities);
-
-                return Result.Success();
-            })
-            .Catch(async (error) =>
-            {
-                _logger.LogError(error, "An error occurred while removing entities by specification.");
-                return await Task.FromResult(Result.Error(error.Message));
-            })
-            .Apply() ?? Result.Error("An error occurred while removing entities by specification.");
-
-    #endregion
-
-    #endregion
+            return Outcome.Success();
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "An error occurred while removing entities by specification.");
+            return Outcome.Failure(EfErrorTranslator.Translate(ex));
+        }
+    }
 }

@@ -1,0 +1,108 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://dsr.architecture/.claude/memory/actor-registry.schema.json",
+  "title": "Memory Write Actor Registry",
+  "description": "Normative shape of '.claude/memory/actor-registry.json', the list of principals authorized to sign memory-write tokens. See write-safety.md §16 (U-series). Registry updates are themselves authorized writes under the same authorization model (U4).",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "actorId",
+      "status",
+      "roles",
+      "proofs",
+      "createdAt",
+      "changeLog"
+    ],
+    "properties": {
+      "actorId": {
+        "type": "string",
+        "pattern": "^usr-[a-z0-9][a-z0-9\\-]{2,62}$",
+        "description": "Stable, non-reassignable identifier. No PII: use a project-local handle, not a legal name or email (U10)."
+      },
+      "status": {
+        "type": "string",
+        "enum": ["active", "retired"],
+        "description": "Current lifecycle state. Retired actors cannot sign new tokens; historical signatures remain valid for audit. Retirement is append-only (U6)."
+      },
+      "roles": {
+        "type": "array",
+        "minItems": 1,
+        "uniqueItems": true,
+        "items": {
+          "type": "string",
+          "enum": ["maintainer", "architect", "observer"]
+        },
+        "description": "Capability-granting labels. Cross-referenced against authorization-policy.schema.json. 'observer' has no write capabilities and cannot sign tokens; it exists for presence-only audit."
+      },
+      "proofs": {
+        "type": "array",
+        "minItems": 1,
+        "description": "Registered authentication materials. At least one required to sign. Multiple allowed to support key rotation.",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["method", "fingerprint", "registeredAt"],
+          "properties": {
+            "method": {
+              "type": "string",
+              "enum": ["ssh-ed25519", "ssh-ecdsa-p256", "pgp", "oidc-sub", "hmac-sha256"]
+            },
+            "fingerprint": {
+              "type": "string",
+              "pattern": "^sha256:[a-f0-9]{64}$",
+              "description": "SHA-256 fingerprint of the public key / credential. Private material is never stored in the registry."
+            },
+            "registeredAt": { "type": "string", "format": "date-time" },
+            "revokedAt": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Present iff the proof has been revoked. Revoked proofs cannot sign new tokens (A9) but do not retroactively invalidate past signatures (U6)."
+            }
+          }
+        }
+      },
+      "createdAt": { "type": "string", "format": "date-time" },
+      "retiredAt": {
+        "type": "string",
+        "format": "date-time",
+        "description": "Present iff status='retired'."
+      },
+      "changeLog": {
+        "type": "array",
+        "minItems": 1,
+        "description": "Append-only audit trail of registry modifications for this actor. Every change (add role, revoke proof, retire) appends one entry (U4, U6, U9).",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["at", "by", "change"],
+          "properties": {
+            "at": { "type": "string", "format": "date-time" },
+            "by": {
+              "type": "string",
+              "pattern": "^usr-[a-z0-9][a-z0-9\\-]{2,62}$",
+              "description": "actorId of the authorizer who made the change. Self-modifying registry entries are forbidden: 'by' MUST differ from this actor's actorId except for the initial bootstrap."
+            },
+            "change": {
+              "type": "string",
+              "description": "Short description, e.g. 'role-add:architect', 'proof-revoke:sha256:...', 'status-change:retired'."
+            },
+            "authorizationTokenId": {
+              "type": "string",
+              "pattern": "^auth-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+              "description": "Optional. tokenId of the authorization that gated this change. Absent only for the bootstrap entry."
+            }
+          }
+        }
+      }
+    },
+    "allOf": [
+      {
+        "if": { "properties": { "status": { "const": "retired" } }, "required": ["status"] },
+        "then": { "required": ["retiredAt"] },
+        "else": { "not": { "required": ["retiredAt"] } }
+      }
+    ]
+  }
+}

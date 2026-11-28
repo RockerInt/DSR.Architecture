@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net9.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <Authors>Jonathan Jimenez</Authors>
@@ -15,6 +15,15 @@
     <PackageProjectUrl>https://github.com/RockerInt/DSR.Architecture</PackageProjectUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <Version>1.0.5</Version>
+    <!--
+      Utilities is known debt (CLAUDE.md §J: Utilities -> MongoDB.Bson, Newtonsoft
+      exemption in ci.yml). The framework-wide latest-recommended level in
+      src/Directory.Build.props reports ~40 pre-existing CA findings here (CA1304/
+      CA1305/CA1311 culture, CA1720/CA1715 naming, CA2201). Fixing them would change
+      culture-sensitive behaviour or rename public members (L3), so this project
+      stays at the SDK default level until it is retired or redesigned.
+    -->
+    <AnalysisLevel>latest</AnalysisLevel>
   </PropertyGroup>
 
   <ItemGroup>
@@ -22,8 +31,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="MongoDB.Bson" Version="2.25.0" />
-    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <PackageReference Include="MongoDB.Bson" Version="3.6.0" />
   </ItemGroup>
 
 </Project>

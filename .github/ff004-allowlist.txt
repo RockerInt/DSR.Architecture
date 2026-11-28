@@ -1,0 +1,5 @@
+# FF-004 (sync-over-async) allowlist, read by .github/workflows/architecture-gates.yml.
+# One entry per line:  path | extended regex matched against the source line | justification
+# path is repo-relative (e.g. src/Dsr.Architecture.Infrastructure.Persistence.EntityFramework/X.cs).
+# Use it only for false positives (a .Result that is not a blocking Task access); every
+# entry needs a justification or the scan fails.

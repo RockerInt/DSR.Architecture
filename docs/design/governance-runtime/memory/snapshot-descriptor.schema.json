@@ -1,0 +1,68 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://dsr.architecture/.claude/memory/snapshot-descriptor.schema.json",
+  "title": "Memory Snapshot Descriptor",
+  "description": "Normative shape of the snapshot descriptor emitted for every evaluation. Read-only, append-only via telemetry. Never mutates patterns.json. See write-safety.md §9 (V-series).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "evaluationId",
+    "hash",
+    "loadedAt",
+    "recordCount",
+    "schemaVersion",
+    "sourcePath",
+    "degraded"
+  ],
+  "properties": {
+    "evaluationId": {
+      "type": "string",
+      "pattern": "^eval-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "description": "UUIDv4-style identifier, prefixed 'eval-'. Unique per evaluation; never reused (write-safety.md R-series). Ties the snapshot to the evaluation that consumed it."
+    },
+    "hash": {
+      "type": "string",
+      "pattern": "^(sha256:[a-f0-9]{64}|null)$",
+      "description": "SHA-256 digest of the raw bytes of patterns.json at load time, prefixed with 'sha256:'. The literal string 'null' is used iff degraded=true AND no bytes were read."
+    },
+    "loadedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 timestamp from the single monotonic clock source (write-safety.md T8)."
+    },
+    "recordCount": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Number of records in the snapshot. Zero if degraded."
+    },
+    "schemaVersion": {
+      "type": "string",
+      "description": "Identifier of schema.json at load time (its $id or a version tag). Tracks compatibility across schema evolutions."
+    },
+    "sourcePath": {
+      "type": "string",
+      "description": "Path from which the snapshot was loaded. Expected value: '.claude/memory/patterns.json'."
+    },
+    "degraded": {
+      "type": "boolean",
+      "description": "True iff the snapshot could not be loaded cleanly and the evaluation is proceeding with M=[]. Aligns with write-safety.md T9."
+    },
+    "degradedReason": {
+      "type": "string",
+      "enum": ["missing", "malformed", "size_exceeded", "schema_invalid", "io_error"],
+      "description": "Required when degraded=true. Forbidden when degraded=false."
+    },
+    "shortHash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{12}$",
+      "description": "First 12 characters of the hex digest. Presentation-only convenience per V8; derivable from 'hash' and never a substitute for it."
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "degraded": { "const": true } }, "required": ["degraded"] },
+      "then": { "required": ["degradedReason"] },
+      "else": { "not": { "required": ["degradedReason"] } }
+    }
+  ]
+}

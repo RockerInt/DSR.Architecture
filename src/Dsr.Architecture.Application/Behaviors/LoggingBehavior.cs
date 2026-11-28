@@ -1,61 +1,70 @@
-using Dsr.Architecture.Application.UseCases;
-using Dsr.Architecture.Domain.Result;
+using System.Diagnostics;
 using MediatR;
 using Microsoft.Extensions.Logging;
-using System.Diagnostics;
+using Dsr.Architecture.Application.Abstractions;
+using Dsr.Architecture.Application.Telemetry;
+using Dsr.Architecture.Application.UseCases;
+using Dsr.Architecture.Result;
 
 namespace Dsr.Architecture.Application.Behaviors;
 
 /// <summary>
-/// Central excecution manager of MediatR for logging of UseCases execution
+/// Logging behavior. Emits start/end log records with outcome and primary
+/// error category derived from <see cref="IResult.PrimaryCategory"/>.
 /// </summary>
-/// <typeparam name="TRequest"></typeparam>
-/// <typeparam name="TResponse"></typeparam>
-/// <param name="logger">Logger instance for logging information and errors</param>
-public class LoggingBehavior<TRequest, TResponse>(ILogger<LoggingBehavior<TRequest, TResponse>> logger)
+public sealed class LoggingBehavior<TRequest, TResponse>(
+    ILogger<LoggingBehavior<TRequest, TResponse>> logger,
+    ApplicationTelemetry telemetry,
+    IRequestSanitizer sanitizer,
+    ICorrelationContext correlation)
     : IPipelineBehavior<TRequest, TResponse>
-    where TRequest : IUseCase<TResponse>
+    where TRequest  : IUseCase<TResponse>
     where TResponse : IResult
 {
-
-    private readonly ILogger<LoggingBehavior<TRequest, TResponse>> _logger = logger;
-
-    /// <summary>
-    /// Handle method for logging the execution of the request and generating a response
-    /// </summary>
-    /// <param name="request">The request object</param>
-    /// <param name="next">Delegate to the next action in the pipeline</param>
-    /// <param name="cancellationToken">Token for cancelling the request</param>
-    /// <returns>A task that represents the asynchronous operation, containing the response</returns>
     public async Task<TResponse> Handle(
         TRequest request,
         RequestHandlerDelegate<TResponse> next,
         CancellationToken cancellationToken)
     {
-        var requestName = typeof(TRequest).Name;
-        var stopwatch = Stopwatch.StartNew();
+        var sw = Stopwatch.StartNew();
+        var correlationId = correlation.CorrelationId ?? string.Empty;
 
-        _logger.LogInformation(
-            "Handling {RequestName} {@Request}",
-            requestName, request);
+        if (logger.IsEnabled(LogLevel.Information))
+            logger.LogInformation(
+                "→ {Request} correlationId={CorrelationId} payload={Payload}",
+                typeof(TRequest).Name, correlationId, sanitizer.Redact(request));
 
-        var response = await next();
+        using var activity = telemetry.Source.StartActivity($"usecase.{typeof(TRequest).Name}");
+        activity?.SetTag("usecase.name", typeof(TRequest).Name);
+        if (!string.IsNullOrEmpty(correlationId))
+            activity?.SetTag("correlation.id", correlationId);
 
-        stopwatch.Stop();
-
-        if (response is IResult result && !(response.Status is ResultStatus.Ok or ResultStatus.NoContent or ResultStatus.Created))
+        try
         {
-            _logger.LogWarning(
-                "Handled {RequestName} with status {Status} in {Elapsed}ms with response {@Response}",
-                requestName, result.Status, stopwatch.ElapsedMilliseconds, response);
-        }
-        else
-        {
-            _logger.LogInformation(
-                "Handled {RequestName} successfully in {Elapsed}ms with response {@Response}",
-                requestName, stopwatch.ElapsedMilliseconds, response);
-        }
+            var response = await next(cancellationToken).ConfigureAwait(false);
+            sw.Stop();
 
-        return response;
+            var outcome  = response.IsSuccess ? "success" : "failure";
+            var category = response.PrimaryCategory?.ToString() ?? "none";
+            activity?.SetTag("usecase.outcome", outcome);
+            activity?.SetTag("usecase.category", category);
+
+            if (logger.IsEnabled(LogLevel.Information))
+                logger.LogInformation(
+                    "← {Request} outcome={Outcome} category={Category} correlationId={CorrelationId} durationMs={Duration}",
+                    typeof(TRequest).Name, outcome, category, correlationId, sw.ElapsedMilliseconds);
+
+            return response;
+        }
+        catch
+        {
+            sw.Stop();
+            activity?.SetStatus(ActivityStatusCode.Error);
+            if (logger.IsEnabled(LogLevel.Error))
+                logger.LogError(
+                    "✕ {Request} threw after {Duration}ms correlationId={CorrelationId}",
+                    typeof(TRequest).Name, sw.ElapsedMilliseconds, correlationId);
+            throw;
+        }
     }
 }

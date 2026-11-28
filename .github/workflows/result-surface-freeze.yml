@@ -1,0 +1,46 @@
+name: result-surface-freeze
+
+# RESULT-2026-Q2 public surface gate for Dsr.Architecture.Result.
+# The declared surface lives in src/Dsr.Architecture.Result/PublicAPI.Shipped.txt
+# and PublicAPI.Unshipped.txt, enforced by Microsoft.CodeAnalysis.PublicApiAnalyzers.
+# RS0016 (undeclared public symbol) and RS0017 (declared symbol removed or changed)
+# are build errors, so any member added, removed or changed must update those files
+# in the same PR, where the diff is reviewed.
+
+on:
+  pull_request:
+    paths:
+      - 'src/Dsr.Architecture.Result/**'
+      - '.github/workflows/result-surface-freeze.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/Dsr.Architecture.Result/**'
+
+concurrency:
+  group: result-surface-freeze-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  RESULT_PROJECT: src/Dsr.Architecture.Result/Dsr.Architecture.Result.csproj
+
+jobs:
+  surface-freeze:
+    name: PublicAPI surface freeze
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.x'
+
+      - name: Restore Result project
+        run: dotnet restore "$RESULT_PROJECT"
+
+      - name: Build Result project (RS0016/RS0017 are errors)
+        run: dotnet build "$RESULT_PROJECT" -c Release --no-restore -p:TreatWarningsAsErrors=true

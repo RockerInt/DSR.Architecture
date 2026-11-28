@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <DevelopmentDependency>true</DevelopmentDependency>
+    <IsRoslynComponent>true</IsRoslynComponent>
+    <AnalyzerLanguage>cs</AnalyzerLanguage>
+    <!--
+      CA1707 suppressed: DSR#### diagnostic IDs map 1:1 to type names for
+      discoverability (idiomatic in Roslyn analyzer packages).
+      RS1030 suppressed: per-type semantic-model lookups are used to walk
+      declaring syntax references for each implementer of the target
+      interface. The pattern is bounded (one tree per declaring partial) and
+      safe for this analyzer's scope.
+    -->
+    <NoWarn>$(NoWarn);CA1707;RS1030</NoWarn>
+    <Authors>Jonathan Jimenez</Authors>
+    <Company>Jonathan Jimenez</Company>
+    <Description>
+      Roslyn analyzers that enforce DSR.Architecture invariants at compile time:
+        DSR0003    — No direct (TResponse)(object) casts outside ResultFactory.
+        DSR0005    — IPipelineBehavior implementations must not reference IEventPublisher.
+        DSR0007    — IDomainEventDispatcher implementations must not reach broker/IO types.
+        DSR_DOM_001 — New DomainException throws are forbidden in Domain code (RESULT-2026-Q2, info).
+        DSR_RES_001 — Consumer assemblies must not use the reserved 'dsr.*' ErrorCode namespace (RESULT-2026-Q2, warning).
+        DSR_RES_002 — Error must be constructed with a catalog ErrorCode, not a raw string (RESULT-2026-Q2, warning).
+    </Description>
+    <PackageTags>analyzers;dsr-architecture;architecture-enforcement</PackageTags>
+    <Copyright>Copyright (c) 2025 Jonathan Jimenez</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/RockerInt/DSR.Architecture</PackageProjectUrl>
+    <Version>1.0.0</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.14.0" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" Version="3.11.0" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="$(OutputPath)\$(AssemblyName).dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+  </ItemGroup>
+
+</Project>

@@ -1,72 +1,82 @@
-﻿using Dsr.Architecture.Application.Abstractions;
-using Dsr.Architecture.Application.Behaviors;
-using Dsr.Architecture.Application.Policies;
-using Dsr.Architecture.Application.Settings;
+using System.Reflection;
+using FluentValidation;
+using MediatR;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Dsr.Architecture.Application.Abstractions;
+using Dsr.Architecture.Application.Behaviors;
+using Dsr.Architecture.Application.Settings;
+using Dsr.Architecture.Application.Telemetry;
+using Dsr.Architecture.Observability.DependencyInjection;
 
 namespace Dsr.Architecture.Application;
 
-/// <summary>
-/// Static class for dependency injection of application services.
-/// </summary>
 public static class DependencyInjection
 {
     /// <summary>
-    /// Adds application services to the specified <see cref="IServiceCollection"/> with default pipeline configuration.
+    /// Registers the Application pipeline. Order of <c>AddOpenBehavior</c>
+    /// calls determines order of execution — outermost first.
     /// </summary>
-    /// <param name="services">The <see cref="IServiceCollection"/> to add the services to.</param>
-    /// <returns>The <see cref="IServiceCollection"/> so that additional calls can be chained.</returns>
-    public static IServiceCollection AddApplicationServices(this IServiceCollection services)
-        => services.AddApplicationServices(_ => { });
-
-    /// <summary>
-    /// Adds application services to the specified <see cref="IServiceCollection"/>, allowing configuration of pipeline behaviors.
-    /// </summary>
-    /// <param name="services">The <see cref="IServiceCollection"/> to add the services to.</param>
-    /// <param name="configurePipeline">Delegate used to configure which behaviors are applied in the MediatR pipeline.</param>
-    /// <returns>The <see cref="IServiceCollection"/> so that additional calls can be chained.</returns>
-    public static IServiceCollection AddApplicationServices(
+    public static IServiceCollection AddDsrApplication(
         this IServiceCollection services,
-        Action<ApplicationPipelineOptions> configurePipeline)
+        IConfiguration configuration,
+        params Assembly[] scanAssemblies)
     {
-        // Central error policy
-        // Use TryAdd to allow consumers to easily override the default policy.
-        // This makes the library more robust, as it will respect any pre-existing
-        // registration for IErrorPolicy.
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        services.Configure<ApplicationPipelineOptions>(
+            configuration.GetSection(ApplicationPipelineOptions.SectionName));
+        services.Configure<LoggingRedactionOptions>(
+            configuration.GetSection(LoggingRedactionOptions.SectionName));
+
+        services.TryAddSingleton<ApplicationTelemetry>();
         services.TryAddSingleton<IErrorPolicy, DefaultErrorPolicy>();
+        services.TryAddSingleton<IRequestSanitizer, NoOpRequestSanitizer>();
 
-        var pipelineOptions = new ApplicationPipelineOptions();
-        configurePipeline(pipelineOptions);
+        // Framework-wide outcome telemetry seam.
+        services.AddDsrObservability();
 
-        services.AddMediatR(config =>
+        services.TryAddSingleton<DefaultCorrelationContext>();
+        services.TryAddSingleton<ICorrelationContext>(
+            sp => sp.GetRequiredService<DefaultCorrelationContext>());
+        services.TryAddSingleton<ICorrelationContextInitializer>(
+            sp => sp.GetRequiredService<DefaultCorrelationContext>());
+
+        services.TryAddScoped(typeof(ValidatorCache<>));
+        services.TryAddScoped(typeof(AuthorizerCache<>));
+        services.TryAddSingleton<MetricsSinkCache>();
+
+        var assemblies = scanAssemblies is { Length: > 0 }
+            ? scanAssemblies
+            : [typeof(DependencyInjection).Assembly];
+
+        services.AddMediatR(cfg =>
         {
-            config.RegisterServicesFromAssembly(typeof(ValidationBehavior<,>).Assembly);
+            cfg.RegisterServicesFromAssemblies(assemblies);
 
-            // Pipeline behaviors (outermost → innermost):
-            // Validation → Authorization → Logging → Metrics → ExceptionHandling → Idempotency → Transaction → Handler
-            if (pipelineOptions.UseValidation)
-                config.AddOpenBehavior(typeof(ValidationBehavior<,>));
-
-            if (pipelineOptions.UseAuthorization)
-                config.AddOpenBehavior(typeof(AuthorizationBehavior<,>));
-
-            if (pipelineOptions.UseLogging)
-                config.AddOpenBehavior(typeof(LoggingBehavior<,>));
-
-            if (pipelineOptions.UseMetrics)
-                config.AddOpenBehavior(typeof(MetricsBehavior<,>));
-
-            // Exception handling behavior is always applied.
-            config.AddOpenBehavior(typeof(ExceptionHandlingBehavior<,>));
-
-            if (pipelineOptions.UseIdempotency)
-                config.AddOpenBehavior(typeof(IdempotencyBehavior<,>));
-
-            if (pipelineOptions.UseTransaction)
-                config.AddOpenBehavior(typeof(TransactionBehavior<,>));
+            // Default order — outermost first:
+            //   1. Validation → 2. Authorization → 3. Logging →
+            //   4. Metrics → 5. ExceptionHandling → 6. Idempotency →
+            //   7. Transaction → 8. DomainEventDispatch.
+            cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
+            cfg.AddOpenBehavior(typeof(AuthorizationBehavior<,>));
+            cfg.AddOpenBehavior(typeof(LoggingBehavior<,>));
+            cfg.AddOpenBehavior(typeof(MetricsBehavior<,>));
+            cfg.AddOpenBehavior(typeof(ExceptionHandlingBehavior<,>));
+            cfg.AddOpenBehavior(typeof(IdempotencyBehavior<,>));
+            cfg.AddOpenBehavior(typeof(TransactionBehavior<,>));
+            cfg.AddOpenBehavior(typeof(DomainEventDispatchBehavior<,>));
         });
 
+        services.AddValidatorsFromAssemblies(assemblies, includeInternalTypes: true);
+
         return services;
+    }
+
+    private sealed class NoOpRequestSanitizer : IRequestSanitizer
+    {
+        public object? Redact(object? payload) => payload?.GetType().Name;
     }
 }

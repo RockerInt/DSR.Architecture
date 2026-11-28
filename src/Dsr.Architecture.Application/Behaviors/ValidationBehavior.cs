@@ -1,65 +1,53 @@
-﻿using Dsr.Architecture.Application.UseCases;
-using Dsr.Architecture.Domain.Result;
+using System.Collections.Immutable;
 using FluentValidation;
+using FluentValidation.Results;
 using MediatR;
 using Microsoft.Extensions.Logging;
+using Dsr.Architecture.Application.Results;
+using Dsr.Architecture.Application.UseCases;
+using Dsr.Architecture.Application.Validation;
+using Dsr.Architecture.Result;
 
 namespace Dsr.Architecture.Application.Behaviors;
 
-
 /// <summary>
-/// Central excecution manager of MediatR for validation of UseCases with FluentValidation
+/// Validation behavior. Runs every registered <see cref="IValidator{T}"/>
+/// for <typeparamref name="TRequest"/>; on failure builds a failure
+/// <typeparamref name="TResponse"/> carrying catalog-backed
+/// <see cref="Error"/> records. No exceptions as control flow.
 /// </summary>
-/// <typeparam name="TRequest"></typeparam>
-/// <typeparam name="TResponse"></typeparam>
-/// <param name="validators">Collection of validators for the request</param>
-/// <param name="logger">Logger instance for logging information and errors</param>
-public class ValidationBehavior<TRequest, TResponse>(IEnumerable<IValidator<TRequest>> validators, ILogger<ValidationBehavior<TRequest, TResponse>> logger)
+public sealed class ValidationBehavior<TRequest, TResponse>(
+    ValidatorCache<TRequest> validatorCache,
+    ILogger<ValidationBehavior<TRequest, TResponse>> logger)
     : IPipelineBehavior<TRequest, TResponse>
-    where TRequest : IUseCase<TResponse>
+    where TRequest  : IUseCase<TResponse>
     where TResponse : IResult
 {
-    /// <summary>
-    /// Collection of validators for the request
-    /// </summary>
-    private readonly IEnumerable<IValidator<TRequest>> _validators = validators;
-
-    /// <summary>
-    /// Logger instance for logging information and errors
-    /// </summary>
-    private readonly ILogger<ValidationBehavior<TRequest, TResponse>> _logger = logger;
-
-    /// <summary>
-    /// Handle method for processing the validation using FluentValidation
-    /// </summary>
-    /// <param name="request"></param>
-    /// <param name="next"></param>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
     public async Task<TResponse> Handle(
         TRequest request,
         RequestHandlerDelegate<TResponse> next,
         CancellationToken cancellationToken)
     {
-        if (!_validators.Any())
-            return await next();
+        var validators = validatorCache.Validators;
+        if (validators.Count == 0)
+            return await next(cancellationToken).ConfigureAwait(false);
 
-        var context = new ValidationContext<TRequest>(request);
-
-        var validationResults = await Task.WhenAll(
-            _validators.Select(v => v.ValidateAsync(context, cancellationToken)));
-
-        var errors = validationResults
-            .Where(r => !r.IsValid)
-            .SelectMany(r => r.AsErrors())
-            .ToList();
-
-        if (errors.Count != 0)
+        var ctx = new ValidationContext<TRequest>(request);
+        var failures = ImmutableArray.CreateBuilder<ValidationFailure>();
+        foreach (var validator in validators)
         {
-            _logger.LogError($"Validation for {typeof(TRequest).Name} with errors: {string.Join(", ", errors.Select(e => $"Property: {e.Identifier}, Error: {e.Message}"))}");
-            return (TResponse)(object)Result.Invalid(errors);
+            var result = await validator.ValidateAsync(ctx, cancellationToken).ConfigureAwait(false);
+            if (!result.IsValid) failures.AddRange(result.Errors);
         }
 
-        return await next();
+        if (failures.Count == 0)
+            return await next(cancellationToken).ConfigureAwait(false);
+
+        var errors = FluentValidationAdapter.ToErrors(new ValidationResult(failures));
+        if (logger.IsEnabled(LogLevel.Debug))
+            logger.LogDebug("{Request} failed validation with {Count} error(s).",
+                typeof(TRequest).Name, errors.Count);
+
+        return OutcomeResponseFactory.Failure<TResponse>(errors);
     }
 }

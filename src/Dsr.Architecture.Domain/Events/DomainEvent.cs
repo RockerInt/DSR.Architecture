@@ -11,6 +11,10 @@ public abstract record DomainEvent(EventMetadata Metadata) : IDomainEvent
     public Guid EventId { get; init; } = Guid.NewGuid();
     /// <summary>
     /// Date and time when the domain event occurred, in UTC.
+    /// Defaults to <see cref="DateTime.UtcNow"/> at construction time.
+    /// For deterministic behavior in tests or replays, set this property explicitly
+    /// via object-initializer syntax: <c>new ConcreteEvent(metadata) { OccurredOnUtc = fixedTime }</c>
+    /// or a <c>with</c> expression.
     /// </summary>
     public DateTime OccurredOnUtc { get; init; } = DateTime.UtcNow;
     /// <summary>

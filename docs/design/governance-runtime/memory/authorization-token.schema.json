@@ -1,0 +1,112 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://dsr.architecture/.claude/memory/authorization-token.schema.json",
+  "title": "Memory Write Authorization Token",
+  "description": "Normative shape of a verifiable authorization token that gates a single memory write. A token is a signed attestation binding (actor, intentId, preconditionHash, capability, issuedAt, expiresAt). See write-safety.md §14 (A-series), §15 (G-series).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "tokenId",
+    "intentId",
+    "preconditionHash",
+    "actor",
+    "capability",
+    "issuedAt",
+    "expiresAt",
+    "signature",
+    "signatureAlgorithm"
+  ],
+  "properties": {
+    "tokenId": {
+      "type": "string",
+      "pattern": "^auth-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "description": "UUIDv4-style identifier, prefixed 'auth-'. Unique per token; never reused (A9, R12)."
+    },
+    "intentId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_\\-]{8,64}$",
+      "description": "Identifier of the WriteIntent this token authorizes. Token is non-transferable: authorizing one intent never authorizes another (A5)."
+    },
+    "preconditionHash": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$",
+      "description": "File hash bound into the signed payload. Must equal WriteIntent.preconditionHash. Guards against token-to-intent mismatch and replay against a mutated file."
+    },
+    "actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["actorId", "proofFingerprint", "proofMethod"],
+      "description": "The authorizing principal. See actor-registry.schema.json.",
+      "properties": {
+        "actorId": {
+          "type": "string",
+          "pattern": "^usr-[a-z0-9][a-z0-9\\-]{2,62}$",
+          "description": "Stable, non-reassignable actor identifier. Must resolve in actor-registry.json with status='active'."
+        },
+        "proofFingerprint": {
+          "type": "string",
+          "pattern": "^sha256:[a-f0-9]{64}$",
+          "description": "SHA-256 fingerprint of the public key / credential that generated the signature. Must be registered for this actor (U2, U5)."
+        },
+        "proofMethod": {
+          "type": "string",
+          "enum": ["ssh-ed25519", "ssh-ecdsa-p256", "pgp", "oidc-sub", "hmac-sha256"],
+          "description": "Authentication method associated with proofFingerprint. Must be one of the methods registered for this actor."
+        }
+      }
+    },
+    "capability": {
+      "type": "string",
+      "enum": ["create", "updateStatus", "appendDecision", "markInert", "revive", "prune"],
+      "description": "The WriteIntent.kind this token authorizes. A token for kind X never authorizes kind Y (A3, A5)."
+    },
+    "issuedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the token was minted. Monotonic clock source (T8, X5)."
+    },
+    "expiresAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Token TTL endpoint. Default 15 minutes from issuedAt; maximum 60 minutes. Tokens past expiry are rejected with 'unauthorized_actor' (A6)."
+    },
+    "signature": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9+/]{43,}={0,2}$",
+      "description": "Base64-encoded signature over the canonical binding: concatenated UTF-8 bytes of tokenId|intentId|preconditionHash|actor.actorId|actor.proofFingerprint|capability|issuedAt|expiresAt, separated by U+001F. Verifies under proofFingerprint (A4)."
+    },
+    "signatureAlgorithm": {
+      "type": "string",
+      "enum": ["ed25519", "ecdsa-p256-sha256", "hmac-sha256", "rsa-pss-sha256"],
+      "description": "Signature algorithm. Must be consistent with proofMethod (e.g. ssh-ed25519 -> ed25519)."
+    },
+    "counterSignatures": {
+      "type": "array",
+      "description": "Present for two-actor capabilities (A8, G7). Each entry is an independent signed attestation by a second, distinct actor. MUST be absent for single-actor capabilities.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tokenId", "actor", "signature", "signatureAlgorithm", "signedAt"],
+        "properties": {
+          "tokenId": {
+            "type": "string",
+            "pattern": "^auth-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "actor": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["actorId", "proofFingerprint", "proofMethod"],
+            "properties": {
+              "actorId": { "type": "string", "pattern": "^usr-[a-z0-9][a-z0-9\\-]{2,62}$" },
+              "proofFingerprint": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
+              "proofMethod": { "type": "string", "enum": ["ssh-ed25519", "ssh-ecdsa-p256", "pgp", "oidc-sub", "hmac-sha256"] }
+            }
+          },
+          "signature": { "type": "string", "pattern": "^[A-Za-z0-9+/]{43,}={0,2}$" },
+          "signatureAlgorithm": { "type": "string", "enum": ["ed25519", "ecdsa-p256-sha256", "hmac-sha256", "rsa-pss-sha256"] },
+          "signedAt": { "type": "string", "format": "date-time" }
+        }
+      }
+    }
+  }
+}

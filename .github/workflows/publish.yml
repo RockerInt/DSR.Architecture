@@ -27,23 +27,75 @@ jobs:
               - 'src/Dsr.Architecture.Domain.Specifications/**'
             Dsr.Architecture.EventSourcing:
               - 'src/Dsr.Architecture.EventSourcing/**'
-            Dsr.Architecture.Outbox:
-              - 'src/Dsr.Architecture.Outbox/**'
-            Dsr.Architecture.Persistence.Abstractions:
-              - 'src/Dsr.Architecture.Persistence.Abstractions/**'
+            Dsr.Architecture.Infrastructure.Caching:
+              - 'src/Dsr.Architecture.Infrastructure.Caching/**'
+            Dsr.Architecture.Infrastructure.Persistence.Dapper:
+              - 'src/Dsr.Architecture.Infrastructure.Persistence.Dapper/**'
             Dsr.Architecture.Infrastructure.Persistence.EntityFramework:
               - 'src/Dsr.Architecture.Infrastructure.Persistence.EntityFramework/**'
             Dsr.Architecture.Infrastructure.Persistence.Mongo:
               - 'src/Dsr.Architecture.Infrastructure.Persistence.Mongo/**'
             Dsr.Architecture.Infrastructure.Provider:
               - 'src/Dsr.Architecture.Infrastructure.Provider/**'
+            Dsr.Architecture.Persistence.Abstractions:
+              - 'src/Dsr.Architecture.Persistence.Abstractions/**'
             Dsr.Architecture.TryCatch:
               - 'src/Dsr.Architecture.TryCatch/**'
             Dsr.Architecture.Utilities:
               - 'src/Dsr.Architecture.Utilities/**'
 
-  build-and-publish:
+  validate:
+    name: Validate (${{ matrix.project }})
     needs: changes
+    if: ${{ needs.changes.outputs.projects != '[]' }}
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        project: ${{ fromJSON(needs.changes.outputs.projects) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build (warnings as errors)
+        run: |
+          dotnet build \
+            src/${{ matrix.project }}/${{ matrix.project }}.csproj \
+            --configuration Release \
+            -p:TreatWarningsAsErrors=true
+
+      - name: Run related tests (if exist)
+        run: |
+          # Map project to test project(s)
+          TEST_PROJECTS=""
+          case "${{ matrix.project }}" in
+            Dsr.Architecture.Infrastructure.Persistence.EntityFramework)
+              TEST_PROJECTS="tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests.csproj"
+              ;;
+            Dsr.Architecture.Infrastructure.Persistence.Mongo)
+              TEST_PROJECTS="tests/Dsr.Architecture.Infrastructure.Persistence.Mongo.Tests/Dsr.Architecture.Infrastructure.Persistence.Mongo.Tests.csproj"
+              ;;
+            Dsr.Architecture.Infrastructure.Caching)
+              TEST_PROJECTS="tests/Dsr.Architecture.Infrastructure.Caching.Tests/Dsr.Architecture.Infrastructure.Caching.Tests.csproj"
+              ;;
+            Dsr.Architecture.Domain|Dsr.Architecture.Application|Dsr.Architecture.EventSourcing)
+              TEST_PROJECTS="tests/Dsr.Architecture.Eda.Tests/Dsr.Architecture.Eda.Tests.csproj"
+              ;;
+          esac
+
+          if [ -n "$TEST_PROJECTS" ]; then
+            echo "Running tests: $TEST_PROJECTS"
+            dotnet test "$TEST_PROJECTS" --logger "console;verbosity=normal"
+          else
+            echo "No test project mapped for ${{ matrix.project }} — build-only gate"
+          fi
+
+  build-and-publish:
+    name: Publish (${{ matrix.project }})
+    needs: [changes, validate]
     if: ${{ needs.changes.outputs.projects != '[]' }}
     runs-on: ubuntu-latest
     strategy:
@@ -52,12 +104,12 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v3
+        uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '9.0.x'
+          dotnet-version: '10.0.x'
 
       - name: Restore dependencies
         run: dotnet restore src/${{ matrix.project }}/${{ matrix.project }}.csproj

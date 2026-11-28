@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <PackageId>Dsr.Architecture.Infrastructure.Persistence.Dapper</PackageId>
+    <Authors>Jonathan Jimenez</Authors>
+    <Company>Jonathan Jimenez</Company>
+    <Description>
+      Dapper persistence library for DSR.Architecture. Provides high-performance repository implementations with specification pattern support, enabling scalable, modular, and testable enterprise solutions.
+    </Description>
+    <PackageTags>infrastructure;persistence;dapper;repository;sql;data-access;architecture;modular;enterprise;dsr-architecture</PackageTags>
+    <Copyright>Copyright (c) 2025 Jonathan Jimenez</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/RockerInt/DSR.Architecture</PackageProjectUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <Version>1.0.0</Version>
+    <!--
+      CS0618: this provider implements the obsolete IAnalyticsSpecification API
+      (removal: V15, CLAUDE.md §E.6 and §J "three coexisting analytics APIs").
+      Suppressed for this project until the V15 removal deletes the implementation.
+    -->
+    <NoWarn>$(NoWarn);CS0618</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Dsr.Architecture.Persistence.Abstractions\Dsr.Architecture.Persistence.Abstractions.csproj" />
+    <!-- RESULT-2026-Q2 Phase 1: V2 Error catalog consumed by Errors/DapperErrorTranslator.cs -->
+    <ProjectReference Include="..\Dsr.Architecture.Result\Dsr.Architecture.Result.csproj" />
+    <PackageReference Include="Dsr.Architecture.TryCatch" Version="1.0.0" />
+    <PackageReference Include="Dapper" Version="2.1.66" />
+    <PackageReference Include="Dapper.Contrib" Version="2.0.78" />
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="6.0.2" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.3" />
+    <PackageReference Include="Npgsql" Version="9.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.3" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.3" />
+  </ItemGroup>
+
+</Project>

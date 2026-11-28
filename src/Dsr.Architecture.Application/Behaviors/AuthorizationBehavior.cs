@@ -1,55 +1,56 @@
-using Dsr.Architecture.Application.Abstractions;
-using Dsr.Architecture.Application.UseCases;
-using Dsr.Architecture.Domain.Result;
 using MediatR;
 using Microsoft.Extensions.Logging;
+using Dsr.Architecture.Application.Results;
+using Dsr.Architecture.Application.UseCases;
+using Dsr.Architecture.Result;
 
 namespace Dsr.Architecture.Application.Behaviors;
 
 /// <summary>
-/// Pipeline behavior that performs authorization checks before executing a use case handler.
-/// It delegates decision logic to one or more <see cref="IUseCaseAuthorizer{TRequest}"/> implementations.
+/// Authorization behavior. Resolves a <see cref="Abstractions.IUseCaseAuthorizer{TRequest}"/>
+/// if one is registered; on failure short-circuits with an <see cref="Outcome"/>
+/// carrying <see cref="ErrorCatalog.AuthzUnauthorized"/> or
+/// <see cref="ErrorCatalog.AuthzForbidden"/>.
 /// </summary>
-/// <typeparam name="TRequest">The request type.</typeparam>
-/// <typeparam name="TResponse">The response type.</typeparam>
-public class AuthorizationBehavior<TRequest, TResponse>(
-    IEnumerable<IUseCaseAuthorizer<TRequest>> authorizers,
+public sealed class AuthorizationBehavior<TRequest, TResponse>(
+    AuthorizerCache<TRequest> authorizerCache,
     ILogger<AuthorizationBehavior<TRequest, TResponse>> logger)
     : IPipelineBehavior<TRequest, TResponse>
-    where TRequest : IUseCase<TResponse>
+    where TRequest  : IUseCase<TResponse>
     where TResponse : IResult
 {
-    private readonly IReadOnlyCollection<IUseCaseAuthorizer<TRequest>> _authorizers = authorizers.ToList();
-    private readonly ILogger<AuthorizationBehavior<TRequest, TResponse>> _logger = logger;
-
     public async Task<TResponse> Handle(
         TRequest request,
         RequestHandlerDelegate<TResponse> next,
         CancellationToken cancellationToken)
     {
-        if (_authorizers.Count == 0)
+        var authorizer = authorizerCache.Authorizer;
+        if (authorizer is null)
+            return await next(cancellationToken).ConfigureAwait(false);
+
+        var outcome = await authorizer.AuthorizeAsync(request, cancellationToken).ConfigureAwait(false);
+        if (outcome.IsSuccess)
+            return await next(cancellationToken).ConfigureAwait(false);
+
+        var errorCount = outcome.Errors?.Count ?? 0;
+        if (errorCount == 0)
         {
-            return await next();
+            // default(Outcome) from a misbehaving authorizer — fail-closed
+            // with a classified Forbidden so the caller never sees IsSuccess=false
+            // with an unreadable failure.
+            var fallback = new Error(ErrorCatalog.AuthzForbidden, ErrorCategory.Forbidden,
+                "Authorization denied (authorizer returned uninitialized outcome).");
+            if (logger.IsEnabled(LogLevel.Warning))
+                logger.LogWarning(
+                    "Authorizer for {Request} returned uninitialized outcome; defaulting to Forbidden.",
+                    typeof(TRequest).Name);
+            return OutcomeResponseFactory.Failure<TResponse>(fallback, outcome.CorrelationId);
         }
 
-        var requestName = typeof(TRequest).Name;
+        if (logger.IsEnabled(LogLevel.Information))
+            logger.LogInformation("Authorization denied for {Request}: {Code}",
+                typeof(TRequest).Name, outcome.Errors![0].Code);
 
-        foreach (var authorizer in _authorizers)
-        {
-            var result = await authorizer.AuthorizeAsync(request, cancellationToken);
-
-            if (!result.IsSuccess)
-            {
-                _logger.LogWarning(
-                    "Authorization failed for {RequestName} with status {Status}",
-                    requestName,
-                    result.Status);
-
-                return (TResponse)(object)result;
-            }
-        }
-
-        return await next();
+        return OutcomeResponseFactory.Failure<TResponse>(outcome.Errors!, outcome.CorrelationId);
     }
 }
-

@@ -1,18 +1,28 @@
-﻿namespace Dsr.Architecture.Domain.Entities;
+namespace Dsr.Architecture.Domain.Entities;
 
 /// <summary>
-/// Abstract base class for an entity with a dynamic identifier.
+/// Abstract base class for an entity with a object identifier.
 /// </summary>
-/// <remarks>
-/// Constructor for the Entity class.
-/// </remarks>
-/// <param name="id">Dynamic identifier for the entity.</param>
-public abstract class Entity(dynamic? id) : IEntity
+public abstract class Entity : IEntity
 {
+    /// <summary>
+    /// Initializes a new entity with a object identifier.
+    /// </summary>
+    /// <param name="id">Dynamic identifier for the entity.</param>
+    /// <param name="createDate">
+    /// Creation timestamp. Defaults to <see cref="DateTime.UtcNow"/> when <see langword="null"/>.
+    /// Pass an explicit value in aggregate factories or tests for deterministic behavior.
+    /// </param>
+    protected Entity(object? id, DateTime? createDate = null)
+    {
+        Id = id;
+        CreateDate = createDate ?? DateTime.UtcNow;
+    }
+
     /// <summary>
     /// Dynamic identifier for the entity.
     /// </summary>
-    public dynamic? Id { get; set; } = id;
+    public object? Id { get; set; }
 
     /// <summary>
     /// Indicates whether the entity is enabled.
@@ -22,7 +32,12 @@ public abstract class Entity(dynamic? id) : IEntity
     /// <summary>
     /// Date and time when the entity was created.
     /// </summary>
-    public DateTime CreateDate { get; set; } = DateTime.UtcNow;
+    public DateTime CreateDate { get; set; }
+
+    /// <summary>
+    /// Date and time when the entity was last modified.
+    /// </summary>
+    public DateTime? ModifyDate { get; set; }
 
     public override bool Equals(object? obj)
     {
@@ -50,11 +65,15 @@ public abstract class Entity<TId> : Entity, IEntity<TId>
     where TId : IEquatable<TId>, IComparable<TId>
 {
     /// <summary>
-    /// Constructor for the Entity class with a strongly-typed identifier.
+    /// Initializes a new entity with a strongly-typed identifier.
     /// </summary>
     /// <param name="id">Strongly-typed identifier for the entity.</param>
-    public Entity(TId? id)
-        : base(id)
+    /// <param name="createDate">
+    /// Creation timestamp. Defaults to <see cref="DateTime.UtcNow"/> when <see langword="null"/>.
+    /// Pass an explicit value in aggregate factories or tests for deterministic behavior.
+    /// </param>
+    protected Entity(TId? id, DateTime? createDate = null)
+        : base(id, createDate)
         => Id = id;
 
     /// <summary>
@@ -65,11 +84,10 @@ public abstract class Entity<TId> : Entity, IEntity<TId>
         get => (TId?)base.Id;
         set => base.Id = value;
     }
+
     /// <summary>
     /// Determines whether the specified object is equal to the current entity based on the identifier.
     /// </summary>
-    /// <param name="obj"></param>
-    /// <returns></returns>
     public override bool Equals(object? obj)
     {
         if (obj is not Entity<TId> other)
@@ -83,11 +101,10 @@ public abstract class Entity<TId> : Entity, IEntity<TId>
 
         return Id?.Equals(other.Id) ?? other.Id == null;
     }
+
     /// <summary>
     /// Returns a hash code for the entity based on its type and identifier.
     /// </summary>
-    /// <returns></returns>
     public override int GetHashCode()
         => HashCode.Combine(GetType(), Id);
 }
-

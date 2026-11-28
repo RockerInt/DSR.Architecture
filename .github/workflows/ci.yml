@@ -1,0 +1,376 @@
+name: CI
+
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'tools/Dsr.Qgs/**'
+      - '.github/workflows/ci.yml'
+      - '.github/scripts/**'
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'tools/Dsr.Qgs/**'
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  build-all:
+    name: Build (All Projects)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.x'
+
+      - name: Restore
+        run: dotnet restore src/Dsr.Architecture.sln
+
+      - name: Build (Release, warnings as errors)
+        run: dotnet build src/Dsr.Architecture.sln -c Release --no-restore -p:TreatWarningsAsErrors=true
+
+  test-unit:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    needs: build-all
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.x'
+
+      - name: Restore & Build
+        run: dotnet build src/Dsr.Architecture.sln -c Release
+
+      # Not in the solution, so restore it here (the solution build does not).
+      # Needs Docker: SQL Server via Testcontainers (GitHub ubuntu runners provide it).
+      - name: Run EF Tests (Unit + FitnessFunction)
+        run: |
+          dotnet test \
+            tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests.csproj \
+            --logger "console;verbosity=normal" \
+            --logger "trx;LogFileName=ef.trx" \
+            --results-directory test-results/
+          .github/scripts/assert-tests-ran.sh test-results/ef.trx
+
+      - name: Run Caching Tests
+        run: |
+          dotnet test \
+            tests/Dsr.Architecture.Infrastructure.Caching.Tests/Dsr.Architecture.Infrastructure.Caching.Tests.csproj \
+            --no-restore \
+            --logger "console;verbosity=normal" \
+            --logger "trx;LogFileName=caching.trx" \
+            --results-directory test-results/
+          .github/scripts/assert-tests-ran.sh test-results/caching.trx
+
+      - name: Run EDA Tests
+        run: |
+          dotnet test \
+            tests/Dsr.Architecture.Eda.Tests/Dsr.Architecture.Eda.Tests.csproj \
+            --no-restore \
+            --logger "console;verbosity=normal" \
+            --logger "trx;LogFileName=eda.trx" \
+            --results-directory test-results/
+          .github/scripts/assert-tests-ran.sh test-results/eda.trx
+
+      - name: Run Application Tests (full suite)
+        run: |
+          dotnet test \
+            tests/Dsr.Architecture.Application.Tests/Dsr.Architecture.Application.Tests.csproj \
+            --no-restore \
+            --logger "console;verbosity=normal" \
+            --logger "trx;LogFileName=application.trx" \
+            --results-directory test-results/
+          .github/scripts/assert-tests-ran.sh test-results/application.trx
+
+      - name: Run Api Tests (full suite)
+        run: |
+          dotnet test \
+            tests/Dsr.Architecture.Api.Tests/Dsr.Architecture.Api.Tests.csproj \
+            --no-restore \
+            --logger "console;verbosity=normal" \
+            --logger "trx;LogFileName=api.trx" \
+            --results-directory test-results/
+          .github/scripts/assert-tests-ran.sh test-results/api.trx
+
+      - name: Run Observability Tests
+        run: |
+          dotnet test \
+            tests/Dsr.Architecture.Observability.Tests/Dsr.Architecture.Observability.Tests.csproj \
+            --no-restore \
+            --logger "console;verbosity=normal" \
+            --logger "trx;LogFileName=observability.trx" \
+            --results-directory test-results/
+          .github/scripts/assert-tests-ran.sh test-results/observability.trx
+
+      - name: Run Analyzers Tests
+        run: |
+          dotnet test \
+            tests/Dsr.Architecture.Analyzers.Tests/Dsr.Architecture.Analyzers.Tests.csproj \
+            --no-restore \
+            --logger "console;verbosity=normal" \
+            --logger "trx;LogFileName=analyzers.trx" \
+            --results-directory test-results/
+          .github/scripts/assert-tests-ran.sh test-results/analyzers.trx
+
+      - name: Run Greenfield sample Tests
+        run: |
+          dotnet test \
+            tests/Dsr.Architecture.Samples.Greenfield.Tests/Dsr.Architecture.Samples.Greenfield.Tests.csproj \
+            --no-restore \
+            --logger "console;verbosity=normal" \
+            --logger "trx;LogFileName=greenfield.trx" \
+            --results-directory test-results/
+          .github/scripts/assert-tests-ran.sh test-results/greenfield.trx
+
+      # Not in the solution (tools/Dsr.Qgs), so restore it here.
+      - name: Run QGS Tests
+        run: |
+          dotnet test \
+            tests/Dsr.Qgs.Tests/Dsr.Qgs.Tests.csproj \
+            --logger "console;verbosity=normal" \
+            --logger "trx;LogFileName=qgs.trx" \
+            --results-directory test-results/
+          .github/scripts/assert-tests-ran.sh test-results/qgs.trx
+
+  test-integration:
+    name: Integration Tests (Testcontainers)
+    runs-on: ubuntu-latest
+    needs: build-all
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.x'
+
+      - name: Restore & Build
+        run: dotnet build src/Dsr.Architecture.sln -c Release
+
+      # Needs Docker: MongoDB replica set via Testcontainers.
+      - name: Run Mongo Tests
+        run: |
+          dotnet test \
+            tests/Dsr.Architecture.Infrastructure.Persistence.Mongo.Tests/Dsr.Architecture.Infrastructure.Persistence.Mongo.Tests.csproj \
+            --no-restore \
+            --logger "console;verbosity=normal" \
+            --logger "trx;LogFileName=mongo.trx" \
+            --results-directory test-results/
+          .github/scripts/assert-tests-ran.sh test-results/mongo.trx
+
+      # Needs Docker: NATS via Testcontainers (broker tests skip only when Docker is absent).
+      - name: Run NATS Tests
+        run: |
+          dotnet test \
+            tests/Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests/Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests.csproj \
+            --no-restore \
+            --logger "console;verbosity=normal" \
+            --logger "trx;LogFileName=nats.trx" \
+            --results-directory test-results/
+          .github/scripts/assert-tests-ran.sh test-results/nats.trx
+
+  dependency-direction:
+    name: Dependency Direction (Cardinal Rule 1)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate dependency graph
+        run: |
+          set -euo pipefail
+          FAIL=0
+
+          # Leaf packages: Result (no references) and Observability (Result only)
+          # sit below Domain and carry no provider or layer concepts, so any layer
+          # may reference them without reversing the inward flow (CLAUDE.md §C.1).
+          echo "=== Checking leaf packages (Result: none; Observability: Result only) ==="
+          if grep -q '<ProjectReference' src/Dsr.Architecture.Result/Dsr.Architecture.Result.csproj 2>/dev/null; then
+            echo "FAIL: Result is a leaf package and must have no ProjectReference"
+            FAIL=1
+          fi
+          INVALID_OBS=$(grep '<ProjectReference' src/Dsr.Architecture.Observability/Dsr.Architecture.Observability.csproj \
+            | grep -v 'Dsr\.Architecture\.Result\.csproj' || true)
+          if [ -n "$INVALID_OBS" ]; then
+            echo "FAIL: Observability may reference only Result:"
+            echo "$INVALID_OBS"
+            FAIL=1
+          fi
+
+          echo "=== Checking Domain (only the Result leaf package allowed) ==="
+          INVALID_DOM=$(grep '<ProjectReference' src/Dsr.Architecture.Domain/Dsr.Architecture.Domain.csproj \
+            | grep -v 'Dsr\.Architecture\.Result\.csproj' || true)
+          if [ -n "$INVALID_DOM" ]; then
+            echo "FAIL: Domain has ProjectReference — Cardinal Rule 1 violation:"
+            echo "$INVALID_DOM"
+            FAIL=1
+          fi
+
+          # FS-ARCH-C temporary exceptions (docs/Claude/featurespecs/FS-ARCH-C.json).
+          # After the expiry date the job fails until the exceptions are resolved or renewed.
+          ARCH_C_EXPIRES=2027-02-28
+          if [[ "$(date -u +%F)" > "$ARCH_C_EXPIRES" ]]; then
+            echo "FAIL: FS-ARCH-C exceptions expired on $ARCH_C_EXPIRES"
+            FAIL=1
+          fi
+
+          echo "=== Checking Application (Persistence.Abstractions, Domain + leaf packages Result, Observability) ==="
+          # Domain is allowed: it sits further inward (CLAUDE.md §C.1); main referenced it as a package.
+          # FS-ARCH-C-01 (Application.csproj only): Application -> Infrastructure.EDA.Abstractions breaks
+          # Cardinal Rule 1 (IEventPublisher, IMessageContext, MessageEnvelope, IIntegrationEventHandler).
+          INVALID_APP=$(grep '<ProjectReference' src/Dsr.Architecture.Application/Dsr.Architecture.Application.csproj \
+            | grep -v 'Persistence\.Abstractions' \
+            | grep -v 'Dsr\.Architecture\.Domain\.csproj' \
+            | grep -v 'Dsr\.Architecture\.Result\.csproj' \
+            | grep -v 'Dsr\.Architecture\.Observability\.csproj' \
+            | grep -v 'Dsr\.Architecture\.Infrastructure\.EDA\.Abstractions\.csproj' || true)
+          if [ -n "$INVALID_APP" ]; then
+            echo "FAIL: Application has invalid ProjectReference:"
+            echo "$INVALID_APP"
+            FAIL=1
+          fi
+
+          echo "=== Checking EventSourcing (no infrastructure refs) ==="
+          INVALID_ES=$(grep '<ProjectReference' src/Dsr.Architecture.EventSourcing/Dsr.Architecture.EventSourcing.csproj \
+            | grep -i 'Infrastructure\|Persistence\.\(EntityFramework\|Mongo\|Dapper\)' || true)
+          if [ -n "$INVALID_ES" ]; then
+            echo "FAIL: EventSourcing has infrastructure ProjectReference"
+            FAIL=1
+          fi
+
+          echo "=== Checking TryCatch (zero dependencies) ==="
+          if grep -q '<ProjectReference' src/Dsr.Architecture.TryCatch/Dsr.Architecture.TryCatch.csproj 2>/dev/null; then
+            echo "FAIL: TryCatch has ProjectReference — should be standalone"
+            FAIL=1
+          fi
+
+          if [ "$FAIL" -eq 1 ]; then
+            exit 1
+          fi
+          echo "Dependency direction: ALL CHECKS PASSED"
+
+  provider-leakage:
+    name: Provider Leakage (Cardinal Rule 2)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Scan for provider types in abstraction layers
+        run: |
+          set -euo pipefail
+          FAIL=0
+
+          # Packages that MUST be provider-agnostic
+          TARGETS=(
+            "src/Dsr.Architecture.Domain"
+            "src/Dsr.Architecture.Application"
+            "src/Dsr.Architecture.Persistence.Abstractions"
+          )
+
+          PATTERNS=(
+            "Microsoft.EntityFrameworkCore"
+            "MongoDB.Driver"
+            "MongoDB.Bson"
+            "Dapper"
+            "StackExchange.Redis"
+          )
+
+          for target in "${TARGETS[@]}"; do
+            for pattern in "${PATTERNS[@]}"; do
+              FOUND=$(grep -rn --include="*.cs" "$pattern" "$target" 2>/dev/null || true)
+              if [ -n "$FOUND" ]; then
+                echo "FAIL: $target contains '$pattern':"
+                echo "$FOUND"
+                FAIL=1
+              fi
+            done
+          done
+
+          # Known debt: Domain.Specifications -> EF Core (DEBT-001)
+          SPEC_LEAK=$(grep -rn --include="*.cs" "Microsoft.EntityFrameworkCore" \
+            src/Dsr.Architecture.Domain.Specifications/ 2>/dev/null || true)
+          if [ -n "$SPEC_LEAK" ]; then
+            echo "INFO: Domain.Specifications has EF Core reference (DEBT-001 — tracked, not blocking)"
+          fi
+
+          # Known debt: Utilities -> MongoDB.Bson (DEBT-002)
+          UTIL_LEAK=$(grep -rn --include="*.cs" "MongoDB.Bson" \
+            src/Dsr.Architecture.Utilities/ 2>/dev/null || true)
+          if [ -n "$UTIL_LEAK" ]; then
+            echo "INFO: Utilities has MongoDB.Bson reference (DEBT-002 — tracked, not blocking)"
+          fi
+
+          if [ "$FAIL" -eq 1 ]; then
+            exit 1
+          fi
+          echo "Provider leakage scan: ALL CHECKS PASSED"
+
+  forbidden-patterns:
+    name: Forbidden Patterns (Section F)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Scan for forbidden patterns
+        run: |
+          set -euo pipefail
+          FAIL=0
+          # grep -rn prefixes "file:line:", so a comment filter must skip that prefix.
+          COMMENT_LINE='^[^:]+:[0-9]+:[[:space:]]*//'
+
+          echo "=== Checking for Expression.Invoke in specifications ==="
+          # Match call sites only ("Expression.Invoke("), not the name inside strings or docs.
+          EXPR_INV=$(grep -rnE --include="*.cs" 'Expression\.Invoke[[:space:]]*\(' \
+            src/Dsr.Architecture.Domain.Specifications/ \
+            src/Dsr.Architecture.Infrastructure.Persistence.EntityFramework/ \
+            2>/dev/null | grep -vE "$COMMENT_LINE" | grep -v 'ParameterRebinder' || true)
+          if [ -n "$EXPR_INV" ]; then
+            echo "FAIL: Expression.Invoke in specification code:"
+            echo "$EXPR_INV"
+            FAIL=1
+          fi
+
+          echo "=== Checking for Newtonsoft.Json in new code ==="
+          # Known debt: TryCatch and Utilities (already [Obsolete])
+          NEWTONSOFT=$(grep -rn --include="*.cs" 'Newtonsoft\.Json' src/ \
+            --exclude-dir="Dsr.Architecture.TryCatch" \
+            --exclude-dir="Dsr.Architecture.Utilities" \
+            2>/dev/null | grep -vE "$COMMENT_LINE" || true)
+          if [ -n "$NEWTONSOFT" ]; then
+            echo "FAIL: Newtonsoft.Json in non-exempted code:"
+            echo "$NEWTONSOFT"
+            FAIL=1
+          fi
+
+          echo "=== Checking for sync-over-async in persistence ==="
+          SYNC_ASYNC=$(grep -rn --include="*.cs" \
+            -E '\.GetAwaiter\(\)\.GetResult\(\)' \
+            src/Dsr.Architecture.Infrastructure.Persistence.EntityFramework/ \
+            src/Dsr.Architecture.Infrastructure.Persistence.Mongo/ \
+            src/Dsr.Architecture.Infrastructure.Persistence.Dapper/ \
+            2>/dev/null | grep -vE "$COMMENT_LINE" || true)
+          if [ -n "$SYNC_ASYNC" ]; then
+            echo "FAIL: Sync-over-async in persistence layer:"
+            echo "$SYNC_ASYNC"
+            FAIL=1
+          fi
+
+          if [ "$FAIL" -eq 1 ]; then
+            exit 1
+          fi
+          echo "Forbidden patterns scan: ALL CHECKS PASSED"

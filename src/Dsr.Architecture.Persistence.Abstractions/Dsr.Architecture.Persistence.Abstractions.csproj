@@ -23,7 +23,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Dsr.Architecture.Domain.Specifications" Version="1.0.5" />
+    <ProjectReference Include="..\Dsr.Architecture.Domain.Specifications\Dsr.Architecture.Domain.Specifications.csproj" />
   </ItemGroup>
 
 </Project>

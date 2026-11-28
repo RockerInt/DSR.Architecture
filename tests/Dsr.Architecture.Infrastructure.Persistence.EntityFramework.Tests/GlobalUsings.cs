@@ -1,0 +1,14 @@
+global using System.Linq.Expressions;
+global using FluentAssertions;
+global using Microsoft.EntityFrameworkCore;
+global using Microsoft.Extensions.Logging.Abstractions;
+global using Xunit;
+global using Dsr.Architecture.Domain.Aggregates;
+global using Dsr.Architecture.Result;
+global using Dsr.Architecture.Domain.Specifications;
+global using Dsr.Architecture.Domain.Specifications.Enums;
+global using Dsr.Architecture.Domain.Specifications.Interfaces;
+global using Dsr.Architecture.Infrastructure.Persistence.EntityFramework.CompiledQueries;
+global using Dsr.Architecture.Infrastructure.Persistence.EntityFramework.CompiledQueries.Interfaces;
+global using Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests.Infrastructure;
+global using Dsr.Architecture.Persistence.Abstractions;

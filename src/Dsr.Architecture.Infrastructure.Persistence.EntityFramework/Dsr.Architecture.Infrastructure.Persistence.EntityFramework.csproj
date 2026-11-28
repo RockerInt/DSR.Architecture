@@ -15,6 +15,12 @@
     <PackageProjectUrl>https://github.com/RockerInt/DSR.Architecture</PackageProjectUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <Version>1.0.5</Version>
+    <!--
+      CS0618: this provider implements the obsolete IAnalyticsSpecification API
+      (removal: V15, CLAUDE.md §E.6 and §J "three coexisting analytics APIs").
+      Suppressed for this project until the V15 removal deletes the implementation.
+    -->
+    <NoWarn>$(NoWarn);CS0618</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -22,9 +28,16 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Dsr.Architecture.Persistence.Abstractions" Version="1.0.7" />
+    <ProjectReference Include="..\Dsr.Architecture.Persistence.Abstractions\Dsr.Architecture.Persistence.Abstractions.csproj" />
+    <!-- RESULT-2026-Q2 Phase 1: V2 Error catalog consumed by Errors/EfErrorTranslator.cs -->
+    <ProjectReference Include="..\Dsr.Architecture.Result\Dsr.Architecture.Result.csproj" />
     <PackageReference Include="Dsr.Architecture.TryCatch" Version="1.0.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.3" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Dsr.Architecture.Domain.Specifications\Dsr.Architecture.Domain.Specifications.csproj" />
   </ItemGroup>
 
   <ItemGroup>

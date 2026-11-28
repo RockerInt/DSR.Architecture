@@ -1,21 +1,20 @@
-using Dsr.Architecture.Domain.Result;
-
 namespace Dsr.Architecture.Application.Abstractions;
 
 /// <summary>
-/// Abstraction for storing and retrieving results of idempotent commands.
-/// Implementations are responsible for durability and eviction policies.
+/// Atomic reserve-or-observe for an idempotency key. Implementations MUST
+/// use a single round-trip upsert-with-unique-constraint. No GetAsync. No
+/// SaveAsync. No TOCTOU window.
 /// </summary>
+/// <remarks>
+/// In-flight concurrency: if a row exists but has not been completed (another
+/// request owns it), implementations MUST throw
+/// <see cref="Persistence.Abstractions.Exceptions.ConcurrencyConflictException"/>.
+/// Callers (the pipeline) map that to a bounded jittered retry.
+/// </remarks>
 public interface IIdempotencyStore
 {
-    /// <summary>
-    /// Gets a previously stored result for the given idempotency key, if it exists.
-    /// </summary>
-    Task<IResult?> GetAsync(string idempotencyKey, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Stores the result for the given idempotency key.
-    /// </summary>
-    Task SaveAsync(string idempotencyKey, IResult result, CancellationToken cancellationToken = default);
+    Task<IIdempotencyReservation> TryBeginAsync(
+        string key,
+        TimeSpan? ttl,
+        CancellationToken cancellationToken = default);
 }
-
