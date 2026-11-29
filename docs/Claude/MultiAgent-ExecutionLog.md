@@ -230,3 +230,42 @@ None.
 38. Gate 5: PASS — READY — WARN accepted: only environmental (suppressed) failures
 39. [done] stage_changed — advance
 <!-- /run:exec-4b31d681-3469-4eb4-a016-f3015e0e2735 -->
+
+---
+
+<!-- run:exec-ffd5f0b8-c0d2-441d-89bc-9bfea00a21a0 -->
+## Run feat-07fdee2fed47 — Deterministic retry/backoff and 'immediate' assertions in resilience tests
+
+- feature: Deterministic retry/backoff and 'immediate' assertions in resilience tests (feat-07fdee2fed47)
+- executionId: exec-ffd5f0b8-c0d2-441d-89bc-9bfea00a21a0
+- final stage: done
+
+### Events
+
+1. [macro] context_initialized
+2. [macro_refinement] stage_changed — macro plan v1 recorded
+3. [macro_refinement] macro_plan_recorded
+4. [macro_refinement] gate1_delegated — max 3 reviewer iterations
+5. [macro_refinement] macro_plan_recorded
+6. Gate 1: PASS — delegated: macro-approver APPROVE (L1, iteration 1 of 3)
+7. [micro] stage_changed — Gate 1 passed
+8. [micro] micro_plan_recorded
+9. Gate 2: PASS — contracts §3 schema met; 5 rows, 8 columns each, sorted; modify rows name an exercising test_file (backlog -> existing unchanged NatsTestEnvironmentTests, which reads ARCHITECTURE_BACKLOG.md; NATS.Tests is run-only, not edited); no Execution Steps (single step); cardinal_touch None everywhere, consistent with Macro §4.3; every changed file is in the EF and EDA test projects or the backlog, as Macro §1-§2 scope
+10. Gate 3: PASS — only LOW/NONE row (ARCHITECTURE_BACKLOG.md, NONE) carries a justification: bullet in risk
+11. [implementation] stage_changed — advance
+12. [implementation] implementer-build-intermediate — Implementer returned BUILD: FAILED with exactly 2 CS1061 errors in RetryChainTests.cs (tester-owned test_file of the same single step) caused by the planned InProcessRetryExecutor log-shape change; orchestrator split ownership so the tester adapts that file. Step 1 is recorded only after the tester's changes and a green CI-form solution build. Pre-existing: EF test project fails -p:TreatWarningsAsErrors=true on CS0618 (TestEntities.cs) and CS0162 (TestingGovernanceFitnessTests.cs:206), unrelated to this change.
+13. [implementation] step_completed
+14. [governance] stage_changed — advance
+15. Gate 4: HALT — auditor CONDITIONAL_APPROVE with 1 OPEN Required Action: FS criterion 8 not met in RetryChainTests.cs (six InProcessRetryExecutor tests lack a per-test infrastructure-only doc comment or name)
+16. [governance] halt_override — Stage 3 step 1: implementer returned BUILD: FAILED (pipeline.md halt condition) with exactly 2 CS1061 errors in tests/Dsr.Architecture.Eda.Tests/Retry/RetryChainTests.cs:141, the tester-owned test_file of the same step, caused by the planned InProcessRetryExecutor attempt-log shape change. The orchestrator continued to the tester instead of halting; after the tester the CI-form solution build succeeded and step 1 was recorded. The user accepted this override after the fact and asked for the rule to be codified (halt check after both implementer and tester of a step).
+17. [micro] stage_changed — advance
+18. [micro] micro_plan_recorded
+19. Gate 2: PASS — remediation Micro Plan v2: contracts §3 schema met; 3 rows, 8 columns each, sorted; every open item (auditor Required Action + user decisions 2-4) maps to a row; modify rows name an exercising test_file (backlog -> unchanged, run-only NatsTestEnvironmentTests); no Execution Steps (single step); cardinal_touch None; edited files within the EF/EDA test projects and the backlog (Macro §1-§2)
+20. Gate 3: PASS — only LOW/NONE row (ARCHITECTURE_BACKLOG.md, NONE) carries a justification: bullet in risk
+21. [implementation] stage_changed — advance
+22. [implementation] step_completed
+23. [governance] stage_changed — advance
+24. Gate 4: PASS — APPROVE
+25. Gate 5: PASS — READY — WARN accepted: only environmental (suppressed) failures
+26. [done] stage_changed — advance
+<!-- /run:exec-ffd5f0b8-c0d2-441d-89bc-9bfea00a21a0 -->

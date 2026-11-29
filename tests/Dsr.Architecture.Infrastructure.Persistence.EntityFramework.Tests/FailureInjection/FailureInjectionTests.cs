@@ -1,5 +1,3 @@
-using System.Diagnostics;
-
 namespace Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests.FailureInjection;
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -274,6 +272,7 @@ public sealed class ResilienceScenarioTests
     /// <summary>
     /// Canonical retry pattern: operation fails transiently, retries succeed.
     /// Validates call count, retry count, and final result.
+    /// Verifies the test-infrastructure private <c>RetryAsync</c> helper, not a production retry policy.
     /// </summary>
     [Theory]
     [InlineData(0, 3, true, 1)]   // No failures → succeed on first call
@@ -294,42 +293,68 @@ public sealed class ResilienceScenarioTests
     }
 
     /// <summary>
-    /// Retry with exponential backoff pattern. Validates that the retry
-    /// mechanism invokes the operation the correct number of times and
-    /// respects the backoff schedule.
+    /// Verifies the test-infrastructure helper <c>RetryWithBackoffAsync</c> (not a production
+    /// retry policy): the requested delays are exactly the exponential schedule
+    /// [10, 20, 40] ms. Delays are recorded through an injected delegate, no real waiting.
     /// </summary>
     [Fact]
     public async Task Retry_WithExponentialBackoff_ShouldRespectSchedule()
     {
         var injector = new FailureInjector<IOException>(failUntilCall: 3);
-        var callTimestamps = new List<long>();
+        var delays = new List<TimeSpan>();
 
         var result = await RetryWithBackoffAsync(
-            async () =>
-            {
-                callTimestamps.Add(Stopwatch.GetTimestamp());
-                return await injector.WrapAsync(async () => "success");
-            },
+            () => injector.WrapAsync(async () => "success"),
             maxRetries: 5,
-            initialDelayMs: 10);
+            initialDelayMs: 10,
+            delayAsync: (delay, _) =>
+            {
+                delays.Add(delay);
+                return Task.CompletedTask;
+            });
 
         result.Should().Be("success");
         injector.CallCount.Should().Be(4, "3 failures + 1 success");
-        callTimestamps.Should().HaveCount(4);
+        delays.Should().Equal(
+            TimeSpan.FromMilliseconds(10),
+            TimeSpan.FromMilliseconds(20),
+            TimeSpan.FromMilliseconds(40));
+    }
 
-        // Verify increasing delays between calls (exponential backoff)
-        for (var i = 2; i < callTimestamps.Count; i++)
-        {
-            var prevGap = callTimestamps[i - 1] - callTimestamps[i - 2];
-            var currGap = callTimestamps[i] - callTimestamps[i - 1];
-            currGap.Should().BeGreaterThanOrEqualTo(prevGap,
-                $"delay between call {i} and {i + 1} should be >= previous delay (backoff)");
-        }
+    /// <summary>
+    /// Verifies the test-infrastructure helper <c>RetryWithBackoffAsync</c> (not a production
+    /// retry policy) on exhaustion: rethrows the injector's exception after 4 calls and
+    /// schedules no delay after the final attempt.
+    /// </summary>
+    [Fact]
+    public async Task Retry_WithExponentialBackoff_ShouldRethrow_WhenRetriesExhausted()
+    {
+        var injector = new FailureInjector<IOException>(failUntilCall: int.MaxValue);
+        var delays = new List<TimeSpan>();
+
+        var act = () => RetryWithBackoffAsync(
+            () => injector.WrapAsync(async () => "never"),
+            maxRetries: 3,
+            initialDelayMs: 10,
+            delayAsync: (delay, _) =>
+            {
+                delays.Add(delay);
+                return Task.CompletedTask;
+            });
+
+        await act.Should().ThrowAsync<IOException>();
+
+        injector.CallCount.Should().Be(4, "initial call + 3 retries");
+        delays.Should().Equal(
+            TimeSpan.FromMilliseconds(10),
+            TimeSpan.FromMilliseconds(20),
+            TimeSpan.FromMilliseconds(40));
     }
 
     /// <summary>
     /// Pattern-based intermittent failure with retry. Demonstrates that
     /// retry handles non-consecutive failures correctly.
+    /// Verifies the test-infrastructure private <c>RetryAsync</c> helper, not a production retry policy.
     /// </summary>
     [Fact]
     public async Task Retry_WithPatternInjector_ShouldHandleIntermittentFailures()
@@ -369,19 +394,19 @@ public sealed class ResilienceScenarioTests
     public async Task Timeout_ShouldThrowTimeoutException_Immediately()
     {
         var injector = new FailureInjector<TimeoutException>(failUntilCall: int.MaxValue);
-        var sw = Stopwatch.StartNew();
 
-        var act = () => injector.WrapAsync(async () => 0);
+        var task = injector.WrapAsync(async () => 0);
+
+        task.IsFaulted.Should().BeTrue("the simulated timeout must fault before any await, without a real delay");
+        var act = () => task;
         await act.Should().ThrowAsync<TimeoutException>();
-
-        sw.ElapsedMilliseconds.Should().BeLessThan(50,
-            "simulated timeout should throw immediately without actual delay");
     }
 
     /// <summary>
     /// Retry after transient timeouts: first N calls timeout, then succeed.
     /// This is the primary pattern for testing resilience policies against
     /// timeout scenarios.
+    /// Verifies the test-infrastructure private <c>RetryAsync</c> helper, not a production retry policy.
     /// </summary>
     [Fact]
     public async Task Timeout_WithRetry_ShouldSucceedAfterTransientTimeouts()
@@ -474,15 +499,46 @@ public sealed class ResilienceScenarioTests
     [Fact]
     public async Task Convergence_ShouldReturnImmediately_WhenAlreadyConverged()
     {
-        var sw = Stopwatch.StartNew();
+        var probeCalls = 0;
 
-        await ConvergenceAwaiter.WaitForAsync(
-            probe: () => Task.FromResult(true),
+        var task = ConvergenceAwaiter.WaitForAsync(
+            probe: () =>
+            {
+                probeCalls++;
+                return Task.FromResult(true);
+            },
             interval: TimeSpan.FromMilliseconds(100),
             timeout: TimeSpan.FromSeconds(5));
 
-        sw.ElapsedMilliseconds.Should().BeLessThan(50,
-            "should return immediately without waiting for poll interval");
+        task.IsCompletedSuccessfully.Should().BeTrue("an already-converged probe must complete without polling");
+        probeCalls.Should().Be(1);
+        await task;
+    }
+
+    /// <summary>
+    /// When the final diagnostic probe throws, the timeout still wins and the
+    /// <see cref="ConvergenceTimeoutException"/> message carries the probe exception's type and message.
+    /// A zero timeout means the polling loop never runs, so only the final probe is invoked (no elapsed-time assertion).
+    /// </summary>
+    [Fact]
+    public async Task Convergence_ShouldIncludeFinalProbeFailure_WhenFinalProbeThrows()
+    {
+        var probeCalls = 0;
+
+        var act = () => ConvergenceAwaiter.WaitForAsync(
+            probe: () =>
+            {
+                probeCalls++;
+                return Task.FromException<string>(new InvalidOperationException("probe exploded"));
+            },
+            predicate: s => s == "completed",
+            interval: TimeSpan.FromMilliseconds(10),
+            timeout: TimeSpan.Zero);
+
+        var ex = await act.Should().ThrowAsync<ConvergenceTimeoutException>();
+        ex.Which.Message.Should().Contain("InvalidOperationException");
+        ex.Which.Message.Should().Contain("probe exploded");
+        probeCalls.Should().Be(1, "only the final diagnostic probe runs with a zero timeout");
     }
 
     /// <summary>
@@ -592,11 +648,13 @@ public sealed class ResilienceScenarioTests
     }
 
     /// <summary>
-    /// Retry with exponential backoff: delays double on each attempt.
-    /// Uses Task.Delay with CancellationToken (K.5.1 compliant).
+    /// Retry with exponential backoff: delays double on each attempt. Test infrastructure only,
+    /// not a production policy. The wait is an injected delegate so tests can record the schedule
+    /// without real waiting.
     /// </summary>
     private static async Task<T> RetryWithBackoffAsync<T>(
-        Func<Task<T>> operation, int maxRetries, int initialDelayMs)
+        Func<Task<T>> operation, int maxRetries, int initialDelayMs,
+        Func<TimeSpan, CancellationToken, Task> delayAsync)
     {
         var delay = initialDelayMs;
         for (var attempt = 0; ; attempt++)
@@ -608,7 +666,7 @@ public sealed class ResilienceScenarioTests
             catch when (attempt < maxRetries)
             {
                 using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-                await Task.Delay(delay, cts.Token).ConfigureAwait(false);
+                await delayAsync(TimeSpan.FromMilliseconds(delay), cts.Token).ConfigureAwait(false);
                 delay *= 2; // Exponential backoff
             }
         }

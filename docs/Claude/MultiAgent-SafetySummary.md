@@ -241,3 +241,31 @@ APPROVE. The re-audit after the v3 remediation closed the first audit's CONDITIO
 - The JetStream background consume loop (the runner) is **not** covered by this suite (`UNIFICATION-003`). This record does not claim end-to-end consume-loop coverage.
 - Open items: `UNIFICATION-003`, `CORRECTNESS-001`, `TESTING-OBSERVABILITY-001` and `SIMPLIFICATION-005`.
 <!-- /run:exec-4b31d681-3469-4eb4-a016-f3015e0e2735 -->
+<!-- run:exec-ffd5f0b8-c0d2-441d-89bc-9bfea00a21a0 -->
+## Run FS-RETRY-DETERMINISM — Safety Summary
+
+Run `feat-07fdee2fed47`. Macro Plan v2 (`6af5c0b5…`), approved through delegated Gate 1 (macro-approver APPROVE, L1, after one REVISE). Micro Plan v2 (`9aaa561a…`), the first remediation.
+
+### Auditor Final Decision
+APPROVE. The re-audit closed the first audit's CONDITIONAL_APPROVE: its single Required Action (FS criterion 8 per-test labels in RetryChainTests.cs) is DONE. Criterion 12 (the PR's "Unit & Integration Tests" check) is deferred to the PR and not attested by the audit.
+
+### Tier Mapping (verbatim from the auditor report)
+- T0: [K.2.2: wall-clock assertions removed, closure scan has no match, PASS; K.2.8: ConvergenceAwaiter swallowing catch fixed, FailureInjector.cs catch scan has no match, PASS; K.2.14: deterministic counter-based schedules plus the criterion 8 labelling on every RetryChainTests test and the three RetryAsync tests, PASS; §C.1–C.5 untouched, PASS; scope: every changed file (ARCHITECTURE_BACKLOG.md, InProcessRetryExecutor.cs, RetryChainTests.cs, FailureInjectionTests.cs, FailureInjector.cs) is in Micro Plan v1 or v2 Files and in FS criterion 14, with no src/, .github/, .sln or csproj changes]
+- T1: [no public surface growth and no new abstractions, PASS; K.3.1 infrastructure placement and visibility, PASS; no performance-relevant change]
+- T2: [duplicated `/// <summary>` opener at RetryChainTests.cs:167, PROPOSE an L0 cleanup; IEG tiers: RetryChainTests HIGH→HIGH, FailureInjectionTests HIGH→HIGH, NatsTestEnvironmentTests (run-only) NONE→NONE, none degraded]
+- Orchestrator note on the T2 item: lines 166–169 of RetryChainTests.cs hold a single well-formed `<summary>` block; no duplicated opener was found.
+
+### Gate 5
+- Verdict: **READY**. Gate 5 PASS, with the reason "WARN accepted: only environmental (suppressed) failures".
+- `gate.json`:
+  - `outcome` WARN, `mode` strict
+  - counts: HIGH 42, MEDIUM 91, LOW 115, NONE 114, failures 60
+  - regressions: newNone 0, downgrades 0, newGenuineFailures 0, newEnvironmentalFailures 12
+- The IEG step inside Gate 5 reported FAIL because its changeset is every `src/*.cs` file (422), not this run's diff. QGS strict classified those failures as environmental. This run changes no file under `src/`.
+- Steps: restore, the strict build with `--no-restore`, the solution tests and the EF test project (`--test-project`) all exited 0.
+
+### Determinism evidence
+- 20 consecutive local runs: EF `ResilienceScenarioTests` 17/17 each, Eda `RetryChainTests` 11/11 each (first pass; the remediation delta is comment-only).
+- Closure scan (FS criterion 10): no `Stopwatch`, `.Elapsed` or `DateTime(Offset).(Utc)Now` in the three files; no bare `catch {` in FailureInjector.cs.
+- Open items: `TESTING-DETERMINISM-001`, `TESTING-GOVERNANCE-001` (High), `TESTING-GOVERNANCE-002`, `TESTING-BUILD-001`.
+<!-- /run:exec-ffd5f0b8-c0d2-441d-89bc-9bfea00a21a0 -->

@@ -168,6 +168,69 @@ target version, and status.
   tests, or record a K.3.4 exemption for them.
 - **Status:** Open
 
+### TESTING-DETERMINISM-001: Wall-clock usages and untested production backoff schedules
+- **Priority:** Medium
+- **Category:** Test governance (K.2.2, K.2.14)
+- **Finding:** FS-RETRY-DETERMINISM removed the wall-clock assertions from `ResilienceScenarioTests`
+  and `RetryChainTests`. These usages were left out of scope:
+  - `tests/Dsr.Architecture.Infrastructure.Caching.Tests/Distributed/DistributedIntegrationTests.cs:51`
+    (`Timestamp_IsRecent`; needs a clock seam in the `InvalidationMessage` factories in `src/`).
+  - `DateTime.UtcNow` in `tests/Dsr.Architecture.Infrastructure.Persistence.Mongo.Tests`:
+    `Outbox/OutboxLifecycleTests.cs:32,93,117`, `Integration/DataConsistencyTests.cs:36`,
+    `Queries/FilterTranslationTests.cs:185`, `EdgeCases/EdgeCaseTests.cs:109,153`,
+    `Infrastructure/TestEntities.cs:18,29`.
+  - Fire-and-forget `Task.Run` producers in
+    `tests/Dsr.Architecture.Eda.Tests/EventualConsistency/ConvergenceTests.cs:24,149`.
+
+  The production retry/backoff policies have no deterministic schedule test:
+  - Caching `src/Dsr.Architecture.Infrastructure.Caching/Resilience/RetryPolicy.cs`
+    (`CalculateDelay`, line 48); `Caching.Tests` `Resilience/ResilienceTests.cs` asserts attempt counts only.
+  - Mongo `src/Dsr.Architecture.Infrastructure.Persistence.Mongo/Resilience/MongoResiliencePolicy.cs`
+    (`CreateRetryPolicy`, line 27); `Mongo.Tests` `Resilience/ResiliencePolicyTests.cs` asserts attempt counts only.
+  - Kafka consumer `RetryBackoff` wait in
+    `src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Consumers/KafkaConsumerHost.cs:356` (untested).
+
+  The EDA `DefaultConsumerRetryPolicy` is already covered by
+  `DefaultConsumerRetryPolicyTests.Backoff_Is_Exponential_And_Capped`.
+- **Next step:** add a clock or delay seam to the items above and assert the exact schedule and
+  timestamps; add deterministic schedule tests for the three production policies.
+- **Status:** Open
+
+### TESTING-GOVERNANCE-001: FF-T09 and FF-T10 are report-only and enforce nothing
+- **Priority:** High
+- **Category:** Test governance (K.2.2)
+- **Finding:** `tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests/FitnessFunctions/TestingGovernanceFitnessTests.cs:23`
+  sets `ReportOnly = true`, so FF-T09 and FF-T10 only print findings. `Thread.Sleep` and
+  `DateTime.Now` in tests never fail a build, which is how the wall-clock assertions in
+  `ResilienceScenarioTests` reached `main`.
+- **Next step:** fix or baseline the existing findings, then set `ReportOnly = false`.
+- **Status:** Open
+
+### TESTING-GOVERNANCE-002: Swallowing catch blocks in FailureInjectorTests
+- **Priority:** Medium
+- **Category:** Test governance (K.2.8)
+- **Finding:** `tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests/FailureInjection/FailureInjectionTests.cs`
+  has two empty `catch { }` blocks in `FailureInjectorTests`, at lines 119 and 122. They swallow any
+  exception, so the tests cannot tell an injected failure from an unrelated one. The FS-RETRY-DETERMINISM
+  criterion 10 closure scan covers only `FailureInjector.cs`, so it does not see them.
+- **Next step:** assert the expected exception type (for example `Assert.ThrowsAsync`) instead of swallowing.
+- **Status:** Open
+
+### TESTING-BUILD-001: EF.Tests does not build in CI strict form
+- **Priority:** Medium
+- **Category:** Test governance / build
+- **Finding:** `dotnet build tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests -c Release --no-restore -p:TreatWarningsAsErrors=true`
+  fails:
+  - CS0618 (obsolete `IAnalyticsSpecification`, removal V15; see SIMPLIFICATION-001) at
+    `Infrastructure/TestEntities.cs:133,149,155,161,166`.
+  - CS0162 (unreachable code) at `FitnessFunctions/TestingGovernanceFitnessTests.cs:206`, the `Assert.Fail`
+    in the `else` branch of the const `ReportOnly = true` check (line 23; see TESTING-GOVERNANCE-001).
+
+  CI does not catch this because the project is not in `src/Dsr.Architecture.sln`.
+- **Next step:** resolve the two warnings (migrate off `IAnalyticsSpecification` with SIMPLIFICATION-001;
+  fix or suppress the unreachable branch with TESTING-GOVERNANCE-001), and add the project to the CI strict build.
+- **Status:** Open
+
 ---
 
 ## Unification Items

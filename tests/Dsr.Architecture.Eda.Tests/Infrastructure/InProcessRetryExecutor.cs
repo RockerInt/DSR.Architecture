@@ -3,15 +3,16 @@ namespace Dsr.Architecture.Eda.Tests.Infrastructure;
 /// <summary>
 /// In-process retry executor for testing retry chains without a real broker.
 /// Retries only on <see cref="TransientEventException"/>. Permanent failures are not retried.
-/// Supports exponential backoff simulation via recorded attempt timestamps.
+/// Supports exponential backoff simulation via the recorded scheduled delays. Each failed retryable attempt that is followed by
+/// another attempt records the delay it scheduled; every other entry records <see cref="TimeSpan.Zero"/>.
 /// </summary>
 internal sealed class InProcessRetryExecutor
 {
     private readonly int _maxAttempts;
     private readonly TimeSpan _initialDelay;
-    private readonly List<(int Attempt, DateTime Timestamp, bool Succeeded, Exception? Exception)> _log = [];
+    private readonly List<(int Attempt, TimeSpan ScheduledDelay, bool Succeeded, Exception? Exception)> _log = [];
 
-    public IReadOnlyList<(int Attempt, DateTime Timestamp, bool Succeeded, Exception? Exception)> AttemptLog =>
+    public IReadOnlyList<(int Attempt, TimeSpan ScheduledDelay, bool Succeeded, Exception? Exception)> AttemptLog =>
         _log.AsReadOnly();
 
     public int TotalAttempts => _log.Count;
@@ -36,26 +37,28 @@ internal sealed class InProcessRetryExecutor
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 await handler(@event, cancellationToken).ConfigureAwait(false);
-                _log.Add((attempt, DateTime.UtcNow, true, null));
+                _log.Add((attempt, TimeSpan.Zero, true, null));
                 return true;
             }
             catch (PermanentEventException ex)
             {
-                _log.Add((attempt, DateTime.UtcNow, false, ex));
+                _log.Add((attempt, TimeSpan.Zero, false, ex));
                 return false; // Do not retry permanent failures
             }
             catch (TransientEventException ex)
             {
-                _log.Add((attempt, DateTime.UtcNow, false, ex));
-
-                if (attempt < _maxAttempts)
+                if (attempt >= _maxAttempts)
                 {
-                    var delay = TimeSpan.FromTicks(_initialDelay.Ticks * (1L << (attempt - 1)));
-                    if (delay > TimeSpan.FromSeconds(5))
-                        delay = TimeSpan.FromSeconds(5);
-
-                    await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
+                    _log.Add((attempt, TimeSpan.Zero, false, ex));
+                    continue;
                 }
+
+                var delay = TimeSpan.FromTicks(_initialDelay.Ticks * (1L << (attempt - 1)));
+                if (delay > TimeSpan.FromSeconds(5))
+                    delay = TimeSpan.FromSeconds(5);
+
+                _log.Add((attempt, delay, false, ex));
+                await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
             }
         }
 

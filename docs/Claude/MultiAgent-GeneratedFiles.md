@@ -117,3 +117,14 @@ Run `feat-3f9c0203314f`. These are the files that are new relative to `main`: th
 - The `Scenario2_*` tests named in this file's earlier run section are gone. This run first moved them to `Bus/NatsCoreEventPublisherTests.cs`, then removed them as duplicates of the existing `Classify_*` unit tests.
 - `Infrastructure/NatsTestEnvironmentTests.cs` existed only briefly during step 1 and was moved to `Unit/`, so it is not in the PR.
 <!-- /run:exec-4b31d681-3469-4eb4-a016-f3015e0e2735 -->
+<!-- run:exec-ffd5f0b8-c0d2-441d-89bc-9bfea00a21a0 -->
+## Run FS-RETRY-DETERMINISM — Generated Files
+
+Run `feat-07fdee2fed47`. Neither Micro Plan has a `new` row and the tester created no test file: every change modifies an existing file.
+
+| file | kind | owner |
+|------|------|-------|
+| `docs/Claude/featurespecs/FS-RETRY-DETERMINISM.json` | FeatureSpec, committed before the run as `7f1fd1e` | orchestrator |
+
+- New tests inside an existing file: `Retry_WithExponentialBackoff_ShouldRethrow_WhenRetriesExhausted` and `Convergence_ShouldIncludeFinalProbeFailure_WhenFinalProbeThrows` in `ResilienceScenarioTests` (FailureInjectionTests.cs).
+<!-- /run:exec-ffd5f0b8-c0d2-441d-89bc-9bfea00a21a0 -->

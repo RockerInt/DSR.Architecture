@@ -1,0 +1,30 @@
+## Skill Decisions
+| skill_name | decision | rule_cited |
+|------------|----------|------------|
+| abstraction-leakage-detector | N/A (not activated) | CLAUDE.md §C.2, §E.4: the diff touches nothing under `src/`. The only files changed are ARCHITECTURE_BACKLOG.md and four files under tests/. |
+| breaking-change-pipeline | PASS | §C.3, §C.5, §E.1: no PublicAPI file, public member or `[Obsolete]` changes. The remediation delta is XML doc comments plus backlog Markdown. FS `public_surface_delta: none` holds. |
+| concurrency-safety | PASS | §F.2, §G: the remediation adds no code, only comments. The first-pass findings still apply: no `.Result`/`.Wait()`/`Task.Run`/`async void` added, and `ConfigureAwait(false)` is kept. |
+| dependency-direction-enforcer | PASS | §C.1: no `.csproj`, `ProjectReference` or `PackageReference` change. |
+| failure-mode-validator | N/A (not activated) | No production resilience policy or I/O is changed. Production policies are only recorded in the backlog (TESTING-DETERMINISM-001). |
+| over-engineering-guard | PASS | §E.2, §D.1 Removal Bias: no new type, interface, package or extension point. The remediation is documentation only. |
+| provider-convergence | N/A (not activated) | §C.4: no persistence abstraction or provider behavior change. |
+| system-simplifier | PASS | §H: complexity does not grow. The new backlog items TESTING-GOVERNANCE-002 and TESTING-BUILD-001 record existing debt with links to SIMPLIFICATION-001 and TESTING-GOVERNANCE-001. They do not add parallel tracking. |
+| test-contract-enforcer | PASS | §F.9; tests/CLAUDE.md K.7: no test logic, names, attributes or `[InlineData]` rows changed in the remediation. IEG: RetryChainTests HIGH→HIGH, FailureInjectionTests HIGH→HIGH, NatsTestEnvironmentTests (run-only) NONE→NONE, none degraded. Reported results: RetryChainTests 11/11, ResilienceScenarioTests 17/17, NatsTestEnvironmentTests 10/10. Criterion 11 stability evidence from the first pass still applies because the delta is comment-only. Criterion 12 (PR CI check "Unit & Integration Tests") cannot be verified until the PR exists. It is deferred to the PR, and this audit does not attest it. |
+| testing-concurrency | PASS | K.2.2, K.5.2: I re-ran the closure scan (`Stopwatch`, `.Elapsed`, `DateTime.UtcNow`/`Now`) on RetryChainTests.cs, InProcessRetryExecutor.cs and FailureInjectionTests.cs. It finds no match (exit 1), and the new comments add no wall-clock token. |
+| testing-eda | PASS | K.2.14 via FS criterion 8. Each test in RetryChainTests.cs now has its own method-level `<summary>` stating that it verifies the test-infrastructure `InProcessRetryExecutor`, not a production retry policy. Each comment sits directly above the test's `[Fact]`/`[Theory]` (lines 26-28, 55-57, 81-83, 109-111, 138-140, 169-170, 230-232). `DeterministicFailureHandler_ShouldCountCallsAccurately` (line 199) is labelled as verifying the `DeterministicFailureHandler` counter, not a production policy, which is accurate. Per user decision, the three `RetryAsync`-based tests in ResilienceScenarioTests (lines 282, 360, 412) carry the same label at lines 275, 357 and 409. Criterion 7 is intact: only comments were added. |
+| testing-governance | PASS (with PROPOSE) | K.2.7, K.2.8, K.5.7: the scan for `catch[[:space:]]*\{` in FailureInjector.cs finds no match (criterion 9). Per user decision 3, the empty `catch { }` at FailureInjectionTests.cs:119 and 122 stays unchanged. It is recorded as TESTING-GOVERNANCE-002 with the current line numbers (the user cited 121/124, which were the lines before `using System.Diagnostics;` was removed). The EF.Tests strict-build failures (CS0618 at TestEntities.cs:133,149,155,161,166; CS0162 at TestingGovernanceFitnessTests.cs:206) are recorded as TESTING-BUILD-001. PROPOSE (Tier 2, non-blocking): line 167 of RetryChainTests.cs has a duplicated `/// <summary>` opener. It is cosmetic, not a build error (the tester reports no warnings from the edited files), and can be removed in an L0 hygiene follow-up. |
+| testing-harness | PASS | K.3.1, HC3: infrastructure stays in `Infrastructure/` and stays `internal`/`private`. No fixtures or connection strings were touched. |
+
+## Conflicts
+- None. No skill finding contradicts another. The only REQUIRE from the previous audit (testing-eda, FS criterion 8) is now satisfied, no governance-tier REJECT exists, and the remaining items are Tier 2 PROPOSE. Resolved per CLAUDE.md §J Decision Semantics and the Final Decision Model (priority order 1: correctness of the contract under test is now labelled, Macro §4.2).
+
+## Tier Mapping
+- T0: [K.2.2: wall-clock assertions removed, closure scan has no match, PASS; K.2.8: ConvergenceAwaiter swallowing catch fixed, FailureInjector.cs catch scan has no match, PASS; K.2.14: deterministic counter-based schedules plus the criterion 8 labelling on every RetryChainTests test and the three RetryAsync tests, PASS; §C.1–C.5 untouched, PASS; scope: every changed file (ARCHITECTURE_BACKLOG.md, InProcessRetryExecutor.cs, RetryChainTests.cs, FailureInjectionTests.cs, FailureInjector.cs) is in Micro Plan v1 or v2 Files and in FS criterion 14, with no src/, .github/, .sln or csproj changes]
+- T1: [no public surface growth and no new abstractions, PASS; K.3.1 infrastructure placement and visibility, PASS; no performance-relevant change]
+- T2: [duplicated `/// <summary>` opener at RetryChainTests.cs:167, PROPOSE an L0 cleanup; IEG tiers: RetryChainTests HIGH→HIGH, FailureInjectionTests HIGH→HIGH, NatsTestEnvironmentTests (run-only) NONE→NONE, none degraded]
+
+## Final Decision
+APPROVE
+
+## Required Actions
+- Satisfy FS-RETRY-DETERMINISM criterion 8 in /Users/jjimenez/Code/DSR.Architecture/tests/Dsr.Architecture.Eda.Tests/Retry/RetryChainTests.cs by giving each test that uses `InProcessRetryExecutor` its own XML doc comment stating that it verifies the test-infrastructure `InProcessRetryExecutor`, not a production retry policy (comments only), then re-run RetryChainTests to confirm 11/11. — status: DONE (all six listed tests are labelled with method-level docs, no logic changed, 11/11 reported by the tester)
