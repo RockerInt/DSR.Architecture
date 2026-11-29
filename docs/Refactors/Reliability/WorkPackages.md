@@ -38,7 +38,7 @@ construction is allowed. A fitness test (FF-REL-01) fails if a conformance test 
 | `PublicApi` | ApiCompat / PublicAPI files (existing `result-surface-freeze`, preflight) |
 | `FitnessFunction` | existing architecture rules plus FF-REL-01 |
 
-These are added to the IEG tiers in `tests/CLAUDE.md`, not instead of them (§R.5). The `Category` traits map onto tests/CLAUDE.md
+These are added to the testing tiers (Tier 0/1/2, K.2–K.4) in `tests/CLAUDE.md`, not instead of them (§R.5). The `Category` traits map onto tests/CLAUDE.md
 K.6 naming. IEG continues to score mapping confidence; conformance results are the contract evidence (§R.4).
 
 ### 1.3 Known-defect quarantine (CLAUDE.md §R.5)
@@ -60,7 +60,7 @@ K.6 naming. IEG continues to score mapping confidence; conformance results are t
 - **Fixing FeatureSpec:** its Micro Plan lists the repro in `## Expected Interim Failures` (contracts.md §3). The fix removes the
   trait, and the test then runs in the required job and must pass before Gate 5.
 
-**Required change to `ctx.py` (described, not made; `.claude/**` is read-only in this program):**
+**Required change to `ctx.py`.** The maintainer has since made this change, as an uncommitted working-tree change on 2026-11-29. Its filter semantics were EXECUTED-verified in a scratch xUnit project: `KnownDefect!~REL-` ran exactly the 2 tests without a quarantine trait. Original specification:
 
 - `ctx.py:490` `GATE5_TEST` becomes `["dotnet","test","src/Dsr.Architecture.sln","-c","Release","--no-build","--filter","KnownDefect!~REL-"]`.
 - `ctx.py:491` `GATE5_EXTRA_TEST` becomes `["dotnet","test","{project}","-c","Release","--filter","KnownDefect!~REL-"]`.

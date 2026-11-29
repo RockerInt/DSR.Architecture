@@ -56,7 +56,7 @@ Details and justification for the deviations are in WorkPackages.md §3.
    - Breaking: 002 (inbox), 007 (destructive/parity, Persistence.Abstractions major), 013 (registration model).
    - Additive: 001 (outbox schema), 003 (Kafka), 004/005 (caching), 011 (operational).
    - Behavioral: 006 (Dapper subset).
-2. **Gate 5 filter:** authorize the `ctx.py:490-491` change (`--filter "KnownDefect!~REL-"`, WorkPackages.md §1.3). Without it, §R.5
+2. **Gate 5 filter:** *done by the maintainer (working tree, 2026-11-29); commit it to main.* Original ask: the `ctx.py:490-491` change (`--filter "KnownDefect!~REL-"`, WorkPackages.md §1.3). Without it, §R.5
    quarantine cannot coexist with Gate 5. This blocks FS-REL-01.
 3. **Required checks:** branch protection on `main` (none today). Without it, "every new test runs in a required CI job" has no force.
 4. **Queue reconciliation:**
@@ -76,10 +76,10 @@ Details and justification for the deviations are in WorkPackages.md §3.
 
 | # | Between | Conflict | Proposed resolution |
 |---|---|---|---|
-| C1 | Prompt §A8 vs repository | The prompt says ctx.py "is maintained outside the repo". It is tracked at `.claude/orchestration/scripts/ctx.py`, and `.claude/**` is read-only for this program | Treat the Gate 5 filter as a governance change that needs maintainer authorization (Decision 2) |
-| C2 | CLAUDE.md §R.5 vs pipeline definition | §R.5 says quarantined repros "never run … in `ctx.py qgs-gate`". Gate 5 runs `dotnet test src/Dsr.Architecture.sln` with no filter (`ctx.py:490`) | ctx.py filter (Decision 2) |
+| C1 | Prompt §A8 vs repository | The prompt says ctx.py "is maintained outside the repo". It is tracked at `.claude/orchestration/scripts/ctx.py`, and `.claude/**` is read-only for this program | **Resolved by the maintainer** (2026-11-29): ctx.py now applies `--filter "KnownDefect!~REL-"` to both Gate 5 test steps. This is a working-tree change; it applies once committed to main |
+| C2 | CLAUDE.md §R.5 vs pipeline definition | §R.5 says quarantined repros "never run … in `ctx.py qgs-gate`". Gate 5 runs `dotnet test src/Dsr.Architecture.sln` with no filter (`ctx.py:490`) | **Resolved** with C1 (filter semantics EXECUTED-verified) |
 | C3 | CLAUDE.md §R.5 vs CI | A required "known defects" job is implied by "required CI job" wording, but no check is required on `main` | Decision 3 |
-| C4 | CLAUDE.md "Precedence" / §K vs tests/CLAUDE.md | CLAUDE.md says the test requirements are "the IEG tiers in tests/CLAUDE.md". tests/CLAUDE.md defines *testing* Tiers 0/1/2, and IEG defines *confidence* tiers (HIGH/MEDIUM/LOW) | Terminology fix in CLAUDE.md (maintainer; L0) |
+| C4 | CLAUDE.md "Precedence" / §K vs tests/CLAUDE.md | CLAUDE.md says the test requirements are "the IEG tiers in tests/CLAUDE.md". tests/CLAUDE.md defines *testing* Tiers 0/1/2, and IEG defines *confidence* tiers (HIGH/MEDIUM/LOW) | **Resolved** on `recovery/phase-a`: CLAUDE.md now says "testing tiers (Tier 0/1/2, K.2–K.4)" |
 | C5 | CLAUDE.md Commands vs repository | "EF, Mongo (replica set), NATS, and Conformance tests use Testcontainers". The Conformance project has no source, its csproj comment says "unit-level only, synthesized provider exceptions", and Eda.Tests uses no Testcontainers | WP-01 makes it true; CLAUDE.md wording fix (maintainer) |
 | C6 | `docs/Claude/featurespecs/FS-ARCH-C.json` vs `contracts.md §1` | `constraints.public_surface_delta` is free text, while the schema allows only `none \| additive \| breaking`. `ctx.py init` may reject it | Fix the draft before running it (not edited in Phase A, per the prompt) |
 | C7 | Prompt §2.1 vs repository state | "If … a PR from the pipeline is open and unmerged, stop and ask." PRs #1–#4 are open, but they come from `devin/*` branches, not the pipeline. Phase A proceeded | Decision 10 |
