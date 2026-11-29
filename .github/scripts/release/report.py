@@ -4,11 +4,14 @@ from __future__ import annotations
 import json
 from typing import Any, Dict, List, Optional, Sequence
 
-from preflight import CONFLICT, IDENTICAL, NEW, Classified, Closure
+from preflight import (ADDED_MEMBER_PREFIX, CHANGED_MEMBER_PREFIX, CONFLICT, IDENTICAL, NEW,
+                       REMOVED_MEMBER_PREFIX, Classified, Closure)
 
 REPORT_SCHEMA = 1
 VERDICT_RELEASABLE = "releasable"
 VERDICT_BLOCKED = "blocked"
+MAX_SUMMARY_MEMBERS_SHOWN = 20
+MEMBER_PREFIXES = (REMOVED_MEMBER_PREFIX, ADDED_MEMBER_PREFIX, CHANGED_MEMBER_PREFIX)
 
 
 def build(classified: Sequence[Classified], closure_result: Closure, order: Sequence[str], dry_run: bool,
@@ -57,7 +60,38 @@ def to_json(report: Dict[str, Any]) -> str:
     return json.dumps(report, indent=2, sort_keys=True) + "\n"
 
 
+def _abbreviate_members(reasons: Sequence[str]) -> List[str]:
+    """Show the first MAX_SUMMARY_MEMBERS_SHOWN lines of each run of one member kind and state the omitted count."""
+    out: List[str] = []
+    index = 0
+    while index < len(reasons):
+        prefix = next((p for p in MEMBER_PREFIXES if reasons[index].startswith(p)), None)
+        if prefix is None:
+            out.append(reasons[index])
+            index += 1
+            continue
+        end = index
+        while end < len(reasons) and reasons[end].startswith(prefix):
+            end += 1
+        run = reasons[index:end]
+        out.extend(run[:MAX_SUMMARY_MEMBERS_SHOWN])
+        if len(run) > MAX_SUMMARY_MEMBERS_SHOWN:
+            out.append("  \u2026 and %d more, see the report artifact" % (len(run) - MAX_SUMMARY_MEMBERS_SHOWN))
+        index = end
+    return out
+
+
+def to_summary(report: Dict[str, Any]) -> str:
+    """Like to_markdown, but member lists longer than MAX_SUMMARY_MEMBERS_SHOWN are abbreviated
+    with an exact omitted count, and conflict reasons sit in a text fence (shown literally)."""
+    return _render(report, summary=True)
+
+
 def to_markdown(report: Dict[str, Any]) -> str:
+    return _render(report, summary=False)
+
+
+def _render(report: Dict[str, Any], summary: bool) -> str:
     counts = report["counts"]
     lines = [
         "## Release preflight%s" % (" (dry run)" if report["dry_run"] else ""),
@@ -79,7 +113,13 @@ def to_markdown(report: Dict[str, Any]) -> str:
         lines += ["", "### Conflicts"]
         for p in conflicts:
             lines.append("- %s %s" % (p["id"], p["version"]))
-            lines.extend("  - %s" % r for r in p["reasons"])
+            if summary:
+                lines.append("")
+                lines.append("```text")
+                lines.extend(_abbreviate_members(p["reasons"]))
+                lines.append("```")
+            else:
+                lines.extend("  - %s" % r for r in p["reasons"])
     if report["closure_failures"]:
         lines += ["", "### Dependency closure failures"]
         lines.extend("- %s" % m for m in report["closure_failures"])

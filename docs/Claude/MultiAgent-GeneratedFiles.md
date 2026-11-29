@@ -169,3 +169,15 @@ Run `feat-ade75bd48854`. `new` rows of Micro Plan v1 plus new test files.
 | `.github/scripts/release/check-release-wiring.sh` | release wiring conformance check | tester (step 2) |
 | `docs/Claude/featurespecs/FS-RELEASE-SAFETY.json` | FeatureSpec, committed before the run as `7fdaa21` | orchestrator |
 <!-- /run:exec-29817ae0-46e0-48fe-88e1-20e1f7aca268 -->
+<!-- run:exec-cb5a53ce-4af3-40ad-a381-13d54050857b -->
+## Run FS-CLOSE-HYGIENE — Generated Files
+
+Run `feat-7f78ca065fa2`. `new` rows of Micro Plan v1.
+
+| file | kind | owner |
+|------|------|-------|
+| `.github/scripts/check-governance-docs.py` | governance-docs checker (stdlib Python, offline, `--self-test`) | implementer |
+| `.github/scripts/fixtures/governance-docs/cases.json` | checker self-test manifest (18 cases) | implementer |
+| `.github/scripts/governance-docs-exceptions.txt` | known findings outside the six changed docs (1 line, GOVDOCS-001) | implementer |
+| `docs/Claude/featurespecs/FS-CLOSE-HYGIENE.json` | FeatureSpec (5843f46, amended 2b3911c) | orchestrator |
+<!-- /run:exec-cb5a53ce-4af3-40ad-a381-13d54050857b -->

@@ -89,7 +89,7 @@ Halt conditions (return to the user, do not advance). For a step, they are check
 
 - `implementer` returns `HALT` or `ERROR`
 - `implementer` returns `BUILD: FAILED`, unless every build error is in a file that the same step assigns to the `tester`. In that case the orchestrator continues to the `tester` for that step, then re-runs the CI-form build (`dotnet restore src/Dsr.Architecture.sln`, then `dotnet build src/Dsr.Architecture.sln -c Release --no-restore -p:TreatWarningsAsErrors=true`, plus each out-of-solution test project the step touches, by path). If the build still fails, halt. Any other build failure (an error in a file the step does not assign to the `tester`) halts immediately, without running the `tester`.
-- `tester` returns `TESTS: FAILED` or any `DEGRADED` tier
+- `tester` returns `TESTS: FAILED` or any `DEGRADED` tier. A failing check is not a halt only when the Micro Plan's `## Expected Interim Failures` (`contracts.md §3`) lists it with `step <= X < resolved_by_step`, where X is the current step. The `tester` reports such a check under `Interim failures (listed)` and the orchestrator, never the `tester`, applies this window. A listed check that still fails at or after its `resolved_by_step` halts. `TESTS: FAILED` with no matching row halts as before
 - any agent output violates its contract (`contracts.md §9`)
 
 Record every step, including the single step of a plan without `## Execution Steps` (`ctx.py step --n 1`). When all steps are done: `ctx.py advance --to governance`.

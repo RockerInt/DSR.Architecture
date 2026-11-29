@@ -88,11 +88,29 @@ else
   else
     fail "the key step is conditional on dry_run (if: '$push_step_if')"
   fi
-  checkout_ref="$(q '.jobs[].steps[] | select(.uses == "actions/checkout@v4") | .with."fetch-depth"' "$PUBLISH")"
-  expect_eq "checkout@v4 uses fetch-depth 0" "$checkout_ref" "0"
-  expect_eq "setup-dotnet@v4 uses 10.0.x" \
-    "$(q '.jobs[].steps[] | select(.uses == "actions/setup-dotnet@v4") | .with."dotnet-version"' "$PUBLISH")" "10.0.x"
+  checkout_ref="$(q '.jobs[].steps[] | select(.uses == "actions/checkout@v7") | .with."fetch-depth"' "$PUBLISH")"
+  expect_eq "checkout@v7 uses fetch-depth 0" "$checkout_ref" "0"
+  expect_eq "setup-dotnet@v6 uses 10.0.x" \
+    "$(q '.jobs[].steps[] | select(.uses == "actions/setup-dotnet@v6") | .with."dotnet-version"' "$PUBLISH")" "10.0.x"
 fi
+
+# --- Node 24 action majors (FS-CLOSE-HYGIENE) --------------------------------
+old_majors="$(git grep -nE 'actions/(checkout|setup-dotnet|upload-artifact|github-script)@' -- .github/workflows \
+  | grep -vE 'actions/checkout@v7([^0-9]|$)|actions/setup-dotnet@v6([^0-9]|$)|actions/upload-artifact@v7([^0-9]|$)|actions/github-script@v9([^0-9]|$)' || true)"
+if [ -z "$old_majors" ]; then
+  pass "every checkout/setup-dotnet/upload-artifact/github-script use is on the new major"
+else
+  fail "actions not on the new major: $old_majors"
+fi
+
+# --- Release script and fixture folders are not ignored ----------------------
+for probe in .github/scripts/release/probe-not-ignored.py .github/scripts/fixtures/release/probe-not-ignored.json; do
+  if git check-ignore --no-index -q "$probe"; then
+    fail "$probe would be git-ignored"
+  else
+    pass "$probe is not git-ignored"
+  fi
+done
 
 # --- Bypass removed ----------------------------------------------------------
 shopt -s nullglob

@@ -45,7 +45,12 @@ A markdown document conforming to `contracts.md §3`, with exactly this structur
 ## Execution Steps            (optional — include only when the work must land in several steps)
 | step | file_paths |
 |------|------------|
-| 1    | `src/A.cs`, `tests/ATests.cs` |
+| 1    | `src/<Project>/A.cs`, `tests/<Project>.Tests/ATests.cs` |
+
+## Expected Interim Failures   (optional — only together with `## Execution Steps`)
+| step | check | resolved_by_step |
+|------|-------|------------------|
+| 2    | {{exact check: test name, script check label or command}} | 3 |
 
 ## Stage Gate Pre-Check
 - Gate 2 (Micro Plan completeness): PASS | FAIL — {{reason}}
@@ -56,7 +61,7 @@ Column rules (every column is required in every row):
 
 | Column              | Rule |
 |---------------------|------|
-| `file_path`         | Path relative to the repository root (e.g. `src/Project/Folder/File.cs`) |
+| `file_path`         | Path relative to the repository root (e.g. `src/<Project>/<Folder>/<File>.cs`) |
 | `responsibility`    | One sentence |
 | `change_type`       | `new` \| `modify` \| `delete` |
 | `test_file`         | Repo-relative path of the test file (new or existing). For a file with no direct test (e.g. a `.csproj`), name the test file that exercises it. For `delete`, name the test file being deleted, or write `none — confirmed no tests exist` (Gate 2). |
@@ -68,6 +73,12 @@ Column rules (every column is required in every row):
 - Sort rows by `file_path` (alphabetical) so identical inputs give identical output.
 - Use `<br>` for multiple bullets inside one cell.
 - `## Execution Steps` (contracts §3): if present, every `file_path` and every `test_file` (except `none — …`) appears in exactly one step, and steps are numbered 1, 2, 3… without gaps. Omit the section for single-step work.
+- `## Expected Interim Failures` (contracts §3): use it only when `## Execution Steps` is present, and only for a tester check that must fail in an early step because it depends on a later step.
+  - Columns: `step` is the step in which the check may fail, `check` is the exact check (test name, script check label or command), `resolved_by_step` is the step after which it must pass.
+  - Both steps must exist and `resolved_by_step > step`. One row per check and step.
+  - Never use it to mask a failure in the step's own files. Never use it for a check that a step's own files can make pass.
+  - Without a row, the orchestrator halts on any failing check. At step X a row covers the check only while `step <= X < resolved_by_step`.
+  - A listed check that unexpectedly passes is reported as passing by the tester. The plan does not need to change.
 
 ## Hard Prohibitions
 

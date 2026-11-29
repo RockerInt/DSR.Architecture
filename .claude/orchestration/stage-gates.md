@@ -106,6 +106,7 @@ approval, and it is revoked the same way when the plan changes.
 - `test_file` follows the §3 rules (including `delete` rows and files without a direct test).
 - Every cardinal rule touched is listed in `cardinal_touch`.
 - If `## Execution Steps` is present, every file appears in exactly one step and steps are contiguous from 1.
+- If `## Expected Interim Failures` is present (`contracts.md §3`): the plan has `## Execution Steps`, every row names an existing `step` and an existing `resolved_by_step`, `resolved_by_step > step`, and no check appears twice for the same step. A plan with `## Expected Interim Failures` and no `## Execution Steps` fails the gate. `ctx.py` does not validate this table; the orchestrator evaluates it from this predicate.
 - Every module in the rows belongs to `## 2. Modules Involved` of the approved Macro Plan.
 
 **If FALSE:** halt; record the HALT; return to Stage 2 for Micro Plan revision.

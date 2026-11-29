@@ -21,6 +21,11 @@ CONFLICT = "CONFLICT"
 DUMP_TIMEOUT_SECONDS = 600
 MAX_DIFF_LINES_SHOWN = 5
 DUMP_HEADER_PREFIX = "# apidump-format "
+MEMBERS_SUMMARY_PREFIX = "  members: "
+REMOVED_MEMBER_PREFIX = "  removed member: "
+ADDED_MEMBER_PREFIX = "  added member: "
+CHANGED_MEMBER_PREFIX = "  changed member: "
+ASSEMBLY_LINE_PREFIX = "assembly "
 
 
 class PreflightError(Exception):
@@ -65,6 +70,78 @@ def dump_assemblies(apidump: str, assemblies: Sequence[str]) -> List[List[str]]:
     if len(sections) != len(assemblies):
         raise PreflightError("ApiDump returned %d sections for %d assemblies" % (len(sections), len(assemblies)))
     return sections
+
+
+def _method_name(rest: str) -> str:
+    """Name of a method line body '<vis> [mods] <Name><generics>(...'. A compiler-synthesized name
+    that itself starts with '<' (the record '<Clone>$') runs from that '<' through its matching '>'
+    and the following characters up to the generic list."""
+    start = rest.find("<")
+    if start < 0:
+        return ""
+    if start > 0 and rest[start - 1] != " ":
+        return rest[:start].rsplit(" ", 1)[-1]
+    depth = 0
+    end = start
+    while end < len(rest):
+        if rest[end] == "<":
+            depth += 1
+        elif rest[end] == ">":
+            depth -= 1
+            if depth == 0:
+                break
+        end += 1
+    end += 1
+    while end < len(rest) and rest[end] not in "<( ":
+        end += 1
+    return rest[start:end]
+
+
+def member_key(line: str) -> str:
+    """The member a dump line belongs to (an overload set, accessor, ctor or type is one member).
+
+    assembly <n> -> assembly;  <T>|type|... -> <T>|type;  <O>|method|<vis> [mods] <Name><...>(...
+    -> <O>|method|<Name>;  <O>|field|<vis> [mods] <Name> : ... -> <O>|field|<Name>;
+    <O>|property|<Name>(...) -> <O>|property|<Name>;  <O>|event|<Name> : ... -> <O>|event|<Name>.
+    Any other shape raises PreflightError; a line is never skipped."""
+    if line.startswith(ASSEMBLY_LINE_PREFIX):
+        return "assembly"
+    parts = line.split("|", 2)
+    if len(parts) != 3 or not parts[0] or not parts[2]:
+        raise PreflightError("unparseable ApiDump line: %r" % line)
+    owner, kind, rest = parts
+    name = ""
+    if kind == "type":
+        return "%s|type" % owner
+    if kind == "method":
+        name = _method_name(rest)
+    elif kind == "field":
+        head = rest.split(" : ", 1)[0] if " : " in rest else ""
+        name = head.rsplit(" ", 1)[-1]
+    elif kind == "property":
+        name = rest.split("(", 1)[0] if "(" in rest else ""
+    elif kind == "event":
+        name = rest.split(" : ", 1)[0] if " : " in rest else ""
+    else:
+        raise PreflightError("unknown member kind %r in ApiDump line: %r" % (kind, line))
+    if not name or " " in name:
+        raise PreflightError("unparseable ApiDump line: %r" % line)
+    return "%s|%s|%s" % (owner, kind, name)
+
+
+def member_changes(old_lines: Sequence[str], new_lines: Sequence[str]) -> Tuple[Tuple[str, ...], Tuple[str, ...], Tuple[str, ...]]:
+    """(removed, added, changed) member keys, each sorted and de-duplicated.
+    removed: only in old (published). added: only in new (repo). changed: on both sides with different line sets."""
+    old_by_key: Dict[str, set] = {}
+    new_by_key: Dict[str, set] = {}
+    for line in old_lines:
+        old_by_key.setdefault(member_key(line), set()).add(line)
+    for line in new_lines:
+        new_by_key.setdefault(member_key(line), set()).add(line)
+    removed = tuple(sorted(set(old_by_key) - set(new_by_key)))
+    added = tuple(sorted(set(new_by_key) - set(old_by_key)))
+    changed = tuple(sorted(k for k in set(old_by_key) & set(new_by_key) if old_by_key[k] != new_by_key[k]))
+    return removed, added, changed
 
 
 def extract_assemblies(package: PackageInfo, destination: str) -> List[str]:
@@ -112,10 +189,20 @@ def compare(repo: PackageInfo, published: PackageInfo, apidump: str) -> List[str
         removed = sorted(set(old_lines) - set(new_lines))
         if added or removed:
             reasons.append("public API of %s differs: %d added, %d removed" % (name, len(added), len(removed)))
+            removed_keys, added_keys, changed_keys = member_changes(old_lines, new_lines)
+            reasons.append("%s%d removed, %d added, %d changed" % (
+                MEMBERS_SUMMARY_PREFIX, len(removed_keys), len(added_keys), len(changed_keys)))
+            reasons.extend(REMOVED_MEMBER_PREFIX + key for key in removed_keys)
+            reasons.extend(ADDED_MEMBER_PREFIX + key for key in added_keys)
+            reasons.extend(CHANGED_MEMBER_PREFIX + key for key in changed_keys)
             for line in removed[:MAX_DIFF_LINES_SHOWN]:
                 reasons.append("  - %s" % line)
+            if len(removed) > MAX_DIFF_LINES_SHOWN:
+                reasons.append("  (%d more removed signature lines not shown)" % (len(removed) - MAX_DIFF_LINES_SHOWN))
             for line in added[:MAX_DIFF_LINES_SHOWN]:
                 reasons.append("  + %s" % line)
+            if len(added) > MAX_DIFF_LINES_SHOWN:
+                reasons.append("  (%d more added signature lines not shown)" % (len(added) - MAX_DIFF_LINES_SHOWN))
     return reasons
 
 

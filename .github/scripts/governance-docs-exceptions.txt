@@ -1,0 +1,7 @@
+# Known findings of check-governance-docs.py in documents outside the six
+# interim-rule documents (FS-CLOSE-HYGIENE e2). One line per distinct finding:
+#   <check id> | <file> | <offending text> | <ARCHITECTURE_BACKLOG.md item id>
+# Matched without line numbers. A line that no longer matches a finding is stale
+# and fails the check, so this list can only shrink. Findings in the six
+# interim-rule documents are fixed, never listed here.
+repo-paths | CLAUDE.md | docs/Wiki/01-11 | GOVDOCS-001

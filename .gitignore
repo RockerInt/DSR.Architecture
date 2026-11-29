@@ -9,6 +9,9 @@
 [Dd]ebugPublic/
 [Rr]elease/
 [Rr]eleases/
+# Release tooling lives in directories named "release"; re-include only these two
+!/.github/scripts/release/
+!/.github/scripts/fixtures/release/
 x64/
 x86/
 bld/

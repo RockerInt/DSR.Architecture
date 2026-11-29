@@ -8,6 +8,11 @@
 // sorted ordinally. The dump covers the public and protected surface: types, members,
 // signatures, generic parameters and constraints, parameter defaults, [Obsolete]
 // (message and error flag) and constant values (enum members, constants).
+// Every reference-type position (returns, parameters, fields, properties, events, generic
+// arguments, generic parameters and their constraints) carries its nullable annotation
+// inline as a suffix: ^o oblivious, ^n not-annotated, ^a annotated. The annotation comes
+// from NullableAttribute, else the member's NullableContextAttribute, else the enclosing
+// types' contexts, else oblivious.
 // It deliberately contains no MVID, timestamp, file version or metadata-table order, and
 // nothing is whitelisted: the output is a pure function of the public surface.
 // Bump DumpFormatVersion on every change to the output, so dumps of different tool
@@ -55,7 +60,7 @@ return 0;
 
 static class SurfaceDumper
 {
-    public const int DumpFormatVersion = 1;
+    public const int DumpFormatVersion = 2;
 
     public static List<string> Dump(string path)
     {
@@ -81,6 +86,7 @@ sealed class SurfaceWriter
     readonly MetadataReader _r;
     readonly List<string> _lines;
     readonly TypeNames _names;
+    byte _typeContext;
 
     public SurfaceWriter(MetadataReader reader, List<string> lines)
     {
@@ -123,6 +129,7 @@ sealed class SurfaceWriter
     {
         var t = _r.GetTypeDefinition(handle);
         var name = _names.DefinitionName(handle);
+        _typeContext = TypeContext(handle);
         var baseName = t.BaseType.IsNil ? "none" : _names.EntityName(t.BaseType);
         string kind;
         if ((t.Attributes & TypeAttributes.Interface) != 0)
@@ -148,7 +155,7 @@ sealed class SurfaceWriter
         sb.Append(' ').Append((t.Attributes & TypeAttributes.VisibilityMask) is TypeAttributes.Public or TypeAttributes.NestedPublic ? "public" : "protected");
         if ((t.Attributes & TypeAttributes.Abstract) != 0) sb.Append(" abstract");
         if ((t.Attributes & TypeAttributes.Sealed) != 0) sb.Append(" sealed");
-        sb.Append(" generics=").Append(GenericParameters(t.GetGenericParameters(), "!"));
+        sb.Append(" generics=").Append(GenericParameters(t.GetGenericParameters(), "!", _typeContext));
         sb.Append(" base=").Append(baseName);
         sb.Append(" interfaces=[").Append(string.Join(",", interfaces)).Append(']');
         sb.Append(Obsolete(t.GetCustomAttributes()));
@@ -186,16 +193,24 @@ sealed class SurfaceWriter
         }
 
         var sig = m.DecodeSignature(_names, null);
+        var context = ReadContext(m.GetCustomAttributes()) ?? _typeContext;
         var parameters = new string[sig.ParameterTypes.Length];
         for (var i = 0; i < parameters.Length; i++)
         {
-            parameters[i] = sig.ParameterTypes[i];
+            parameters[i] = sig.ParameterTypes[i].Render(new Annotations(null, context));
         }
 
+        byte[]? returnFlags = null;
         foreach (var ph in m.GetParameters())
         {
             var p = _r.GetParameter(ph);
-            if (p.SequenceNumber < 1 || p.SequenceNumber > parameters.Length)
+            if (p.SequenceNumber == 0)
+            {
+                returnFlags = ReadFlags(p.GetCustomAttributes());
+                continue;
+            }
+
+            if (p.SequenceNumber > parameters.Length)
             {
                 continue;
             }
@@ -205,7 +220,8 @@ sealed class SurfaceWriter
             if ((p.Attributes & ParameterAttributes.Out) != 0) sb.Append("out ");
             if ((p.Attributes & ParameterAttributes.In) != 0) sb.Append("in ");
             if ((p.Attributes & ParameterAttributes.Optional) != 0) sb.Append("opt ");
-            sb.Append(parameters[p.SequenceNumber - 1]).Append(' ').Append(_r.GetString(p.Name));
+            sb.Append(sig.ParameterTypes[p.SequenceNumber - 1].Render(new Annotations(ReadFlags(p.GetCustomAttributes()), context)));
+            sb.Append(' ').Append(_r.GetString(p.Name));
             if ((p.Attributes & ParameterAttributes.HasDefault) != 0)
             {
                 sb.Append(" = ").Append(ConstantText(p.GetDefaultValue()));
@@ -222,8 +238,8 @@ sealed class SurfaceWriter
         if ((m.Attributes & MethodAttributes.NewSlot) != 0) line.Append(" newslot");
         if ((m.Attributes & MethodAttributes.Final) != 0) line.Append(" final");
         line.Append(' ').Append(_r.GetString(m.Name));
-        line.Append(GenericParameters(m.GetGenericParameters(), "!!"));
-        line.Append('(').Append(string.Join(", ", parameters)).Append(") -> ").Append(sig.ReturnType);
+        line.Append(GenericParameters(m.GetGenericParameters(), "!!", context));
+        line.Append('(').Append(string.Join(", ", parameters)).Append(") -> ").Append(sig.ReturnType.Render(new Annotations(returnFlags, context)));
         line.Append(Obsolete(m.GetCustomAttributes()));
         _lines.Add(line.ToString());
     }
@@ -242,7 +258,8 @@ sealed class SurfaceWriter
         if ((f.Attributes & FieldAttributes.Static) != 0) line.Append(" static");
         if ((f.Attributes & FieldAttributes.Literal) != 0) line.Append(" literal");
         if ((f.Attributes & FieldAttributes.InitOnly) != 0) line.Append(" initonly");
-        line.Append(' ').Append(_r.GetString(f.Name)).Append(" : ").Append(f.DecodeSignature(_names, null));
+        line.Append(' ').Append(_r.GetString(f.Name)).Append(" : ")
+            .Append(f.DecodeSignature(_names, null).Render(new Annotations(ReadFlags(f.GetCustomAttributes()), _typeContext)));
         if ((f.Attributes & FieldAttributes.HasDefault) != 0)
         {
             line.Append(" = ").Append(ConstantText(f.GetDefaultValue()));
@@ -264,9 +281,19 @@ sealed class SurfaceWriter
         }
 
         var sig = p.DecodeSignature(_names, null);
+        var accessor = !accessors.Getter.IsNil ? accessors.Getter : accessors.Setter;
+        var accessorContext = accessor.IsNil ? null : ReadContext(_r.GetMethodDefinition(accessor).GetCustomAttributes());
+        var parameterContext = accessorContext ?? _typeContext;
+        var indexerParameters = new string[sig.ParameterTypes.Length];
+        for (var i = 0; i < indexerParameters.Length; i++)
+        {
+            indexerParameters[i] = sig.ParameterTypes[i].Render(new Annotations(AccessorParameterFlags(accessor, i + 1), parameterContext));
+        }
+
         var line = new StringBuilder();
         line.Append(owner).Append("|property|").Append(_r.GetString(p.Name));
-        line.Append('(').Append(string.Join(", ", sig.ParameterTypes)).Append(") : ").Append(sig.ReturnType);
+        line.Append('(').Append(string.Join(", ", indexerParameters)).Append(") : ")
+            .Append(sig.ReturnType.Render(new Annotations(ReadFlags(p.GetCustomAttributes()), _typeContext)));
         line.Append(" get=").Append(getter ?? "none").Append(" set=").Append(setter ?? "none");
         line.Append(Obsolete(p.GetCustomAttributes()));
         _lines.Add(line.ToString());
@@ -284,7 +311,8 @@ sealed class SurfaceWriter
         }
 
         var line = new StringBuilder();
-        line.Append(owner).Append("|event|").Append(_r.GetString(e.Name)).Append(" : ").Append(_names.EntityName(e.Type));
+        line.Append(owner).Append("|event|").Append(_r.GetString(e.Name)).Append(" : ")
+            .Append(_names.EntityNode(e.Type).Render(new Annotations(ReadFlags(e.GetCustomAttributes()), _typeContext)));
         line.Append(" add=").Append(add ?? "none").Append(" remove=").Append(remove ?? "none");
         line.Append(Obsolete(e.GetCustomAttributes()));
         _lines.Add(line.ToString());
@@ -293,7 +321,7 @@ sealed class SurfaceWriter
     string? AccessorVisibility(MethodDefinitionHandle handle) =>
         handle.IsNil ? null : Visibility(_r.GetMethodDefinition(handle).Attributes);
 
-    string GenericParameters(GenericParameterHandleCollection handles, string prefix)
+    string GenericParameters(GenericParameterHandleCollection handles, string prefix, byte context)
     {
         if (handles.Count == 0)
         {
@@ -308,13 +336,25 @@ sealed class SurfaceWriter
             if ((gp.Attributes & GenericParameterAttributes.VarianceMask) == GenericParameterAttributes.Covariant) sb.Append("out ");
             if ((gp.Attributes & GenericParameterAttributes.VarianceMask) == GenericParameterAttributes.Contravariant) sb.Append("in ");
             sb.Append(prefix).Append(gp.Index);
+            if ((gp.Attributes & GenericParameterAttributes.NotNullableValueTypeConstraint) == 0)
+            {
+                sb.Append('^').Append(new Annotations(ReadFlags(gp.GetCustomAttributes()), context).Next());
+            }
+
             var constraints = new List<string>();
             if ((gp.Attributes & GenericParameterAttributes.ReferenceTypeConstraint) != 0) constraints.Add("class");
             if ((gp.Attributes & GenericParameterAttributes.NotNullableValueTypeConstraint) != 0) constraints.Add("struct");
             if ((gp.Attributes & GenericParameterAttributes.DefaultConstructorConstraint) != 0) constraints.Add("new()");
             var typed = gp.GetConstraints()
-                .Select(c => _names.EntityName(_r.GetGenericParameterConstraint(c).Type))
-                .OrderBy(s => s, StringComparer.Ordinal);
+                .Select(c =>
+                {
+                    var constraint = _r.GetGenericParameterConstraint(c);
+                    var node = _names.EntityNode(constraint.Type);
+                    return (Plain: node.Text, Annotated: node.Render(new Annotations(ReadFlags(constraint.GetCustomAttributes()), context)));
+                })
+                .OrderBy(c => c.Plain, StringComparer.Ordinal)
+                .ThenBy(c => c.Annotated, StringComparer.Ordinal)
+                .Select(c => c.Annotated);
             constraints.AddRange(typed);
             if (constraints.Count > 0)
             {
@@ -325,6 +365,109 @@ sealed class SurfaceWriter
         }
 
         return "<" + string.Join("; ", parts) + ">";
+    }
+
+    const string NullableNamespace = "System.Runtime.CompilerServices";
+
+    byte TypeContext(TypeDefinitionHandle handle)
+    {
+        var t = _r.GetTypeDefinition(handle);
+        var own = ReadContext(t.GetCustomAttributes());
+        if (own is not null)
+        {
+            return own.Value;
+        }
+
+        var declaring = t.GetDeclaringType();
+        return declaring.IsNil ? (byte)0 : TypeContext(declaring);
+    }
+
+    byte? ReadContext(CustomAttributeHandleCollection attributes)
+    {
+        foreach (var h in attributes)
+        {
+            var a = _r.GetCustomAttribute(h);
+            if (!IsAttribute(a.Constructor, NullableNamespace, "NullableContextAttribute"))
+            {
+                continue;
+            }
+
+            var br = _r.GetBlobReader(a.Value);
+            if (br.ReadUInt16() != 1)
+            {
+                throw new InvalidDataException("bad custom attribute prolog");
+            }
+
+            return br.ReadByte();
+        }
+
+        return null;
+    }
+
+    byte[]? ReadFlags(CustomAttributeHandleCollection attributes)
+    {
+        foreach (var h in attributes)
+        {
+            var a = _r.GetCustomAttribute(h);
+            if (!IsAttribute(a.Constructor, NullableNamespace, "NullableAttribute"))
+            {
+                continue;
+            }
+
+            var br = _r.GetBlobReader(a.Value);
+            if (br.ReadUInt16() != 1)
+            {
+                throw new InvalidDataException("bad custom attribute prolog");
+            }
+
+            if (!ConstructorTakesArray(a.Constructor))
+            {
+                return new[] { br.ReadByte() };
+            }
+
+            var count = br.ReadInt32();
+            if (count < 0)
+            {
+                return null;
+            }
+
+            var flags = new byte[count];
+            for (var i = 0; i < count; i++)
+            {
+                flags[i] = br.ReadByte();
+            }
+
+            return flags;
+        }
+
+        return null;
+    }
+
+    bool ConstructorTakesArray(EntityHandle ctor)
+    {
+        var parameters = ctor.Kind == HandleKind.MemberReference
+            ? _r.GetMemberReference((MemberReferenceHandle)ctor).DecodeMethodSignature(_names, null).ParameterTypes
+            : _r.GetMethodDefinition((MethodDefinitionHandle)ctor).DecodeSignature(_names, null).ParameterTypes;
+        return parameters.Length == 1 && parameters[0].Text.EndsWith("[]", StringComparison.Ordinal);
+    }
+
+    byte[]? AccessorParameterFlags(MethodDefinitionHandle accessor, int sequence)
+    {
+        if (accessor.IsNil)
+        {
+            return null;
+        }
+
+        foreach (var ph in _r.GetMethodDefinition(accessor).GetParameters())
+        {
+            var p = _r.GetParameter(ph);
+            if (p.SequenceNumber == sequence)
+            {
+                return ReadFlags(p.GetCustomAttributes());
+            }
+        }
+
+        return null;
     }
 
     bool HasAttribute(CustomAttributeHandleCollection attributes, string ns, string name)
@@ -474,8 +617,89 @@ sealed class SurfaceWriter
     }
 }
 
-sealed class TypeNames : ISignatureTypeProvider<string, object?>
+/// <summary>Position annotations of one signature, consumed in pre-order of the type tree.</summary>
+sealed class Annotations
 {
+    readonly byte[]? _flags;
+    readonly byte _context;
+    int _next;
+
+    public Annotations(byte[]? flags, byte context)
+    {
+        _flags = flags;
+        _context = context;
+    }
+
+    public string Next()
+    {
+        var index = _next++;
+        byte value;
+        if (_flags is null) value = _context;
+        else if (_flags.Length == 1) value = _flags[0];
+        else value = index < _flags.Length ? _flags[index] : _context;
+        return value switch
+        {
+            1 => "n",
+            2 => "a",
+            _ => "o",
+        };
+    }
+}
+
+/// <summary>A decoded signature type. Reference-type positions take one nullable flag, in pre-order.</summary>
+sealed class TypeNode
+{
+    readonly TypeNode[] _children;
+    readonly bool _showsMarker;
+    readonly Func<string[], string>? _compose;
+
+    TypeNode(string text, bool takesFlag, bool showsMarker, TypeNode[] children, Func<string[], string>? compose)
+    {
+        Text = text;
+        TakesFlag = takesFlag;
+        _showsMarker = showsMarker;
+        _children = children;
+        _compose = compose;
+    }
+
+    public string Text { get; }
+
+    public bool TakesFlag { get; }
+
+    public static TypeNode Leaf(string text, bool takesFlag) => new(text, takesFlag, takesFlag, [], null);
+
+    /// <summary>A composite type. A generic value type consumes a flag byte (value 0) but shows no marker.</summary>
+    public static TypeNode Of(bool takesFlag, TypeNode[] children, Func<string[], string> compose, bool? showsMarker = null) =>
+        new(compose(children.Select(c => c.Text).ToArray()), takesFlag, showsMarker ?? takesFlag, children, compose);
+
+    public string Render(Annotations annotations)
+    {
+        var marker = TakesFlag ? annotations.Next() : null;
+        if (!_showsMarker)
+        {
+            marker = null;
+        }
+
+        var text = Text;
+        if (_compose is not null)
+        {
+            var parts = new string[_children.Length];
+            for (var i = 0; i < parts.Length; i++)
+            {
+                parts[i] = _children[i].Render(annotations);
+            }
+
+            text = _compose(parts);
+        }
+
+        return marker is null ? text : text + "^" + marker;
+    }
+}
+
+sealed class TypeNames : ISignatureTypeProvider<TypeNode, object?>
+{
+    const byte ValueTypeKind = 0x11;
+
     readonly MetadataReader _r;
 
     public TypeNames(MetadataReader reader) => _r = reader;
@@ -510,64 +734,85 @@ sealed class TypeNames : ISignatureTypeProvider<string, object?>
         return scope + (ns.Length == 0 ? name : ns + "." + name);
     }
 
-    public string EntityName(EntityHandle handle) => handle.Kind switch
+    public string EntityName(EntityHandle handle) => EntityNode(handle).Text;
+
+    /// <summary>A type handle used outside a signature (constraint, event type, base). Class-or-interface handles take a flag.</summary>
+    public TypeNode EntityNode(EntityHandle handle) => handle.Kind switch
     {
-        HandleKind.TypeDefinition => DefinitionName((TypeDefinitionHandle)handle),
-        HandleKind.TypeReference => ReferenceName((TypeReferenceHandle)handle),
+        HandleKind.TypeDefinition => TypeNode.Leaf(DefinitionName((TypeDefinitionHandle)handle), true),
+        HandleKind.TypeReference => TypeNode.Leaf(ReferenceName((TypeReferenceHandle)handle), true),
         HandleKind.TypeSpecification => _r.GetTypeSpecification((TypeSpecificationHandle)handle).DecodeSignature(this, null),
         _ => throw new InvalidDataException("unsupported type handle " + handle.Kind),
     };
 
-    public string GetPrimitiveType(PrimitiveTypeCode typeCode) => typeCode switch
+    public TypeNode GetPrimitiveType(PrimitiveTypeCode typeCode) => typeCode switch
     {
-        PrimitiveTypeCode.Void => "void",
-        PrimitiveTypeCode.Boolean => "bool",
-        PrimitiveTypeCode.Char => "char",
-        PrimitiveTypeCode.SByte => "sbyte",
-        PrimitiveTypeCode.Byte => "byte",
-        PrimitiveTypeCode.Int16 => "short",
-        PrimitiveTypeCode.UInt16 => "ushort",
-        PrimitiveTypeCode.Int32 => "int",
-        PrimitiveTypeCode.UInt32 => "uint",
-        PrimitiveTypeCode.Int64 => "long",
-        PrimitiveTypeCode.UInt64 => "ulong",
-        PrimitiveTypeCode.Single => "float",
-        PrimitiveTypeCode.Double => "double",
-        PrimitiveTypeCode.IntPtr => "nint",
-        PrimitiveTypeCode.UIntPtr => "nuint",
-        PrimitiveTypeCode.Object => "object",
-        PrimitiveTypeCode.String => "string",
-        PrimitiveTypeCode.TypedReference => "typedref",
+        PrimitiveTypeCode.Void => TypeNode.Leaf("void", false),
+        PrimitiveTypeCode.Boolean => TypeNode.Leaf("bool", false),
+        PrimitiveTypeCode.Char => TypeNode.Leaf("char", false),
+        PrimitiveTypeCode.SByte => TypeNode.Leaf("sbyte", false),
+        PrimitiveTypeCode.Byte => TypeNode.Leaf("byte", false),
+        PrimitiveTypeCode.Int16 => TypeNode.Leaf("short", false),
+        PrimitiveTypeCode.UInt16 => TypeNode.Leaf("ushort", false),
+        PrimitiveTypeCode.Int32 => TypeNode.Leaf("int", false),
+        PrimitiveTypeCode.UInt32 => TypeNode.Leaf("uint", false),
+        PrimitiveTypeCode.Int64 => TypeNode.Leaf("long", false),
+        PrimitiveTypeCode.UInt64 => TypeNode.Leaf("ulong", false),
+        PrimitiveTypeCode.Single => TypeNode.Leaf("float", false),
+        PrimitiveTypeCode.Double => TypeNode.Leaf("double", false),
+        PrimitiveTypeCode.IntPtr => TypeNode.Leaf("nint", false),
+        PrimitiveTypeCode.UIntPtr => TypeNode.Leaf("nuint", false),
+        PrimitiveTypeCode.Object => TypeNode.Leaf("object", true),
+        PrimitiveTypeCode.String => TypeNode.Leaf("string", true),
+        PrimitiveTypeCode.TypedReference => TypeNode.Leaf("typedref", false),
         _ => throw new InvalidDataException("unsupported primitive " + typeCode),
     };
 
-    public string GetTypeFromDefinition(MetadataReader reader, TypeDefinitionHandle handle, byte rawTypeKind) => DefinitionName(handle);
+    public TypeNode GetTypeFromDefinition(MetadataReader reader, TypeDefinitionHandle handle, byte rawTypeKind) =>
+        TypeNode.Leaf(DefinitionName(handle), rawTypeKind != ValueTypeKind);
 
-    public string GetTypeFromReference(MetadataReader reader, TypeReferenceHandle handle, byte rawTypeKind) => ReferenceName(handle);
+    public TypeNode GetTypeFromReference(MetadataReader reader, TypeReferenceHandle handle, byte rawTypeKind) =>
+        TypeNode.Leaf(ReferenceName(handle), rawTypeKind != ValueTypeKind);
 
-    public string GetTypeFromSpecification(MetadataReader reader, object? genericContext, TypeSpecificationHandle handle, byte rawTypeKind) =>
+    public TypeNode GetTypeFromSpecification(MetadataReader reader, object? genericContext, TypeSpecificationHandle handle, byte rawTypeKind) =>
         reader.GetTypeSpecification(handle).DecodeSignature(this, genericContext);
 
-    public string GetSZArrayType(string elementType) => elementType + "[]";
+    public TypeNode GetSZArrayType(TypeNode elementType) =>
+        TypeNode.Of(true, [elementType], p => p[0] + "[]");
 
-    public string GetArrayType(string elementType, ArrayShape shape) => elementType + "[" + new string(',', shape.Rank - 1) + "]";
+    public TypeNode GetArrayType(TypeNode elementType, ArrayShape shape) =>
+        TypeNode.Of(true, [elementType], p => p[0] + "[" + new string(',', shape.Rank - 1) + "]");
 
-    public string GetByReferenceType(string elementType) => elementType + "&";
+    public TypeNode GetByReferenceType(TypeNode elementType) =>
+        TypeNode.Of(false, [elementType], p => p[0] + "&");
 
-    public string GetPointerType(string elementType) => elementType + "*";
+    public TypeNode GetPointerType(TypeNode elementType) =>
+        TypeNode.Of(false, [elementType], p => p[0] + "*");
 
-    public string GetGenericInstantiation(string genericType, ImmutableArray<string> typeArguments) =>
-        genericType + "<" + string.Join(",", typeArguments) + ">";
+    /// <summary>A System.Nullable`1 instantiation consumes no flag byte: it is represented by its type argument alone.</summary>
+    static bool IsNullableValueType(string text)
+    {
+        var name = text.StartsWith('[') ? text[(text.IndexOf(']') + 1)..] : text;
+        return name == "System.Nullable`1";
+    }
 
-    public string GetGenericTypeParameter(object? genericContext, int index) => "!" + index.ToString(CultureInfo.InvariantCulture);
+    public TypeNode GetGenericInstantiation(TypeNode genericType, ImmutableArray<TypeNode> typeArguments) =>
+        IsNullableValueType(genericType.Text)
+            ? TypeNode.Of(false, typeArguments.ToArray(), p => genericType.Text + "<" + string.Join(",", p) + ">")
+            : TypeNode.Of(true, typeArguments.ToArray(), p => genericType.Text + "<" + string.Join(",", p) + ">", genericType.TakesFlag);
 
-    public string GetGenericMethodParameter(object? genericContext, int index) => "!!" + index.ToString(CultureInfo.InvariantCulture);
+    public TypeNode GetGenericTypeParameter(object? genericContext, int index) =>
+        TypeNode.Leaf("!" + index.ToString(CultureInfo.InvariantCulture), true);
 
-    public string GetFunctionPointerType(MethodSignature<string> signature) =>
-        "fnptr(" + string.Join(",", signature.ParameterTypes) + ")->" + signature.ReturnType;
+    public TypeNode GetGenericMethodParameter(object? genericContext, int index) =>
+        TypeNode.Leaf("!!" + index.ToString(CultureInfo.InvariantCulture), true);
 
-    public string GetModifiedType(string modifier, string unmodifiedType, bool isRequired) =>
-        unmodifiedType + (isRequired ? " modreq(" : " modopt(") + modifier + ")";
+    public TypeNode GetFunctionPointerType(MethodSignature<TypeNode> signature) =>
+        TypeNode.Of(false, [signature.ReturnType, .. signature.ParameterTypes], p => "fnptr(" + string.Join(",", p.Skip(1)) + ")->" + p[0]);
 
-    public string GetPinnedType(string elementType) => elementType + " pinned";
+    public TypeNode GetModifiedType(TypeNode modifier, TypeNode unmodifiedType, bool isRequired) =>
+        TypeNode.Of(false, [unmodifiedType], p => p[0] + (isRequired ? " modreq(" : " modopt(") + modifier.Text + ")");
+
+    public TypeNode GetPinnedType(TypeNode elementType) =>
+        TypeNode.Of(false, [elementType], p => p[0] + " pinned");
 }

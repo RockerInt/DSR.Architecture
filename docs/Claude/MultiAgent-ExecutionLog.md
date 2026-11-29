@@ -370,3 +370,48 @@ None.
 17. Gate 5: PASS — READY — WARN accepted: only environmental (suppressed) failures
 18. [done] stage_changed — advance
 <!-- /run:exec-29817ae0-46e0-48fe-88e1-20e1f7aca268 -->
+
+---
+
+<!-- run:exec-cb5a53ce-4af3-40ad-a381-13d54050857b -->
+## Run feat-7f78ca065fa2 — Close-out hygiene after FS-RELEASE-SAFETY: release-script ignore rule, nullability-aware API comparison, interim-failure rule, governance-docs check, Node 24 actions
+
+- feature: Close-out hygiene after FS-RELEASE-SAFETY: release-script ignore rule, nullability-aware API comparison, interim-failure rule, governance-docs check, Node 24 actions (feat-7f78ca065fa2)
+- executionId: exec-cb5a53ce-4af3-40ad-a381-13d54050857b
+- final stage: done
+
+### Events
+
+1. [macro] context_initialized
+2. [macro_refinement] stage_changed — macro plan v1 recorded
+3. [macro_refinement] macro_plan_recorded
+4. [macro_refinement] gate1_delegated — max 3 reviewer iterations
+5. [macro_refinement] macro_plan_recorded
+6. Gate 1: PASS — delegated: macro-approver APPROVE (L1, iteration 1 of 3)
+7. [micro] stage_changed — Gate 1 passed
+8. [micro] micro_plan_recorded
+9. Gate 2: PASS — contracts §3 met: 24 rows, 8 columns, sorted; every modify/new row names a test file (no 'none — …'); six governance docs use check-governance-docs.py (e5); steps 1-3 contiguous, each file_path/test_file exactly once; cardinal touches listed; all modules within Macro §2
+10. Gate 3: PASS — all rows NONE, each risk cell has a justification bullet
+11. [implementation] stage_changed — advance
+12. [implementation] step_completed
+13. [implementation] step_completed
+14. [implementation] step_completed
+15. [governance] stage_changed — advance
+16. Gate 4: HALT — Auditor CONDITIONAL_APPROVE with 3 OPEN Required Actions (breaking-change-pipeline REQUIRE): ApiDump.cs Nullable<T> flag consumption and indexer accessor NullableContext fallback; non-uniform NullableAttribute fixtures/cases; re-run self-tests and live dry run
+17. [micro] stage_changed — advance
+18. [micro] micro_plan_recorded
+19. Gate 2: PASS — Remediation Micro Plan v2: 5 rows, 8 columns, sorted; every row names a test file; no Execution Steps (single step), so no Expected Interim Failures; every auditor Required Action and user item mapped; ARCHITECTURE_BACKLOG.md deviation disclosed with the user's written instruction; modules within Macro §2
+20. Gate 3: PASS — all rows NONE with justification bullets
+21. [implementation] stage_changed — advance
+22. [implementation] stage3-halt — Remediation step 1: TESTS: FAILED, 12 reasons_contain checks in nullability_mixed_a_to_b/_b_to_a; preflight.py MAX_DIFF_LINES_SHOWN=5 truncates the reported differing lines (preflight.py outside Micro Plan v2). Step not recorded.
+23. [micro] stage_changed — advance
+24. [micro] micro_plan_recorded
+25. Gate 2: PASS — Remediation Micro Plan v3: 6 rows, 8 columns, sorted; every row's test_file is self_test.py; single step (no Execution Steps / Expected Interim Failures); all user items and open auditor actions mapped; files within Macro §2 release preflight tooling
+26. Gate 3: PASS — all rows NONE with justification bullets
+27. [implementation] stage_changed — advance
+28. [implementation] step_completed
+29. [governance] stage_changed — advance
+30. Gate 4: PASS — APPROVE
+31. Gate 5: PASS — READY — WARN accepted: only environmental (suppressed) failures
+32. [done] stage_changed — advance
+<!-- /run:exec-cb5a53ce-4af3-40ad-a381-13d54050857b -->

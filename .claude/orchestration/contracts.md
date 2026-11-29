@@ -105,9 +105,27 @@ Rules:
 
 | step | file_paths |
 |------|------------|
-| 1    | `src/A.cs`, `tests/ATests.cs` |
+| 1    | `src/<Project>/A.cs`, `tests/<Project>.Tests/ATests.cs` |
 
   If present, every `file_path` and every `test_file` (except `none — …`) appears in exactly one step, and steps are numbered 1, 2, 3… without gaps.
+
+- Optional `## Expected Interim Failures` section, for a tester check that cannot pass in an early step because it depends on a later step:
+
+| step | check | resolved_by_step |
+|------|-------|------------------|
+| 2    | `<test name, script check label or command>` | 3 |
+
+  Columns:
+  - `step`: the Execution Step in which the check is allowed to fail.
+  - `check`: the exact check (a test name, a script check label or a command).
+  - `resolved_by_step`: the step after which the check must pass.
+
+  Rules:
+  - The section is allowed only when `## Execution Steps` is present. Without it, the section must be absent.
+  - `step` and `resolved_by_step` of every row name existing steps, and `resolved_by_step > step`.
+  - One row per check and step.
+  - A row never masks a failure in the files of its own step: the check must fail only because of a later step.
+  - At step X the orchestrator halts on any failing tester check unless a row lists it with `step <= X < resolved_by_step` (`pipeline.md` Stage 3).
 
 - `## Stage Gate Pre-Check` summarizing Gate 2 and Gate 3.
 
@@ -130,7 +148,8 @@ Rules:
 |-----------|---------------|-------------|-----------|
 
   `actual_tier` is `DEGRADED` when it is lower than `expected_tier`.
-- A final line `TESTS: PASSED` or `TESTS: FAILED` + failing test names.
+- When the Micro Plan's `## Expected Interim Failures` lists a failing check for the current step: a list `Interim failures (listed)` with each check and its `resolved_by_step`. A listed check that passes is reported as passing.
+- A final line `TESTS: PASSED` or `TESTS: FAILED` + failing test names. Any failure not listed for the current step makes the line `TESTS: FAILED`.
 
 ---
 
