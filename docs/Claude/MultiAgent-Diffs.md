@@ -467,3 +467,17 @@ Run `feat-7f78ca065fa2`. The first pass halted at Gate 2 (six governance-doc row
 
 Tester-owned files (not Implementer Summaries): `.github/scripts/release/self_test.py` (Micro Plan v1 step 2 and both remediation steps) and `.github/scripts/release/check-release-wiring.sh` (Micro Plan v1 step 3).
 <!-- /run:exec-cb5a53ce-4af3-40ad-a381-13d54050857b -->
+<!-- run:exec-4fba1e3c-54c6-4a45-9b39-ed5f5fd2ade5 -->
+## Run FS-PREFLIGHT-TFM — Diffs (Implementer Summaries, in step order)
+
+Run `feat-de80d043cdcf`. Micro Plan v1, single step. Condensed from the implementer's report.
+
+### Implementer Summary (step 1)
+- preflight.py (modify): compare() no early return; coarse "asset folders differ"/"assembly set differs" replaced by: dependency lines, `target framework <tfm> dropped`, `target framework <tfm> added (informational)`, `assembly removed: <path>`, `assembly added: <path>`, residual `asset folders differ: only in repo=[..] only in published=[..]`, then API diffs. Header `public API of <pub> (published) vs <repo> (repo) differs: <a> added, <r> removed`. classify(): CONFLICT iff a non-informational reason. New: tfm_order_key, pair_assemblies -> AssemblyPairing(pairs, removed, added), tfm_changes (lib/ref only), is_informational, API_HEADER_PREFIX, TFM_PREFIX. Call contracts of extract_assemblies/dump_assemblies unchanged. analyzers/ and TFM-less paths pair by path below root, no TFM wording.
+- report.py (modify): `### Informational` section in to_markdown and to_summary for non-CONFLICT packages with informational reasons; imports is_informational.
+- release.py (modify): docstring only.
+- cases.json (modify): 32 existing cases untouched (round trip byte-identical); added tfm_moved_api_changed, tfm_moved_same_api, tfm_multi_dropped, tfm_added_only, assembly_one_sided; _schema documents asset `file` and expect.reasons_absent.
+- Observed self_test.py: 1428 passed, 10 failed, 37/37 executed; failures await tester (reasons_absent key, make_nupkg `file`, test_cap_lines header).
+
+Tester-owned file (not an Implementer Summary): `.github/scripts/release/self_test.py` (+113/-3).
+<!-- /run:exec-4fba1e3c-54c6-4a45-9b39-ed5f5fd2ade5 -->

@@ -437,3 +437,22 @@ APPROVE (re-audit), no open Required Actions. Advisory items are tracked as GOVD
 ### Pending
 - (d3) no 'Node.js 20 is deprecated' annotation on the PR's check runs, and the PR's CI run (including the new Governance docs check job).
 <!-- /run:exec-cb5a53ce-4af3-40ad-a381-13d54050857b -->
+<!-- run:exec-4fba1e3c-54c6-4a45-9b39-ed5f5fd2ade5 -->
+## Run FS-PREFLIGHT-TFM — Safety Summary
+
+Run `feat-de80d043cdcf`. public_surface_delta: none. Only `.github/scripts/release/` (preflight.py, report.py, release.py docstring, self_test.py) and `.github/scripts/fixtures/release/cases.json` changed. No file under `src/`, `tests/` or `.github/workflows/` changed; ApiDump.cs unchanged; nothing was published; `publish.yml` unchanged and disabled.
+
+### Gates
+- Gate 1, delegated: macro-approver REVISE on Macro Plan v1 (3 Required Revisions: self-test asserts the coverage invariant, CI closure condition, no file name outside `## Architecture`), then APPROVE L1 on Macro Plan v2 (`0456e9cc…`), iteration 1 of 3.
+- Gates 2–3 PASS on Micro Plan v1 (5 rows, single step, all tiers NONE with justification).
+- Stage 3 step 1: TESTS: PASSED.
+- Gate 4 PASS: auditor APPROVE, no Required Actions. Two Tier 2 PROPOSE items: compute dropped/added TFMs per asset root (lib, ref) rather than across both; keep `tfm_order_key` from growing beyond monikers in use.
+- Gate 5 PASS: READY — WARN accepted: only environmental (suppressed) failures (restore, build and solution tests exit 0; IEG FAIL caused only by the known NU1603/NU1701 restore diagnostics).
+
+### Evidence
+- Release self-test: 1598 checks passed, 0 failed, 37/37 cases (32 existing unchanged + 5 new: tfm_moved_api_changed, tfm_moved_same_api, tfm_multi_dropped, tfm_added_only, assembly_one_sided), with the criterion (4) coverage invariant asserted for every case. Release wiring check: exit 0. Governance-docs check: `--self-test` 18 cases pass; real tree exit 0.
+- Live dry run (nuget.org): exit 2, blocked, 22 discovered / 15 NEW / 0 IDENTICAL / 7 CONFLICT (unchanged).
+  - TryCatch (0 removed / 0 added / 1 changed), Utilities (0/1/3), Infrastructure.Provider (0/0/8; 12 signature lines per side) now list their API differences plus `target framework net9.0 dropped` and `target framework net10.0 added (informational)`; equal to the independent MetadataLoadContext / direct ApiDump check of 2026-11-29.
+  - Difference from the FeatureSpec wording: Provider's "six IClient/Client methods" are 12 signature lines under 8 member keys (Post and Update are generic overloads); the set matches the independent check.
+  - Domain 191/6/8, Domain.Specifications 0/38/2, Persistence.Abstractions 13/2/15, Infrastructure.Persistence.EntityFramework 32/292/28: identical to PR #11; only the API header now names both compared paths.
+<!-- /run:exec-4fba1e3c-54c6-4a45-9b39-ed5f5fd2ade5 -->

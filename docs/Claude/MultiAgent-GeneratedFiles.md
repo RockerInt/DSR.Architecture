@@ -181,3 +181,12 @@ Run `feat-7f78ca065fa2`. `new` rows of Micro Plan v1.
 | `.github/scripts/governance-docs-exceptions.txt` | known findings outside the six changed docs (1 line, GOVDOCS-001) | implementer |
 | `docs/Claude/featurespecs/FS-CLOSE-HYGIENE.json` | FeatureSpec (5843f46, amended 2b3911c) | orchestrator |
 <!-- /run:exec-cb5a53ce-4af3-40ad-a381-13d54050857b -->
+<!-- run:exec-4fba1e3c-54c6-4a45-9b39-ed5f5fd2ade5 -->
+## Run FS-PREFLIGHT-TFM — Generated Files
+
+Run `feat-de80d043cdcf`. Micro Plan v1 has no `new` rows; every repo change is a `modify`.
+
+| file | kind | owner |
+|------|------|-------|
+| `docs/Claude/featurespecs/FS-PREFLIGHT-TFM.json` | FeatureSpec (c7efeaf) | orchestrator |
+<!-- /run:exec-4fba1e3c-54c6-4a45-9b39-ed5f5fd2ade5 -->

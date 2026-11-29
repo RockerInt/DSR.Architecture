@@ -415,3 +415,32 @@ None.
 31. Gate 5: PASS — READY — WARN accepted: only environmental (suppressed) failures
 32. [done] stage_changed — advance
 <!-- /run:exec-cb5a53ce-4af3-40ad-a381-13d54050857b -->
+
+---
+
+<!-- run:exec-4fba1e3c-54c6-4a45-9b39-ed5f5fd2ade5 -->
+## Run feat-de80d043cdcf — Release preflight compares the public API across target framework changes
+
+- feature: Release preflight compares the public API across target framework changes (feat-de80d043cdcf)
+- executionId: exec-4fba1e3c-54c6-4a45-9b39-ed5f5fd2ade5
+- final stage: done
+
+### Events
+
+1. [macro] context_initialized
+2. [macro_refinement] stage_changed — macro plan v1 recorded
+3. [macro_refinement] macro_plan_recorded
+4. [macro_refinement] gate1_delegated — max 3 reviewer iterations
+5. [macro_refinement] macro_plan_recorded
+6. Gate 1: PASS — delegated: macro-approver APPROVE (L1, iteration 1 of 3)
+7. [micro] stage_changed — Gate 1 passed
+8. [micro] micro_plan_recorded
+9. Gate 2: PASS — 5 rows, all 8 columns, sorted, existing test files, single step (no Execution Steps / Expected Interim Failures), all modules in Macro Plan §2
+10. Gate 3: PASS — all rows NONE, each risk cell has a justification bullet
+11. [implementation] stage_changed — advance
+12. [implementation] step_completed — implementer: cases.json, preflight.py, release.py, report.py; tester: self_test.py 1598/0, 37/37; wiring, govdocs OK; live 22/15/0/7 blocked
+13. [governance] stage_changed — advance
+14. Gate 4: PASS — APPROVE
+15. Gate 5: PASS — READY — WARN accepted: only environmental (suppressed) failures
+16. [done] stage_changed — advance
+<!-- /run:exec-4fba1e3c-54c6-4a45-9b39-ed5f5fd2ade5 -->
