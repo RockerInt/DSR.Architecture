@@ -297,3 +297,45 @@ None.
 14. Gate 5: PASS — READY — WARN accepted: only environmental (suppressed) failures
 15. [done] stage_changed — advance
 <!-- /run:exec-3bb24864-ace2-42bf-92e3-192326109ff5 -->
+
+---
+
+<!-- run:exec-a3b711e0-4b32-47c4-9448-efac71eb616d -->
+## Run feat-d741cbb44f51 — Resolve vulnerable transitive packages and analyzer version drift
+
+- feature: Resolve vulnerable transitive packages and analyzer version drift (feat-d741cbb44f51)
+- executionId: exec-a3b711e0-4b32-47c4-9448-efac71eb616d
+- final stage: done
+
+### Events
+
+1. [macro] context_initialized
+2. [macro] gate1_delegated — max 3 reviewer iterations
+3. [macro_refinement] stage_changed — macro plan v1 recorded
+4. [macro_refinement] macro_plan_recorded
+5. Gate 1: HALT — macro-approver ESCALATE (iteration 1): C.3 AT_RISK (published NuGet dependency floors of Persistence.Dapper/Mongo change) and change level L3 (MongoDB.Driver 3.9.x brings CSHARP-5629 to consumers)
+6. [macro_refinement] macro_plan_recorded
+7. Gate 1: HALT — macro-approver ESCALATE (iteration 2, Macro Plan v2): C.3 AT_RISK by nature, change level L3; awaiting manual approval by the user
+8. Gate 1: PASS — literal APPROVED MACRO PLAN received
+9. [micro] stage_changed — Gate 1 passed
+10. [micro] user_confirmations — With APPROVED MACRO PLAN the user confirmed: minor bumps Persistence.Mongo 1.0.7->1.1.0 and Persistence.Dapper 1.0.0->1.1.0 despite zero API diff; release-notes convention = NuGet release-notes metadata in each provider csproj, same entries in Safety Summary and PR description
+11. [micro] micro_plan_recorded
+12. Gate 2: PASS — contracts §3 met: 7 rows, 8 columns filled, sorted; test_file names existing files (no delete rows); cardinal touches listed; Execution Steps 1-2 contiguous, each file once; modules in Macro §2 (CLAUDE.md is the Macro §1 governance-record item, allowed by FeatureSpec)
+13. Gate 3: PASS — all 7 rows NONE, each risk cell has a justification bullet
+14. [implementation] stage_changed — advance
+15. [implementation] step_completed
+16. [implementation] mongo_cold_start_flake — Step 1 tester: first cold full Mongo.Tests run had 4 OptimisticConcurrencyTests failures (server-selection timeout, heartbeat FormatException 'size of the message is invalid'); 5 subsequent full runs 78/78, 0 skipped. Not reproduced; PR CI is the independent cold run. Conformance.Tests has no .cs tests (build/scan evidence only).
+17. [implementation] step_halt — Step 2 HALT: implementer BUILD: FAILED and tester TESTS: FAILED. Testcontainers 4.14.0 breaks .cs files outside the plan: CS0618 NatsBuilder() (NatsConnectionManagerIntegrationTests.cs:30, NatsBrokerTestBase.cs:42), CS1061 GetDockerClientConfiguration (NatsTestEnvironment.cs:67), CS1061 UntilPortIsAvailable (MongoTestFixture.cs:44), CS0618 MsSqlBuilder() (SqlServerTestFixture.cs:24). EF.Tests strict build also fails on pre-existing TESTING-BUILD-001 (CS0618 IAnalyticsSpecification, CS0162). Step 2 csproj edits left in working tree pending user decision.
+18. [implementation] user_decision — User: Option A (keep Testcontainers 4.0.0/4.4.0/4.4.0, add exact direct test-only SSH.NET 2026.0.0 to NATS/Mongo/EF tests; halt on NU1608 or test failure); no FeatureSpec revision; EF.Tests csproj WarningsNotAsErrors CS0618;CS0162 citing TESTING-BUILD-001; backlog item for the Testcontainers 4.14 migration. Step 2 Testcontainers csproj edits reverted to HEAD on user instruction.
+19. [micro] stage_changed — advance
+20. [micro] micro_plan_recorded
+21. Gate 2: PASS — Micro Plan v2 (remediation): contracts §3 met; 8 rows fully filled, sorted; test_files exist; cardinal touches listed; steps 1-2 contiguous, each file once; every halt finding mapped to a row; modules in Macro §2 (CLAUDE.md, ARCHITECTURE_BACKLOG.md are Macro §1 governance records allowed by FeatureSpec)
+22. Gate 3: PASS — all 8 rows NONE with justification bullets
+23. [implementation] stage_changed — advance
+24. [implementation] step_completed
+25. [implementation] step_completed
+26. [governance] stage_changed — advance
+27. Gate 4: PASS — APPROVE
+28. Gate 5: PASS — READY — WARN accepted: only environmental (suppressed) failures
+29. [done] stage_changed — advance
+<!-- /run:exec-a3b711e0-4b32-47c4-9448-efac71eb616d -->

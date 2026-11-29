@@ -231,6 +231,29 @@ target version, and status.
   CI does not catch this because the project is not in `src/Dsr.Architecture.sln`.
 - **Next step:** resolve the two warnings (migrate off `IAnalyticsSpecification` with SIMPLIFICATION-001;
   fix or suppress the unreachable branch with TESTING-GOVERNANCE-001), and add the project to the CI strict build.
+- **Note:** FS-QGS-A put CS0618 and CS0162 into `<WarningsNotAsErrors>` in the EF.Tests csproj, so the strict
+  build passes while both stay visible as warnings. The demotion also covers any future CS0618 in that project.
+  Removing that entry is part of this item's next step.
+- **Status:** Open
+
+### TESTING-DEPS-001: Testcontainers 4.14 migration (builder constructors and removed APIs)
+- **Priority:** Medium
+- **Category:** Test dependencies / build
+- **Finding:** FS-QGS-A resolved the SSH.NET advisories (GHSA-mggc-4xg6-vcxf, GHSA-q939-rpr3-3284) with an exact
+  direct test-only `SSH.NET` 2026.0.0 reference in the NATS, Mongo and EF test projects, because raising
+  Testcontainers to 4.14 breaks the test code in five places:
+  - Obsolete parameterless `NatsBuilder()` (CS0618) at
+    `tests/Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests/Connection/NatsConnectionManagerIntegrationTests.cs:30`
+    and `tests/Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests/Infrastructure/NatsBrokerTestBase.cs:42`.
+  - Obsolete parameterless `MsSqlBuilder()` (CS0618) at
+    `tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests/Infrastructure/SqlServerTestFixture.cs:24`;
+    the fix is the builder constructor that takes the image.
+  - Removed `IDockerEndpointAuthenticationConfiguration.GetDockerClientConfiguration` (CS1061) at
+    `tests/Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests/Infrastructure/NatsTestEnvironment.cs:67`.
+  - Removed `IWaitForContainerOS.UntilPortIsAvailable` (CS1061) at
+    `tests/Dsr.Architecture.Infrastructure.Persistence.Mongo.Tests/Infrastructure/MongoTestFixture.cs:44`.
+- **Next step:** migrate those call sites, raise every Testcontainers package in each test project to one 4.14.x
+  version, then remove the direct SSH.NET 2026.0.0 references added by FS-QGS-A.
 - **Status:** Open
 
 ---

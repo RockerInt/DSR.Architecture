@@ -138,3 +138,12 @@ Run `feat-cfcd482aea51`. The `new` rows of Micro Plan v1, plus the FeatureSpec.
 | `tests/Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests/Infrastructure/NatsTestImage.cs` | `internal static class NatsTestImage` holding the single `internal const string Reference` (the pinned NATS test image; the CI pre-pull step reads this declaration) | tester |
 | `docs/Claude/featurespecs/FS-NATS-CI-PULL.json` | FeatureSpec, committed before the run as `0ce84b5` | orchestrator |
 <!-- /run:exec-3bb24864-ace2-42bf-92e3-192326109ff5 -->
+<!-- run:exec-a3b711e0-4b32-47c4-9448-efac71eb616d -->
+## Run FS-QGS-A — Generated Files
+
+Run `feat-d741cbb44f51`. Micro Plan v2 has no `new` rows; every change is a `modify`.
+
+| file | kind | owner |
+|------|------|-------|
+| `docs/Claude/featurespecs/FS-QGS-A.json` | FeatureSpec, revalidated; committed before the run as `e83f847` | orchestrator |
+<!-- /run:exec-a3b711e0-4b32-47c4-9448-efac71eb616d -->
