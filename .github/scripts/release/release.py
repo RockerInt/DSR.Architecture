@@ -24,10 +24,17 @@ release-report.json fields: schema, dry_run, verdict (releasable|blocked), disco
 counts{NEW,IDENTICAL,CONFLICT}, push_order[ids of NEW packages], already_published[ids],
 closure_failures[messages], packages[{id, version, feed_latest, classification, reasons[],
 closure (ok|failed|n/a), closure_failures[], push_position (1-based, NEW only, else null)}].
-A CONFLICT's reasons, per differing assembly: the header "public API of <asm> differs: <a> added, <r> removed",
-"  members: <R> removed, <A> added, <C> changed", then every member key as "  removed member: <key>" /
-"  added member: <key>" / "  changed member: <key>" (complete, sorted), then up to 5 "  - <line>" and
-"  + <line>" signature lines each followed, when capped, by "(<k> more ... lines not shown)".
+A CONFLICT's reasons (compare order): dependency lines; "target framework <tfm> dropped" (CONFLICT);
+"target framework <tfm> added (informational)"; "assembly removed: <path>" (published only) and
+"assembly added: <path>" (repo only), both CONFLICT; a residual "asset folders differ: ..." line; then, per
+differing assembly pair (paired by root, TFM folder and file name; a dropped TFM pairs with the repo TFM that
+replaces it), the header "public API of <published path> (published) vs <repo path> (repo) differs: <a> added,
+<r> removed", "  members: <R> removed, <A> added, <C> changed", then every member key as
+"  removed member: <key>" / "  added member: <key>" / "  changed member: <key>" (complete, sorted), then up
+to 5 "  - <line>" and "  + <line>" signature lines each followed, when capped, by
+"(<k> more ... lines not shown)". Informational lines (preflight.is_informational) can also appear on an
+IDENTICAL package; they never change the verdict or the counts, and the Markdown report and job summary list
+them under "### Informational".
 Packages are listed in dependency order. release-plan.json repeats verdict and dry_run and
 lists packages[{id, version, file, sha256}] in push order; push refuses a plan that is not
 releasable or came from a dry run.

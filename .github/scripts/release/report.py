@@ -5,7 +5,7 @@ import json
 from typing import Any, Dict, List, Optional, Sequence
 
 from preflight import (ADDED_MEMBER_PREFIX, CHANGED_MEMBER_PREFIX, CONFLICT, IDENTICAL, NEW,
-                       REMOVED_MEMBER_PREFIX, Classified, Closure)
+                       REMOVED_MEMBER_PREFIX, Classified, Closure, is_informational)
 
 REPORT_SCHEMA = 1
 VERDICT_RELEASABLE = "releasable"
@@ -120,6 +120,14 @@ def _render(report: Dict[str, Any], summary: bool) -> str:
                 lines.append("```")
             else:
                 lines.extend("  - %s" % r for r in p["reasons"])
+    informational = [(p, [r for r in p["reasons"] if is_informational(r)])
+                     for p in report["packages"] if p["classification"] != CONFLICT]
+    informational = [(p, rs) for p, rs in informational if rs]
+    if informational:
+        lines += ["", "### Informational"]
+        for p, rs in informational:
+            lines.append("- %s %s" % (p["id"], p["version"]))
+            lines.extend("  - %s" % r for r in rs)
     if report["closure_failures"]:
         lines += ["", "### Dependency closure failures"]
         lines.extend("- %s" % m for m in report["closure_failures"])

@@ -49,10 +49,11 @@ REQUIRED_CASES = {
     "nullability_mixed_a_to_b", "nullability_mixed_b_to_a",
     "nullability_single_position_nullable_to_nonnull", "nullability_single_position_nonnull_to_nullable",
     "api_many_added", "api_many_removed",
+    "tfm_moved_api_changed", "tfm_moved_same_api", "tfm_multi_dropped", "tfm_added_only", "assembly_one_sided",
 }
 KNOWN_FEED_MODES = {"ok", "missing_root", "malformed_index", "missing_nupkg"}
 KNOWN_EXPECT_KEYS = {"exit_code", "verdict", "classifications", "closure_failures", "push_order", "already_published",
-                      "reasons_contain", "members"}
+                      "reasons_contain", "reasons_absent", "members"}
 KNOWN_CASE_KEYS = {"name", "description", "feed", "repo", "published", "expect", "assert_bytes_differ"}
 TFM_NAMES = {"net10.0": ".NETCoreApp,Version=v10.0", "net9.0": ".NETCoreApp,Version=v9.0"}
 EXIT_OK, EXIT_FAIL, EXIT_BLOCKED = 0, 1, 2
@@ -160,7 +161,7 @@ def make_nupkg(package, dlls, destination):
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.writestr("%s.nuspec" % package["id"], "\n".join(nuspec))
         for asset in package.get("assets", []):
-            archive.writestr("%s/FixtureLib.dll" % asset["folder"], dlls[asset["variant"]])
+            archive.writestr("%s/%s" % (asset["folder"], asset.get("file", "FixtureLib.dll")), dlls[asset["variant"]])
     return path
 
 
@@ -243,6 +244,48 @@ def check_step_summary(name, summary_path, document, results):
                   name + ": step summary shows exactly the cap of added members")
 
 
+def asset_paths(package):
+    return [a["folder"] + "/" + a.get("file", "FixtureLib.dll") for a in package["assets"]]
+
+
+def expected_one_sided(own, other):
+    """Independent of preflight.pair_assemblies: paths of `own` whose root and file name occur nowhere in `other`."""
+    def key(path):
+        return (path.split("/")[0].lower(), path.rsplit("/", 1)[-1].lower())
+    seen = {key(p) for p in other}
+    return {p for p in own if key(p) not in seen}
+
+
+def check_coverage(name, case, document, results):
+    """Criterion (4): every asset path of both packages is in a compared pair or a one-sided set, and the one-sided
+    set equals the 'assembly removed:/added:' lines of the report."""
+    by_id = {p["id"]: p for p in document["packages"]}
+    for repo_pkg in case["repo"]:
+        published = [p for p in case["published"] if p["id"] == repo_pkg["id"] and p["version"] == repo_pkg["version"]]
+        entry = by_id.get(repo_pkg["id"])
+        if not published or entry is None or entry["classification"] == preflight.NEW:
+            continue
+        repo_paths, pub_paths = asset_paths(repo_pkg), asset_paths(published[0])
+        label = "%s: %s coverage" % (name, repo_pkg["id"])
+        pairing = preflight.pair_assemblies(repo_paths, pub_paths)
+        pair_pub = {old for old, _ in pairing.pairs}
+        pair_repo = {new for _, new in pairing.pairs}
+        results.check(set(pub_paths) == pair_pub | set(pairing.removed) and not (pair_pub & set(pairing.removed)),
+                      label + ": every published path is paired or removed", "%s" % (pairing,))
+        results.check(set(repo_paths) == pair_repo | set(pairing.added) and not (pair_repo & set(pairing.added)),
+                      label + ": every repo path is paired or added", "%s" % (pairing,))
+        results.check(set(pairing.removed) == expected_one_sided(pub_paths, repo_paths)
+                      and set(pairing.added) == expected_one_sided(repo_paths, pub_paths),
+                      label + ": one-sided sets match the independent derivation from cases.json", "%s" % (pairing,))
+        removed_lines = {r[len("assembly removed: "):] for r in entry["reasons"] if r.startswith("assembly removed: ")}
+        added_lines = {r[len("assembly added: "):] for r in entry["reasons"] if r.startswith("assembly added: ")}
+        results.check(removed_lines == set(pairing.removed) and added_lines == set(pairing.added),
+                      label + ": report assembly removed/added lines equal the one-sided sets", "%s %s" % (removed_lines, added_lines))
+        for header in (r for r in entry["reasons"] if r.startswith(preflight.API_HEADER_PREFIX)):
+            results.check(any(header.startswith("%s%s (published) vs %s (repo) differs: " % (preflight.API_HEADER_PREFIX, o, n))
+                              for o, n in pairing.pairs), label + ": API header names a compared pair", header)
+
+
 def run_case(case, dlls, results, tmp_root):
     name = case["name"]
     print("== case %s" % name, flush=True)
@@ -295,6 +338,12 @@ def run_case(case, dlls, results, tmp_root):
         for needle in needles:
             results.check(any(needle in reason for reason in reasons), "%s: reasons of %s contain %r" % (name, package_id, needle),
                           "%s" % reasons[:6])
+    for package_id, needles in expect.get("reasons_absent", {}).items():
+        reasons = [r for p in document["packages"] if p["id"] == package_id for r in p["reasons"]]
+        for needle in needles:
+            results.check(not any(needle in reason for reason in reasons), "%s: reasons of %s do not contain %r" % (name, package_id, needle),
+                          "%s" % [r for r in reasons if needle in r][:4])
+    check_coverage(name, case, document, results)
     markdown_path = os.path.join(out_dir, "release-report.md")
     markdown = open(markdown_path, encoding="utf-8").read() if os.path.exists(markdown_path) else ""
     check_members(name, expect, document, markdown, results)
@@ -586,11 +635,70 @@ def test_cap_lines(tmp_root, results):
         preflight.extract_assemblies = original_extract
     results.check("  (4 more removed signature lines not shown)" in reasons, "cap line: removed k = 9 - 5", "%s" % reasons[-3:])
     results.check("  (3 more added signature lines not shown)" in reasons, "cap line: added k = 8 - 5")
-    results.check(reasons[0] == "public API of lib/a.dll differs: 8 added, 9 removed", "compare: header line unchanged", reasons[0])
+    results.check(reasons[0] == "public API of lib/a.dll (published) vs lib/a.dll (repo) differs: 8 added, 9 removed",
+                  "compare: header names both paths", reasons[0])
     results.check(reasons[1] == "  members: 9 removed, 8 added, 0 changed", "compare: members summary line", reasons[1])
     results.check(sum(r.startswith(preflight.REMOVED_MEMBER_PREFIX) for r in reasons) == 9
                   and sum(r.startswith(preflight.ADDED_MEMBER_PREFIX) for r in reasons) == 8,
                   "compare: every member key listed beyond the signature cap")
+
+
+def test_tfm_pairing(results):
+    key = preflight.tfm_order_key
+    order = ["net48", "netstandard2.0", "netstandard2.1", "netcoreapp3.1", "net5.0", "net8.0", "net9.0", "net10.0"]
+    results.check(sorted(reversed(order), key=key) == order, "tfm order: framework < netstandard < netcoreapp < net5+")
+    results.check(key("net9.0") < key("net10.0") and key("NET10.0") == key("net10.0")[:3] + ("net10.0",),
+                  "tfm order: net9.0 < net10.0 (numeric, not lexical), case-insensitive")
+    results.check(key("") < key("net48") and key("net48") < key("weird1") and key("weird1") < key("zzz"),
+                  "tfm order: empty first, unknown shapes last by name")
+    pair = preflight.pair_assemblies
+    single = pair(["lib/net10.0/A.dll"], ["lib/net9.0/A.dll"])
+    results.check(single.pairs == (("lib/net9.0/A.dll", "lib/net10.0/A.dll"),) and not single.removed and not single.added,
+                  "pairing: single TFM move pairs the dll across folders", "%s" % (single,))
+    multi = pair(["lib/net10.0/A.dll"], ["lib/net9.0/A.dll", "lib/net10.0/A.dll"])
+    results.check(multi.pairs == (("lib/net10.0/A.dll", "lib/net10.0/A.dll"), ("lib/net9.0/A.dll", "lib/net10.0/A.dll"))
+                  and not multi.removed and not multi.added, "pairing: multi-TFM drop pairs the dropped folder to the nearest repo TFM", "%s" % (multi,))
+    results.check(preflight.tfm_changes(["lib/net10.0/A.dll"], ["lib/net9.0/A.dll", "lib/net10.0/A.dll"]) == (("net9.0",), ()),
+                  "tfm_changes: net9.0 dropped")
+    add_only = pair(["lib/net9.0/A.dll", "lib/net10.0/A.dll"], ["lib/net10.0/A.dll"])
+    results.check(set(add_only.pairs) == {("lib/net10.0/A.dll", "lib/net10.0/A.dll"), ("lib/net10.0/A.dll", "lib/net9.0/A.dll")}
+                  and not add_only.removed and not add_only.added,
+                  "pairing: add-only TFM pairs the new repo folder with the published one", "%s" % (add_only,))
+    results.check(preflight.tfm_changes(["lib/net9.0/A.dll", "lib/net10.0/A.dll"], ["lib/net10.0/A.dll"]) == ((), ("net9.0",)),
+                  "tfm_changes: net9.0 added")
+    plain = pair(["analyzers/dotnet/cs/G.dll"], ["analyzers/dotnet/cs/G.dll"])
+    results.check(plain.pairs == (("analyzers/dotnet/cs/G.dll", "analyzers/dotnet/cs/G.dll"),)
+                  and preflight.tfm_changes(["analyzers/dotnet/cs/G.dll"], ["analyzers/dotnet/cs/G.dll"]) == ((), ()),
+                  "pairing: no-TFM path pairs by file name and has no TFM change")
+    cased = pair(["lib/NET10.0/fixturelib.DLL"], ["lib/net10.0/FixtureLib.dll"])
+    results.check(len(cased.pairs) == 1 and not cased.removed and not cased.added,
+                  "pairing: file names and TFM folders are case-insensitive", "%s" % (cased,))
+    sided = pair(["lib/net10.0/A.dll", "lib/net10.0/Extra.dll"], ["lib/net10.0/A.dll", "ref/net10.0/Old.dll"])
+    results.check(sided.added == ("lib/net10.0/Extra.dll",) and sided.removed == ("ref/net10.0/Old.dll",),
+                  "pairing: a file name with no counterpart is one-sided", "%s" % (sided,))
+    results.check(pair([], []).pairs == () and pair(["lib/net10.0/A.dll"], []).added == ("lib/net10.0/A.dll",),
+                  "pairing: empty sides")
+    results.check(preflight.is_informational("target framework net9.0 added (informational)")
+                  and not preflight.is_informational("target framework net9.0 dropped")
+                  and not preflight.is_informational("assembly added: lib/net10.0/X.dll"),
+                  "is_informational: only the added-TFM line")
+
+
+def test_informational_render(results):
+    reason = "target framework net9.0 added (informational)"
+    doc = {"schema": 1, "dry_run": True, "verdict": "releasable", "discovered": 1, "closure_failures": [],
+           "counts": {"NEW": 0, "IDENTICAL": 1, "CONFLICT": 0}, "push_order": [], "already_published": ["P"],
+           "packages": [{"id": "P", "version": "1.0.0", "feed_latest": "1.0.0", "classification": "IDENTICAL",
+                         "reasons": [reason], "closure": "n/a", "closure_failures": [], "push_position": None}]}
+    markdown, summary, as_json = report.to_markdown(doc), report.to_summary(doc), json.loads(report.to_json(doc))
+    for label, text in (("to_markdown", markdown), ("to_summary", summary)):
+        results.check("### Informational" in text and "  - " + reason in text, label + ": informational line shown for an IDENTICAL package")
+        results.check("IDENTICAL: 1 | CONFLICT: 0 | Verdict: **releasable**" in text and "### Conflicts" not in text,
+                      label + ": counts and verdict unchanged by the informational line")
+    results.check(as_json["packages"][0]["reasons"] == [reason] and as_json["verdict"] == "releasable"
+                  and as_json["counts"]["IDENTICAL"] == 1, "to_json: informational reason kept, verdict and counts unchanged")
+    plain = dict(doc, packages=[dict(doc["packages"][0], reasons=[])])
+    results.check("### Informational" not in report.to_markdown(plain), "to_markdown: no Informational section without such a reason")
 
 
 def make_plain_nupkg(directory, package_id, version, dependencies=()):
@@ -862,6 +970,8 @@ def main():
         results.guarded("preflight members", test_preflight_members, results)
         results.guarded("summary unit", test_summary_unit, results)
         results.guarded("cap lines", test_cap_lines, tmp_root, results)
+        results.guarded("tfm pairing", test_tfm_pairing, results)
+        results.guarded("informational render", test_informational_render, results)
         results.guarded("graph", test_graph, tmp_root, results)
         results.guarded("discovery", test_discovery, tmp_root, results)
         results.guarded("guard", test_guard, tmp_root, results)
