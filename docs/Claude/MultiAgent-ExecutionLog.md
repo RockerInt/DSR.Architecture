@@ -339,3 +339,34 @@ None.
 28. Gate 5: PASS — READY — WARN accepted: only environmental (suppressed) failures
 29. [done] stage_changed — advance
 <!-- /run:exec-a3b711e0-4b32-47c4-9448-efac71eb616d -->
+
+---
+
+<!-- run:exec-29817ae0-46e0-48fe-88e1-20e1f7aca268 -->
+## Run feat-ade75bd48854 — Safe NuGet publishing: tag-triggered release with dependency-closure and version preflight
+
+- feature: Safe NuGet publishing: tag-triggered release with dependency-closure and version preflight (feat-ade75bd48854)
+- executionId: exec-29817ae0-46e0-48fe-88e1-20e1f7aca268
+- final stage: done
+
+### Events
+
+1. [macro] context_initialized
+2. [macro_refinement] stage_changed — macro plan v1 recorded
+3. [macro_refinement] macro_plan_recorded
+4. [macro_refinement] gate1_delegated — max 3 reviewer iterations
+5. Gate 1: PASS — delegated: macro-approver APPROVE (L1, iteration 0 of 3)
+6. [micro] stage_changed — Gate 1 passed
+7. [micro] micro_plan_recorded
+8. Gate 2: PASS — contracts §3 schema; 29 rows x 8 columns filled; 13 delete rows use 'none — confirmed no tests exist'; cardinal touches listed; steps 1-4 contiguous, each file exactly once; all rows are CI/release tooling or ARCHITECTURE_BACKLOG.md within Macro §2 (no src/ project modified) and the FS allow-list
+9. Gate 3: PASS — all 29 rows expected_ieg_tier NONE (outside the src/*.cs IEG inventory), each with a justification: bullet in risk
+10. [implementation] stage_changed — advance
+11. [implementation] step_completed
+12. [implementation] step_completed — tester: TESTS PASSED with 3 checks pending on steps 3-4 (ci.yml job, CORRECTNESS-002/003); 20/23 pass with a stand-in yq; script must be fully green after step 4 and in CI
+13. [implementation] step_completed — wiring check 22/23 with stand-in yq; remaining FAIL is the step-4 ci.yml job
+14. [implementation] step_completed — wiring 25/25 (stand-in yq), self_test 760/760 23/23, live dry run exit 2: 22 discovered, 7 CONFLICT/15 NEW/0 IDENTICAL, blocked
+15. [governance] stage_changed — advance
+16. Gate 4: PASS — APPROVE
+17. Gate 5: PASS — READY — WARN accepted: only environmental (suppressed) failures
+18. [done] stage_changed — advance
+<!-- /run:exec-29817ae0-46e0-48fe-88e1-20e1f7aca268 -->

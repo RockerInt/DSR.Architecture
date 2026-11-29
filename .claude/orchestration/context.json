@@ -1,316 +1,232 @@
 {
   "delegation": {
     "gate1": {
-      "baseVersion": 0,
-      "grantedAt": "2026-11-29T01:48:29.676723Z",
+      "baseVersion": 1,
+      "grantedAt": "2026-11-29T04:22:34.738714Z",
       "maxIterations": 3,
-      "sequence": 2
+      "sequence": 4
     }
   },
-  "executionId": "exec-a3b711e0-4b32-47c4-9448-efac71eb616d",
+  "executionId": "exec-29817ae0-46e0-48fe-88e1-20e1f7aca268",
   "feature": {
-    "id": "feat-d741cbb44f51",
-    "name": "Resolve vulnerable transitive packages and analyzer version drift",
-    "specHash": "67a8bd35ced4afd44fb5478d2f6720eaec2746ca9a07eb88c890305f5343c40b",
-    "specId": "FS-QGS-A"
+    "id": "feat-ade75bd48854",
+    "name": "Safe NuGet publishing: tag-triggered release with dependency-closure and version preflight",
+    "specHash": "c0714ca9d1119850d6078b1e39c0adada5cf350c2a5914539b5862428e83444f",
+    "specId": "FS-RELEASE-SAFETY"
   },
   "gates": {
     "1": {
-      "approvedBy": "user",
-      "planHash": "5eacf1bb282ac7a3d35f875f41b6a58fa6d740ba4279240ca0e1c84e90701b84",
-      "reason": "literal APPROVED MACRO PLAN received",
+      "approvedBy": "agent:macro-approver",
+      "changeLevel": "L1",
+      "planHash": "05ed2c0b9878122faca4861b5340583e7818cc8c81db93a0ad93c4938a2f0af8",
+      "reason": "delegated: macro-approver APPROVE (L1, iteration 0 of 3)",
+      "reportHash": "2207d5c686d82ed4fe20e49e19edc9add6a6fec10caec6d69cb3aab8b2136ca1",
+      "reportPath": ".claude/orchestration/runs/feat-ade75bd48854/gate-1-approval-5.md",
+      "result": "PASS",
+      "sequence": 5
+    },
+    "2": {
+      "planHash": "7e848f31eccdf05c78f41051cd13157d5a4951373d8ed228397427f04413805d",
+      "reason": "contracts §3 schema; 29 rows x 8 columns filled; 13 delete rows use 'none — confirmed no tests exist'; cardinal touches listed; steps 1-4 contiguous, each file exactly once; all rows are CI/release tooling or ARCHITECTURE_BACKLOG.md within Macro §2 (no src/ project modified) and the FS allow-list",
       "result": "PASS",
       "sequence": 8
     },
-    "2": {
-      "planHash": "d542aa398d9da32635448e6227a228876bdd3e5624f3c34d5c22f179c7df4946",
-      "reason": "Micro Plan v2 (remediation): contracts §3 met; 8 rows fully filled, sorted; test_files exist; cardinal touches listed; steps 1-2 contiguous, each file once; every halt finding mapped to a row; modules in Macro §2 (CLAUDE.md, ARCHITECTURE_BACKLOG.md are Macro §1 governance records allowed by FeatureSpec)",
-      "result": "PASS",
-      "sequence": 21
-    },
     "3": {
-      "planHash": "d542aa398d9da32635448e6227a228876bdd3e5624f3c34d5c22f179c7df4946",
-      "reason": "all 8 rows NONE with justification bullets",
+      "planHash": "7e848f31eccdf05c78f41051cd13157d5a4951373d8ed228397427f04413805d",
+      "reason": "all 29 rows expected_ieg_tier NONE (outside the src/*.cs IEG inventory), each with a justification: bullet in risk",
       "result": "PASS",
-      "sequence": 22
+      "sequence": 9
     },
     "4": {
-      "planHash": "d542aa398d9da32635448e6227a228876bdd3e5624f3c34d5c22f179c7df4946",
+      "planHash": "7e848f31eccdf05c78f41051cd13157d5a4951373d8ed228397427f04413805d",
       "reason": "APPROVE",
-      "reportHash": "39e6ecd3900a5b00229742c0ce57aa57c105f56527a563521c24d8e2cd5c194c",
-      "reportPath": ".claude/orchestration/runs/feat-d741cbb44f51/gate-4-report-27.md",
+      "reportHash": "a64e1b3a7cfa7d01b5a0e9b2a9f5f8e993300ecc90041c43b1fbfadd4d667b96",
+      "reportPath": ".claude/orchestration/runs/feat-ade75bd48854/gate-4-report-16.md",
       "result": "PASS",
-      "sequence": 27
+      "sequence": 16
     },
     "5": {
-      "planHash": "d542aa398d9da32635448e6227a228876bdd3e5624f3c34d5c22f179c7df4946",
+      "planHash": "7e848f31eccdf05c78f41051cd13157d5a4951373d8ed228397427f04413805d",
       "reason": "READY — WARN accepted: only environmental (suppressed) failures",
-      "reportHash": "ccc3f29ec53edcace4d9dfa98b86a27e61a82738d885113c81fb5c00f3cdf349",
-      "reportPath": ".claude/orchestration/runs/feat-d741cbb44f51/gate-5-run-28/summary.md",
+      "reportHash": "68f9b64c19106afb2d2c2888dc59046f67dae547f2a81bbffd8fbc3722602cea",
+      "reportPath": ".claude/orchestration/runs/feat-ade75bd48854/gate-5-run-17/summary.md",
       "result": "PASS",
-      "sequence": 28
+      "sequence": 17
     }
   },
   "history": [
     {
       "event": "context_initialized",
-      "hash": "67a8bd35ced4afd44fb5478d2f6720eaec2746ca9a07eb88c890305f5343c40b",
+      "hash": "c0714ca9d1119850d6078b1e39c0adada5cf350c2a5914539b5862428e83444f",
       "sequence": 1,
       "stage": "macro",
-      "ts": "2026-11-29T01:48:20.035631Z"
-    },
-    {
-      "event": "gate1_delegated",
-      "note": "max 3 reviewer iterations",
-      "sequence": 2,
-      "stage": "macro",
-      "ts": "2026-11-29T01:48:29.675143Z"
+      "ts": "2026-11-29T04:18:56.094598Z"
     },
     {
       "event": "stage_changed",
       "from": "macro",
       "reason": "macro plan v1 recorded",
-      "sequence": 3,
+      "sequence": 2,
       "stage": "macro_refinement",
       "to": "macro_refinement",
-      "ts": "2026-11-29T01:53:18.275328Z"
+      "ts": "2026-11-29T04:22:34.668561Z"
     },
     {
       "event": "macro_plan_recorded",
-      "hash": "dce0cc63b558eb49a5be659b50aef0d463b918ba76ba99b6c464098bd26e5ca7",
-      "sequence": 4,
+      "hash": "05ed2c0b9878122faca4861b5340583e7818cc8c81db93a0ad93c4938a2f0af8",
+      "sequence": 3,
       "stage": "macro_refinement",
-      "ts": "2026-11-29T01:53:18.275590Z",
+      "ts": "2026-11-29T04:22:34.668809Z",
       "version": 1
     },
     {
+      "event": "gate1_delegated",
+      "note": "max 3 reviewer iterations",
+      "sequence": 4,
+      "stage": "macro_refinement",
+      "ts": "2026-11-29T04:22:34.738313Z"
+    },
+    {
       "event": "gate_1",
-      "hash": "dce0cc63b558eb49a5be659b50aef0d463b918ba76ba99b6c464098bd26e5ca7",
-      "reason": "macro-approver ESCALATE (iteration 1): C.3 AT_RISK (published NuGet dependency floors of Persistence.Dapper/Mongo change) and change level L3 (MongoDB.Driver 3.9.x brings CSHARP-5629 to consumers)",
-      "result": "HALT",
+      "hash": "05ed2c0b9878122faca4861b5340583e7818cc8c81db93a0ad93c4938a2f0af8",
+      "reason": "delegated: macro-approver APPROVE (L1, iteration 0 of 3)",
+      "report": ".claude/orchestration/runs/feat-ade75bd48854/gate-1-approval-5.md",
+      "result": "PASS",
       "sequence": 5,
       "stage": "macro_refinement",
-      "ts": "2026-11-29T01:54:57.451024Z"
-    },
-    {
-      "event": "macro_plan_recorded",
-      "hash": "5eacf1bb282ac7a3d35f875f41b6a58fa6d740ba4279240ca0e1c84e90701b84",
-      "sequence": 6,
-      "stage": "macro_refinement",
-      "ts": "2026-11-29T02:02:58.679226Z",
-      "version": 2
-    },
-    {
-      "event": "gate_1",
-      "hash": "5eacf1bb282ac7a3d35f875f41b6a58fa6d740ba4279240ca0e1c84e90701b84",
-      "reason": "macro-approver ESCALATE (iteration 2, Macro Plan v2): C.3 AT_RISK by nature, change level L3; awaiting manual approval by the user",
-      "result": "HALT",
-      "sequence": 7,
-      "stage": "macro_refinement",
-      "ts": "2026-11-29T02:04:16.045398Z"
-    },
-    {
-      "event": "gate_1",
-      "hash": "5eacf1bb282ac7a3d35f875f41b6a58fa6d740ba4279240ca0e1c84e90701b84",
-      "reason": "literal APPROVED MACRO PLAN received",
-      "result": "PASS",
-      "sequence": 8,
-      "stage": "macro_refinement",
-      "ts": "2026-11-29T02:23:49.627079Z"
+      "ts": "2026-11-29T04:23:21.382861Z"
     },
     {
       "event": "stage_changed",
       "from": "macro_refinement",
       "reason": "Gate 1 passed",
-      "sequence": 9,
+      "sequence": 6,
       "stage": "micro",
       "to": "micro",
-      "ts": "2026-11-29T02:23:49.627088Z"
-    },
-    {
-      "event": "user_confirmations",
-      "note": "With APPROVED MACRO PLAN the user confirmed: minor bumps Persistence.Mongo 1.0.7->1.1.0 and Persistence.Dapper 1.0.0->1.1.0 despite zero API diff; release-notes convention = NuGet release-notes metadata in each provider csproj, same entries in Safety Summary and PR description",
-      "sequence": 10,
-      "stage": "micro",
-      "ts": "2026-11-29T02:23:53.748670Z"
+      "ts": "2026-11-29T04:23:21.382868Z"
     },
     {
       "event": "micro_plan_recorded",
-      "hash": "c83b64b9af658e95f735965ba1a03df016300af552769b0e76252804ea8478d9",
-      "sequence": 11,
+      "hash": "7e848f31eccdf05c78f41051cd13157d5a4951373d8ed228397427f04413805d",
+      "sequence": 7,
       "stage": "micro",
-      "ts": "2026-11-29T02:31:37.830320Z",
+      "ts": "2026-11-29T04:29:40.825977Z",
       "version": 1
     },
     {
       "event": "gate_2",
-      "hash": "c83b64b9af658e95f735965ba1a03df016300af552769b0e76252804ea8478d9",
-      "reason": "contracts §3 met: 7 rows, 8 columns filled, sorted; test_file names existing files (no delete rows); cardinal touches listed; Execution Steps 1-2 contiguous, each file once; modules in Macro §2 (CLAUDE.md is the Macro §1 governance-record item, allowed by FeatureSpec)",
+      "hash": "7e848f31eccdf05c78f41051cd13157d5a4951373d8ed228397427f04413805d",
+      "reason": "contracts §3 schema; 29 rows x 8 columns filled; 13 delete rows use 'none — confirmed no tests exist'; cardinal touches listed; steps 1-4 contiguous, each file exactly once; all rows are CI/release tooling or ARCHITECTURE_BACKLOG.md within Macro §2 (no src/ project modified) and the FS allow-list",
       "result": "PASS",
+      "sequence": 8,
+      "stage": "micro",
+      "ts": "2026-11-29T04:29:54.517392Z"
+    },
+    {
+      "event": "gate_3",
+      "hash": "7e848f31eccdf05c78f41051cd13157d5a4951373d8ed228397427f04413805d",
+      "reason": "all 29 rows expected_ieg_tier NONE (outside the src/*.cs IEG inventory), each with a justification: bullet in risk",
+      "result": "PASS",
+      "sequence": 9,
+      "stage": "micro",
+      "ts": "2026-11-29T04:29:54.582988Z"
+    },
+    {
+      "event": "stage_changed",
+      "from": "micro",
+      "reason": "advance",
+      "sequence": 10,
+      "stage": "implementation",
+      "to": "implementation",
+      "ts": "2026-11-29T04:29:54.655749Z"
+    },
+    {
+      "event": "step_completed",
+      "sequence": 11,
+      "stage": "implementation",
+      "step": 1,
+      "ts": "2026-11-29T04:44:28.207939Z"
+    },
+    {
+      "event": "step_completed",
+      "note": "tester: TESTS PASSED with 3 checks pending on steps 3-4 (ci.yml job, CORRECTNESS-002/003); 20/23 pass with a stand-in yq; script must be fully green after step 4 and in CI",
       "sequence": 12,
-      "stage": "micro",
-      "ts": "2026-11-29T02:31:42.748985Z"
-    },
-    {
-      "event": "gate_3",
-      "hash": "c83b64b9af658e95f735965ba1a03df016300af552769b0e76252804ea8478d9",
-      "reason": "all 7 rows NONE, each risk cell has a justification bullet",
-      "result": "PASS",
-      "sequence": 13,
-      "stage": "micro",
-      "ts": "2026-11-29T02:31:42.814644Z"
-    },
-    {
-      "event": "stage_changed",
-      "from": "micro",
-      "reason": "advance",
-      "sequence": 14,
-      "stage": "implementation",
-      "to": "implementation",
-      "ts": "2026-11-29T02:31:42.884184Z"
-    },
-    {
-      "event": "step_completed",
-      "sequence": 15,
-      "stage": "implementation",
-      "step": 1,
-      "ts": "2026-11-29T02:39:23.565473Z"
-    },
-    {
-      "event": "mongo_cold_start_flake",
-      "note": "Step 1 tester: first cold full Mongo.Tests run had 4 OptimisticConcurrencyTests failures (server-selection timeout, heartbeat FormatException 'size of the message is invalid'); 5 subsequent full runs 78/78, 0 skipped. Not reproduced; PR CI is the independent cold run. Conformance.Tests has no .cs tests (build/scan evidence only).",
-      "sequence": 16,
-      "stage": "implementation",
-      "ts": "2026-11-29T02:39:23.632623Z"
-    },
-    {
-      "event": "step_halt",
-      "note": "Step 2 HALT: implementer BUILD: FAILED and tester TESTS: FAILED. Testcontainers 4.14.0 breaks .cs files outside the plan: CS0618 NatsBuilder() (NatsConnectionManagerIntegrationTests.cs:30, NatsBrokerTestBase.cs:42), CS1061 GetDockerClientConfiguration (NatsTestEnvironment.cs:67), CS1061 UntilPortIsAvailable (MongoTestFixture.cs:44), CS0618 MsSqlBuilder() (SqlServerTestFixture.cs:24). EF.Tests strict build also fails on pre-existing TESTING-BUILD-001 (CS0618 IAnalyticsSpecification, CS0162). Step 2 csproj edits left in working tree pending user decision.",
-      "sequence": 17,
-      "stage": "implementation",
-      "ts": "2026-11-29T02:43:03.392185Z"
-    },
-    {
-      "event": "user_decision",
-      "note": "User: Option A (keep Testcontainers 4.0.0/4.4.0/4.4.0, add exact direct test-only SSH.NET 2026.0.0 to NATS/Mongo/EF tests; halt on NU1608 or test failure); no FeatureSpec revision; EF.Tests csproj WarningsNotAsErrors CS0618;CS0162 citing TESTING-BUILD-001; backlog item for the Testcontainers 4.14 migration. Step 2 Testcontainers csproj edits reverted to HEAD on user instruction.",
-      "sequence": 18,
-      "stage": "implementation",
-      "ts": "2026-11-29T02:53:59.987095Z"
-    },
-    {
-      "event": "stage_changed",
-      "from": "implementation",
-      "reason": "advance",
-      "sequence": 19,
-      "stage": "micro",
-      "to": "micro",
-      "ts": "2026-11-29T02:54:00.062445Z"
-    },
-    {
-      "event": "micro_plan_recorded",
-      "hash": "d542aa398d9da32635448e6227a228876bdd3e5624f3c34d5c22f179c7df4946",
-      "sequence": 20,
-      "stage": "micro",
-      "ts": "2026-11-29T02:57:17.030020Z",
-      "version": 2
-    },
-    {
-      "event": "gate_2",
-      "hash": "d542aa398d9da32635448e6227a228876bdd3e5624f3c34d5c22f179c7df4946",
-      "reason": "Micro Plan v2 (remediation): contracts §3 met; 8 rows fully filled, sorted; test_files exist; cardinal touches listed; steps 1-2 contiguous, each file once; every halt finding mapped to a row; modules in Macro §2 (CLAUDE.md, ARCHITECTURE_BACKLOG.md are Macro §1 governance records allowed by FeatureSpec)",
-      "result": "PASS",
-      "sequence": 21,
-      "stage": "micro",
-      "ts": "2026-11-29T02:57:17.099958Z"
-    },
-    {
-      "event": "gate_3",
-      "hash": "d542aa398d9da32635448e6227a228876bdd3e5624f3c34d5c22f179c7df4946",
-      "reason": "all 8 rows NONE with justification bullets",
-      "result": "PASS",
-      "sequence": 22,
-      "stage": "micro",
-      "ts": "2026-11-29T02:57:17.172577Z"
-    },
-    {
-      "event": "stage_changed",
-      "from": "micro",
-      "reason": "advance",
-      "sequence": 23,
-      "stage": "implementation",
-      "to": "implementation",
-      "ts": "2026-11-29T02:57:17.331125Z"
-    },
-    {
-      "event": "step_completed",
-      "sequence": 24,
-      "stage": "implementation",
-      "step": 1,
-      "ts": "2026-11-29T02:58:24.693318Z"
-    },
-    {
-      "event": "step_completed",
-      "sequence": 25,
       "stage": "implementation",
       "step": 2,
-      "ts": "2026-11-29T03:02:08.850331Z"
+      "ts": "2026-11-29T04:48:05.027628Z"
+    },
+    {
+      "event": "step_completed",
+      "note": "wiring check 22/23 with stand-in yq; remaining FAIL is the step-4 ci.yml job",
+      "sequence": 13,
+      "stage": "implementation",
+      "step": 3,
+      "ts": "2026-11-29T04:49:13.466944Z"
+    },
+    {
+      "event": "step_completed",
+      "note": "wiring 25/25 (stand-in yq), self_test 760/760 23/23, live dry run exit 2: 22 discovered, 7 CONFLICT/15 NEW/0 IDENTICAL, blocked",
+      "sequence": 14,
+      "stage": "implementation",
+      "step": 4,
+      "ts": "2026-11-29T04:51:52.275757Z"
     },
     {
       "event": "stage_changed",
       "from": "implementation",
       "reason": "advance",
-      "sequence": 26,
+      "sequence": 15,
       "stage": "governance",
       "to": "governance",
-      "ts": "2026-11-29T03:02:08.932983Z"
+      "ts": "2026-11-29T04:51:52.335042Z"
     },
     {
       "event": "gate_4",
-      "hash": "d542aa398d9da32635448e6227a228876bdd3e5624f3c34d5c22f179c7df4946",
+      "hash": "7e848f31eccdf05c78f41051cd13157d5a4951373d8ed228397427f04413805d",
       "reason": "APPROVE",
-      "report": ".claude/orchestration/runs/feat-d741cbb44f51/gate-4-report-27.md",
+      "report": ".claude/orchestration/runs/feat-ade75bd48854/gate-4-report-16.md",
       "result": "PASS",
-      "sequence": 27,
+      "sequence": 16,
       "stage": "governance",
-      "ts": "2026-11-29T03:06:45.260071Z"
+      "ts": "2026-11-29T04:54:45.675788Z"
     },
     {
       "event": "gate_5",
-      "hash": "d542aa398d9da32635448e6227a228876bdd3e5624f3c34d5c22f179c7df4946",
+      "hash": "7e848f31eccdf05c78f41051cd13157d5a4951373d8ed228397427f04413805d",
       "reason": "READY — WARN accepted: only environmental (suppressed) failures",
-      "report": ".claude/orchestration/runs/feat-d741cbb44f51/gate-5-run-28/summary.md",
+      "report": ".claude/orchestration/runs/feat-ade75bd48854/gate-5-run-17/summary.md",
       "result": "PASS",
-      "sequence": 28,
+      "sequence": 17,
       "stage": "governance",
-      "ts": "2026-11-29T03:08:08.099692Z"
+      "ts": "2026-11-29T04:55:31.088470Z"
     },
     {
       "event": "stage_changed",
       "from": "governance",
       "reason": "advance",
-      "sequence": 29,
+      "sequence": 18,
       "stage": "done",
       "to": "done",
-      "ts": "2026-11-29T03:08:51.036456Z"
+      "ts": "2026-11-29T04:55:53.124436Z"
     }
   ],
-  "lastUpdated": "2026-11-29T03:08:51.036716Z",
+  "lastUpdated": "2026-11-29T04:55:53.124629Z",
   "macroPlan": {
     "approved": true,
-    "approvedAt": "2026-11-29T02:23:49.626718Z",
-    "approvedHash": "5eacf1bb282ac7a3d35f875f41b6a58fa6d740ba4279240ca0e1c84e90701b84",
-    "hash": "5eacf1bb282ac7a3d35f875f41b6a58fa6d740ba4279240ca0e1c84e90701b84",
-    "path": ".claude/orchestration/runs/feat-d741cbb44f51/macro-plan-v2.md",
-    "version": 2
+    "approvedAt": "2026-11-29T04:23:21.382529Z",
+    "approvedHash": "05ed2c0b9878122faca4861b5340583e7818cc8c81db93a0ad93c4938a2f0af8",
+    "hash": "05ed2c0b9878122faca4861b5340583e7818cc8c81db93a0ad93c4938a2f0af8",
+    "path": ".claude/orchestration/runs/feat-ade75bd48854/macro-plan-v1.md",
+    "version": 1
   },
   "microPlan": {
-    "hash": "d542aa398d9da32635448e6227a228876bdd3e5624f3c34d5c22f179c7df4946",
-    "parentMacroHash": "5eacf1bb282ac7a3d35f875f41b6a58fa6d740ba4279240ca0e1c84e90701b84",
-    "path": ".claude/orchestration/runs/feat-d741cbb44f51/micro-plan-v2.md",
-    "version": 2
+    "hash": "7e848f31eccdf05c78f41051cd13157d5a4951373d8ed228397427f04413805d",
+    "parentMacroHash": "05ed2c0b9878122faca4861b5340583e7818cc8c81db93a0ad93c4938a2f0af8",
+    "path": ".claude/orchestration/runs/feat-ade75bd48854/micro-plan-v1.md",
+    "version": 1
   },
   "progress": {
-    "lastCompletedStep": 2
+    "lastCompletedStep": 4
   },
   "schema": "execution-context/v4",
   "stage": "done"

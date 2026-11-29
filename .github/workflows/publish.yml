@@ -1,124 +1,70 @@
 name: Publish to NuGet
 
+# Single release workflow. A tag push release/YYYY.MM.DD[.N] publishes; a manual
+# dispatch is a dry run unless dry_run is explicitly set to false.
 on:
   push:
-    branches:
-      - main
+    tags:
+      - 'release/*'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run (no push). Set to false for a real release from main.'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nuget-release
+  cancel-in-progress: false
 
 jobs:
-  changes:
+  release:
+    name: Release
     runs-on: ubuntu-latest
-    outputs:
-      projects: ${{ steps.filter.outputs.changes }}
+    env:
+      # A tag push is never a dry run; a dispatch is a dry run unless dry_run == false.
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run != false && 'true' || 'false' }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v3
-
-      - name: Find changed projects
-        uses: dorny/paths-filter@v2
-        id: filter
-        with:
-          filters: |
-            Dsr.Architecture.Application:
-              - 'src/Dsr.Architecture.Application/**'
-            Dsr.Architecture.Domain:
-              - 'src/Dsr.Architecture.Domain/**'
-            Dsr.Architecture.Domain.Specifications:
-              - 'src/Dsr.Architecture.Domain.Specifications/**'
-            Dsr.Architecture.EventSourcing:
-              - 'src/Dsr.Architecture.EventSourcing/**'
-            Dsr.Architecture.Infrastructure.Caching:
-              - 'src/Dsr.Architecture.Infrastructure.Caching/**'
-            Dsr.Architecture.Infrastructure.Persistence.Dapper:
-              - 'src/Dsr.Architecture.Infrastructure.Persistence.Dapper/**'
-            Dsr.Architecture.Infrastructure.Persistence.EntityFramework:
-              - 'src/Dsr.Architecture.Infrastructure.Persistence.EntityFramework/**'
-            Dsr.Architecture.Infrastructure.Persistence.Mongo:
-              - 'src/Dsr.Architecture.Infrastructure.Persistence.Mongo/**'
-            Dsr.Architecture.Infrastructure.Provider:
-              - 'src/Dsr.Architecture.Infrastructure.Provider/**'
-            Dsr.Architecture.Persistence.Abstractions:
-              - 'src/Dsr.Architecture.Persistence.Abstractions/**'
-            Dsr.Architecture.TryCatch:
-              - 'src/Dsr.Architecture.TryCatch/**'
-            Dsr.Architecture.Utilities:
-              - 'src/Dsr.Architecture.Utilities/**'
-
-  validate:
-    name: Validate (${{ matrix.project }})
-    needs: changes
-    if: ${{ needs.changes.outputs.projects != '[]' }}
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        project: ${{ fromJSON(needs.changes.outputs.projects) }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '10.0.x'
-
-      - name: Build (warnings as errors)
-        run: |
-          dotnet build \
-            src/${{ matrix.project }}/${{ matrix.project }}.csproj \
-            --configuration Release \
-            -p:TreatWarningsAsErrors=true
-
-      - name: Run related tests (if exist)
-        run: |
-          # Map project to test project(s)
-          TEST_PROJECTS=""
-          case "${{ matrix.project }}" in
-            Dsr.Architecture.Infrastructure.Persistence.EntityFramework)
-              TEST_PROJECTS="tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests.csproj"
-              ;;
-            Dsr.Architecture.Infrastructure.Persistence.Mongo)
-              TEST_PROJECTS="tests/Dsr.Architecture.Infrastructure.Persistence.Mongo.Tests/Dsr.Architecture.Infrastructure.Persistence.Mongo.Tests.csproj"
-              ;;
-            Dsr.Architecture.Infrastructure.Caching)
-              TEST_PROJECTS="tests/Dsr.Architecture.Infrastructure.Caching.Tests/Dsr.Architecture.Infrastructure.Caching.Tests.csproj"
-              ;;
-            Dsr.Architecture.Domain|Dsr.Architecture.Application|Dsr.Architecture.EventSourcing)
-              TEST_PROJECTS="tests/Dsr.Architecture.Eda.Tests/Dsr.Architecture.Eda.Tests.csproj"
-              ;;
-          esac
-
-          if [ -n "$TEST_PROJECTS" ]; then
-            echo "Running tests: $TEST_PROJECTS"
-            dotnet test "$TEST_PROJECTS" --logger "console;verbosity=normal"
-          else
-            echo "No test project mapped for ${{ matrix.project }} — build-only gate"
-          fi
-
-  build-and-publish:
-    name: Publish (${{ matrix.project }})
-    needs: [changes, validate]
-    if: ${{ needs.changes.outputs.projects != '[]' }}
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        project: ${{ fromJSON(needs.changes.outputs.projects) }}
-
-    steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch origin/main for the ancestry guard
+        run: git fetch --no-tags origin main:refs/remotes/origin/main
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
 
-      - name: Restore dependencies
-        run: dotnet restore src/${{ matrix.project }}/${{ matrix.project }}.csproj
+      - name: Guard (tag format, ancestry, ref)
+        run: python3 .github/scripts/release/release.py guard --dry-run "$DRY_RUN"
 
-      - name: Build
-        run: dotnet build src/${{ matrix.project }}/${{ matrix.project }}.csproj --configuration Release --no-restore
+      - name: Self-test
+        run: python3 .github/scripts/release/self_test.py
 
-      - name: Pack
-        run: dotnet pack src/${{ matrix.project }}/${{ matrix.project }}.csproj --configuration Release --no-build -o nupkgs
+      # Exit 2 (blocked) or 1 (tool failure) fails this step and so the job,
+      # before the push step can run.
+      - name: Preflight (build, pack, classify, closure)
+        run: |
+          args=(run --out-dir release-out)
+          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          python3 .github/scripts/release/release.py "${args[@]}"
 
-      - name: Publish to NuGet
-        run: dotnet nuget push "nupkgs/*.nupkg" --api-key ${{ secrets.NUGET_API_KEY }} --source "https://api.nuget.org/v3/index.json"
+      - name: Upload release report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-report
+          path: release-out/release-report.json
+          if-no-files-found: warn
+
+      - name: Push to NuGet
+        if: success() && (github.event_name == 'push' || inputs.dry_run == false)
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        run: python3 .github/scripts/release/release.py push --plan release-out/release-plan.json

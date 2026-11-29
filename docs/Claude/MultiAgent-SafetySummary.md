@@ -364,3 +364,47 @@ APPROVE, with no Required Actions.
   - empty Conformance.Tests project (auditor PROPOSE)
   - Test.Sdk NU1603 and Analyzers.Tests NU1701
 <!-- /run:exec-a3b711e0-4b32-47c4-9448-efac71eb616d -->
+<!-- run:exec-29817ae0-46e0-48fe-88e1-20e1f7aca268 -->
+## Run FS-RELEASE-SAFETY — Safety Summary
+
+Run `feat-ade75bd48854`.
+
+Gate 1: delegated by the user (`DELEGATE GATE 1`, `ctx.py delegate-gate1 --max-iterations 3`). macro-approver returned APPROVE (change level L1, C.1–C.5 PASS) on Macro Plan v1 (`05ed2c0b…`) at iteration 0 of 3, and `ctx.py approve-macro --delegated` re-checked and recorded it. In the same message the user confirmed the ci.yml dry-run job semantics (pass on exit 2, fail on self-test failure or exit 1), deletion of the 13 manual publish workflows, and the tag scheme `release/YYYY.MM.DD[.N]`.
+
+Gates 2 and 3: PASS (29 rows, all expected tier NONE with justification; every file outside the `src/*.cs` IEG inventory).
+
+Stage 3: steps 1–4 recorded. The step-2 tester reported 3 wiring checks failing because they depend on steps 3–4 (ci.yml job, CORRECTNESS-002/003); after step 4 all 25 passed. The wiring check ran locally with a kislyuk yq stand-in; its mikefarah yq syntax is first proven by the PR's CI run.
+
+### Scope and consumer impact
+- No file under `src/` or `tests/` changes; no package version changes; public surface delta none.
+- `publish.yml` now triggers only on `release/*` tags and `workflow_dispatch` (`dry_run` default true). It stays **disabled** in GitHub at merge; re-enabling is a manual maintainer step after the post-merge dry run.
+- 13 unchecked manual `publish-Dsr.Architecture.*.yml` workflows are deleted. Only `publish.yml`'s push step references the NuGet secret.
+- Expected verdict until the release plan bumps versions: **blocked** (7 CONFLICT, 15 NEW, 0 IDENTICAL; observed locally, exit 2).
+
+### Auditor Final Decision
+APPROVE, with no Required Actions.
+
+Non-blocking PROPOSE items:
+- ApiDump does not capture attribute-only surface (nullable annotations, `notnull`, ExtensionAttribute, RequiredMember, IsReadOnly/IsByRefLike). Such a change under an unchanged version would classify as IDENTICAL. Meets FS criterion (a) as written; recommended follow-up.
+- Add a `.gitignore` negation for `.github/scripts/**/release/` so later files there are not silently ignored (outside FS scope).
+
+### Tier Mapping (verbatim from the auditor report)
+- T0: []
+- T1: []
+- T2: [] (all four Tester IEG mappings, steps 1-4: self_test.py and check-release-wiring.sh are expected NONE and actual NONE. Every touched file is outside the IEG inventory `git ls-files 'src/*.cs'`. No degradation.)
+
+### Gate 5
+- Verdict: **READY**. Gate 5 PASS, "WARN accepted: only environmental (suppressed) failures" (gate-5-run-17).
+- `gate.json`:
+  - `outcome` WARN, `mode` strict
+  - counts: HIGH 42, MEDIUM 91, LOW 115, NONE 114, failures 60
+  - regressions: newNone 0, downgrades 0, newGenuineFailures 0, newEnvironmentalFailures 12 (Kafka and Dapper NO_TEST_PROJECT, the same set as FS-QGS-A; FS-QGS-B)
+- restore, strict build and solution tests exited 0. IEG exited 2 because its changeset is every `src/*.cs` file; QGS strict classified that as environmental.
+
+### Evidence
+- `self_test.py`: 760 checks passed, 0 failed, 23/23 cases (re-run independently by the orchestrator).
+- `check-release-wiring.sh`: 25/25 PASS (stand-in yq).
+- Live `release.py run --dry-run`: exit 2, 22 discovered (EventSourcing included), 7 CONFLICT (Domain 1.0.6, Domain.Specifications 1.0.5, Persistence.Abstractions 1.0.7, TryCatch 1.0.0, EntityFramework 1.0.5, Utilities 1.0.5, Provider 1.0.4), 15 NEW, 0 IDENTICAL, verdict blocked.
+- Pending: the PR's "Release preflight (dry run)" job, and after merge one `workflow_dispatch` dry run of publish.yml on main.
+- Open items: CORRECTNESS-002 (EventSourcing not in the solution), CORRECTNESS-003 (Domain.Specifications → EF Core vs C.2), the auditor's ApiDump attribute coverage proposal, the `.gitignore` negation.
+<!-- /run:exec-29817ae0-46e0-48fe-88e1-20e1f7aca268 -->
