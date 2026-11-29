@@ -163,6 +163,25 @@ jobs:
       - name: Restore & Build
         run: dotnet build src/Dsr.Architecture.sln -c Release
 
+      # Pre-pull the NATS test image so the NATS tests never pull concurrently.
+      # The reference is read from the single constant in NatsTestImage.cs.
+      - name: Pre-pull NATS test image
+        shell: bash
+        run: |
+          set -euo pipefail
+          file=tests/Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests/Infrastructure/NatsTestImage.cs
+          image=$(sed -nE 's/^[[:space:]]*internal const string Reference = "([^"]*)";.*$/\1/p' "$file")
+          if [[ -z "$image" ]]; then
+            echo "::error::Could not read the NATS test image reference from $file"
+            exit 1
+          fi
+          if [[ ! "$image" =~ ^[a-z0-9._/-]+:[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::NATS test image reference '$image' is not of the form name:major.minor.patch"
+            exit 1
+          fi
+          echo "Pre-pulling $image"
+          docker pull "$image"
+
       # Needs Docker: MongoDB replica set via Testcontainers.
       - name: Run Mongo Tests
         run: |

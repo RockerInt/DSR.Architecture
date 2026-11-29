@@ -203,3 +203,15 @@ Run `feat-07fdee2fed47`. All changes are outside `src/`; `git diff main -- src` 
 
 Test-file changes, by the tester and not part of the Implementer Summaries: `tests/Dsr.Architecture.Eda.Tests/Retry/RetryChainTests.cs` and `tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests/FailureInjection/FailureInjectionTests.cs`.
 <!-- /run:exec-ffd5f0b8-c0d2-441d-89bc-9bfea00a21a0 -->
+<!-- run:exec-3bb24864-ace2-42bf-92e3-192326109ff5 -->
+## Run FS-NATS-CI-PULL — Diffs (Implementer Summaries, in step order)
+
+Run `feat-cfcd482aea51`. All changes are outside `src/`; `git diff main -- src` is empty.
+
+### Micro Plan v1, step 1 — `.github/workflows/ci.yml`, `ARCHITECTURE_BACKLOG.md`
+- `ci.yml`: new step "Pre-pull NATS test image" in job `test-integration`, immediately before "Run Mongo Tests". It runs under `set -euo pipefail`, reads the image reference with `sed` from the `Reference` constant declaration in `tests/Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests/Infrastructure/NatsTestImage.cs`, fails with `::error::` if the value is empty or not `name:major.minor.patch`, then runs `docker pull`. No `|| true`, no `continue-on-error`, and no copy of the tag in the workflow. Other jobs and steps are untouched.
+- `ARCHITECTURE_BACKLOG.md`: one "Note (FS-NATS-CI-PULL)" bullet under `SIMPLIFICATION-005` (the pre-pull removes the concurrent-pull race, not the per-test container cost). Status stays Open.
+- BUILD: OK.
+
+Test-file changes, by the tester and not part of the Implementer Summaries: `tests/Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests/Infrastructure/NatsBrokerTestBase.cs` and `Connection/NatsConnectionManagerIntegrationTests.cs` (builders gain `.WithImage(NatsTestImage.Reference)`), plus the new file listed in MultiAgent-GeneratedFiles.md.
+<!-- /run:exec-3bb24864-ace2-42bf-92e3-192326109ff5 -->

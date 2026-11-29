@@ -27,7 +27,7 @@ public sealed class NatsConnectionManagerIntegrationTests : IAsyncLifetime
 {
     private static readonly DateTimeOffset FixedStart = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
-    private readonly NatsContainer _container = new NatsBuilder().Build();
+    private readonly NatsContainer _container = new NatsBuilder().WithImage(NatsTestImage.Reference).Build();
     private NatsTestEnvironmentDecision _decision;
 
     public async Task InitializeAsync()

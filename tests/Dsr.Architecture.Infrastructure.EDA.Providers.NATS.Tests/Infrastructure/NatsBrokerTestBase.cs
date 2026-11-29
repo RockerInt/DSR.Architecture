@@ -39,7 +39,7 @@ namespace Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests.Infrastructur
 /// </remarks>
 public abstract class NatsBrokerTestBase : IAsyncLifetime
 {
-    private readonly NatsContainer _container = new NatsBuilder().WithCommand("--jetstream").Build();
+    private readonly NatsContainer _container = new NatsBuilder().WithImage(NatsTestImage.Reference).WithCommand("--jetstream").Build();
     private NatsTestEnvironmentDecision _decision;
 
     public async Task InitializeAsync()

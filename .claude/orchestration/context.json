@@ -2,65 +2,65 @@
   "delegation": {
     "gate1": {
       "baseVersion": 1,
-      "grantedAt": "2026-11-28T23:13:56.577509Z",
+      "grantedAt": "2026-11-29T00:52:57.343320Z",
       "maxIterations": 3,
       "sequence": 4
     }
   },
-  "executionId": "exec-ffd5f0b8-c0d2-441d-89bc-9bfea00a21a0",
+  "executionId": "exec-3bb24864-ace2-42bf-92e3-192326109ff5",
   "feature": {
-    "id": "feat-07fdee2fed47",
-    "name": "Deterministic retry/backoff and 'immediate' assertions in resilience tests",
-    "specHash": "ef8f3da7240bf6828f2d21483f794963ccb0a0a87ec5e8a2903eb9cb1a3bbc66",
-    "specId": "FS-RETRY-DETERMINISM"
+    "id": "feat-cfcd482aea51",
+    "name": "Pre-pull the pinned NATS test image in the CI Integration Tests job",
+    "specHash": "291cf0219558311fe893bbac046cc95132358d3ab97e29f1dce0fe6f10981d1a",
+    "specId": "FS-NATS-CI-PULL"
   },
   "gates": {
     "1": {
       "approvedBy": "agent:macro-approver",
       "changeLevel": "L1",
-      "planHash": "6af5c0b57a3f1955fbacabf303594d35be0c11ab9ca09715519a6ca3ef9dc16c",
-      "reason": "delegated: macro-approver APPROVE (L1, iteration 1 of 3)",
-      "reportHash": "f5fd60e7d9606ca3a56024a559553fd944a02164821a1081192fda012b9b4e13",
-      "reportPath": ".claude/orchestration/runs/feat-07fdee2fed47/gate-1-approval-6.md",
+      "planHash": "ec57d668ba023ee19805582253c80039a451f9bc420a53b351e83e11f88a35d3",
+      "reason": "delegated: macro-approver APPROVE (L1, iteration 0 of 3)",
+      "reportHash": "862afaf17f452110899deabae12d5e83a260187075b18b2ff346abb72e5b3f3d",
+      "reportPath": ".claude/orchestration/runs/feat-cfcd482aea51/gate-1-approval-5.md",
       "result": "PASS",
-      "sequence": 6
+      "sequence": 5
     },
     "2": {
-      "planHash": "9aaa561afe3f7381a6daf83fe69af8294e2a0cf01eb319d84f81e495c3f45951",
-      "reason": "remediation Micro Plan v2: contracts §3 schema met; 3 rows, 8 columns each, sorted; every open item (auditor Required Action + user decisions 2-4) maps to a row; modify rows name an exercising test_file (backlog -> unchanged, run-only NatsTestEnvironmentTests); no Execution Steps (single step); cardinal_touch None; edited files within the EF/EDA test projects and the backlog (Macro §1-§2)",
+      "planHash": "bfcff461541d1c076c4fb4190202b7f3449e152d92e6ea0166ac3b2533fa3f08",
+      "reason": "contracts §3 schema met; 5 rows, 8 columns each, ordinal-sorted; no delete rows; every modify/new row names an existing exercising test_file (ci.yml/NatsTestImage.cs -> NatsConnectionManagerIntegrationTests, NatsBrokerTestBase -> NatsProviderEndToEndTests, backlog -> NatsTestEnvironmentTests); no Execution Steps (single step); cardinal_touch None; all rows in Macro §2 parts (NATS test project, CI Integration Tests job, backlog)",
       "result": "PASS",
-      "sequence": 19
+      "sequence": 8
     },
     "3": {
-      "planHash": "9aaa561afe3f7381a6daf83fe69af8294e2a0cf01eb319d84f81e495c3f45951",
-      "reason": "only LOW/NONE row (ARCHITECTURE_BACKLOG.md, NONE) carries a justification: bullet in risk",
+      "planHash": "bfcff461541d1c076c4fb4190202b7f3449e152d92e6ea0166ac3b2533fa3f08",
+      "reason": "LOW/NONE rows (ci.yml NONE, ARCHITECTURE_BACKLOG.md NONE, NatsTestImage.cs LOW) each carry a justification: bullet in risk",
       "result": "PASS",
-      "sequence": 20
+      "sequence": 9
     },
     "4": {
-      "planHash": "9aaa561afe3f7381a6daf83fe69af8294e2a0cf01eb319d84f81e495c3f45951",
+      "planHash": "bfcff461541d1c076c4fb4190202b7f3449e152d92e6ea0166ac3b2533fa3f08",
       "reason": "APPROVE",
-      "reportHash": "8c6f1abadf643ac2994cb483004c02fc64d7b964d514416c019158e651c8e5ef",
-      "reportPath": ".claude/orchestration/runs/feat-07fdee2fed47/gate-4-report-24.md",
+      "reportHash": "1a023cf10469dcc5dfe2bbe49699c37ffd6e3ec5ac62953fac527f2efe11e470",
+      "reportPath": ".claude/orchestration/runs/feat-cfcd482aea51/gate-4-report-13.md",
       "result": "PASS",
-      "sequence": 24
+      "sequence": 13
     },
     "5": {
-      "planHash": "9aaa561afe3f7381a6daf83fe69af8294e2a0cf01eb319d84f81e495c3f45951",
+      "planHash": "bfcff461541d1c076c4fb4190202b7f3449e152d92e6ea0166ac3b2533fa3f08",
       "reason": "READY — WARN accepted: only environmental (suppressed) failures",
-      "reportHash": "0d94d6a37a9cbfdfa706590819670d4673a4da56bed7e71b0cdc2f45eac3ec80",
-      "reportPath": ".claude/orchestration/runs/feat-07fdee2fed47/gate-5-run-25/summary.md",
+      "reportHash": "94b130eeb36b1348282303e6d5ad15739b5c3e1bacadff3d08052d8bf6cd70f1",
+      "reportPath": ".claude/orchestration/runs/feat-cfcd482aea51/gate-5-run-14/summary.md",
       "result": "PASS",
-      "sequence": 25
+      "sequence": 14
     }
   },
   "history": [
     {
       "event": "context_initialized",
-      "hash": "ef8f3da7240bf6828f2d21483f794963ccb0a0a87ec5e8a2903eb9cb1a3bbc66",
+      "hash": "291cf0219558311fe893bbac046cc95132358d3ab97e29f1dce0fe6f10981d1a",
       "sequence": 1,
       "stage": "macro",
-      "ts": "2026-11-28T23:10:41.168692Z"
+      "ts": "2026-11-29T00:50:26.179902Z"
     },
     {
       "event": "stage_changed",
@@ -69,14 +69,14 @@
       "sequence": 2,
       "stage": "macro_refinement",
       "to": "macro_refinement",
-      "ts": "2026-11-28T23:13:56.516012Z"
+      "ts": "2026-11-29T00:52:57.279410Z"
     },
     {
       "event": "macro_plan_recorded",
-      "hash": "1a341863559323d34b89ffefc607ed76ae99b826a88938fe5bed1197ffe65dc7",
+      "hash": "ec57d668ba023ee19805582253c80039a451f9bc420a53b351e83e11f88a35d3",
       "sequence": 3,
       "stage": "macro_refinement",
-      "ts": "2026-11-28T23:13:56.516331Z",
+      "ts": "2026-11-29T00:52:57.279600Z",
       "version": 1
     },
     {
@@ -84,213 +84,122 @@
       "note": "max 3 reviewer iterations",
       "sequence": 4,
       "stage": "macro_refinement",
-      "ts": "2026-11-28T23:13:56.577339Z"
-    },
-    {
-      "event": "macro_plan_recorded",
-      "hash": "6af5c0b57a3f1955fbacabf303594d35be0c11ab9ca09715519a6ca3ef9dc16c",
-      "sequence": 5,
-      "stage": "macro_refinement",
-      "ts": "2026-11-28T23:16:54.335807Z",
-      "version": 2
+      "ts": "2026-11-29T00:52:57.343107Z"
     },
     {
       "event": "gate_1",
-      "hash": "6af5c0b57a3f1955fbacabf303594d35be0c11ab9ca09715519a6ca3ef9dc16c",
-      "reason": "delegated: macro-approver APPROVE (L1, iteration 1 of 3)",
-      "report": ".claude/orchestration/runs/feat-07fdee2fed47/gate-1-approval-6.md",
+      "hash": "ec57d668ba023ee19805582253c80039a451f9bc420a53b351e83e11f88a35d3",
+      "reason": "delegated: macro-approver APPROVE (L1, iteration 0 of 3)",
+      "report": ".claude/orchestration/runs/feat-cfcd482aea51/gate-1-approval-5.md",
       "result": "PASS",
-      "sequence": 6,
+      "sequence": 5,
       "stage": "macro_refinement",
-      "ts": "2026-11-28T23:18:19.287439Z"
+      "ts": "2026-11-29T00:53:37.966312Z"
     },
     {
       "event": "stage_changed",
       "from": "macro_refinement",
       "reason": "Gate 1 passed",
-      "sequence": 7,
+      "sequence": 6,
       "stage": "micro",
       "to": "micro",
-      "ts": "2026-11-28T23:18:19.287445Z"
+      "ts": "2026-11-29T00:53:37.966319Z"
     },
     {
       "event": "micro_plan_recorded",
-      "hash": "f5b05b7bfdc4a9ac9c9b96e1d63d06f49b9dcefcca7a7e472c15611ba354b61e",
-      "sequence": 8,
+      "hash": "bfcff461541d1c076c4fb4190202b7f3449e152d92e6ea0166ac3b2533fa3f08",
+      "sequence": 7,
       "stage": "micro",
-      "ts": "2026-11-28T23:22:19.517329Z",
+      "ts": "2026-11-29T00:55:48.342819Z",
       "version": 1
     },
     {
       "event": "gate_2",
-      "hash": "f5b05b7bfdc4a9ac9c9b96e1d63d06f49b9dcefcca7a7e472c15611ba354b61e",
-      "reason": "contracts §3 schema met; 5 rows, 8 columns each, sorted; modify rows name an exercising test_file (backlog -> existing unchanged NatsTestEnvironmentTests, which reads ARCHITECTURE_BACKLOG.md; NATS.Tests is run-only, not edited); no Execution Steps (single step); cardinal_touch None everywhere, consistent with Macro §4.3; every changed file is in the EF and EDA test projects or the backlog, as Macro §1-§2 scope",
+      "hash": "bfcff461541d1c076c4fb4190202b7f3449e152d92e6ea0166ac3b2533fa3f08",
+      "reason": "contracts §3 schema met; 5 rows, 8 columns each, ordinal-sorted; no delete rows; every modify/new row names an existing exercising test_file (ci.yml/NatsTestImage.cs -> NatsConnectionManagerIntegrationTests, NatsBrokerTestBase -> NatsProviderEndToEndTests, backlog -> NatsTestEnvironmentTests); no Execution Steps (single step); cardinal_touch None; all rows in Macro §2 parts (NATS test project, CI Integration Tests job, backlog)",
+      "result": "PASS",
+      "sequence": 8,
+      "stage": "micro",
+      "ts": "2026-11-29T00:55:48.427408Z"
+    },
+    {
+      "event": "gate_3",
+      "hash": "bfcff461541d1c076c4fb4190202b7f3449e152d92e6ea0166ac3b2533fa3f08",
+      "reason": "LOW/NONE rows (ci.yml NONE, ARCHITECTURE_BACKLOG.md NONE, NatsTestImage.cs LOW) each carry a justification: bullet in risk",
       "result": "PASS",
       "sequence": 9,
       "stage": "micro",
-      "ts": "2026-11-28T23:22:19.580609Z"
-    },
-    {
-      "event": "gate_3",
-      "hash": "f5b05b7bfdc4a9ac9c9b96e1d63d06f49b9dcefcca7a7e472c15611ba354b61e",
-      "reason": "only LOW/NONE row (ARCHITECTURE_BACKLOG.md, NONE) carries a justification: bullet in risk",
-      "result": "PASS",
-      "sequence": 10,
-      "stage": "micro",
-      "ts": "2026-11-28T23:22:19.648329Z"
+      "ts": "2026-11-29T00:55:48.494739Z"
     },
     {
       "event": "stage_changed",
       "from": "micro",
       "reason": "advance",
+      "sequence": 10,
+      "stage": "implementation",
+      "to": "implementation",
+      "ts": "2026-11-29T00:55:48.586225Z"
+    },
+    {
+      "event": "step_completed",
       "sequence": 11,
       "stage": "implementation",
-      "to": "implementation",
-      "ts": "2026-11-28T23:22:19.716688Z"
+      "step": 1,
+      "ts": "2026-11-29T00:58:11.371725Z"
     },
     {
-      "event": "implementer-build-intermediate",
-      "note": "Implementer returned BUILD: FAILED with exactly 2 CS1061 errors in RetryChainTests.cs (tester-owned test_file of the same single step) caused by the planned InProcessRetryExecutor log-shape change; orchestrator split ownership so the tester adapts that file. Step 1 is recorded only after the tester's changes and a green CI-form solution build. Pre-existing: EF test project fails -p:TreatWarningsAsErrors=true on CS0618 (TestEntities.cs) and CS0162 (TestingGovernanceFitnessTests.cs:206), unrelated to this change.",
+      "event": "stage_changed",
+      "from": "implementation",
+      "reason": "advance",
       "sequence": 12,
-      "stage": "implementation",
-      "ts": "2026-11-28T23:24:10.772874Z"
-    },
-    {
-      "event": "step_completed",
-      "sequence": 13,
-      "stage": "implementation",
-      "step": 1,
-      "ts": "2026-11-28T23:26:47.795321Z"
-    },
-    {
-      "event": "stage_changed",
-      "from": "implementation",
-      "reason": "advance",
-      "sequence": 14,
       "stage": "governance",
       "to": "governance",
-      "ts": "2026-11-28T23:26:47.858802Z"
+      "ts": "2026-11-29T00:58:11.436771Z"
     },
     {
       "event": "gate_4",
-      "hash": "f5b05b7bfdc4a9ac9c9b96e1d63d06f49b9dcefcca7a7e472c15611ba354b61e",
-      "reason": "auditor CONDITIONAL_APPROVE with 1 OPEN Required Action: FS criterion 8 not met in RetryChainTests.cs (six InProcessRetryExecutor tests lack a per-test infrastructure-only doc comment or name)",
-      "result": "HALT",
-      "sequence": 15,
-      "stage": "governance",
-      "ts": "2026-11-28T23:28:58.720592Z"
-    },
-    {
-      "event": "halt_override",
-      "note": "Stage 3 step 1: implementer returned BUILD: FAILED (pipeline.md halt condition) with exactly 2 CS1061 errors in tests/Dsr.Architecture.Eda.Tests/Retry/RetryChainTests.cs:141, the tester-owned test_file of the same step, caused by the planned InProcessRetryExecutor attempt-log shape change. The orchestrator continued to the tester instead of halting; after the tester the CI-form solution build succeeded and step 1 was recorded. The user accepted this override after the fact and asked for the rule to be codified (halt check after both implementer and tester of a step).",
-      "sequence": 16,
-      "stage": "governance",
-      "ts": "2026-11-29T00:02:18.673957Z"
-    },
-    {
-      "event": "stage_changed",
-      "from": "governance",
-      "reason": "advance",
-      "sequence": 17,
-      "stage": "micro",
-      "to": "micro",
-      "ts": "2026-11-29T00:03:00.055552Z"
-    },
-    {
-      "event": "micro_plan_recorded",
-      "hash": "9aaa561afe3f7381a6daf83fe69af8294e2a0cf01eb319d84f81e495c3f45951",
-      "sequence": 18,
-      "stage": "micro",
-      "ts": "2026-11-29T00:04:58.770922Z",
-      "version": 2
-    },
-    {
-      "event": "gate_2",
-      "hash": "9aaa561afe3f7381a6daf83fe69af8294e2a0cf01eb319d84f81e495c3f45951",
-      "reason": "remediation Micro Plan v2: contracts §3 schema met; 3 rows, 8 columns each, sorted; every open item (auditor Required Action + user decisions 2-4) maps to a row; modify rows name an exercising test_file (backlog -> unchanged, run-only NatsTestEnvironmentTests); no Execution Steps (single step); cardinal_touch None; edited files within the EF/EDA test projects and the backlog (Macro §1-§2)",
-      "result": "PASS",
-      "sequence": 19,
-      "stage": "micro",
-      "ts": "2026-11-29T00:04:58.835651Z"
-    },
-    {
-      "event": "gate_3",
-      "hash": "9aaa561afe3f7381a6daf83fe69af8294e2a0cf01eb319d84f81e495c3f45951",
-      "reason": "only LOW/NONE row (ARCHITECTURE_BACKLOG.md, NONE) carries a justification: bullet in risk",
-      "result": "PASS",
-      "sequence": 20,
-      "stage": "micro",
-      "ts": "2026-11-29T00:04:58.903050Z"
-    },
-    {
-      "event": "stage_changed",
-      "from": "micro",
-      "reason": "advance",
-      "sequence": 21,
-      "stage": "implementation",
-      "to": "implementation",
-      "ts": "2026-11-29T00:04:58.967690Z"
-    },
-    {
-      "event": "step_completed",
-      "sequence": 22,
-      "stage": "implementation",
-      "step": 1,
-      "ts": "2026-11-29T00:06:23.218962Z"
-    },
-    {
-      "event": "stage_changed",
-      "from": "implementation",
-      "reason": "advance",
-      "sequence": 23,
-      "stage": "governance",
-      "to": "governance",
-      "ts": "2026-11-29T00:06:23.370657Z"
-    },
-    {
-      "event": "gate_4",
-      "hash": "9aaa561afe3f7381a6daf83fe69af8294e2a0cf01eb319d84f81e495c3f45951",
+      "hash": "bfcff461541d1c076c4fb4190202b7f3449e152d92e6ea0166ac3b2533fa3f08",
       "reason": "APPROVE",
-      "report": ".claude/orchestration/runs/feat-07fdee2fed47/gate-4-report-24.md",
+      "report": ".claude/orchestration/runs/feat-cfcd482aea51/gate-4-report-13.md",
       "result": "PASS",
-      "sequence": 24,
+      "sequence": 13,
       "stage": "governance",
-      "ts": "2026-11-29T00:07:51.179373Z"
+      "ts": "2026-11-29T00:59:29.181489Z"
     },
     {
       "event": "gate_5",
-      "hash": "9aaa561afe3f7381a6daf83fe69af8294e2a0cf01eb319d84f81e495c3f45951",
+      "hash": "bfcff461541d1c076c4fb4190202b7f3449e152d92e6ea0166ac3b2533fa3f08",
       "reason": "READY — WARN accepted: only environmental (suppressed) failures",
-      "report": ".claude/orchestration/runs/feat-07fdee2fed47/gate-5-run-25/summary.md",
+      "report": ".claude/orchestration/runs/feat-cfcd482aea51/gate-5-run-14/summary.md",
       "result": "PASS",
-      "sequence": 25,
+      "sequence": 14,
       "stage": "governance",
-      "ts": "2026-11-29T00:09:02.474672Z"
+      "ts": "2026-11-29T01:00:13.238616Z"
     },
     {
       "event": "stage_changed",
       "from": "governance",
       "reason": "advance",
-      "sequence": 26,
+      "sequence": 15,
       "stage": "done",
       "to": "done",
-      "ts": "2026-11-29T00:09:11.498194Z"
+      "ts": "2026-11-29T01:00:18.905822Z"
     }
   ],
-  "lastUpdated": "2026-11-29T00:09:11.498393Z",
+  "lastUpdated": "2026-11-29T01:00:18.906045Z",
   "macroPlan": {
     "approved": true,
-    "approvedAt": "2026-11-28T23:18:19.287142Z",
-    "approvedHash": "6af5c0b57a3f1955fbacabf303594d35be0c11ab9ca09715519a6ca3ef9dc16c",
-    "hash": "6af5c0b57a3f1955fbacabf303594d35be0c11ab9ca09715519a6ca3ef9dc16c",
-    "path": ".claude/orchestration/runs/feat-07fdee2fed47/macro-plan-v2.md",
-    "version": 2
+    "approvedAt": "2026-11-29T00:53:37.966110Z",
+    "approvedHash": "ec57d668ba023ee19805582253c80039a451f9bc420a53b351e83e11f88a35d3",
+    "hash": "ec57d668ba023ee19805582253c80039a451f9bc420a53b351e83e11f88a35d3",
+    "path": ".claude/orchestration/runs/feat-cfcd482aea51/macro-plan-v1.md",
+    "version": 1
   },
   "microPlan": {
-    "hash": "9aaa561afe3f7381a6daf83fe69af8294e2a0cf01eb319d84f81e495c3f45951",
-    "parentMacroHash": "6af5c0b57a3f1955fbacabf303594d35be0c11ab9ca09715519a6ca3ef9dc16c",
-    "path": ".claude/orchestration/runs/feat-07fdee2fed47/micro-plan-v2.md",
-    "version": 2
+    "hash": "bfcff461541d1c076c4fb4190202b7f3449e152d92e6ea0166ac3b2533fa3f08",
+    "parentMacroHash": "ec57d668ba023ee19805582253c80039a451f9bc420a53b351e83e11f88a35d3",
+    "path": ".claude/orchestration/runs/feat-cfcd482aea51/micro-plan-v1.md",
+    "version": 1
   },
   "progress": {
     "lastCompletedStep": 1

@@ -1,0 +1,41 @@
+{
+  "id": "FS-NATS-CI-PULL",
+  "title": "Pre-pull the pinned NATS test image in the CI Integration Tests job",
+  "summary": "Stop Docker image-pull races in the NATS integration step. Each NATS integration test starts its own Testcontainers broker, and the first tests pull the same image concurrently; on PR #7 (run 46205285316, job 141166637159) four tests failed with DockerApiException 'lease does not exist' and 'failed commit on ref index-sha256:00e8be05…' while pulling it. Today the tests never name an image: both NatsBuilder() call sites take the Testcontainers.Nats 4.0.0 default 'nats:2.9', a floating minor tag (currently digest sha256:00e8be056a52303b8462161e443d5dca02115cbbed7562da42943857a33bf385, identical to 'nats:2.9.25'). This change defines the image once, pins it to 'nats:2.9.25' (same digest, so the broker under test does not change), and has ci.yml pull that exact image once before any test step of the Integration Tests job. Test-infrastructure and CI change only; nothing in src/ is touched.",
+  "acceptance_criteria": [
+    "The NATS test image reference 'nats:2.9.25' is defined in exactly one place: one internal constant in the NATS test project's Infrastructure/ folder (tests/Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests/Infrastructure/). git grep -nF 'nats:2.9' -- tests/ .github/ returns exactly one line, that constant",
+    "Both NATS container builders use that constant through .WithImage(...): NatsBrokerTestBase (Infrastructure/NatsBrokerTestBase.cs, today 'new NatsBuilder().WithCommand(\"--jetstream\").Build()') and NatsConnectionManagerIntegrationTests (Connection/NatsConnectionManagerIntegrationTests.cs, today 'new NatsBuilder().Build()'). git grep -nE 'new NatsBuilder\\(\\)' -- tests/ lists only call sites that also call .WithImage with the constant",
+    "The pinned tag is not floating: it is a full major.minor.patch tag ('nats:2.9.25'), not 'latest' or a major/minor-only tag. On Docker Hub it currently resolves to the same digest as the previous implicit default 'nats:2.9' (sha256:00e8be056a52303b8462161e443d5dca02115cbbed7562da42943857a33bf385), so the broker version under test does not change",
+    "In .github/workflows/ci.yml, the 'Integration Tests (Testcontainers)' job (test-integration) has a step that runs 'docker pull' with the pinned image. The step comes before every test step of that job (before 'Run Mongo Tests' and 'Run NATS Tests'). The step reads the image reference from the single constant of criterion 1 (no second copy of the tag in ci.yml). It fails the job if the reference cannot be read (empty result) or if 'docker pull' exits non-zero, and the docker pull error stays in the step log (no '|| true', no 'continue-on-error')",
+    "No change to src/, and no change to any test's assertions, arrange/act logic, test names, attributes, or the skip/fail decision in NatsTestEnvironment / NatsBrokerTestBase.InitializeAsync. The only test-code change is the image reference on the two builders plus the new constant",
+    "Local evidence: dotnet build src/Dsr.Architecture.sln -c Release --no-restore -p:TreatWarningsAsErrors=true succeeds, and dotnet test tests/Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests passes with Docker running (all tests executed, none skipped); the extraction command used by the ci.yml step, run locally, prints exactly 'nats:2.9.25'",
+    "CI evidence: on the PR for this change, the 'Integration Tests (Testcontainers)' check passes, its pre-pull step log shows the pull of nats:2.9.25, and the 'Run NATS Tests' step reports 0 failed and 0 skipped",
+    "ARCHITECTURE_BACKLOG.md: SIMPLIFICATION-005 (one Testcontainers broker per NATS integration test) stays Status: Open for the shared broker per test class. It may gain one line noting that the CI image pre-pull (FS-NATS-CI-PULL) removes the concurrent-pull race but not the per-test container cost",
+    "Only these files change: tests/Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests/Infrastructure/ (one existing file gains the constant, or one new file holds it), Infrastructure/NatsBrokerTestBase.cs, Connection/NatsConnectionManagerIntegrationTests.cs, .github/workflows/ci.yml and ARCHITECTURE_BACKLOG.md (plus the pipeline records under .claude/orchestration/ and docs/Claude/MultiAgent-*.md)"
+  ],
+  "out_of_scope": [
+    "No public surface change (PublicAPI files, public types, members, signatures or exception contracts)",
+    "No src/ changes",
+    "No shared broker per test class or collection fixture (SIMPLIFICATION-005 stays open)",
+    "No change to the Testcontainers / Testcontainers.Nats package versions or any other package reference",
+    "No change to the NATS major/minor version under test (the pin keeps the current digest)",
+    "No pre-pull for other images (MongoDB, SQL Server) and no change to other CI jobs or to .github/scripts",
+    "No retry wrapper around container start in test code"
+  ],
+  "constraints": {
+    "public_surface_delta": "none",
+    "performance": null
+  },
+  "references": [
+    "tests/CLAUDE.md K.2.3, K.2.10, K.3.1, K.5.4",
+    "CLAUDE.md §B (L1: test-infrastructure and CI change, no public surface change)",
+    "tests/Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests/Infrastructure/NatsBrokerTestBase.cs",
+    "tests/Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests/Connection/NatsConnectionManagerIntegrationTests.cs",
+    "tests/Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests/Infrastructure/NatsTestEnvironment.cs",
+    ".github/workflows/ci.yml (job test-integration)",
+    "ARCHITECTURE_BACKLOG.md SIMPLIFICATION-005",
+    "Testcontainers.Nats 4.0.0 default image 'nats:2.9' (NatsBuilder)",
+    "Docker Hub library/nats tags 2.9 and 2.9.25, both sha256:00e8be056a52303b8462161e443d5dca02115cbbed7562da42943857a33bf385",
+    "GitHub Actions: CI run 46205285316, job 141166637159 (PR #7, NATS pull race)"
+  ]
+}

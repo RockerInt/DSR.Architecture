@@ -269,3 +269,31 @@ None.
 25. Gate 5: PASS — READY — WARN accepted: only environmental (suppressed) failures
 26. [done] stage_changed — advance
 <!-- /run:exec-ffd5f0b8-c0d2-441d-89bc-9bfea00a21a0 -->
+
+---
+
+<!-- run:exec-3bb24864-ace2-42bf-92e3-192326109ff5 -->
+## Run feat-cfcd482aea51 — Pre-pull the pinned NATS test image in the CI Integration Tests job
+
+- feature: Pre-pull the pinned NATS test image in the CI Integration Tests job (feat-cfcd482aea51)
+- executionId: exec-3bb24864-ace2-42bf-92e3-192326109ff5
+- final stage: done
+
+### Events
+
+1. [macro] context_initialized
+2. [macro_refinement] stage_changed — macro plan v1 recorded
+3. [macro_refinement] macro_plan_recorded
+4. [macro_refinement] gate1_delegated — max 3 reviewer iterations
+5. Gate 1: PASS — delegated: macro-approver APPROVE (L1, iteration 0 of 3)
+6. [micro] stage_changed — Gate 1 passed
+7. [micro] micro_plan_recorded
+8. Gate 2: PASS — contracts §3 schema met; 5 rows, 8 columns each, ordinal-sorted; no delete rows; every modify/new row names an existing exercising test_file (ci.yml/NatsTestImage.cs -> NatsConnectionManagerIntegrationTests, NatsBrokerTestBase -> NatsProviderEndToEndTests, backlog -> NatsTestEnvironmentTests); no Execution Steps (single step); cardinal_touch None; all rows in Macro §2 parts (NATS test project, CI Integration Tests job, backlog)
+9. Gate 3: PASS — LOW/NONE rows (ci.yml NONE, ARCHITECTURE_BACKLOG.md NONE, NatsTestImage.cs LOW) each carry a justification: bullet in risk
+10. [implementation] stage_changed — advance
+11. [implementation] step_completed
+12. [governance] stage_changed — advance
+13. Gate 4: PASS — APPROVE
+14. Gate 5: PASS — READY — WARN accepted: only environmental (suppressed) failures
+15. [done] stage_changed — advance
+<!-- /run:exec-3bb24864-ace2-42bf-92e3-192326109ff5 -->
