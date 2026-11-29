@@ -7,6 +7,8 @@ description: "Area — api-contract. Compute the public API delta of a change, m
 
 Merged on 2026-11-27 from `breaking-change-pipeline` (classification) and `breaking-change-pipeline` (enforcement).
 
+**Recovery Mode:** a break referenced by an accepted recovery ADR for the 2.0 release is handled per CLAUDE.md §R.1, not rejected.
+
 ## Activation
 
 Run on every change touching:

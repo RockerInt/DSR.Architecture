@@ -1,7 +1,7 @@
 # tests/CLAUDE.md — Testing Subsystem
 
 Moved from the root CLAUDE.md Section K. Loads when working under `tests/`.
-Sections A–J of the root CLAUDE.md remain authoritative.
+Sections A–J of the root CLAUDE.md, and §R while Recovery Mode is active, remain authoritative.
 
 ## K. Testing Subsystem
 

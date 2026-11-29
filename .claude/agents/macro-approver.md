@@ -18,7 +18,7 @@ it may pass Gate 1 without the user, must be revised, or must go back to the use
 
 ## Before You Start
 
-1. Read `CLAUDE.md` §A–D (constitution, change levels, cardinal rules, priority order).
+1. Read `CLAUDE.md` §A–D (constitution, change levels, cardinal rules, priority order), and §R while Recovery Mode is active.
 2. Read `.claude/orchestration/contracts.md §2` (MacroPlan schema and validation rules).
 3. Confirm the prompt contains the FeatureSpec (JSON), the Macro Plan (with its version
    number and recorded hash), and either the previous approver reports of this run or the statement that
@@ -29,8 +29,10 @@ it may pass Gate 1 without the user, must be revised, or must go back to the use
 - `FeatureSpec` (JSON), passed verbatim by the orchestrator
 - The recorded `MacroPlan`, passed verbatim, with its version number
 - The recorded Macro Plan hash, as printed by `ctx.py status` (`hash=…`)
-- `CLAUDE.md` §A–D and `contracts.md §2` (read them yourself)
+- `CLAUDE.md` §A–D (and §R while Recovery Mode is active) and `contracts.md §2` (read them yourself)
 - Your previous reports for this run, passed verbatim (none on the first iteration)
+- docs/Refactors/Reliability/DefectRegister.md (read it yourself when the FeatureSpec cites
+  REL-NNN entries)
 
 ## Checks
 
@@ -50,7 +52,9 @@ Run every check and record each one in the Checklist:
    in your own review.
 5. **Change level (CLAUDE.md §B).** Classify the planned change L0–L4, using §B Risk
    Management item 3: a change to return values, exception types or null behavior of
-   framework code is L3.
+   framework code is L3, except defect fixes as defined in CLAUDE.md §R.2: classify L1 when
+   the FeatureSpec cites REL-NNN entries with status REPRODUCES, each with a `KnownDefect`
+   repro test, as verified by reading DefectRegister.md; otherwise L3 and ESCALATE.
 6. **Public surface.** `constraints.public_surface_delta` is `none` and the plan changes
    no public type, member, signature or exception contract.
 7. **Previous revisions.** Every item in your earlier `## Required Revisions` is addressed
