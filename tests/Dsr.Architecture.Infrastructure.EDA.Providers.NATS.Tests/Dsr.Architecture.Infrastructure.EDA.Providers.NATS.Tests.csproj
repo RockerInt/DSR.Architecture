@@ -22,6 +22,9 @@
     <!-- Step 14: Testcontainers-backed integration tests for NatsConnectionManager. -->
     <PackageReference Include="Testcontainers" Version="4.0.0" />
     <PackageReference Include="Testcontainers.Nats" Version="4.0.0" />
+    <!-- GHSA-mggc-4xg6-vcxf, GHSA-q939-rpr3-3284: SSH.NET 2023.0.0 is pulled in transitively by Testcontainers.
+         Exact direct test-only pin; remove after the Testcontainers 4.14 migration (TESTING-DEPS-001). -->
+    <PackageReference Include="SSH.NET" Version="2026.0.0" />
     <!-- Step 14: Skippable facts when Docker is unavailable in the current environment. -->
     <PackageReference Include="Xunit.SkippableFact" Version="1.5.23" />
   </ItemGroup>

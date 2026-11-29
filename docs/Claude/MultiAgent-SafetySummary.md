@@ -296,3 +296,71 @@ APPROVE, with no Required Actions. All nine FeatureSpec criteria were audited; c
 - Local: NATS test project 395/395 passed, 0 skipped (`assert-tests-ran.sh --fail-on-skipped` exit 0); the `ci.yml` extraction on the real file prints `nats:2.9.25`; `nats:2.9` appears on exactly one line in `tests/` and `.github/` (the constant); `docker pull nats:2.9.25` succeeds.
 - Open items: `SIMPLIFICATION-005` (shared broker per test class).
 <!-- /run:exec-3bb24864-ace2-42bf-92e3-192326109ff5 -->
+<!-- run:exec-a3b711e0-4b32-47c4-9448-efac71eb616d -->
+## Run FS-QGS-A — Safety Summary
+
+Run `feat-d741cbb44f51`.
+
+Gate 1:
+- Delegated Gate 1 escalated twice. Macro Plan v1 escalated with C.3 AT_RISK and L3. Macro Plan v2 escalated with C.3 AT_RISK by nature and L3.
+- The user then approved Macro Plan v2 (`5eacf1bb…`) manually with the literal phrase.
+- In the same message the user confirmed the minor bumps and the release-notes convention.
+
+Micro Plans:
+- Micro Plan v1 (`c83b64b9…`) halted in Stage 3 step 2. Testcontainers 4.14.0 breaks test `.cs` files, which are out of scope.
+- The user chose Option A (SSH.NET pins), and remediation produced Micro Plan v2 (`d542aa39…`).
+
+### Consumer-visible dependency changes (accepted by the user in writing)
+| package | version | dependency change | fixes |
+|---------|---------|-------------------|-------|
+| Dsr.Architecture.Infrastructure.Persistence.Mongo | 1.0.7 -> **1.1.0** (minor) | MongoDB.Driver 3.6.0 -> 3.9.0, MongoDB.Bson 3.6.0 -> 3.9.0 (transitively SharpCompress 0.30.1 -> 0.48.1, Snappier 1.0.0 -> 1.3.1) | GHSA-6c8g-7p36-r338, GHSA-pggp-6c3x-2xmx |
+| Dsr.Architecture.Infrastructure.Persistence.Dapper | 1.0.0 -> **1.1.0** (minor) | Microsoft.Data.Sqlite 10.0.3 -> 10.0.13 (SQLitePCLRaw 2.1.11 -> 2.1.13); Microsoft.Data.SqlClient 6.0.2 -> 6.1.8 (System.Security.Cryptography.Pkcs 9.0.4 -> 9.0.21 via SqlClient's net9.0 dependency group) | GHSA-2m69-gcr7-jv3q, GHSA-846f-f764-76mx, GHSA-2fmv-rv2c-59x7 |
+| Dsr.Architecture.Result | unchanged | BannedApiAnalyzers 3.11.0 -> 4.14.0 (PrivateAssets=all, development-only; same version that already resolved) | NU1603 analyzer drift |
+
+**Action required, as carried in the packages' `PackageReleaseNotes`:**
+- **Mongo, CSHARP-5629 (driver 3.9.0).** A consumer entity whose member named `Id` carries `[BsonElement]` with a name other than `_id` is no longer mapped as the document id. Switch to `[BsonId]`, or declare the id in a class map. The framework's `MongoEntity` and `IMongoEntity` use `[BsonId]` and are unaffected.
+- **Dapper, Microsoft.Data.SqlClient 6.1 SqlDecimal conversion change.** Consumers that read SQL Server decimal values through this provider should review SqlDecimal conversions and re-test.
+
+Versioning: CLAUDE.md §E.3 gives a patch bump for a zero ApiCompat diff. §B Risk Management item 3 forbids silent semantic changes, so the dependency-driven behaviour changes take a minor bump. The auditor logged this tension and resolved it in favour of §B. The user confirmed it.
+
+Test-only changes, not visible to consumers:
+- Exact direct `SSH.NET` 2026.0.0 in NATS.Tests, Mongo.Tests and EF.Tests. This is a new direct reference, not a major crossing of an existing one. It fixes GHSA-mggc-4xg6-vcxf and GHSA-q939-rpr3-3284.
+- Exact `System.Security.Cryptography.Pkcs` 9.0.21 in EF.Tests.
+- EF.Tests `WarningsNotAsErrors` for CS0618 and CS0162 (TESTING-BUILD-001). The warnings stay visible.
+
+### Auditor Final Decision
+APPROVE, with no Required Actions.
+
+### Tier Mapping (verbatim from the auditor report)
+- T0: [C.1 dependency direction: PASS; C.2 provider containment: PASS; C.3 wire protocol: AT_RISK but handled (C# delta zero, dependency changes versioned as minor with release notes, user-accepted); C.4 parity: PASS (no abstraction change); C.5 deprecation: PASS (none); expression-translation-safety: N/A; compiled-query-stability: N/A]
+- T1: [Public API surface growth: none; New abstractions: none; Performance regressions: none claimed or measured (no hot-path code); Complexity: +3 direct test-only SSH.NET references, +1 test-only Pkcs pin, +1 WarningsNotAsErrors entry, each with a recorded removal path. Justified.]
+- T2: [PROPOSE: backlog item for the empty Persistence.Conformance.Tests project (parity evidence gap, test-contract-enforcer HC3). PROPOSE (optional wording): Dapper release note "Pkcs 9.0.21 on net9.0" could read "via SqlClient's net9.0 dependency group". Health signal: Mongo provider and Utilities now publish different MongoDB.Bson floors (3.9.0 vs 3.6.0); known debt, not extended.]
+
+### Gate 5
+- Verdict: **READY**. Gate 5 PASS, with the reason "WARN accepted: only environmental (suppressed) failures" (gate-5-run-28).
+- `gate.json`:
+  - `outcome` WARN, `mode` strict
+  - counts: HIGH 42, MEDIUM 91, LOW 115, NONE 114, failures 60
+  - regressions: newNone 0, downgrades 0, newGenuineFailures 0, newEnvironmentalFailures 12 (Kafka and Dapper NO_TEST_PROJECT, FS-QGS-B)
+- The steps restore, the strict build, the solution tests and the EF.Tests run all exited 0. IEG exited 2 because its changeset is every `src/*.cs` file. QGS strict classified that result as environmental.
+
+### Evidence
+- Vulnerability scan: `dotnet list package --vulnerable --include-transitive` reports no vulnerable packages for every project in `src/Dsr.Architecture.sln`, EF.Tests, Conformance.Tests and Dsr.Qgs.Tests. All seven advisories are gone.
+- Restore: no NU1603 for Result, and no NU1608 for any touched package. Only the out-of-scope Test.Sdk 17.15.0 NU1603 and Analyzers.Tests NU1701 remain.
+- IEG workspace: 6 diagnostics, all in out-of-scope test projects (Analyzers.Tests NU1701 ×3, Test.Sdk NU1603 ×3). There are 0 for Dapper, Mongo and Result; before this change they had 5.
+- Tests, with 0 failed and 0 skipped for each:
+  - NATS 395/395
+  - Mongo 78/78
+  - EF 108/108 (FitnessFunction 32/32)
+  - Application 25/25
+  - Dsr.Qgs.Tests 38/38
+  - solution `dotnet test` exit 0 (Gate 5)
+- The Conformance.Tests project has no tests. Build and scan are its only evidence; the auditor flagged it.
+- EF.Tests strict build: restore, then `build -c Release --no-restore -p:TreatWarningsAsErrors=true` exits 0, with CS0618 and CS0162 printed as warnings. The spec's literal command without `--no-restore` would still fail on the out-of-scope Test.Sdk NU1603.
+- Known flake: on the first cold run under v1, Mongo.Tests had 4 OptimisticConcurrencyTests server-selection timeouts. It has not reproduced in 6 later full runs. PR CI is the independent cold run.
+- Open items:
+  - TESTING-DEPS-001 (Testcontainers 4.14 migration)
+  - TESTING-BUILD-001 (EF.Tests strict-build errors, now demoted)
+  - empty Conformance.Tests project (auditor PROPOSE)
+  - Test.Sdk NU1603 and Analyzers.Tests NU1701
+<!-- /run:exec-a3b711e0-4b32-47c4-9448-efac71eb616d -->

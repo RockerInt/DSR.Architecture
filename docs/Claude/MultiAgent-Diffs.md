@@ -215,3 +215,32 @@ Run `feat-cfcd482aea51`. All changes are outside `src/`; `git diff main -- src` 
 
 Test-file changes, by the tester and not part of the Implementer Summaries: `tests/Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests/Infrastructure/NatsBrokerTestBase.cs` and `Connection/NatsConnectionManagerIntegrationTests.cs` (builders gain `.WithImage(NatsTestImage.Reference)`), plus the new file listed in MultiAgent-GeneratedFiles.md.
 <!-- /run:exec-3bb24864-ace2-42bf-92e3-192326109ff5 -->
+<!-- run:exec-a3b711e0-4b32-47c4-9448-efac71eb616d -->
+## Run FS-QGS-A — Diffs (Implementer Summaries, in step order)
+
+Run `feat-d741cbb44f51`. Micro Plan v2, the remediation plan. Micro Plan v1 halted in step 2 because Testcontainers 4.14.0 broke test `.cs` files. No `.cs` file changes in this run.
+
+### Step 1 — `src/` project files (applied under v1 step 1, re-verified under v2)
+- `Dsr.Architecture.Infrastructure.Persistence.Dapper.csproj`:
+  - Microsoft.Data.Sqlite 10.0.3 -> 10.0.13.
+  - Microsoft.Data.SqlClient 6.0.2 -> 6.1.8.
+  - Version 1.0.0 -> 1.1.0.
+  - New `PackageReleaseNotes`: raised floors; GHSA-2m69-gcr7-jv3q, GHSA-846f-f764-76mx, GHSA-2fmv-rv2c-59x7; "Action required" for the SqlClient 6.1 SqlDecimal conversion change.
+- `Dsr.Architecture.Infrastructure.Persistence.Mongo.csproj`:
+  - MongoDB.Bson and MongoDB.Driver 3.6.0 -> 3.9.0.
+  - Version 1.0.7 -> 1.1.0.
+  - New `PackageReleaseNotes`: GHSA-6c8g-7p36-r338, GHSA-pggp-6c3x-2xmx; "Action required (CSHARP-5629)". MongoEntity/IMongoEntity are unaffected.
+- `Dsr.Architecture.Result.csproj`: Microsoft.CodeAnalysis.BannedApiAnalyzers 3.11.0 -> 4.14.0. This is the version that already resolved, so the rule set does not change.
+- BUILD: OK.
+
+### Step 2 — governance records
+- `ARCHITECTURE_BACKLOG.md`:
+  - New `TESTING-DEPS-001`, the Testcontainers 4.14 migration. It lists file:line for the obsolete `NatsBuilder()` and `MsSqlBuilder()` constructors and the removed `GetDockerClientConfiguration` and `UntilPortIsAvailable`.
+  - A note on `TESTING-BUILD-001` about the EF.Tests `WarningsNotAsErrors` demotion. Both items stay Open.
+- `CLAUDE.md`: one Commands bullet now records what FS-QGS-A resolved. The Test.Sdk 17.15.0 NU1603 and Analyzers.Tests NU1701 stay open.
+- BUILD: OK.
+
+Test-project changes, made by the tester and not part of the Implementer Summaries:
+- An exact direct test-only `SSH.NET` 2026.0.0 reference in the NATS.Tests, Mongo.Tests and EF.Tests csproj files. Testcontainers stays on 4.0.0, 4.4.0 and 4.4.0.
+- In EF.Tests, an exact `System.Security.Cryptography.Pkcs` 9.0.21 reference and `<WarningsNotAsErrors>$(WarningsNotAsErrors);CS0618;CS0162</WarningsNotAsErrors>`, which cites TESTING-BUILD-001.
+<!-- /run:exec-a3b711e0-4b32-47c4-9448-efac71eb616d -->

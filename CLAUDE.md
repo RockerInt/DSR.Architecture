@@ -27,9 +27,14 @@ with this file. In this repository:
 
 - Build (CI form, the analyzer gate): `dotnet restore src/Dsr.Architecture.sln`, then
   `dotnet build src/Dsr.Architecture.sln -c Release --no-restore -p:TreatWarningsAsErrors=true`.
-  Building without `--no-restore` promotes NuGet audit/resolution warnings (NU1902/NU1903/NU1603/NU1701)
-  to errors; those belong to FS-QGS-A (which so far lists the `src/` ones: Dapper, Mongo, Result's
-  BannedApiAnalyzers; the test-project SSH.NET, Test.Sdk and Analyzers.Tests warnings are not yet in it). `src/Directory.Build.props` makes `CA2007`
+  Building without `--no-restore` promotes NuGet audit/resolution warnings (NU1603/NU1701)
+  to errors. FS-QGS-A resolved the advisories (NU1902/NU1903) and Result's BannedApiAnalyzers NU1603:
+  the `src/` ones (Dapper SQLite/Pkcs, Mongo SharpCompress/Snappier), the test-project SSH.NET
+  advisories (an exact direct test-only SSH.NET 2026.0.0 reference in the NATS, Mongo and EF test projects,
+  on their existing Testcontainers versions 4.0.0 / 4.4.0 / 4.4.0) and the EF.Tests Pkcs advisory
+  (test-only Pkcs 9.0.21 pin).
+  Still open, so keep `--no-restore`: the Microsoft.NET.Test.Sdk 17.15.0 NU1603 and the
+  Analyzers.Tests NU1701. `src/Directory.Build.props` makes `CA2007`
   (missing `ConfigureAwait`) and `DSR_RES_001/002` (V1 Result usage) errors
   for all `src/` projects.
 - Single test: `dotnet test <tests/Project/Project.csproj> --filter "FullyQualifiedName~<Name>"`.
