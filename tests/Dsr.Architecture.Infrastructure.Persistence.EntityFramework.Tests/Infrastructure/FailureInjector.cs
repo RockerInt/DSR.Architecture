@@ -216,11 +216,14 @@ internal static class ConvergenceAwaiter
         }
 
         // Final probe for best-effort diagnostics
+        Exception? finalProbeFailure = null;
         try { lastResult = await probe().ConfigureAwait(false); }
-        catch { /* best-effort — don't mask the timeout */ }
+        catch (Exception ex) { finalProbeFailure = ex; /* best-effort — don't mask the timeout */ }
 
         var diagnostic = diagnosticFormatter?.Invoke(lastResult)
             ?? $"Final state: {lastResult}";
+        if (finalProbeFailure is not null)
+            diagnostic += $" Final probe failed with {finalProbeFailure.GetType().Name}: {finalProbeFailure.Message}";
         var seconds = maxTimeout.TotalSeconds.ToString("F1", System.Globalization.CultureInfo.InvariantCulture);
         throw new ConvergenceTimeoutException(
             $"Convergence not reached within {seconds}s. {diagnostic}");

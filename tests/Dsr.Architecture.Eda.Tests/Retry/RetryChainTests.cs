@@ -3,7 +3,8 @@ namespace Dsr.Architecture.Eda.Tests.Retry;
 /// <summary>
 /// Tests for the full retry chain with deterministic failure injection.
 /// Per K.2.14: "if (callCount &lt; N) throw" — not random failure.
-/// Exercises retry executor + failure handler integration.
+/// Exercises retry executor + failure handler integration. These tests verify the test
+/// infrastructure (<c>InProcessRetryExecutor</c>), not a production retry policy.
 /// </summary>
 [Trait("Category", "Unit")]
 [Trait("Category", "EDA")]
@@ -19,6 +20,10 @@ public sealed class RetryChainTests
             OccurredOnUtc = new DateTime(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc)
         };
 
+    /// <summary>
+    /// Verifies the test-infrastructure <c>InProcessRetryExecutor</c> (not a production retry policy):
+    /// two transient failures are retried and the third attempt succeeds.
+    /// </summary>
     [Fact]
     public async Task RetryChain_ShouldSucceed_AfterTransientFailures()
     {
@@ -44,6 +49,10 @@ public sealed class RetryChainTests
         executor.SuccessfulAttempts.Should().Be(1);
     }
 
+    /// <summary>
+    /// Verifies the test-infrastructure <c>InProcessRetryExecutor</c> (not a production retry policy):
+    /// the executor gives up after the maximum attempts when every attempt fails.
+    /// </summary>
     [Fact]
     public async Task RetryChain_ShouldExhaust_WhenAllAttemptsFail()
     {
@@ -66,6 +75,10 @@ public sealed class RetryChainTests
         executor.SuccessfulAttempts.Should().Be(0);
     }
 
+    /// <summary>
+    /// Verifies the test-infrastructure <c>InProcessRetryExecutor</c> (not a production retry policy):
+    /// a permanent exception is not retried.
+    /// </summary>
     [Fact]
     public async Task RetryChain_ShouldNotRetry_OnPermanentException()
     {
@@ -90,6 +103,10 @@ public sealed class RetryChainTests
         executor.TotalAttempts.Should().Be(1);
     }
 
+    /// <summary>
+    /// Verifies the test-infrastructure <c>InProcessRetryExecutor</c> (not a production retry policy):
+    /// a handler that succeeds first time is called once.
+    /// </summary>
     [Fact]
     public async Task RetryChain_ShouldSucceedImmediately_WhenNoFailures()
     {
@@ -115,37 +132,41 @@ public sealed class RetryChainTests
         executor.FailedAttempts.Should().Be(0);
     }
 
+    /// <summary>
+    /// Verifies the test-infrastructure <c>InProcessRetryExecutor</c> (not a production retry policy):
+    /// the scheduled delays are exactly initialDelay * 2^(attempt-1) for 3 failures then success.
+    /// </summary>
     [Fact]
     public async Task RetryChain_ShouldRespectBackoffSchedule()
     {
-        // Arrange — fail 3 times with measurable delay between attempts
+        // Arrange — fail 3 times, then succeed
         var failureHandler = new DeterministicFailureHandler<OrderPlacedEvent>(
             (@event, _) => Task.CompletedTask,
             failuresBeforeSuccess: 3);
 
-        var initialDelay = TimeSpan.FromMilliseconds(20);
-        var executor = new InProcessRetryExecutor(maxAttempts: 5, initialDelay: initialDelay);
+        var executor = new InProcessRetryExecutor(maxAttempts: 5, initialDelay: TimeSpan.FromMilliseconds(20));
 
         // Act
         var success = await executor.ExecuteWithRetryAsync(
             CreateTestEvent(),
             failureHandler.HandleAsync).ConfigureAwait(false);
 
-        // Assert — verify exponential backoff occurred via attempt timestamps
+        // Assert — exact scheduled delays, no wall clock
         success.Should().BeTrue();
         executor.TotalAttempts.Should().Be(4, "3 failures + 1 success");
-
-        var log = executor.AttemptLog;
-        for (var i = 1; i < log.Count; i++)
-        {
-            var gap = log[i].Timestamp - log[i - 1].Timestamp;
-            // Each gap should be >= the expected backoff (initialDelay * 2^(attempt-1))
-            // We use a loose lower bound due to scheduling jitter
-            gap.Should().BeGreaterThanOrEqualTo(TimeSpan.FromMilliseconds(5),
-                $"gap between attempt {i} and {i + 1} should reflect backoff");
-        }
+        executor.AttemptLog
+            .Where(entry => !entry.Succeeded)
+            .Select(entry => entry.ScheduledDelay)
+            .Should().Equal(
+                TimeSpan.FromMilliseconds(20),
+                TimeSpan.FromMilliseconds(40),
+                TimeSpan.FromMilliseconds(80));
     }
 
+    /// <summary>
+    /// Verifies the test-infrastructure <c>InProcessRetryExecutor</c> (not a production retry policy):
+    /// the outcome matches the deterministic failure count for each case.
+    /// </summary>
     [Theory]
     [InlineData(1, true)]   // fail 0, succeed on 1st
     [InlineData(2, true)]   // fail 1, succeed on 2nd
@@ -170,6 +191,10 @@ public sealed class RetryChainTests
         success.Should().Be(expectedSuccess);
     }
 
+    /// <summary>
+    /// Verifies the test-infrastructure <c>DeterministicFailureHandler</c> call counter directly. It does not
+    /// drive <c>InProcessRetryExecutor</c> and is not a production retry policy.
+    /// </summary>
     [Fact]
     public async Task DeterministicFailureHandler_ShouldCountCallsAccurately()
     {
@@ -199,6 +224,10 @@ public sealed class RetryChainTests
         handlerCalled.Should().BeTrue("handler should succeed on 4th call");
     }
 
+    /// <summary>
+    /// Verifies the test-infrastructure <c>InProcessRetryExecutor</c> (not a production retry policy):
+    /// retries combined with dedup produce a single state change.
+    /// </summary>
     [Fact]
     public async Task RetryChain_ShouldProduceIdempotentResult_WhenCombinedWithDedup()
     {

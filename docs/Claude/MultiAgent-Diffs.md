@@ -185,3 +185,21 @@ Run `feat-3f9c0203314f`. All changes are outside `src/`, and `git diff main -- s
 
 Test-file changes, by the tester and not part of the Implementer Summaries: `tests/Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests/EndToEnd/NatsProviderEndToEndTests.cs`, `Connection/NatsConnectionManagerIntegrationTests.cs`, `Bus/NatsDeadLetterContractTests.cs`, `Serialization/NatsMessageMapperTests.cs`, `Subjects/NatsSubjectRuleEnforcerTests.cs` and `Subjects/NatsSubjectRuleSetTests.cs`, plus the new files listed in MultiAgent-GeneratedFiles.md.
 <!-- /run:exec-4b31d681-3469-4eb4-a016-f3015e0e2735 -->
+<!-- run:exec-ffd5f0b8-c0d2-441d-89bc-9bfea00a21a0 -->
+## Run FS-RETRY-DETERMINISM — Diffs (Implementer Summaries, in step order)
+
+Run `feat-07fdee2fed47`. All changes are outside `src/`; `git diff main -- src` is empty.
+
+### Micro Plan v1, step 1 — `ARCHITECTURE_BACKLOG.md`, `tests/Dsr.Architecture.Eda.Tests/Infrastructure/InProcessRetryExecutor.cs`, `tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests/Infrastructure/FailureInjector.cs`
+- `ARCHITECTURE_BACKLOG.md`: added `TESTING-DETERMINISM-001` (Medium: out-of-scope wall-clock usages in Caching.Tests, Mongo.Tests and Eda.Tests; production retry/backoff policies without a deterministic schedule test, noting `DefaultConsumerRetryPolicy` is already covered) and `TESTING-GOVERNANCE-001` (High: FF-T09/FF-T10 are report-only).
+- `InProcessRetryExecutor`: the attempt log is `(int Attempt, TimeSpan ScheduledDelay, bool Succeeded, Exception? Exception)`. A failed transient attempt followed by another attempt records the delay from the existing formula (`initialDelay * 2^(attempt-1)`, capped at 5 s); every other entry records `TimeSpan.Zero`. No `DateTime` is left. Still `internal sealed`.
+- `ConvergenceAwaiter.WaitForAsync<T>` (body only): the final-probe `catch { }` became `catch (Exception ex)`. When the final probe throws, the timeout message gains ` Final probe failed with {Type}: {Message}`; otherwise the message is unchanged. Signatures unchanged.
+- BUILD: FAILED on an intermediate state: exactly 2 CS1061 errors in `RetryChainTests.cs`, the tester-owned file of the same step. The orchestrator continued to the tester; after it, the CI-form build succeeded. The user accepted this, it is recorded as the `halt_override` event, and the rule is now codified in `pipeline.md` Stage 3 (commit `ab665fa`).
+
+### Micro Plan v2 (remediation), step 1 — `ARCHITECTURE_BACKLOG.md`
+- Added `TESTING-GOVERNANCE-002` (Medium: empty `catch { }` in `FailureInjectorTests` at FailureInjectionTests.cs:119,122; backlog entry only, per user decision).
+- Added `TESTING-BUILD-001` (Medium: the EF test project fails a `-p:TreatWarningsAsErrors=true` build on CS0618 at TestEntities.cs:133,149,155,161,166 and CS0162 at TestingGovernanceFitnessTests.cs:206).
+- BUILD: OK.
+
+Test-file changes, by the tester and not part of the Implementer Summaries: `tests/Dsr.Architecture.Eda.Tests/Retry/RetryChainTests.cs` and `tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests/FailureInjection/FailureInjectionTests.cs`.
+<!-- /run:exec-ffd5f0b8-c0d2-441d-89bc-9bfea00a21a0 -->

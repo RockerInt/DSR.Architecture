@@ -62,3 +62,5 @@ BUILD: OK | FAILED
 ## Gate Behavior
 
 On any HALT or build failure, stop and return control to the orchestrator with the reason. Do not try to work around the Micro Plan.
+
+When the build fails, list every error with its file and line. If all of them are in files that the same step assigns to the Tester (for example a test that uses a type whose shape the plan changes), say so explicitly. The orchestrator then continues to the Tester and re-runs the build (`pipeline.md` Stage 3). Never edit those test files yourself.
