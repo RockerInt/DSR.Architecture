@@ -1,0 +1,229 @@
+{
+ "_comment": "Self-test manifest for check-governance-docs.py. base_files is written into a temp dir; each case applies overrides (null deletes) and states the exact expected findings as '<file>|<check id>|<message substring>'.",
+ "base_files": {
+  "CLAUDE.md": "# Fake\nSee `docs/Wiki/guide.md`.\n",
+  "docs/Wiki/guide.md": "guide\n",
+  ".claude/orchestration/scripts/ctx.py": "# stub, never executed by the self-test\n",
+  ".claude/orchestration/contracts.md": "# Contracts\n\n## 3. MicroPlan\n\n- Optional `## Expected Interim Failures` section, allowed only when `## Execution Steps` is present.\n\n| step | check | resolved_by_step |\n|------|-------|------------------|\n\nRule: `resolved_by_step > step`.\n\n## 8. Gate Conditions\n\n| 2 | `micro-planner` | schema |\n\n## 9. Other\n\n`ghost-agent` is outside section 8.\n",
+  ".claude/orchestration/stage-gates.md": "# Gates\n\n## Gate 2\n\n- If `## Expected Interim Failures` is present: `resolved_by_step > step`, and the section is absent when the plan has no `## Execution Steps`.\n",
+  ".claude/orchestration/pipeline.md": "# Pipeline\n\nAgents: `implementer`, `tester`.\n\nRun `ctx.py step --n X` per step.\n\nHalt unless `## Expected Interim Failures` lists the check with `step <= X < resolved_by_step`; the tester reports it as `Interim failures (listed)`.\n",
+  ".claude/skills/multi-agent-governed-execution/SKILL.md": "---\nname: multi-agent-governed-execution\n---\n# Skill\n\nRun `python3 .claude/orchestration/scripts/ctx.py status`, then `micro-planner`.\n\nAt step X halt unless `## Expected Interim Failures` lists the check with `step <= X < resolved_by_step`.\n",
+  ".claude/agents/micro-planner.md": "---\nname: micro-planner\n---\n# Micro planner\n\n## Expected Interim Failures (optional, only together with `## Execution Steps`)\n| step | check | resolved_by_step |\n|------|-------|------------------|\n\nRule: `resolved_by_step > step`.\n",
+  ".claude/agents/tester.md": "---\nname: tester\n---\n# Tester\n\nReport a failing check listed under `## Expected Interim Failures` in `Interim failures (listed)` with its resolved_by_step.\n",
+  ".claude/agents/implementer.md": "---\nname: implementer\n---\n# Implementer\n"
+ },
+ "help": {
+  "": "usage: ctx.py [-h]\n  {status,step,gate}\n  ...\n",
+  "status": "usage: ctx.py status [-h]\n",
+  "step": "usage: ctx.py step [-h] --n N\n",
+  "gate": "usage: ctx.py gate [-h] --n N --result R [--reason T]\n"
+ },
+ "backlog": "# Backlog\n\n### GOVDOCS-900: fake item\n- **Status:** Open\n",
+ "cases": [
+  {
+   "name": "base-pass",
+   "overrides": {},
+   "expect": {
+    "exit": 0,
+    "findings": []
+   }
+  },
+  {
+   "name": "interim-fail-missing-section",
+   "overrides": {
+    ".claude/agents/tester.md": "---\nname: tester\n---\n# Tester\n\nReport a failing check listed under `## Something Else` in `Interim failures (listed)` with its resolved_by_step.\n"
+   },
+   "expect": {
+    "exit": 1,
+    "findings": [
+     ".claude/agents/tester.md|interim-rule|does not name '## Expected Interim Failures'"
+    ]
+   }
+  },
+  {
+   "name": "interim-fail-window-disagrees",
+   "overrides": {
+    ".claude/orchestration/pipeline.md": "# Pipeline\n\nAgents: `implementer`, `tester`.\n\nRun `ctx.py step --n X` per step.\n\nHalt unless `## Expected Interim Failures` lists the check with `step <= X <= resolved_by_step`; the tester reports it as `Interim failures (listed)`.\n"
+   },
+   "expect": {
+    "exit": 1,
+    "findings": [
+     ".claude/orchestration/pipeline.md|interim-rule|step <= X <= resolved_by_step"
+    ]
+   }
+  },
+  {
+   "name": "interim-fail-columns",
+   "overrides": {
+    ".claude/agents/micro-planner.md": "---\nname: micro-planner\n---\n# Micro planner\n\n## Expected Interim Failures (optional, only together with `## Execution Steps`)\n| step | resolved_by_step | check |\n|------|-------|------------------|\n\nRule: `resolved_by_step > step`.\n"
+   },
+   "expect": {
+    "exit": 1,
+    "findings": [
+     ".claude/agents/micro-planner.md|interim-rule|table columns"
+    ]
+   }
+  },
+  {
+   "name": "interim-fail-missing-document",
+   "overrides": {
+    ".claude/skills/multi-agent-governed-execution/SKILL.md": null
+   },
+   "expect": {
+    "exit": 1,
+    "findings": [
+     ".claude/skills/multi-agent-governed-execution/SKILL.md|interim-rule|required document is missing"
+    ]
+   }
+  },
+  {
+   "name": "ctx-cli-pass",
+   "overrides": {
+    ".claude/orchestration/pipeline.md": "# Pipeline\n\nAgents: `implementer`, `tester`.\n\nRun `ctx.py step --n X` per step.\n\nHalt unless `## Expected Interim Failures` lists the check with `step <= X < resolved_by_step`; the tester reports it as `Interim failures (listed)`.\n\nFenced:\n```\nctx.py gate --n 4 --result PASS\n```\n"
+   },
+   "expect": {
+    "exit": 0,
+    "findings": []
+   }
+  },
+  {
+   "name": "ctx-cli-fail-subcommand",
+   "overrides": {
+    ".claude/orchestration/pipeline.md": "# Pipeline\n\nAgents: `implementer`, `tester`.\n\nRun `ctx.py step --n X` per step.\n\nHalt unless `## Expected Interim Failures` lists the check with `step <= X < resolved_by_step`; the tester reports it as `Interim failures (listed)`.\n\nRun `ctx.py bogus`.\n"
+   },
+   "expect": {
+    "exit": 1,
+    "findings": [
+     ".claude/orchestration/pipeline.md|ctx-cli|no subcommand 'bogus'"
+    ]
+   }
+  },
+  {
+   "name": "ctx-cli-fail-flag",
+   "overrides": {
+    ".claude/orchestration/pipeline.md": "# Pipeline\n\nAgents: `implementer`, `tester`.\n\nRun `ctx.py step --n X` per step.\n\nHalt unless `## Expected Interim Failures` lists the check with `step <= X < resolved_by_step`; the tester reports it as `Interim failures (listed)`.\n\nRun `ctx.py step --nope 3`.\n"
+   },
+   "expect": {
+    "exit": 1,
+    "findings": [
+     ".claude/orchestration/pipeline.md|ctx-cli|no flag '--nope'"
+    ]
+   }
+  },
+  {
+   "name": "agent-names-pass",
+   "overrides": {
+    ".claude/orchestration/pipeline.md": "# Pipeline\n\nAgents: `implementer`, `tester`.\n\nRun `ctx.py step --n X` per step.\n\nHalt unless `## Expected Interim Failures` lists the check with `step <= X < resolved_by_step`; the tester reports it as `Interim failures (listed)`.\n\nThen `micro-planner` and `ctx.py` and `multi-agent-governed-execution`.\n"
+   },
+   "expect": {
+    "exit": 0,
+    "findings": []
+   }
+  },
+  {
+   "name": "agent-names-fail",
+   "overrides": {
+    ".claude/orchestration/pipeline.md": "# Pipeline\n\nAgents: `implementer`, `tester`.\n\nRun `ctx.py step --n X` per step.\n\nHalt unless `## Expected Interim Failures` lists the check with `step <= X < resolved_by_step`; the tester reports it as `Interim failures (listed)`.\n\nThen `macro-planer` runs.\n"
+   },
+   "expect": {
+    "exit": 1,
+    "findings": [
+     ".claude/orchestration/pipeline.md|agent-names|'macro-planer'"
+    ]
+   }
+  },
+  {
+   "name": "repo-paths-pass",
+   "overrides": {
+    ".claude/orchestration/pipeline.md": "# Pipeline\n\nAgents: `implementer`, `tester`.\n\nRun `ctx.py step --n X` per step.\n\nHalt unless `## Expected Interim Failures` lists the check with `step <= X < resolved_by_step`; the tester reports it as `Interim failures (listed)`.\n\nSee `docs/Wiki/guide.md` and `.claude/agents/tester.md`.\n"
+   },
+   "expect": {
+    "exit": 0,
+    "findings": []
+   }
+  },
+  {
+   "name": "repo-paths-fail",
+   "overrides": {
+    ".claude/orchestration/pipeline.md": "# Pipeline\n\nAgents: `implementer`, `tester`.\n\nRun `ctx.py step --n X` per step.\n\nHalt unless `## Expected Interim Failures` lists the check with `step <= X < resolved_by_step`; the tester reports it as `Interim failures (listed)`.\n\nSee `src/Missing/File.cs`.\n"
+   },
+   "expect": {
+    "exit": 1,
+    "findings": [
+     ".claude/orchestration/pipeline.md|repo-paths|path does not exist: src/Missing/File.cs"
+    ]
+   }
+  },
+  {
+   "name": "repo-paths-placeholder-skip",
+   "overrides": {
+    ".claude/orchestration/pipeline.md": "# Pipeline\n\nAgents: `implementer`, `tester`.\n\nRun `ctx.py step --n X` per step.\n\nHalt unless `## Expected Interim Failures` lists the check with `step <= X < resolved_by_step`; the tester reports it as `Interim failures (listed)`.\n\nSee `src/<Project>/A.cs`, `tests/{X}/B.cs`, `docs/*.md`, `.github/workflows/<name>.yml`.\n"
+   },
+   "expect": {
+    "exit": 0,
+    "findings": []
+   }
+  },
+  {
+   "name": "exception-suppresses-finding",
+   "overrides": {
+    "CLAUDE.md": "# Fake\nSee `docs/Wiki/guide.md`.\nAlso `docs/Wiki/missing.md`.\n"
+   },
+   "expect": {
+    "exit": 0,
+    "findings": []
+   },
+   "exceptions": "repo-paths | CLAUDE.md | docs/Wiki/missing.md | GOVDOCS-900\n"
+  },
+  {
+   "name": "exception-stale",
+   "overrides": {},
+   "expect": {
+    "exit": 1,
+    "findings": [
+     "governance-docs-exceptions.txt|exceptions|stale exception"
+    ]
+   },
+   "exceptions": "repo-paths | CLAUDE.md | docs/Wiki/missing.md | GOVDOCS-900\n"
+  },
+  {
+   "name": "exception-unknown-backlog",
+   "overrides": {
+    "CLAUDE.md": "# Fake\nSee `docs/Wiki/guide.md`.\nAlso `docs/Wiki/missing.md`.\n"
+   },
+   "expect": {
+    "exit": 1,
+    "findings": [
+     "governance-docs-exceptions.txt|exceptions|backlog id 'GOVDOCS-404'"
+    ]
+   },
+   "exceptions": "repo-paths | CLAUDE.md | docs/Wiki/missing.md | GOVDOCS-404\n"
+  },
+  {
+   "name": "exception-on-six-docs",
+   "overrides": {
+    ".claude/orchestration/pipeline.md": "# Pipeline\n\nAgents: `implementer`, `tester`.\n\nRun `ctx.py step --n X` per step.\n\nHalt unless `## Expected Interim Failures` lists the check with `step <= X < resolved_by_step`; the tester reports it as `Interim failures (listed)`.\n"
+   },
+   "expect": {
+    "exit": 1,
+    "findings": [
+     "governance-docs-exceptions.txt|exceptions|never excepted"
+    ]
+   },
+   "exceptions": "repo-paths | .claude/orchestration/pipeline.md | src/Missing/File.cs | GOVDOCS-900\n"
+  },
+  {
+   "name": "doc-set-exclusions",
+   "overrides": {
+    ".claude/orchestration/retired/old.md": "`src/Gone/Old.cs` `ctx.py bogus`\n",
+    ".claude/orchestration/runs/x/plan.md": "`src/Gone/Old.cs`\n",
+    ".claude/skills/other/notes.md": "`src/Gone/Old.cs`\n",
+    ".claude/orchestration/scripts/readme.md": "`src/Gone/Old.cs`\n"
+   },
+   "expect": {
+    "exit": 0,
+    "findings": []
+   }
+  }
+ ]
+}

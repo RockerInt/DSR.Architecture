@@ -346,6 +346,67 @@ target version, and status.
 
 ---
 
+## Governance Docs Items
+
+### GOVDOCS-001: CLAUDE.md names the audit docs as a range, not a path
+- **Priority:** Low
+- **Category:** Governance docs consistency
+- **Finding:** `CLAUDE.md` (Commands & Repository Gotchas) writes the audit docs as the
+  backticked range `docs/Wiki/01-11`. No such path exists; the chapters are separate files
+  under `docs/Wiki/`. The governance-docs check (`repo-paths`, FS-CLOSE-HYGIENE) reports it
+  and it is listed in `.github/scripts/governance-docs-exceptions.txt`.
+- **Next step:** reword the line without a backticked non-path (for example `docs/Wiki/`,
+  chapters 01-11), then delete the exception line. Not changed here because FS-CLOSE-HYGIENE
+  excludes CLAUDE.md.
+- **Status:** Open
+
+### GOVDOCS-002: The Governance docs check does not run on governance-doc-only PRs
+- **Priority:** High
+- **Category:** Governance docs consistency
+- **Finding:** the `on.pull_request.paths` filter in `.github/workflows/ci.yml` leaves out
+  `.claude/**`, `CLAUDE.md` and `tests/CLAUDE.md`. A pull request that changes only those
+  governance documents does not start the Governance docs check, so the drift it is meant to
+  catch can merge unchecked.
+- **Next step:** add `.claude/**`, `CLAUDE.md` and `tests/CLAUDE.md` to the `paths` filter (and
+  to the `push` filter if one exists), then confirm the check job runs on a docs-only PR.
+- **Status:** Open
+
+### GOVDOCS-003: The interim-failure rule is repeated in six governance documents
+- **Priority:** Low
+- **Category:** Governance docs consistency
+- **Finding:** the rule for expected interim failures between pipeline steps is stated in six
+  documents, which can drift apart.
+- **Next step:** make `.claude/orchestration/pipeline.md` Stage 3 the single normative text and
+  have the other five documents reference it instead of restating it.
+- **Status:** Open
+
+### GOVDOCS-004: The implementation row in the orchestrator SKILL.md is one very long cell
+- **Priority:** Low
+- **Category:** Governance docs readability
+- **Finding:** the implementation row of the stage table in
+  `.claude/skills/multi-agent-governed-execution/SKILL.md` is a single very long table cell,
+  which is hard to read and to review.
+- **Next step:** split the cell into a short row plus a list or sub-section below the table.
+- **Status:** Open
+
+---
+
+## Release Tooling Items
+
+### RELEASE-001: ApiDump does not compare nullability of base types and interface implementations
+- **Priority:** Medium
+- **Category:** Release preflight (public surface comparison)
+- **Finding:** `.github/scripts/release/ApiDump.cs` annotates members, parameters, return types,
+  fields, events and generic parameters with nullability markers, but it does not annotate the
+  base type or the implemented interfaces of a type. A change such as `Base<string>` to
+  `Base<string?>`, or `IFoo<string>` to `IFoo<string?>`, is therefore not reported as a
+  conflict. This is a known limitation that the release plan must take into account.
+- **Next step:** decide whether to add markers for base types and interface implementations
+  (a dump format version bump), or to keep the limitation documented in the release plan.
+- **Status:** Open
+
+---
+
 ## Future-Regret Flags
 
 *(None yet — populated by `architecture/future-proofing` as T2+ changes are evaluated)*

@@ -14,6 +14,7 @@ cases.json ran, and no required case is missing.
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -30,20 +31,28 @@ FIXTURES_DIR = os.path.join(SCRIPTS_ROOT, "fixtures", "release")
 CASES_PATH = os.path.join(FIXTURES_DIR, "cases.json")
 FIXTURE_LIB_DIR = os.path.join(FIXTURES_DIR, "FixtureLib")
 RELEASE_PY = os.path.join(SCRIPT_DIR, "release.py")
+APIDUMP_CS = os.path.join(SCRIPT_DIR, "ApiDump.cs")
 sys.path.insert(0, SCRIPT_DIR)
 
 import graph  # noqa: E402
 import discovery  # noqa: E402
 import feed as feedmod  # noqa: E402
+import preflight  # noqa: E402
+import report  # noqa: E402
 
 REQUIRED_CASES = {
     "identical_bytes_differ", "api_changed", "dependency_version_changed", "tfm_changed",
     "obsolete_added", "never_published", "missing_internal_dependency", "dependency_is_conflict",
     "dependency_cycle", "default_changed", "constraint_changed", "enum_value_changed",
     "analyzers_api_changed", "closed_set_order", "feed_root_missing", "feed_malformed_index",
+    "nullability_nonnull_to_nullable", "nullability_nullable_to_nonnull", "nullability_unchanged_identical",
+    "nullability_mixed_a_to_b", "nullability_mixed_b_to_a",
+    "nullability_single_position_nullable_to_nonnull", "nullability_single_position_nonnull_to_nullable",
+    "api_many_added", "api_many_removed",
 }
 KNOWN_FEED_MODES = {"ok", "missing_root", "malformed_index", "missing_nupkg"}
-KNOWN_EXPECT_KEYS = {"exit_code", "verdict", "classifications", "closure_failures", "push_order", "already_published"}
+KNOWN_EXPECT_KEYS = {"exit_code", "verdict", "classifications", "closure_failures", "push_order", "already_published",
+                      "reasons_contain", "members"}
 KNOWN_CASE_KEYS = {"name", "description", "feed", "repo", "published", "expect", "assert_bytes_differ"}
 TFM_NAMES = {"net10.0": ".NETCoreApp,Version=v10.0", "net9.0": ".NETCoreApp,Version=v9.0"}
 EXIT_OK, EXIT_FAIL, EXIT_BLOCKED = 0, 1, 2
@@ -185,6 +194,55 @@ def lay_out_case(case, dlls, work):
 
 
 # ------------------------------------------------------------------ cases
+SUMMARY_CASE = "api_many_added"
+MEMBER_KINDS = (("removed", preflight.REMOVED_MEMBER_PREFIX), ("added", preflight.ADDED_MEMBER_PREFIX),
+                ("changed", preflight.CHANGED_MEMBER_PREFIX))
+
+
+def member_sets(reasons):
+    """Parse the member lines of one package's reasons into {kind: [keys]} (order preserved)."""
+    return {kind: [r[len(prefix):] for r in reasons if r.startswith(prefix)] for kind, prefix in MEMBER_KINDS}
+
+
+def check_members(name, expect, document, markdown, results):
+    """expect.members: exact set equality per package; every member line also in the .md;
+    every CONFLICT with an API diff names at least one member."""
+    for package in document["packages"]:
+        reasons = package["reasons"]
+        has_api_diff = any(r.startswith("public API of ") for r in reasons)
+        if package["classification"] == "CONFLICT" and has_api_diff:
+            actual = member_sets(reasons)
+            results.check(any(actual.values()), "%s: %s CONFLICT with an API diff names at least one member" % (name, package["id"]))
+    for package_id, want in expect.get("members", {}).items():
+        reasons = [r for p in document["packages"] if p["id"] == package_id for r in p["reasons"]]
+        actual = member_sets(reasons)
+        for kind, _ in MEMBER_KINDS:
+            results.check(sorted(actual[kind]) == sorted(want[kind]) and len(actual[kind]) == len(set(actual[kind])),
+                          "%s: %s %s member set" % (name, package_id, kind),
+                          "expected %s got %s" % (sorted(want[kind]), sorted(actual[kind])))
+        results.check(set(want) == {"removed", "added", "changed"}, name + ": members expectation has the three kinds")
+        counts = "%d removed, %d added, %d changed" % tuple(len(want[k]) for k in ("removed", "added", "changed"))
+        results.check(preflight.MEMBERS_SUMMARY_PREFIX + counts in reasons,
+                      "%s: %s members count line" % (name, package_id), "%s" % [r for r in reasons if r.startswith(preflight.MEMBERS_SUMMARY_PREFIX)])
+        missing = [r for r in reasons if r.startswith(tuple(p for _, p in MEMBER_KINDS)) and r not in markdown]
+        results.check(not missing, "%s: every member line of %s is in release-report.md" % (name, package_id), "%s" % missing[:3])
+
+
+def check_step_summary(name, summary_path, document, results):
+    exists = os.path.exists(summary_path)
+    results.check(exists, name + ": GITHUB_STEP_SUMMARY file written")
+    if not exists:
+        return
+    text = open(summary_path, encoding="utf-8").read()
+    results.check(text == report.to_summary(document) + "\n", name + ": step summary equals to_summary of the JSON")
+    added = len(member_sets(document["packages"][0]["reasons"])["added"])
+    over = added - report.MAX_SUMMARY_MEMBERS_SHOWN
+    results.check(over > 0 and ("  \u2026 and %d more, see the report artifact" % over) in text,
+                  name + ": step summary states the exact omitted count", "added=%d" % added)
+    results.check(text.count(preflight.ADDED_MEMBER_PREFIX) == report.MAX_SUMMARY_MEMBERS_SHOWN,
+                  name + ": step summary shows exactly the cap of added members")
+
+
 def run_case(case, dlls, results, tmp_root):
     name = case["name"]
     print("== case %s" % name, flush=True)
@@ -198,7 +256,10 @@ def run_case(case, dlls, results, tmp_root):
     if case.get("assert_bytes_differ"):
         results.check(dlls[case["repo"][0]["assets"][0]["variant"]] != dlls[case["published"][0]["assets"][0]["variant"]],
                       name + ": repo and published assembly bytes differ")
-    completed = release(["run", "--dry-run", "--packages-dir", repo_dir, "--feed", stub, "--out-dir", out_dir], cwd=work)
+    summary_path = os.path.join(work, "step-summary.md")
+    summary_env = {"GITHUB_STEP_SUMMARY": summary_path} if name == SUMMARY_CASE else None
+    completed = release(["run", "--dry-run", "--packages-dir", repo_dir, "--feed", stub, "--out-dir", out_dir], cwd=work,
+                        extra_env=summary_env)
     results.check(completed.returncode == expect["exit_code"], name + ": exit code",
                   "expected %s got %s\n%s" % (expect["exit_code"], completed.returncode, completed.stderr[-800:]))
     report_path = os.path.join(out_dir, "release-report.json")
@@ -228,6 +289,17 @@ def run_case(case, dlls, results, tmp_root):
     if "already_published" in expect:
         results.check(sorted(document["already_published"]) == sorted(expect["already_published"]),
                       name + ": already published", "%s" % document["already_published"])
+    for package_id, needles in expect.get("reasons_contain", {}).items():
+        reasons = [r for p in document["packages"] if p["id"] == package_id for r in p["reasons"]]
+        results.check(bool(reasons), "%s: %s has reasons" % (name, package_id))
+        for needle in needles:
+            results.check(any(needle in reason for reason in reasons), "%s: reasons of %s contain %r" % (name, package_id, needle),
+                          "%s" % reasons[:6])
+    markdown_path = os.path.join(out_dir, "release-report.md")
+    markdown = open(markdown_path, encoding="utf-8").read() if os.path.exists(markdown_path) else ""
+    check_members(name, expect, document, markdown, results)
+    if name == SUMMARY_CASE:
+        check_step_summary(name, summary_path, document, results)
     for package in document["packages"]:
         for field in ("id", "version", "feed_latest", "classification", "reasons", "closure", "closure_failures", "push_position"):
             results.check(field in package, "%s: package field %s" % (name, field))
@@ -235,8 +307,6 @@ def run_case(case, dlls, results, tmp_root):
             results.check(document["push_order"][package["push_position"] - 1] == package["id"], name + ": push_position matches order")
         if package.get("classification") != "NEW":
             results.check(package.get("push_position") is None, name + ": non-NEW has no push position")
-    markdown_path = os.path.join(out_dir, "release-report.md")
-    markdown = open(markdown_path, encoding="utf-8").read() if os.path.exists(markdown_path) else ""
     for package in case["repo"]:
         results.check(package["id"] in markdown, "%s: markdown names %s" % (name, package["id"]))
     for message in expect.get("closure_failures", []):
@@ -255,6 +325,272 @@ def test_variant_bytes(dlls, results):
     for variant, data in dlls.items():
         if variant != "BASE":
             results.check(data != base, "variant %s differs from BASE in bytes" % variant)
+
+
+def api_dump(dll_bytes_list, tmp_root, label):
+    """Dump assemblies with ApiDump (absolute paths, cwd without a .csproj, nothing written to the repo)."""
+    work = tempfile.mkdtemp(prefix="dump-" + label + "-", dir=tmp_root)
+    paths = []
+    for index, data in enumerate(dll_bytes_list):
+        path = os.path.join(work, "a%d.dll" % index)
+        with open(path, "wb") as handle:
+            handle.write(data)
+        paths.append(path)
+    completed = run_cmd(["dotnet", "run", APIDUMP_CS, "--"] + paths, cwd=work)
+    if completed.returncode != 0:
+        raise RuntimeError("ApiDump failed: %s" % completed.stderr[-500:])
+    return completed.stdout
+
+
+def test_nullability(dlls, tmp_root, results):
+    needed = ("NULL_ANNOTATED", "NULL_NONNULL", "NULL_OBLIVIOUS")
+    results.check(all(v in dlls for v in needed), "nullability variants built")
+    if not all(v in dlls for v in needed):
+        return
+    # oblivious stability: two separate dumps of the same build are identical
+    first = api_dump([dlls["NULL_OBLIVIOUS"]], tmp_root, "obl1")
+    second = api_dump([dlls["NULL_OBLIVIOUS"]], tmp_root, "obl2")
+    results.check(first == second and "Registry" in first, "nullability: oblivious dump is stable across two runs")
+    dumps = {v: [l for l in api_dump([dlls[v]], tmp_root, v).splitlines() if "Registry" in l] for v in needed}
+    for v in needed:
+        results.check(len(dumps[v]) > 0, "nullability: %s dump has Registry lines" % v)
+    # the variants differ only in markers: stripping markers makes all three identical
+    strip = lambda lines: [re.sub(r"\^[oan]", "^", l) for l in lines]
+    results.check(strip(dumps["NULL_ANNOTATED"]) == strip(dumps["NULL_NONNULL"]) == strip(dumps["NULL_OBLIVIOUS"]),
+                  "nullability: variants differ only in nullability markers")
+    ann, non, obl = (dumps[v] for v in needed)
+    results.check(ann != non and ann != obl and non != obl, "nullability: the three variants dump differently")
+
+    def line(lines, needle):
+        found = [l for l in lines if needle in l]
+        return found[0] if len(found) == 1 else ""
+
+    # per position kind: property, return, parameter, generic argument
+    for variant, mark, lines in (("annotated", "a", ann), ("nonnull", "n", non), ("oblivious", "o", obl)):
+        prop = line(lines, "|property|Name")
+        results.check(prop.endswith(": string^%s get=public set=public" % mark) or (" : string^%s " % mark) in prop,
+                      "nullability %s: property position" % variant, prop)
+        lookup = line(lines, "|method|public Lookup")
+        results.check("(string^%s key) -> string^%s" % (mark, mark) in lookup,
+                      "nullability %s: parameter and return positions" % variant, lookup)
+        group = line(lines, "|method|public Group")
+        results.check(group.count("string^%s>" % mark) == 3 and group.count("string^") == 3,
+                      "nullability %s: generic argument positions" % variant, group)
+        results.check(group.count(">^%s" % mark) >= 3, "nullability %s: generic type positions" % variant, group)
+    # every position kind changes between annotated and non-annotated
+    for needle in ("|property|Name", "|method|public Lookup", "|method|public Group"):
+        results.check(line(ann, needle) != line(non, needle) and line(non, needle) != line(obl, needle),
+                      "nullability: %s differs between variants" % needle)
+
+# Expected nullability per position of the mixed fixtures. The literals come from the compiler's own view
+# (System.Reflection.NullabilityInfoContext over every member of each built variant), not from ApiDump.
+# Notation: outer-first inside a type, type arguments and array elements depth-first as ApiDump prints them;
+# value types (int, ValueTuple, Nullable) carry no marker. Arrays print "elem^m[]^m".
+MIXED_EXPECTED_A = {
+    "Transform": "Func`4<Nullable`1<int>,string^n,string^a,string^n>^n",
+    "Pair": "ValueTuple`2<string^n,string^a>",
+    "ArrayOne": "string^a[]^n",
+    "ArrayTwo": "string^n[]^a",
+    "ArrayThree": "string^a[]^a",
+    "Nested": "Dictionary`2<string^n,List`1<string^a>^n>^n",
+    "Mixed": "Dictionary`2<string^n,string^a>^n",
+}
+MIXED_EXPECTED_B = {
+    "Transform": "Func`4<Nullable`1<int>,string^a,string^a,string^n>^n",
+    "Pair": "ValueTuple`2<string^a,string^a>",
+    "ArrayOne": "string^n[]^a",
+    "ArrayTwo": "string^a[]^a",
+    "ArrayThree": "string^a[]^n",
+    "Nested": "Dictionary`2<string^n,List`1<string^n>^n>^n",
+    "Mixed": "Dictionary`2<string^n,string^n>^n",
+}
+MIXED_EXPECTED_ONE = dict(MIXED_EXPECTED_A, Mixed="Dictionary`2<string^n,string^n>^n")
+INDEXER_EXPECTED = {  # (first parameter, second parameter, return)
+    "NULL_MIXED_A": ("string^a", "string^a", "string^a"),
+    "NULL_MIXED_B": ("string^n", "string^a", "string^a"),
+    "NULL_MIXED_ONE": ("string^a", "string^a", "string^a"),
+}
+MIXED_PROPERTIES = ("Pair", "ArrayOne", "ArrayTwo", "ArrayThree", "Nested", "Mixed")
+MARKER_RE = re.compile(r"\^[oan]")
+BAD_MARKER_RE = re.compile(r"\^(?![oan])")
+
+
+def plain_type(text):
+    """Drop ApiDump assembly scopes ([System.Runtime]) and System namespaces so literals stay readable."""
+    text = re.sub(r"\[[A-Za-z][\w.]*\]", "", text)
+    return re.sub(r"\bSystem(?:\.\w+)*\.(?=[A-Z])", "", text)
+
+
+def registry_members(lines):
+    """Map 'Owner|kind|name' -> (parameter types, type text) for MixedRegistry and IndexedRegistry lines."""
+    members = {}
+    for raw in lines:
+        if raw.count("|") < 2:
+            continue
+        owner, kind, rest = raw.split("|", 2)
+        owner = owner.rsplit(".", 1)[-1]
+        if owner not in ("MixedRegistry", "IndexedRegistry"):
+            continue
+        if kind == "method":
+            match = re.match(r"public (\S+?)<>\((.*)\) -> (.*)$", rest)
+            if match and match.group(1) != ".ctor":
+                params = [plain_type(p.rsplit(" ", 1)[0]) for p in match.group(2).split(", ")] if match.group(2) else []
+                members["%s|method|%s" % (owner, match.group(1))] = (params, plain_type(match.group(3)))
+        elif kind == "property":
+            match = re.match(r"(\S+?)\((.*?)\) : (.*) get=", rest)
+            params = [plain_type(p) for p in match.group(2).split(", ")] if match.group(2) else []
+            members["%s|property|%s" % (owner, match.group(1))] = (params, plain_type(match.group(3)))
+    return members
+
+
+def test_nullability_mixed(dlls, tmp_root, results):
+    variants = ("NULL_MIXED_A", "NULL_MIXED_B", "NULL_MIXED_ONE")
+    results.check(all(v in dlls for v in variants), "nullability mixed: variants built")
+    if not all(v in dlls for v in variants):
+        return
+    dumps = {v: api_dump([dlls[v]], tmp_root, v).splitlines() for v in variants}
+    expected = {"NULL_MIXED_A": MIXED_EXPECTED_A, "NULL_MIXED_B": MIXED_EXPECTED_B, "NULL_MIXED_ONE": MIXED_EXPECTED_ONE}
+    for variant in variants:
+        members = registry_members(dumps[variant])
+        want = expected[variant]
+        transform = members.get("MixedRegistry|method|Transform")
+        results.check(transform == ([], want["Transform"]), "nullability mixed %s: Transform positions" % variant, str(transform))
+        for name in MIXED_PROPERTIES:
+            type_text = want[name]
+            results.check(members.get("MixedRegistry|property|" + name) == ([], type_text),
+                          "nullability mixed %s: property %s positions" % (variant, name),
+                          str(members.get("MixedRegistry|property|" + name)))
+            results.check(members.get("MixedRegistry|method|get_" + name) == ([], type_text),
+                          "nullability mixed %s: getter %s positions" % (variant, name),
+                          str(members.get("MixedRegistry|method|get_" + name)))
+            results.check(members.get("MixedRegistry|method|set_" + name) == ([type_text], "void"),
+                          "nullability mixed %s: setter %s positions" % (variant, name),
+                          str(members.get("MixedRegistry|method|set_" + name)))
+        first, second, ret = INDEXER_EXPECTED[variant]
+        results.check(members.get("IndexedRegistry|property|Item") == ([first, second], ret),
+                      "nullability mixed %s: indexer property positions" % variant, str(members.get("IndexedRegistry|property|Item")))
+        results.check(members.get("IndexedRegistry|method|get_Item") == ([first, second], ret),
+                      "nullability mixed %s: indexer getter positions" % variant, str(members.get("IndexedRegistry|method|get_Item")))
+    registry = {v: [l for l in dumps[v] if "Registry|" in l] for v in variants}
+    for variant in variants:
+        results.check(len(registry[variant]) > 0, "nullability mixed %s: dump has registry lines" % variant)
+    strip = lambda lines: [MARKER_RE.sub("^", l) for l in lines]
+    results.check(strip(registry["NULL_MIXED_A"]) == strip(registry["NULL_MIXED_B"]) == strip(registry["NULL_MIXED_ONE"]),
+                  "nullability mixed: A, B and ONE differ only in markers")
+    results.check(registry["NULL_MIXED_A"] != registry["NULL_MIXED_B"] and registry["NULL_MIXED_A"] != registry["NULL_MIXED_ONE"],
+                  "nullability mixed: A differs from B and from ONE")
+    a_lines, one_lines = registry["NULL_MIXED_A"], registry["NULL_MIXED_ONE"]
+    results.check(len(a_lines) == len(one_lines), "nullability mixed: A and ONE have the same line count")
+    differing = [(x, y) for x, y in zip(a_lines, one_lines) if x != y]
+    results.check(len(differing) == 3 and all("Mixed(" in x or "_Mixed<" in x for x, _ in differing),
+                  "nullability mixed: A vs ONE differ only in the Mixed property and its two accessors", str(differing))
+    results.check(all(x.replace(",string^a>^n", ",string^n>^n") == y for x, y in differing),
+                  "nullability mixed: A vs ONE change only the value-argument marker", str(differing))
+    # the strip set must equal the marker set ApiDump emits: no other '^' marker in any nullability variant
+    for variant in ("NULL_ANNOTATED", "NULL_NONNULL", "NULL_OBLIVIOUS") + variants:
+        if variant in dlls:
+            lines = dumps[variant] if variant in dumps else api_dump([dlls[variant]], tmp_root, variant).splitlines()
+            offenders = [l for l in lines if BAD_MARKER_RE.search(l)]
+            results.check(not offenders, "nullability %s: only ^o, ^a and ^n markers" % variant, str(offenders[:3]))
+
+
+def test_preflight_members(results):
+    key = preflight.member_key
+    samples = {
+        "assembly FixtureLib, Version=1.0.0.0": "assembly",
+        "FixtureLib.Widget|type|public class : Object": "FixtureLib.Widget|type",
+        "FixtureLib.Widget|method|public Make<!!0^n where(class)>() -> !!0^a": "FixtureLib.Widget|method|Make",
+        "FixtureLib.Widget|method|public virtual Foo<>(int x) -> int": "FixtureLib.Widget|method|Foo",
+        "FixtureLib.Widget|method|public virtual <Clone>$<>() -> FixtureLib.Widget": "FixtureLib.Widget|method|<Clone>$",
+        "FixtureLib.Widget|method|public .ctor<>() -> void": "FixtureLib.Widget|method|.ctor",
+        "FixtureLib.Widget|field|public static readonly Count : int": "FixtureLib.Widget|field|Count",
+        "FixtureLib.Widget|property|Name() : string^n get=public set=public": "FixtureLib.Widget|property|Name",
+        "FixtureLib.Widget|event|Changed : EventHandler": "FixtureLib.Widget|event|Changed",
+    }
+    for line, want in samples.items():
+        results.check(key(line) == want, "member_key %r" % line, key(line))
+    for bad in ("garbage", "A|type", "A|bogus|x", "A|method|nothing here", "A|property|"):
+        try:
+            key(bad)
+            results.check(False, "member_key rejects %r" % bad)
+        except preflight.PreflightError:
+            results.check(True, "member_key rejects %r" % bad)
+    o = preflight.member_changes
+    old = ["A|method|public M<>(int x) -> int", "A|method|public Gone<>() -> void", "A|type|public class"]
+    new = ["A|method|public M<>(int x) -> int", "A|method|public Fresh<>() -> void", "A|type|public class"]
+    results.check(o(old, new) == (("A|method|Gone",), ("A|method|Fresh",), ()), "member_changes removed and added")
+    results.check(o(old, old) == ((), (), ()), "member_changes identical gives empty sets")
+    results.check(o(old, ["A|method|public M<>(int x) -> long", "A|method|public Gone<>() -> void", "A|type|public class"])
+                  == ((), (), ("A|method|M",)), "member_changes signature change is changed")
+    results.check(o(old, old + ["A|method|public M<>(string s) -> int"]) == ((), (), ("A|method|M",)),
+                  "member_changes added overload is changed")
+    results.check(o(["A|method|public M<>() -> int"], ["A|method|internal M<>() -> int"]) == ((), (), ("A|method|M",)),
+                  "member_changes visibility-only change is changed")
+    results.check(o(["A|method|public M<>() -> int", "A|method|public M<>() -> int", "A|method|public Z<>() -> int"], [])
+                  == (("A|method|M", "A|method|Z"), (), ()), "member_changes de-duplicates and sorts")
+    try:
+        o(["bogus"], [])
+        results.check(False, "member_changes unparseable line raises")
+    except preflight.PreflightError:
+        results.check(True, "member_changes unparseable line raises")
+
+
+def test_summary_unit(results):
+    def doc(reasons):
+        return {"schema": 1, "dry_run": True, "verdict": "blocked", "discovered": 1, "closure_failures": [],
+                "counts": {"NEW": 0, "IDENTICAL": 0, "CONFLICT": 1}, "push_order": [], "already_published": [],
+                "packages": [{"id": "P", "version": "1.0.0", "feed_latest": "1.0.0", "classification": "CONFLICT",
+                              "reasons": reasons, "closure": "n/a", "closure_failures": [], "push_position": None}]}
+    prefix = preflight.CHANGED_MEMBER_PREFIX
+    other = ["changed without version bump", "public API of a.dll differs: 1 added, 1 removed",
+             preflight.MEMBERS_SUMMARY_PREFIX + "0 removed, 0 added, 23 changed", "  - some line", "  + other line",
+             "  (4 more added signature lines not shown)", "dependency added or changed: ('x',)"]
+    members23 = [prefix + "A|method|M%02d" % i for i in range(23)]
+    text = report.to_summary(doc(other[:3] + members23 + other[3:]))
+    results.check(text.count(prefix) == 20 and "  \u2026 and 3 more, see the report artifact" in text,
+                  "to_summary: 23 member lines -> 20 plus '... and 3 more'")
+    results.check(all(line in text for line in other), "to_summary: non-member lines are never dropped")
+    results.check(prefix + "A|method|M19" in text and prefix + "A|method|M20" not in text, "to_summary: the first 20 are kept in order")
+    members20 = members23[:20]
+    text20 = report.to_summary(doc(other + members20))
+    results.check(text20.count(prefix) == 20 and "\u2026" not in text20, "to_summary: exactly 20 -> no ellipsis")
+    results.check("```text" in text, "to_summary: conflict reasons sit in a text fence")
+    markdown = report.to_markdown(doc(other + members23))
+    results.check(markdown.count(prefix) == 23 and "\u2026" not in markdown, "to_markdown: complete, unabbreviated")
+    results.check(json.loads(report.to_json(doc(other + members23)))["packages"][0]["reasons"].count(members23[22]) == 1,
+                  "to_json: complete, unabbreviated")
+    mixed = [preflight.REMOVED_MEMBER_PREFIX + "A|m%02d" % i for i in range(22)] + [preflight.ADDED_MEMBER_PREFIX + "A|n%02d" % i for i in range(21)]
+    text_mixed = report.to_summary(doc(mixed))
+    results.check("  \u2026 and 2 more, see the report artifact" in text_mixed and "  \u2026 and 1 more, see the report artifact" in text_mixed,
+                  "to_summary: each member kind is capped separately with its own exact count")
+
+
+def test_cap_lines(tmp_root, results):
+    """compare() cap lines state the exact k; exercised through a stubbed dump."""
+    original = preflight.dump_assemblies
+    old = ["A|method|public M%d<>() -> int" % i for i in range(9)]
+    new = ["A|method|public N%d<>() -> int" % i for i in range(8)]
+    calls = []
+
+    def fake(apidump, assemblies):
+        calls.append(1)
+        return [new] if len(calls) == 1 else [old]
+    preflight.dump_assemblies = fake
+    original_extract = preflight.extract_assemblies
+    preflight.extract_assemblies = lambda package, destination: ["x"]
+    try:
+        pkg = type("P", (), {"dependencies": (), "asset_folders": (), "assembly_paths": ("lib/a.dll",)})()
+        reasons = preflight.compare(pkg, pkg, "unused")
+    finally:
+        preflight.dump_assemblies = original
+        preflight.extract_assemblies = original_extract
+    results.check("  (4 more removed signature lines not shown)" in reasons, "cap line: removed k = 9 - 5", "%s" % reasons[-3:])
+    results.check("  (3 more added signature lines not shown)" in reasons, "cap line: added k = 8 - 5")
+    results.check(reasons[0] == "public API of lib/a.dll differs: 8 added, 9 removed", "compare: header line unchanged", reasons[0])
+    results.check(reasons[1] == "  members: 9 removed, 8 added, 0 changed", "compare: members summary line", reasons[1])
+    results.check(sum(r.startswith(preflight.REMOVED_MEMBER_PREFIX) for r in reasons) == 9
+                  and sum(r.startswith(preflight.ADDED_MEMBER_PREFIX) for r in reasons) == 8,
+                  "compare: every member key listed beyond the signature cap")
 
 
 def make_plain_nupkg(directory, package_id, version, dependencies=()):
@@ -521,6 +857,11 @@ def main():
                 results.guarded("push", test_push, by_name, dlls, tmp_root, results)
         else:
             results.check(False, "all variants built; cases cannot run")
+        results.guarded("nullability", test_nullability, dlls, tmp_root, results)
+        results.guarded("nullability mixed", test_nullability_mixed, dlls, tmp_root, results)
+        results.guarded("preflight members", test_preflight_members, results)
+        results.guarded("summary unit", test_summary_unit, results)
+        results.guarded("cap lines", test_cap_lines, tmp_root, results)
         results.guarded("graph", test_graph, tmp_root, results)
         results.guarded("discovery", test_discovery, tmp_root, results)
         results.guarded("guard", test_guard, tmp_root, results)

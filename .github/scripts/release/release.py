@@ -13,7 +13,9 @@ Exit codes
 
 `run` writes into --out-dir (default ./release-out):
     release-report.json  release-report.md  release-plan.json  packages/ (when it packs)
-and appends the Markdown to $GITHUB_STEP_SUMMARY when that variable is set.
+and appends report.to_summary(...) to $GITHUB_STEP_SUMMARY when that variable is set.
+release-report.md/.json and stdout always hold the complete lists; the step summary may abbreviate a
+long member list, always with an exact "... and N more" line.
 --feed (a local directory with the flat-container layout) and --packages-dir (pre-packed
 .nupkg input, skips discovery/build/pack) exist for the self-test only; the workflows
 never pass them. Without --feed the live nuget.org feed is used.
@@ -22,6 +24,10 @@ release-report.json fields: schema, dry_run, verdict (releasable|blocked), disco
 counts{NEW,IDENTICAL,CONFLICT}, push_order[ids of NEW packages], already_published[ids],
 closure_failures[messages], packages[{id, version, feed_latest, classification, reasons[],
 closure (ok|failed|n/a), closure_failures[], push_position (1-based, NEW only, else null)}].
+A CONFLICT's reasons, per differing assembly: the header "public API of <asm> differs: <a> added, <r> removed",
+"  members: <R> removed, <A> added, <C> changed", then every member key as "  removed member: <key>" /
+"  added member: <key>" / "  changed member: <key>" (complete, sorted), then up to 5 "  - <line>" and
+"  + <line>" signature lines each followed, when capped, by "(<k> more ... lines not shown)".
 Packages are listed in dependency order. release-plan.json repeats verdict and dry_run and
 lists packages[{id, version, file, sha256}] in push order; push refuses a plan that is not
 releasable or came from a dry run.
@@ -128,7 +134,7 @@ def run(args: argparse.Namespace) -> int:
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
         with open(summary, "a", encoding="utf-8") as handle:
-            handle.write(markdown + "\n")
+            handle.write(report.to_summary(document) + "\n")
     return EXIT_OK if document["verdict"] == report.VERDICT_RELEASABLE else EXIT_BLOCKED
 
 

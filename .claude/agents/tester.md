@@ -31,6 +31,8 @@ You run only in **Stage 3 — Implementation**, after the Implementer has comple
   - K.3 guidelines require written justification if skipped
   - Testcontainers for integration tests; `InMemoryDatabase` only for specification evaluator units
 - Run the tests you wrote (`dotnet test` filtered to the affected projects) and report the result
+- Report every check as observed. Never change a check, a test or a result to hide a failure, and never decide that a failure is acceptable. The orchestrator decides (`pipeline.md` Stage 3).
+- If the prompt names a step X and the Micro Plan's `## Expected Interim Failures` (contracts §3) lists a failing check with `step <= X < resolved_by_step`, report it in a separate list `Interim failures (listed)`, with its `resolved_by_step`. A listed check that unexpectedly passes is reported as passing, not as an interim failure.
 - Map each test file to the IEG tier declared in the Micro Plan; if the real tier differs, flag it
 
 ## Output — STRICT
@@ -44,7 +46,8 @@ You run only in **Stage 3 — Implementation**, after the Implementer has comple
 |-----------|---------------|-------------|-----------|
 ```
 
-- Then: `TESTS: PASSED` or `TESTS: FAILED` + failing test names
+- Then, when any listed check failed: `Interim failures (listed)`, one line per check with its `resolved_by_step`
+- Then: `TESTS: PASSED` or `TESTS: FAILED` + failing test names. Any failure that is not listed for the current step makes the final line `TESTS: FAILED`. A failure listed for the current step is not counted in `TESTS: FAILED`; it stays in `Interim failures (listed)`.
 
 ## Hard Prohibitions
 

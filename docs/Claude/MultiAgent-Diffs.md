@@ -413,3 +413,57 @@ Tester-owned files (not Implementer Summaries): `.github/scripts/release/self_te
 
 Orchestrator note: `.gitignore` line 10 (`[Rr]elease/`) ignores `.github/scripts/release/` and `.github/scripts/fixtures/release/`. The new files were added to the index with `git add -f`; `.gitignore` itself is unchanged (not in the Micro Plan).
 <!-- /run:exec-29817ae0-46e0-48fe-88e1-20e1f7aca268 -->
+<!-- run:exec-cb5a53ce-4af3-40ad-a381-13d54050857b -->
+## Run FS-CLOSE-HYGIENE — Diffs (Implementer Summaries, in step order)
+
+Run `feat-7f78ca065fa2`. The first pass halted at Gate 2 (six governance-doc rows without a test file); the FeatureSpec was amended (item e, commit 2b3911c) and the run re-initialized. Micro Plan v1 (3 steps), then two remediation Micro Plans after the Gate 4 CONDITIONAL_APPROVE (v2 halted in Stage 3 with TESTS: FAILED; v3 completed). Summaries below are condensed from the implementers' reports.
+
+#### Step 1 — .gitignore
+- Added a comment and two anchored negation rules directly after `[Rr]eleases/`: `!/.github/scripts/release/` and `!/.github/scripts/fixtures/release/`.
+- `[Rr]elease/` and `[Rr]eleases/` unchanged; `[Bb]in/`/`[Oo]bj/` unchanged, so FixtureLib bin/obj stay ignored. Parent directories were never excluded, so directory-level negations suffice; no wildcard negation.
+- Evidence: both probes exit 1 (not ignored); docs/Release/probe.txt matched by `.gitignore:10:[Rr]elease/`; only 4 FixtureLib/obj/Debug/net10.0 files listed as ignored; no new untracked files, no __pycache__.
+- BUILD: OK (not affected; no src/ change).
+
+#### Step 2 — nullability-aware ApiDump, fixtures
+- `.github/scripts/release/ApiDump.cs`: DumpFormatVersion 1 -> 2. Every reference-type position carries an inline suffix `^o` (oblivious), `^n` (not-annotated), `^a` (annotated): returns, parameters, fields, properties (incl. indexer parameters), events, generic arguments, generic parameters, constraints. Precedence NullableAttribute -> member NullableContextAttribute -> enclosing types' contexts -> oblivious; in-box System.Reflection.Metadata only. Signature provider returns a TypeNode tree rendered pre-order so flag indexes align with the Nullable byte array (non-generic value types take no byte; generic value types consume a 0 byte with no marker; arrays/generic instantiations take a byte; by-ref/pointer/modifier/pinned wrappers do not; single-element array applies to all). Generic parameter without struct constraint gets `^x`. Not covered: base types and interface implementations (not in plan).
+- `.github/scripts/fixtures/release/FixtureLib/Widget.cs`: new `Registry` class only under NULL_ANNOTATED / NULL_NONNULL / NULL_OBLIVIOUS (oblivious in a `#nullable disable` region); property, method return+parameter, `List<string?>`, `Dictionary<int,string?>`. Unconditional `using System.Collections.Generic;` (no surface effect). Existing variants and BASE unchanged.
+- `.github/scripts/fixtures/release/cases.json`: 3 variants and 3 cases (two CONFLICT with `reasons_contain` naming `Registry|method|public Lookup` and `Registry|property|Name`; one IDENTICAL); `_schema.expect` documents `reasons_contain`; 23 existing cases unchanged.
+- b3 live dry run: before (PR #10) exit 2, blocked, 22 / 15 NEW / 0 IDENTICAL / 7 CONFLICT; after exit 2, blocked, 22 / 15 / 0 / 7. No package moved IDENTICAL -> CONFLICT (none was IDENTICAL); no other classification change; same 7 CONFLICT packages, all with pre-existing non-nullability reasons.
+- BUILD: OK (ApiDump.cs compiles under dotnet run; all FixtureLib variants built).
+
+#### Step 3 — governance docs, governance-docs check, Node 24 action majors
+- Action verification (d1), source `gh api repos/actions/<name>/releases/latest` + `contents/action.yml?ref=<tag>`, 2026-11-29:
+  - actions/checkout v7.0.1, node24. v6 stores credentials under $RUNNER_TEMP (runner >= 2.329.0); v7 blocks fork-PR checkout for pull_request_target/workflow_run (no workflow uses those) and moves to ESM. fetch-depth unchanged; qgs.yml's later `git push` is unaffected.
+  - actions/setup-dotnet v6.1.0, node24. v5 Node 24 (runner >= 2.327.1), optional new inputs; v6 ESM; v6.1 optional check-latest / skip-lts-prepass. dotnet-version unchanged.
+  - actions/upload-artifact v7.0.2, node24. v7 adds optional `archive` input (default still zip), ESM. name/path/if-no-files-found/retention-days unchanged.
+  - actions/github-script v9.0.0, node24. v9 makes @actions/github ESM-only; qgs.yml script uses only require('fs'), core, github.rest.issues.createComment and context, so unaffected.
+  - No input lost its meaning; no HALT. Uses after change: checkout@v7 x21, setup-dotnet@v6 x15, upload-artifact@v7 x8, github-script@v9 x1.
+- 8 workflows: only `uses:` lines changed, plus new ci.yml job `governance-docs` ("Governance docs check": checkout only, permissions contents: read, no secrets, runs --self-test then the real-tree check). publish.yml triggers untouched.
+- Six docs: interim-failure rule added (contracts.md §3 section + §5 tester list; stage-gates.md Gate 2 predicate incl. "ctx.py does not validate this table"; pipeline.md Stage 3 halt window step <= X < resolved_by_step applied by the orchestrator; SKILL.md implementation row; micro-planner.md template + rules; tester.md reporting rules).
+- Real findings fixed in the six docs: nonexistent example paths `src/A.cs`, `tests/ATests.cs` (micro-planner.md and contracts.md §3) and `src/Project/Folder/File.cs` (micro-planner.md) replaced with placeholders.
+- `.github/scripts/check-governance-docs.py` (new): stdlib Python >= 3.9, offline, read-only; checks interim-rule, ctx-cli (help-only invocations), agent-names, repo-paths; exceptions matched on (check, file, text) without line numbers; stale/malformed/unknown-backlog/six-document/interim-rule exceptions fail under check id `exceptions`; `--self-test` runs 18 fixed cases from the manifest in a temp dir with stubbed help.
+- `.github/scripts/fixtures/governance-docs/cases.json` (new): base fake tree, stub help, fake backlog, 18 cases.
+- `.github/scripts/governance-docs-exceptions.txt` (new): one line `repo-paths | CLAUDE.md | docs/Wiki/01-11 | GOVDOCS-001`.
+- `ARCHITECTURE_BACKLOG.md`: new section `## Governance Docs Items` with Open item `### GOVDOCS-001` (CLAUDE.md range path `docs/Wiki/01-11`).
+- Note: ci.yml `paths:` filter untouched (spec limit), so a PR touching only `.claude/**` would not trigger the governance-docs job.
+- BUILD: OK (no src/ change). check-release-wiring.sh expected to fail only on its two tester-owned @v4 selectors until the tester's edit.
+
+#### Remediation step — ApiDump fixes, mixed-position fixtures, backlog
+- `ApiDump.cs`: `System.Nullable`1` instantiations (recognised after stripping any `[scope]` prefix) consume no flag byte and show no marker; other generic value types keep consuming a 0 byte. Indexer parameters use `ReadContext(accessor attrs) ?? _typeContext`. Markers emitted: exactly ^o/^n/^a (^x never). DumpFormatVersion stays 2; `git grep "apidump-format 2"` finds no persisted dump.
+- `Widget.cs`: NULL_MIXED_A/_B/_ONE with `MixedRegistry` (Transform Func<int?,string?>, Pair (string,string?), ArrayOne string?[], ArrayTwo string[]?, ArrayThree string?[]?, Nested Dictionary<string,List<string?>>, Mixed Dictionary<string,string?>) and `IndexedRegistry` (type context 1; getter NullableContext 2; indexer string? this[string? key, string? other]). B changes one inner position per member; ONE differs from A only in Mixed's value argument. Metadata evidence: getter carries its own NullableContext[2], parameters have no own NullableAttribute in A.
+- `cases.json`: 3 variants, 4 cases (mixed A->B, B->A with 8 reasons_contain needles; single-position ONE<-A and A<-ONE naming `MixedRegistry|property|Mixed`); 26 existing cases unchanged.
+- `ARCHITECTURE_BACKLOG.md`: GOVDOCS-002 (High, ci.yml paths filter), GOVDOCS-003 (one normative interim-failure text), GOVDOCS-004 (split SKILL.md implementation cell), new `## Release Tooling Items` with RELEASE-001 (base-type / interface nullability not compared). Added on the user's written instruction (deviation from FS Scope, which allows only (e2) backlog items).
+- Live dry run: exit 2, blocked. Counts 22/15/0/7 for the pre-FS tool, the v1 step-2 tool and the fixed tool. No classification change between any two. Versus the pre-FS tool, 4 CONFLICT packages (Domain, Domain.Specifications, Persistence.Abstractions, Infrastructure.Persistence.EntityFramework) differ only in reason text: nullability markers added to lines already reported as -/+, no member added or removed. The Nullable<T> and indexer fixes change nothing on the real tree.
+- Governance-docs real-tree check exit 0. BUILD: OK.
+
+#### Remediation v3 — complete member lists, summary abbreviation, discriminating Transform fixture
+- `Widget.cs`: `MixedRegistry.Transform` is `Func<int?, string, string?, string>` (A, ONE) / `Func<int?, string?, string?, string>` (B). NullableAttribute bytes A [1,1,2,1], B [1,2,2,1], ONE [1,1,2,1]. ApiDump: A/ONE `Func`4<Nullable`1<int>,string^n,string^a,string^n>^n`, B `Func`4<Nullable`1<int>,string^a,string^a,string^n>^n`.
+- `cases.json`: `expect.members` (exact removed/added/changed key sets) on the 4 mixed/single-position cases (21 changed keys for A<->B; 3 for ONE<->A) and new cases `api_many_added` / `api_many_removed` (30 keys each); member-key needles; schema doc extended; 26 original cases unchanged.
+- `preflight.py`: pure `member_key` / `member_changes`, `_method_name` helper (handles compiler names such as `<Clone>$`, found on the live run; nothing skipped), prefix constants. `compare()` writes the header, `members: R removed, A added, C changed`, every removed/added/changed key line, then up to 5 `-`/`+` signature lines with an exact "(k more … signature lines not shown)" line. Classification unchanged.
+- `report.py`: `to_summary` with `MAX_SUMMARY_MEMBERS_SHOWN = 20` and "… and N more, see the report artifact"; conflict reasons in a text fence; `to_markdown`/`to_json` complete (shared `_render`).
+- `release.py`: `$GITHUB_STEP_SUMMARY` gets `to_summary`; `.md`, `.json` and stdout complete; docstring updated.
+- Live dry run (scratchpad/live-v3): exit 2, blocked, 22/15/0/7. Members (removed/added/changed): Domain 191/6/8; Domain.Specifications 0/38/2; Persistence.Abstractions 13/2/15; Infrastructure.Persistence.EntityFramework 32/292/28; TryCatch, Utilities, Infrastructure.Provider have no API diff (dependency / asset / assembly-set reasons). Summary abbreviations all state exact N; JSON and .md hold full lists.
+- Governance-docs real tree exit 0. BUILD: OK.
+
+Tester-owned files (not Implementer Summaries): `.github/scripts/release/self_test.py` (Micro Plan v1 step 2 and both remediation steps) and `.github/scripts/release/check-release-wiring.sh` (Micro Plan v1 step 3).
+<!-- /run:exec-cb5a53ce-4af3-40ad-a381-13d54050857b -->

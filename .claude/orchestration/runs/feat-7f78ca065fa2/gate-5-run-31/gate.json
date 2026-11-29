@@ -1,0 +1,81 @@
+{
+  "outcome": "WARN",
+  "mode": "strict",
+  "reasons": [
+    "WARN: 12 environmental failure(s) (suppressed)"
+  ],
+  "counts": {
+    "high": 42,
+    "medium": 91,
+    "low": 115,
+    "none": 114,
+    "failures": 60
+  },
+  "regressions": {
+    "newNone": [],
+    "downgrades": [],
+    "newGenuineFailures": [],
+    "newEnvironmentalFailures": [
+      {
+        "source": "src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Configuration/KafkaOptionsCloner.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.EDA.Providers.Kafka\u0027"
+      },
+      {
+        "source": "src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Configuration/KafkaOptionsValidator.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.EDA.Providers.Kafka\u0027"
+      },
+      {
+        "source": "src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Internal/KafkaConfigBuilder.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.EDA.Providers.Kafka\u0027"
+      },
+      {
+        "source": "src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Internal/KafkaRebalanceCoordinator.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.EDA.Providers.Kafka\u0027"
+      },
+      {
+        "source": "src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Routing/KafkaPartitionStrategy.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.EDA.Providers.Kafka\u0027"
+      },
+      {
+        "source": "src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Serialization/KafkaHeaderKeys.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.EDA.Providers.Kafka\u0027"
+      },
+      {
+        "source": "src/Dsr.Architecture.Infrastructure.Persistence.Dapper/DapperEntity.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.Persistence.Dapper\u0027"
+      },
+      {
+        "source": "src/Dsr.Architecture.Infrastructure.Persistence.Dapper/Errors/DapperErrorTranslator.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.Persistence.Dapper\u0027"
+      },
+      {
+        "source": "src/Dsr.Architecture.Infrastructure.Persistence.Dapper/GlobalSuppressions.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.Persistence.Dapper\u0027"
+      },
+      {
+        "source": "src/Dsr.Architecture.Infrastructure.Persistence.Dapper/Specifications/ExpressionToSqlConverter.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.Persistence.Dapper\u0027"
+      },
+      {
+        "source": "src/Dsr.Architecture.Infrastructure.Persistence.Dapper/Specifications/SqlStatementBuilder.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.Persistence.Dapper\u0027"
+      },
+      {
+        "source": "src/Dsr.Architecture.Infrastructure.Persistence.Dapper/TableNameResolver.cs",
+        "kind": "NO_TEST_PROJECT",
+        "detail": "no test project references source project \u0027Dsr.Architecture.Infrastructure.Persistence.Dapper\u0027"
+      }
+    ]
+  }
+}

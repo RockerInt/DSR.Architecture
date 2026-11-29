@@ -408,3 +408,32 @@ Non-blocking PROPOSE items:
 - Pending: the PR's "Release preflight (dry run)" job, and after merge one `workflow_dispatch` dry run of publish.yml on main.
 - Open items: CORRECTNESS-002 (EventSourcing not in the solution), CORRECTNESS-003 (Domain.Specifications → EF Core vs C.2), the auditor's ApiDump attribute coverage proposal, the `.gitignore` negation.
 <!-- /run:exec-29817ae0-46e0-48fe-88e1-20e1f7aca268 -->
+<!-- run:exec-cb5a53ce-4af3-40ad-a381-13d54050857b -->
+## Run FS-CLOSE-HYGIENE — Safety Summary
+
+Run `feat-7f78ca065fa2`. public_surface_delta: none. No file under `src/` or `tests/` changed; no package version changed; nothing was published; `publish.yml` keeps its triggers (`release/*` tags, workflow_dispatch) and stays disabled in GitHub.
+
+### Gates
+- First pass: delegated Gate 1 REVISE (fallback allowed finishing with an action on an old major), then APPROVE L1 on Macro Plan v2 (`e2f41c07…`). Gate 2 HALT on Micro Plan v1: six governance-doc modify rows had test_file `none — …`, which contracts §3 allows only for delete rows. The user chose to amend the spec with a governance-docs check (item e).
+- Re-initialized run: delegated Gate 1 REVISE (4 Required Revisions: explicit new majors in the wiring check, per-action verification record, list of fixed doc inconsistencies, micro-planner no-masking rule), then APPROVE L1 on Macro Plan v2 (`7b6f4516…`), iteration 1 of 3.
+- Gates 2–3 PASS on Micro Plan v1 (24 rows, 3 steps). Stage 3 steps 1–3 recorded.
+- Gate 4 HALT: auditor CONDITIONAL_APPROVE (breaking-change-pipeline REQUIRE): `Nullable<T>` consumed a nullability byte; indexer parameters ignored the accessor's NullableContext; no non-uniform fixture exercised position indexing.
+- Remediation Micro Plan v2 (user-directed extra fixtures, strip pattern, four backlog items): Stage 3 HALT with TESTS: FAILED — `preflight.py` showed only 5 differing lines, so the CONFLICT reasons could not name every changed member. Remediation Micro Plan v3 (user-directed, added `preflight.py`, `report.py`, `release.py`) completed.
+- Gate 4 PASS on re-audit: APPROVE, all three Required Actions DONE.
+- Gate 5: PASS, READY (gate-5-run-31): WARN in strict mode, accepted because the only failures are environmental — counts HIGH 42, MEDIUM 91, LOW 115, NONE 114, failures 60; no new NONE files, no tier downgrades, no new genuine failures; 12 new environmental NO_TEST_PROJECT entries (Kafka and Dapper, the same set as FS-QGS-A and FS-RELEASE-SAFETY).
+
+### Scope deviation accepted in writing
+- `ARCHITECTURE_BACKLOG.md` gained GOVDOCS-002 (High: ci.yml `paths:` filter excludes governance docs, so the Governance docs check does not run on doc-only PRs), GOVDOCS-003, GOVDOCS-004 and RELEASE-001 (base-type and interface nullability not compared; known limitation for the release plan). The spec allowed only (e2) items; the user directed these in writing (CLAUDE.md §I.5) and the auditor accepted the deviation.
+
+### Evidence
+- Release self-test: 1267 checks passed, 0 failed, 32/32 cases. Governance-docs check: `--self-test` 18 cases pass; real tree exit 0. Release wiring check: exit 0 with mikefarah yq v4.54.3 (downloaded to the session scratchpad from the official release, SHA-256 verified).
+- Independent oracle: `System.Reflection.NullabilityInfoContext` agrees with every ApiDump marker on the mixed fixtures (0 disagreements). Negative probe: with the `Nullable<T>` fix reverted in a scratch copy, the position checks fail in every variant (A, B, ONE).
+- Live dry run against nuget.org: exit 2, verdict blocked, 22 discovered / 15 NEW / 0 IDENTICAL / 7 CONFLICT — identical to PR #10 and to every intermediate tool version. No package moved from IDENTICAL to CONFLICT (none was IDENTICAL). Four CONFLICT packages (Domain, Domain.Specifications, Persistence.Abstractions, Infrastructure.Persistence.EntityFramework) differ from the pre-change report only in reason text (nullability markers on lines already reported). Complete member counts (removed/added/changed): Domain 191/6/8, Domain.Specifications 0/38/2, Persistence.Abstractions 13/2/15, Infrastructure.Persistence.EntityFramework 32/292/28; TryCatch, Utilities and Infrastructure.Provider have no API difference (dependency, asset-folder or assembly-set reasons only).
+- Action majors verified on 2026-11-29 from each official repository (latest release tag and action.yml runs.using): actions/checkout v7.0.1, actions/setup-dotnet v6.1.0, actions/upload-artifact v7.0.2, actions/github-script v9.0.0, all node24; no input changed meaning.
+
+### Auditor Final Decision
+APPROVE (re-audit), no open Required Actions. Advisory items are tracked as GOVDOCS-002/003/004 and RELEASE-001.
+
+### Pending
+- (d3) no 'Node.js 20 is deprecated' annotation on the PR's check runs, and the PR's CI run (including the new Governance docs check job).
+<!-- /run:exec-cb5a53ce-4af3-40ad-a381-13d54050857b -->
