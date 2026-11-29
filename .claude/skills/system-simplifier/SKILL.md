@@ -9,6 +9,8 @@ description: "Area — architecture. HIGHEST PRIORITY. Continuously detect and e
 
 **Proactive authority:** This skill may open work the maintainer didn't request. It files items to `ARCHITECTURE_BACKLOG.md` autonomously and surfaces them at session start.
 
+**Recovery Mode:** package and capability removal suspended while CLAUDE.md §R is active (§R.3).
+
 ## Activation Triggers
 
 - Two or more types share >70% of their public surface (consolidation candidate)
