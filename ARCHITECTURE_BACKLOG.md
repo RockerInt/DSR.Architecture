@@ -123,6 +123,8 @@ target version, and status.
 - **Next step:** consider a per-class broker fixture with per-test stream and consumer names.
   Adopt it only if the shared container holds read-only infrastructure (K.2.3) and every test
   keeps unique stream and consumer names so no test depends on another's state (K.2.4).
+- **Note (FS-NATS-CI-PULL):** the CI image pre-pull removes the concurrent-pull race but not
+  the per-test container cost, so this item stays open.
 - **Status:** Open
 
 ---

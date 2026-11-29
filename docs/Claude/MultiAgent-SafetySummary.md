@@ -269,3 +269,30 @@ APPROVE. The re-audit closed the first audit's CONDITIONAL_APPROVE: its single R
 - Closure scan (FS criterion 10): no `Stopwatch`, `.Elapsed` or `DateTime(Offset).(Utc)Now` in the three files; no bare `catch {` in FailureInjector.cs.
 - Open items: `TESTING-DETERMINISM-001`, `TESTING-GOVERNANCE-001` (High), `TESTING-GOVERNANCE-002`, `TESTING-BUILD-001`.
 <!-- /run:exec-ffd5f0b8-c0d2-441d-89bc-9bfea00a21a0 -->
+<!-- run:exec-3bb24864-ace2-42bf-92e3-192326109ff5 -->
+## Run FS-NATS-CI-PULL — Safety Summary
+
+Run `feat-cfcd482aea51`. Macro Plan v1 (`ec57d668…`), approved through delegated Gate 1 (macro-approver APPROVE, L1, first review). Micro Plan v1 (`bfcff461…`), no remediation.
+
+### Auditor Final Decision
+APPROVE, with no Required Actions. All nine FeatureSpec criteria were audited; criterion 7 (CI evidence on the PR) cannot be verified before the PR runs and is not attested by the audit.
+
+### Tier Mapping (verbatim from the auditor report)
+- T0: [Cardinal Rules C.1-C.5: PASS (no src/, project-reference or public-surface change, no deprecation); testing-governance and testing-harness Tier 0 constraints (no public test types, no Skip, no async void, no empty catch): PASS]
+- T1: [Public API surface growth: none; new abstractions: none (one internal const holder); performance: no hot-path change; IEG tiers: NatsConnectionManagerIntegrationTests.cs MEDIUM->MEDIUM, NatsProviderEndToEndTests.cs (run only) MEDIUM->MEDIUM, NatsTestEnvironmentTests.cs (run only) NONE->NONE, no DEGRADED rows; NONE/LOW rows (ci.yml, ARCHITECTURE_BACKLOG.md, NatsTestImage.cs) carry the justification bullets Gate 3 requires]
+- T2: [Advisory: the CI extraction couples to the C# source text. The format check and fail-on-empty contain this, and the doc comment in NatsTestImage.cs warns editors. Advisory: the backlog note is one bullet wrapped over two physical lines, which is within the intent of criterion 8's "one line". Advisory: SIMPLIFICATION-005 (shared broker per test class) is still the structural fix for the per-test container cost. Pending: criterion 7 (CI evidence on this change's PR: the "Integration Tests (Testcontainers)" check is green, the pre-pull log shows nats:2.9.25, and "Run NATS Tests" reports 0 failed / 0 skipped) cannot be verified before the PR exists and must be confirmed on the PR run.]
+
+### Gate 5
+- Verdict: **READY**. Gate 5 PASS, with the reason "WARN accepted: only environmental (suppressed) failures".
+- `gate.json`:
+  - `outcome` WARN, `mode` strict
+  - counts: HIGH 42, MEDIUM 91, LOW 115, NONE 114, failures 60
+  - regressions: newNone 0, downgrades 0, newGenuineFailures 0, newEnvironmentalFailures 12
+- The IEG step inside Gate 5 reported FAIL because its changeset is every `src/*.cs` file, not this run's diff. QGS strict classified those failures as environmental. This run changes no file under `src/`.
+- Steps: restore, the strict build with `--no-restore` and the solution tests (which include the NATS test project) all exited 0.
+
+### Evidence
+- Pinned image: `nats:2.9.25`, the same Docker Hub digest (`sha256:00e8be05…`) as the previous implicit default `nats:2.9`, so the broker under test is unchanged.
+- Local: NATS test project 395/395 passed, 0 skipped (`assert-tests-ran.sh --fail-on-skipped` exit 0); the `ci.yml` extraction on the real file prints `nats:2.9.25`; `nats:2.9` appears on exactly one line in `tests/` and `.github/` (the constant); `docker pull nats:2.9.25` succeeds.
+- Open items: `SIMPLIFICATION-005` (shared broker per test class).
+<!-- /run:exec-3bb24864-ace2-42bf-92e3-192326109ff5 -->

@@ -128,3 +128,13 @@ Run `feat-07fdee2fed47`. Neither Micro Plan has a `new` row and the tester creat
 
 - New tests inside an existing file: `Retry_WithExponentialBackoff_ShouldRethrow_WhenRetriesExhausted` and `Convergence_ShouldIncludeFinalProbeFailure_WhenFinalProbeThrows` in `ResilienceScenarioTests` (FailureInjectionTests.cs).
 <!-- /run:exec-ffd5f0b8-c0d2-441d-89bc-9bfea00a21a0 -->
+<!-- run:exec-3bb24864-ace2-42bf-92e3-192326109ff5 -->
+## Run FS-NATS-CI-PULL — Generated Files
+
+Run `feat-cfcd482aea51`. The `new` rows of Micro Plan v1, plus the FeatureSpec.
+
+| file | kind | owner |
+|------|------|-------|
+| `tests/Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests/Infrastructure/NatsTestImage.cs` | `internal static class NatsTestImage` holding the single `internal const string Reference` (the pinned NATS test image; the CI pre-pull step reads this declaration) | tester |
+| `docs/Claude/featurespecs/FS-NATS-CI-PULL.json` | FeatureSpec, committed before the run as `0ce84b5` | orchestrator |
+<!-- /run:exec-3bb24864-ace2-42bf-92e3-192326109ff5 -->
