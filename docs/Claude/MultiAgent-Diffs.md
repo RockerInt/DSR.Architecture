@@ -244,3 +244,172 @@ Test-project changes, made by the tester and not part of the Implementer Summari
 - An exact direct test-only `SSH.NET` 2026.0.0 reference in the NATS.Tests, Mongo.Tests and EF.Tests csproj files. Testcontainers stays on 4.0.0, 4.4.0 and 4.4.0.
 - In EF.Tests, an exact `System.Security.Cryptography.Pkcs` 9.0.21 reference and `<WarningsNotAsErrors>$(WarningsNotAsErrors);CS0618;CS0162</WarningsNotAsErrors>`, which cites TESTING-BUILD-001.
 <!-- /run:exec-a3b711e0-4b32-47c4-9448-efac71eb616d -->
+<!-- run:exec-29817ae0-46e0-48fe-88e1-20e1f7aca268 -->
+## Run FS-RELEASE-SAFETY — Diffs (Implementer Summaries, in step order)
+
+Run `feat-ade75bd48854`, Micro Plan v1 (`7e848f31…`). The summaries below are the implementers' own, verbatim apart from heading levels.
+
+### Step 1
+
+#### Implementer Summary (Execution Step 1)
+
+BUILD: OK. The CI-form solution build (`dotnet restore`, then `dotnet build src/Dsr.Architecture.sln -c Release --no-restore -p:TreatWarningsAsErrors=true`) gives 0 errors. Nothing under `src/` or `tests/` changed. `self_test.py` was not written.
+
+##### FINDING for the orchestrator (blocks later steps)
+`.gitignore` line 10 contains `[Rr]elease/`. This ignores the whole `.github/scripts/release/` and `.github/scripts/fixtures/release/` trees. `git status` shows none of the new files, and `git check-ignore` confirms the rule. Unless fixed, they never reach the commit or PR, so the CI job and `publish.yml` would find nothing. `.gitignore` is not in the Micro Plan. The options are a re-plan to add negation rules to `.gitignore`, or `git add -f` for these files. This is your call. The tester's `self_test.py` and `check-release-wiring.sh` are affected too.
+
+##### Files (all change_type: new)
+- `.github/scripts/fixtures/release/FixtureLib/FixtureLib.csproj`
+  - net10.0 class library with `IsPackable=false` and no package references.
+  - Build it with `dotnet build -c Release -o <dir> -p:DefineConstants=<VARIANT>`.
+- `.github/scripts/fixtures/release/FixtureLib/Widget.cs`
+  - One public surface: `Widget.Compute(int x, int y = 5)`, `Make<T>() where T : class`, and `enum Shade { Light = 1, Dark = 3 }`.
+  - Variants: BASE (no symbol defined), INTERNAL_ONLY, API_CHANGED, OBSOLETE_ADDED, DEFAULT_CHANGED, CONSTRAINT_CHANGED, ENUM_VALUE_CHANGED.
+  - I built all variants. INTERNAL_ONLY has different bytes from BASE and an identical dump. Every other variant produces a dump diff.
+- `.github/scripts/fixtures/release/cases.json`
+  - 23 cases: the 9 required by the Micro Plan plus the extras it lists (default, constraint and enum changes, analyzers folder, all-NEW closed set, unreachable and malformed feed).
+  - The schema is documented in its `_schema` block and in the `release.py` docstring.
+  - Per case: `repo[]` and `published[]` packages `{id, version, assets:[{folder, variant}], dependencies?:[{tfm, id, version}]}`.
+  - `feed` is one of `ok`, `missing_root`, `malformed_index` or `missing_nupkg`.
+  - `expect` has `exit_code`, plus `verdict`, `classifications`, `closure_failures` (exact messages), `push_order` and `already_published`.
+  - The `dependency_cycle` and feed-failure cases have only `exit_code` (1).
+- `.github/scripts/release/ApiDump.cs`
+  - .NET 10 file-based program using the in-box System.Reflection.Metadata.
+  - It takes several assemblies per call and prints `=== <index>` sections, so the output contains no paths.
+  - Header line: `# apidump-format 1`.
+  - It dumps the public and protected surface:
+    - types and bases
+    - interfaces
+    - members and signatures
+    - generic parameters and constraints
+    - parameter defaults, `params`, `out` and `in`
+    - `[Obsolete]` with message, error flag and named arguments
+    - constants, including enum values
+  - There is no MVID, timestamp or file version, and nothing is whitelisted.
+- `.github/scripts/release/feed.py`
+  - Flat-container client with 3 retries.
+  - A 404 or missing `index.json` returns None (never published). Everything else raises `FeedError`.
+  - `Feed(None)` is live nuget.org. `Feed(<dir>)` is a stub. A URL or a missing stub root raises `FeedError`.
+  - It also holds `normalize_version`, a version sort key and `copy_into_stub(nupkg, stub_root, id, version)`. The tester can use `copy_into_stub` to build the stub feed.
+- `.github/scripts/release/graph.py`
+  - `read_package` returns id, normalized version, dependency groups, assembly paths and asset folders.
+  - The nuspec is capped at 1 MiB, and DTD and entities are rejected.
+  - `push_order` uses Kahn's algorithm with a heap, so ties break by id. A cycle raises `GraphError`.
+- `.github/scripts/release/discovery.py`
+  - Takes `src/*/*.csproj` and keeps those with `-getProperty:IsPackable` true. It never reads the `.sln`.
+  - Per project it runs restore, then `build -c Release --no-restore -p:TreatWarningsAsErrors=true`, then `pack -c Release --no-build -o`. It stops at the first failure.
+- `.github/scripts/release/preflight.py`
+  - Classifies each package as NEW, IDENTICAL or CONFLICT using the API dump in both directions, normalized dependency groups, the asset folder set and the assembly set.
+  - The closure check uses the lower bound of each declared range. A dependency counts as satisfied if it is in the run with the same version and not CONFLICT, or if that version is on the feed.
+  - The closure message format is exactly as specified. The two reasons are `dependency is CONFLICT: changed without version bump` and `not in this release and not on nuget.org`.
+- `.github/scripts/release/report.py`
+  - Markdown and JSON output, ordered by push order. `release.py` documents the JSON fields.
+- `.github/scripts/release/push.py`
+  - Reads `NUGET_API_KEY` from the environment. It checks the plan's SHA-256 for all files before the first push and again before each push.
+  - It refuses a plan that is not releasable or came from a dry run.
+  - It never prints the command or environment, and masks the key in any tool output.
+  - It has no duplicate-skip flag.
+- `.github/scripts/release/release.py`
+  - `guard`, `run` and `push` subcommands. Any unexpected exception returns 1. argparse errors also return 1, so they cannot be mistaken for 2.
+  - `guard` returns 2 for a rule violation: tag regex, ref, or ancestry via `git merge-base --is-ancestor <sha> <main-ref>`. It returns 1 if git itself fails.
+  - `run` writes `release-report.json`, `release-report.md` and `release-plan.json` to `--out-dir` (default `./release-out`). It also appends to `$GITHUB_STEP_SUMMARY`.
+
+##### Hooks for the tester
+- `run --dry-run --packages-dir <dir> --feed <stub dir> --out-dir <tmp> [--apidump <path>]`
+- `guard --event --ref --sha --dry-run true|false --main-ref <ref> --repo-root <dir>`, which works against a temporary git repo.
+- `push --plan <file> --source <local dir>`.
+- `discovery.discover(repo_root)` can be pointed at a temporary tree.
+- Python 3.9 is installed locally, and the code is 3.9-compatible. The modules import each other as siblings, so run them from the script directory or with that directory on `sys.path`.
+
+**Local folder push does not reject duplicates.** Pushing the same package twice to a local folder source succeeds both times, which I confirmed. The tester must therefore simulate a failing push, for example with an unwritable or invalid `--source`, and assert that push.py stops at the first failure and that the package is not listed as pushed.
+
+##### Smoke checks
+- `python3 .github/scripts/release/release.py run --dry-run` against live nuget.org took about 77 seconds.
+  - It reported 22 discovered, 7 CONFLICT (Domain 1.0.6, Domain.Specifications 1.0.5, Persistence.Abstractions 1.0.7, TryCatch 1.0.0, EntityFramework 1.0.5, Utilities 1.0.5, Provider 1.0.4), 15 NEW and 0 IDENTICAL.
+  - The verdict was blocked, the exit code was 2, and closure failures were reported for the NEW packages that depend on a CONFLICT package.
+  - The output includes the push order.
+- An offline run with an empty stub feed and the packed output gave 22 NEW and exit 0.
+- Passing an https `--feed` gave exit 1. An unknown argument gave exit 1.
+- `guard` returned 0 for a valid tag, and 2 for a bad tag and for a non-dry-run dispatch outside main.
+- A grep over the new files for `dorny`, `paths-filter`, `secrets.NUGET_API_KEY` and the duplicate-skip flag found nothing.
+- I removed the FixtureLib bin and obj directories that my builds created.
+
+Absolute paths: all files are under `/Users/jjimenez/Code/DSR.Architecture/.github/scripts/release/` and `/Users/jjimenez/Code/DSR.Architecture/.github/scripts/fixtures/release/`.
+
+### Step 2
+
+#### Implementer Summary (Execution Step 2)
+
+BUILD: OK. Step 2 touches only workflow YAML, so no .NET build was needed or run. Nothing under `src/` or `tests/` changed.
+
+##### /Users/jjimenez/Code/DSR.Architecture/.github/workflows/publish.yml
+- change_type: modify (full rewrite).
+- Triggers are only `push.tags: ['release/*']` and `workflow_dispatch` with a boolean `dry_run` input that defaults to true.
+- It sets workflow-level `permissions: contents: read`, and concurrency group `nuget-release` with `cancel-in-progress: false`.
+- It has a single job `release` with these steps, in order:
+  - checkout@v4 with `fetch-depth: 0`
+  - an explicit `git fetch --no-tags origin main:refs/remotes/origin/main`, so the ancestry guard has `origin/main`
+  - setup-dotnet@v4 `10.0.x`
+  - `release.py guard --dry-run "$DRY_RUN"`
+  - `self_test.py`
+  - `release.py run --out-dir release-out`, with `--dry-run` added when `DRY_RUN=true`
+  - upload-artifact@v4 of `release-report.json`, with `if: always()`
+  - the push step
+- The job-level `DRY_RUN` env is `github.event_name == 'workflow_dispatch' && inputs.dry_run != false && 'true' || 'false'`. A tag push therefore gives 'false', and a dispatch gives 'true' unless `dry_run` is false.
+- The `run` step exits 2 or 1 on a blocked or failed preflight. That fails the step and the job, and the push step's `success()` condition then skips it.
+- The push step runs `release.py push --plan release-out/release-plan.json`. Its condition is `success() && (github.event_name == 'push' || inputs.dry_run == false)`. It is the only place `${{ secrets.NUGET_API_KEY }}` appears, as env `NUGET_API_KEY`. `grep -c "secrets\."` over the file gives 1.
+- It names no individual project and has no paths-filter.
+- The step summary is not a separate step. `release.py run` appends the Markdown to `$GITHUB_STEP_SUMMARY` itself, as noted in the step-1 summary.
+- The artifact uploads only `release-report.json`. The plan and the Markdown are not uploaded, because the plan holds file hashes and a local path. Say so if you want them added.
+
+##### Deleted with `git rm` (change_type: delete, 13 files)
+All 13 `.github/workflows/publish-Dsr.Architecture.*.yml` files are deleted and staged: Application, Domain.Specifications, Domain, EventSourcing, Infrastructure.Caching, Infrastructure.Persistence.Dapper, Infrastructure.Persistence.EntityFramework, Infrastructure.Persistence.Mongo, Infrastructure.Provider, Outbox, Persistence.Abstractions, TryCatch and Utilities. `.github/workflows/` now contains no `publish-Dsr.Architecture.*` file.
+
+##### Validation
+- `yq` is not installed locally, so I used PyYAML. The file parses, and `on` has keys `[push, workflow_dispatch]`. `push` is `{tags: ['release/*']}` and `dry_run` is boolean with default True. Permissions are `{contents: read}`. Concurrency is `{group: nuget-release, cancel-in-progress: False}`.
+- Hint for the tester's `check-release-wiring.sh`: `yq '.on | keys'` is the mikefarah v4 form, and the script is meant to run on ubuntu-latest.
+
+##### Notes for the orchestrator
+- The step-1 finding is still open. `.gitignore` line 10 (`[Rr]elease/`) ignores the `.github/scripts/release/` and `.github/scripts/fixtures/release/` trees. The step-1 files show as `A` in the initial git status, so they may already be force-added, but `check-release-wiring.sh` and `self_test.py` will be ignored unless that is handled.
+- I did not touch `ci.yml`, `ARCHITECTURE_BACKLOG.md`, `.gitignore`, `check-release-wiring.sh` or any step-1 file. Nothing is committed. The workflow is not enabled in GitHub.
+
+### Step 3
+
+#### Implementer Summary
+##### /Users/jjimenez/Code/DSR.Architecture/ARCHITECTURE_BACKLOG.md
+- change_type: modify
+- summary:
+  - Added `### CORRECTNESS-002: Dsr.Architecture.EventSourcing is packable but not in the solution`. It sits under `## Correctness Items`, after CORRECTNESS-001. It is Open, uses the same fields as CORRECTNESS-001, and cites the read-only comparison of 2026-11-28 (main b8f9318). It says the item must be resolved before the first release.
+  - Added `### CORRECTNESS-003: Domain.Specifications package dependency on EF Core and the Provider Leakage check`. It is Open and cites the same comparison. It records the `Microsoft.EntityFrameworkCore` 10.0.3 dependency (csproj line 33), CLAUDE.md §C.2 and the §J Known Architectural Debt entry. It also records what the ci.yml "Provider Leakage (Cardinal Rule 2)" job scans:
+    - It greps only `*.cs` files, and only in Domain, Application and Persistence.Abstractions. Domain.Specifications is not in that target list.
+    - For Domain.Specifications it only prints an INFO line (DEBT-001, "tracked, not blocking"), and only for `.cs` references.
+    - It never inspects csproj `<PackageReference>` entries.
+  - No existing item was edited, moved or renumbered. ci.yml and the csproj files are unchanged. Nothing was committed. The diff is +29 lines.
+
+BUILD: OK (not run; the change is markdown only)
+
+### Step 4
+
+#### Implementer Summary (Execution Step 4)
+##### .github/workflows/ci.yml
+- change_type: modify
+- summary:
+  - Added one job `release-preflight` (`name: Release preflight (dry run)`, ubuntu-latest, job-level `permissions: contents: read`, no secrets). It was appended after `forbidden-patterns`.
+  - Steps: checkout@v4, setup-dotnet@v4 (`10.0.x`), `check-release-wiring.sh`, `python3 self_test.py`, then the live `release.py run --dry-run --out-dir release-out`. The dry-run step captures the exit code with `|| code=$?`, so `-e` cannot abort first. It passes on 0 or 2 and fails with `::error::` on any other code. Last step: upload `release-out/release-report.json` as artifact `release-report` with `if: always()` and `if-no-files-found: ignore`. The 7/15/0 counts are not asserted.
+  - Wiring script: no explicit yq step. The script itself fails when yq is missing, and ubuntu-latest preinstalls it.
+
+Validation:
+- The YAML parses. Jobs: build-all, test-unit, test-integration, dependency-direction, provider-leakage, forbidden-patterns, release-preflight.
+- `git diff --stat`: `.github/workflows/ci.yml | 38 ++++++++++++++++++++++++++++++++++++++`, 1 file changed, 38 insertions(+), 0 deletions. There are no removed lines, so the existing content (`on`, `concurrency`, `env` and the six existing jobs) is byte-identical.
+- The forbidden literals (`dorny`, `paths-filter`, `secrets.NUGET_API_KEY`) match 0 times in ci.yml.
+- I did not run the job's live parts locally (live nuget.org dry run, wiring script against the new job). The job name and permissions match what test-2.md says the wiring script expects.
+- I did not run `dotnet build`. This step changes only workflow YAML.
+
+BUILD: OK (no source changes; YAML validated only)
+
+Nothing was committed.
+
+Tester-owned files (not Implementer Summaries): `.github/scripts/release/self_test.py` (step 1), `.github/scripts/release/check-release-wiring.sh` (step 2).
+
+Orchestrator note: `.gitignore` line 10 (`[Rr]elease/`) ignores `.github/scripts/release/` and `.github/scripts/fixtures/release/`. The new files were added to the index with `git add -f`; `.gitignore` itself is unchanged (not in the Micro Plan).
+<!-- /run:exec-29817ae0-46e0-48fe-88e1-20e1f7aca268 -->

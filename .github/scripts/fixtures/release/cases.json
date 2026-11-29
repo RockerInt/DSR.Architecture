@@ -1,0 +1,1043 @@
+{
+  "_schema": {
+    "schema": 1,
+    "summary": "Self-test manifest consumed by .github/scripts/release/self_test.py. Every case must be run; an unknown or skipped case is a failure.",
+    "variants": "Widget.cs API variants, built with: dotnet build FixtureLib.csproj -c Release -o <dir> -p:DefineConstants=<VARIANT> (BASE = no symbol defined). Variant list is in 'variants'.",
+    "package": "{id, version, assets:[{folder, variant}], dependencies?:[{tfm, id, version}]}. For each asset, copy the variant's FixtureLib.dll into <folder>/FixtureLib.dll of the .nupkg (folder like lib/net10.0 or analyzers/dotnet/cs). dependencies become one nuspec <group targetFramework=...> per distinct tfm (tfm 'net10.0' -> '.NETCoreApp,Version=v10.0', 'net9.0' -> '.NETCoreApp,Version=v9.0'), each <dependency id version=...> (version is a plain minimum version).",
+    "repo": "packages handed to 'release.py run --packages-dir' (write each as <id>.<version>.nupkg).",
+    "published": "packages laid out in the stub feed, <feed>/<lower-id>/<version>/<lower-id>.<version>.nupkg plus <feed>/<lower-id>/index.json {\"versions\":[...]}; feed.copy_into_stub (feed.py) does this.",
+    "feed": "ok | missing_root (pass a feed directory that does not exist) | malformed_index (write 'not json' into the index.json of every published id) | missing_nupkg (keep index.json but delete the .nupkg).",
+    "run": "release.py run --dry-run --packages-dir <repo dir> --feed <stub> --out-dir <tmp>. Exit code must equal expect.exit_code.",
+    "expect": "exit_code (always); verdict, classifications{id:NEW|IDENTICAL|CONFLICT}, closure_failures[exact messages, any order], push_order[ids], already_published[ids] are compared with release-report.json when present (absent for exit 1). assert_bytes_differ: the repo and published FixtureLib.dll bytes must differ."
+  },
+  "variants": [
+    "BASE",
+    "INTERNAL_ONLY",
+    "API_CHANGED",
+    "OBSOLETE_ADDED",
+    "DEFAULT_CHANGED",
+    "CONSTRAINT_CHANGED",
+    "ENUM_VALUE_CHANGED"
+  ],
+  "cases": [
+    {
+      "name": "identical_bytes_differ",
+      "description": "Same API and deps, assembly bytes differ -> IDENTICAL, nothing to push",
+      "feed": "ok",
+      "repo": [
+        {
+          "id": "Dsr.Architecture.Alpha",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "lib/net10.0",
+              "variant": "INTERNAL_ONLY"
+            }
+          ]
+        }
+      ],
+      "published": [
+        {
+          "id": "Dsr.Architecture.Alpha",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "lib/net10.0",
+              "variant": "BASE"
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "exit_code": 0,
+        "verdict": "releasable",
+        "classifications": {
+          "Dsr.Architecture.Alpha": "IDENTICAL"
+        },
+        "closure_failures": [],
+        "push_order": [],
+        "already_published": [
+          "Dsr.Architecture.Alpha"
+        ]
+      },
+      "assert_bytes_differ": true
+    },
+    {
+      "name": "api_changed",
+      "description": "Public API changed, same version",
+      "feed": "ok",
+      "repo": [
+        {
+          "id": "Dsr.Architecture.Alpha",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "lib/net10.0",
+              "variant": "API_CHANGED"
+            }
+          ]
+        }
+      ],
+      "published": [
+        {
+          "id": "Dsr.Architecture.Alpha",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "lib/net10.0",
+              "variant": "BASE"
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "exit_code": 2,
+        "verdict": "blocked",
+        "classifications": {
+          "Dsr.Architecture.Alpha": "CONFLICT"
+        },
+        "closure_failures": [],
+        "push_order": []
+      }
+    },
+    {
+      "name": "dependency_version_changed",
+      "description": "Same API, external dependency version changed",
+      "feed": "ok",
+      "repo": [
+        {
+          "id": "Dsr.Architecture.Alpha",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "lib/net10.0",
+              "variant": "BASE"
+            }
+          ],
+          "dependencies": [
+            {
+              "tfm": "net10.0",
+              "id": "Example.Lib",
+              "version": "2.0.0"
+            }
+          ]
+        }
+      ],
+      "published": [
+        {
+          "id": "Dsr.Architecture.Alpha",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "lib/net10.0",
+              "variant": "BASE"
+            }
+          ],
+          "dependencies": [
+            {
+              "tfm": "net10.0",
+              "id": "Example.Lib",
+              "version": "1.0.0"
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "exit_code": 2,
+        "verdict": "blocked",
+        "classifications": {
+          "Dsr.Architecture.Alpha": "CONFLICT"
+        },
+        "closure_failures": [],
+        "push_order": []
+      }
+    },
+    {
+      "name": "dependency_group_tfm_changed",
+      "description": "Same API, dependency group TFM changed",
+      "feed": "ok",
+      "repo": [
+        {
+          "id": "Dsr.Architecture.Alpha",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "lib/net10.0",
+              "variant": "BASE"
+            }
+          ],
+          "dependencies": [
+            {
+              "tfm": "net10.0",
+              "id": "Example.Lib",
+              "version": "1.0.0"
+            }
+          ]
+        }
+      ],
+      "published": [
+        {
+          "id": "Dsr.Architecture.Alpha",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "lib/net10.0",
+              "variant": "BASE"
+            }
+          ],
+          "dependencies": [
+            {
+              "tfm": "net9.0",
+              "id": "Example.Lib",
+              "version": "1.0.0"
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "exit_code": 2,
+        "verdict": "blocked",
+        "classifications": {
+          "Dsr.Architecture.Alpha": "CONFLICT"
+        },
+        "closure_failures": [],
+        "push_order": []
+      }
+    },
+    {
+      "name": "tfm_changed",
+      "description": "Asset folder lib/net9.0 -> lib/net10.0, same API",
+      "feed": "ok",
+      "repo": [
+        {
+          "id": "Dsr.Architecture.Alpha",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "lib/net10.0",
+              "variant": "BASE"
+            }
+          ]
+        }
+      ],
+      "published": [
+        {
+          "id": "Dsr.Architecture.Alpha",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "lib/net9.0",
+              "variant": "BASE"
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "exit_code": 2,
+        "verdict": "blocked",
+        "classifications": {
+          "Dsr.Architecture.Alpha": "CONFLICT"
+        },
+        "closure_failures": [],
+        "push_order": []
+      }
+    },
+    {
+      "name": "obsolete_added",
+      "description": "[Obsolete] added to a member",
+      "feed": "ok",
+      "repo": [
+        {
+          "id": "Dsr.Architecture.Alpha",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "lib/net10.0",
+              "variant": "OBSOLETE_ADDED"
+            }
+          ]
+        }
+      ],
+      "published": [
+        {
+          "id": "Dsr.Architecture.Alpha",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "lib/net10.0",
+              "variant": "BASE"
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "exit_code": 2,
+        "verdict": "blocked",
+        "classifications": {
+          "Dsr.Architecture.Alpha": "CONFLICT"
+        },
+        "closure_failures": [],
+        "push_order": []
+      }
+    },
+    {
+      "name": "default_changed",
+      "description": "Parameter default changed",
+      "feed": "ok",
+      "repo": [
+        {
+          "id": "Dsr.Architecture.Alpha",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "lib/net10.0",
+              "variant": "DEFAULT_CHANGED"
+            }
+          ]
+        }
+      ],
+      "published": [
+        {
+          "id": "Dsr.Architecture.Alpha",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "lib/net10.0",
+              "variant": "BASE"
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "exit_code": 2,
+        "verdict": "blocked",
+        "classifications": {
+          "Dsr.Architecture.Alpha": "CONFLICT"
+        },
+        "closure_failures": [],
+        "push_order": []
+      }
+    },
+    {
+      "name": "constraint_changed",
+      "description": "Generic constraint changed",
+      "feed": "ok",
+      "repo": [
+        {
+          "id": "Dsr.Architecture.Alpha",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "lib/net10.0",
+              "variant": "CONSTRAINT_CHANGED"
+            }
+          ]
+        }
+      ],
+      "published": [
+        {
+          "id": "Dsr.Architecture.Alpha",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "lib/net10.0",
+              "variant": "BASE"
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "exit_code": 2,
+        "verdict": "blocked",
+        "classifications": {
+          "Dsr.Architecture.Alpha": "CONFLICT"
+        },
+        "closure_failures": [],
+        "push_order": []
+      }
+    },
+    {
+      "name": "enum_value_changed",
+      "description": "Enum constant value changed",
+      "feed": "ok",
+      "repo": [
+        {
+          "id": "Dsr.Architecture.Alpha",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "lib/net10.0",
+              "variant": "ENUM_VALUE_CHANGED"
+            }
+          ]
+        }
+      ],
+      "published": [
+        {
+          "id": "Dsr.Architecture.Alpha",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "lib/net10.0",
+              "variant": "BASE"
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "exit_code": 2,
+        "verdict": "blocked",
+        "classifications": {
+          "Dsr.Architecture.Alpha": "CONFLICT"
+        },
+        "closure_failures": [],
+        "push_order": []
+      }
+    },
+    {
+      "name": "analyzers_api_changed",
+      "description": "API change in analyzers/dotnet/cs",
+      "feed": "ok",
+      "repo": [
+        {
+          "id": "Dsr.Architecture.Alpha",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "analyzers/dotnet/cs",
+              "variant": "API_CHANGED"
+            }
+          ]
+        }
+      ],
+      "published": [
+        {
+          "id": "Dsr.Architecture.Alpha",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "analyzers/dotnet/cs",
+              "variant": "BASE"
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "exit_code": 2,
+        "verdict": "blocked",
+        "classifications": {
+          "Dsr.Architecture.Alpha": "CONFLICT"
+        },
+        "closure_failures": [],
+        "push_order": []
+      }
+    },
+    {
+      "name": "analyzers_identical",
+      "description": "analyzers/dotnet/cs, bytes differ, same API",
+      "feed": "ok",
+      "repo": [
+        {
+          "id": "Dsr.Architecture.Alpha",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "analyzers/dotnet/cs",
+              "variant": "INTERNAL_ONLY"
+            }
+          ]
+        }
+      ],
+      "published": [
+        {
+          "id": "Dsr.Architecture.Alpha",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "analyzers/dotnet/cs",
+              "variant": "BASE"
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "exit_code": 0,
+        "verdict": "releasable",
+        "classifications": {
+          "Dsr.Architecture.Alpha": "IDENTICAL"
+        },
+        "closure_failures": [],
+        "push_order": [],
+        "already_published": [
+          "Dsr.Architecture.Alpha"
+        ]
+      }
+    },
+    {
+      "name": "never_published",
+      "description": "Package absent from the feed -> NEW",
+      "feed": "ok",
+      "repo": [
+        {
+          "id": "Dsr.Architecture.Alpha",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "lib/net10.0",
+              "variant": "BASE"
+            }
+          ]
+        }
+      ],
+      "published": [],
+      "expect": {
+        "exit_code": 0,
+        "verdict": "releasable",
+        "classifications": {
+          "Dsr.Architecture.Alpha": "NEW"
+        },
+        "closure_failures": [],
+        "push_order": [
+          "Dsr.Architecture.Alpha"
+        ],
+        "already_published": []
+      }
+    },
+    {
+      "name": "published_other_version",
+      "description": "Feed has 1.0.0, repo is 1.1.0 -> NEW",
+      "feed": "ok",
+      "repo": [
+        {
+          "id": "Dsr.Architecture.Alpha",
+          "version": "1.1.0",
+          "assets": [
+            {
+              "folder": "lib/net10.0",
+              "variant": "BASE"
+            }
+          ]
+        }
+      ],
+      "published": [
+        {
+          "id": "Dsr.Architecture.Alpha",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "lib/net10.0",
+              "variant": "BASE"
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "exit_code": 0,
+        "verdict": "releasable",
+        "classifications": {
+          "Dsr.Architecture.Alpha": "NEW"
+        },
+        "closure_failures": [],
+        "push_order": [
+          "Dsr.Architecture.Alpha"
+        ],
+        "already_published": []
+      }
+    },
+    {
+      "name": "missing_internal_dependency",
+      "description": "NEW package requires an internal dependency that is in neither the run nor the feed",
+      "feed": "ok",
+      "repo": [
+        {
+          "id": "Dsr.Architecture.Beta",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "lib/net10.0",
+              "variant": "BASE"
+            }
+          ],
+          "dependencies": [
+            {
+              "tfm": "net10.0",
+              "id": "Dsr.Architecture.Alpha",
+              "version": "1.0.0"
+            }
+          ]
+        }
+      ],
+      "published": [],
+      "expect": {
+        "exit_code": 2,
+        "verdict": "blocked",
+        "classifications": {
+          "Dsr.Architecture.Beta": "NEW"
+        },
+        "closure_failures": [
+          "dependency closure: Dsr.Architecture.Beta 1.0.0 requires Dsr.Architecture.Alpha 1.0.0 (not in this release and not on nuget.org)"
+        ],
+        "push_order": [
+          "Dsr.Architecture.Beta"
+        ]
+      }
+    },
+    {
+      "name": "dependency_is_conflict",
+      "description": "NEW package requires a CONFLICT package in the same run",
+      "feed": "ok",
+      "repo": [
+        {
+          "id": "Dsr.Architecture.Alpha",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "lib/net10.0",
+              "variant": "API_CHANGED"
+            }
+          ]
+        },
+        {
+          "id": "Dsr.Architecture.Beta",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "lib/net10.0",
+              "variant": "BASE"
+            }
+          ],
+          "dependencies": [
+            {
+              "tfm": "net10.0",
+              "id": "Dsr.Architecture.Alpha",
+              "version": "1.0.0"
+            }
+          ]
+        }
+      ],
+      "published": [
+        {
+          "id": "Dsr.Architecture.Alpha",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "lib/net10.0",
+              "variant": "BASE"
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "exit_code": 2,
+        "verdict": "blocked",
+        "classifications": {
+          "Dsr.Architecture.Alpha": "CONFLICT",
+          "Dsr.Architecture.Beta": "NEW"
+        },
+        "closure_failures": [
+          "dependency closure: Dsr.Architecture.Beta 1.0.0 requires Dsr.Architecture.Alpha 1.0.0 (dependency is CONFLICT: changed without version bump)"
+        ],
+        "push_order": [
+          "Dsr.Architecture.Beta"
+        ]
+      }
+    },
+    {
+      "name": "dependency_published_on_feed",
+      "description": "Dependency not in the run but published at the declared version -> closure ok",
+      "feed": "ok",
+      "repo": [
+        {
+          "id": "Dsr.Architecture.Beta",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "lib/net10.0",
+              "variant": "BASE"
+            }
+          ],
+          "dependencies": [
+            {
+              "tfm": "net10.0",
+              "id": "Dsr.Architecture.Alpha",
+              "version": "1.0.0"
+            }
+          ]
+        }
+      ],
+      "published": [
+        {
+          "id": "Dsr.Architecture.Alpha",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "lib/net10.0",
+              "variant": "BASE"
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "exit_code": 0,
+        "verdict": "releasable",
+        "classifications": {
+          "Dsr.Architecture.Beta": "NEW"
+        },
+        "closure_failures": [],
+        "push_order": [
+          "Dsr.Architecture.Beta"
+        ]
+      }
+    },
+    {
+      "name": "dependency_declared_version_absent",
+      "description": "Dependency in the run at 1.0.6, declared 1.0.5 is absent from run and feed",
+      "feed": "ok",
+      "repo": [
+        {
+          "id": "Dsr.Architecture.Alpha",
+          "version": "1.0.6",
+          "assets": [
+            {
+              "folder": "lib/net10.0",
+              "variant": "BASE"
+            }
+          ]
+        },
+        {
+          "id": "Dsr.Architecture.Beta",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "lib/net10.0",
+              "variant": "BASE"
+            }
+          ],
+          "dependencies": [
+            {
+              "tfm": "net10.0",
+              "id": "Dsr.Architecture.Alpha",
+              "version": "1.0.5"
+            }
+          ]
+        }
+      ],
+      "published": [
+        {
+          "id": "Dsr.Architecture.Alpha",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "lib/net10.0",
+              "variant": "BASE"
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "exit_code": 2,
+        "verdict": "blocked",
+        "classifications": {
+          "Dsr.Architecture.Alpha": "NEW",
+          "Dsr.Architecture.Beta": "NEW"
+        },
+        "closure_failures": [
+          "dependency closure: Dsr.Architecture.Beta 1.0.0 requires Dsr.Architecture.Alpha 1.0.5 (not in this release and not on nuget.org)"
+        ],
+        "push_order": [
+          "Dsr.Architecture.Alpha",
+          "Dsr.Architecture.Beta"
+        ]
+      }
+    },
+    {
+      "name": "closed_set_order",
+      "description": "All NEW, closed; deterministic order (dependencies first, ties by id)",
+      "feed": "ok",
+      "repo": [
+        {
+          "id": "Dsr.Architecture.Gamma",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "lib/net10.0",
+              "variant": "BASE"
+            }
+          ],
+          "dependencies": [
+            {
+              "tfm": "net10.0",
+              "id": "Dsr.Architecture.Beta",
+              "version": "1.0.0"
+            }
+          ]
+        },
+        {
+          "id": "Dsr.Architecture.Delta",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "lib/net10.0",
+              "variant": "BASE"
+            }
+          ]
+        },
+        {
+          "id": "Dsr.Architecture.Beta",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "lib/net10.0",
+              "variant": "BASE"
+            }
+          ],
+          "dependencies": [
+            {
+              "tfm": "net10.0",
+              "id": "Dsr.Architecture.Alpha",
+              "version": "1.0.0"
+            }
+          ]
+        },
+        {
+          "id": "Dsr.Architecture.Alpha",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "lib/net10.0",
+              "variant": "BASE"
+            }
+          ]
+        }
+      ],
+      "published": [],
+      "expect": {
+        "exit_code": 0,
+        "verdict": "releasable",
+        "classifications": {
+          "Dsr.Architecture.Alpha": "NEW",
+          "Dsr.Architecture.Beta": "NEW",
+          "Dsr.Architecture.Delta": "NEW",
+          "Dsr.Architecture.Gamma": "NEW"
+        },
+        "closure_failures": [],
+        "push_order": [
+          "Dsr.Architecture.Alpha",
+          "Dsr.Architecture.Beta",
+          "Dsr.Architecture.Delta",
+          "Dsr.Architecture.Gamma"
+        ]
+      }
+    },
+    {
+      "name": "combined_report",
+      "description": "Both findings are collected in one run: a CONFLICT and two closure failures",
+      "feed": "ok",
+      "repo": [
+        {
+          "id": "Dsr.Architecture.Alpha",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "lib/net10.0",
+              "variant": "API_CHANGED"
+            }
+          ]
+        },
+        {
+          "id": "Dsr.Architecture.Beta",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "lib/net10.0",
+              "variant": "BASE"
+            }
+          ],
+          "dependencies": [
+            {
+              "tfm": "net10.0",
+              "id": "Dsr.Architecture.Alpha",
+              "version": "1.0.0"
+            }
+          ]
+        },
+        {
+          "id": "Dsr.Architecture.Gamma",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "lib/net10.0",
+              "variant": "BASE"
+            }
+          ],
+          "dependencies": [
+            {
+              "tfm": "net10.0",
+              "id": "Dsr.Architecture.Delta",
+              "version": "3.0.0"
+            }
+          ]
+        }
+      ],
+      "published": [
+        {
+          "id": "Dsr.Architecture.Alpha",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "lib/net10.0",
+              "variant": "BASE"
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "exit_code": 2,
+        "verdict": "blocked",
+        "classifications": {
+          "Dsr.Architecture.Alpha": "CONFLICT",
+          "Dsr.Architecture.Beta": "NEW",
+          "Dsr.Architecture.Gamma": "NEW"
+        },
+        "closure_failures": [
+          "dependency closure: Dsr.Architecture.Beta 1.0.0 requires Dsr.Architecture.Alpha 1.0.0 (dependency is CONFLICT: changed without version bump)",
+          "dependency closure: Dsr.Architecture.Gamma 1.0.0 requires Dsr.Architecture.Delta 3.0.0 (not in this release and not on nuget.org)"
+        ],
+        "push_order": [
+          "Dsr.Architecture.Beta",
+          "Dsr.Architecture.Gamma"
+        ]
+      }
+    },
+    {
+      "name": "dependency_cycle",
+      "description": "A requires B, B requires A: tool failure",
+      "feed": "ok",
+      "repo": [
+        {
+          "id": "Dsr.Architecture.Alpha",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "lib/net10.0",
+              "variant": "BASE"
+            }
+          ],
+          "dependencies": [
+            {
+              "tfm": "net10.0",
+              "id": "Dsr.Architecture.Beta",
+              "version": "1.0.0"
+            }
+          ]
+        },
+        {
+          "id": "Dsr.Architecture.Beta",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "lib/net10.0",
+              "variant": "BASE"
+            }
+          ],
+          "dependencies": [
+            {
+              "tfm": "net10.0",
+              "id": "Dsr.Architecture.Alpha",
+              "version": "1.0.0"
+            }
+          ]
+        }
+      ],
+      "published": [],
+      "expect": {
+        "exit_code": 1
+      }
+    },
+    {
+      "name": "feed_root_missing",
+      "description": "Unreachable feed (stub root directory does not exist): tool failure, never NEW",
+      "feed": "missing_root",
+      "repo": [
+        {
+          "id": "Dsr.Architecture.Alpha",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "lib/net10.0",
+              "variant": "BASE"
+            }
+          ]
+        }
+      ],
+      "published": [],
+      "expect": {
+        "exit_code": 1
+      }
+    },
+    {
+      "name": "feed_malformed_index",
+      "description": "index.json is not valid JSON: tool failure",
+      "feed": "malformed_index",
+      "repo": [
+        {
+          "id": "Dsr.Architecture.Alpha",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "lib/net10.0",
+              "variant": "BASE"
+            }
+          ]
+        }
+      ],
+      "published": [
+        {
+          "id": "Dsr.Architecture.Alpha",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "lib/net10.0",
+              "variant": "BASE"
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "exit_code": 1
+      }
+    },
+    {
+      "name": "feed_missing_nupkg",
+      "description": "index.json lists the version but the .nupkg is absent: tool failure",
+      "feed": "missing_nupkg",
+      "repo": [
+        {
+          "id": "Dsr.Architecture.Alpha",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "lib/net10.0",
+              "variant": "BASE"
+            }
+          ]
+        }
+      ],
+      "published": [
+        {
+          "id": "Dsr.Architecture.Alpha",
+          "version": "1.0.0",
+          "assets": [
+            {
+              "folder": "lib/net10.0",
+              "variant": "BASE"
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "exit_code": 1
+      }
+    }
+  ]
+}

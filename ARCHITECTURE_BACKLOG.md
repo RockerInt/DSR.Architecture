@@ -315,6 +315,35 @@ target version, and status.
   work.
 - **Status:** Open
 
+### CORRECTNESS-002: Dsr.Architecture.EventSourcing is packable but not in the solution
+- **Priority:** High
+- **Category:** CI coverage / release safety
+- **Finding:** `Dsr.Architecture.EventSourcing` (`src/Dsr.Architecture.EventSourcing`) is
+  packable but is not listed in `src/Dsr.Architecture.sln`. CI builds and tests through
+  the solution, so this package is never built or tested by CI. Source: read-only
+  comparison of 2026-11-28 (main b8f9318).
+- **Next step:** add the project to the solution (and its tests, if any) or remove its
+  packability, before the first release. Must be resolved before the first release.
+- **Status:** Open
+
+### CORRECTNESS-003: Domain.Specifications package dependency on EF Core and the Provider Leakage check
+- **Priority:** Medium
+- **Category:** Cardinal Rule 2 / CI enforcement
+- **Finding:** `Dsr.Architecture.Domain.Specifications` has a package dependency on
+  `Microsoft.EntityFrameworkCore` 10.0.3 (its csproj, line 33). This may violate
+  Cardinal Rule 2 (CLAUDE.md C.2). It is listed as Known Architectural Debt
+  "Domain.Specifications -> EF Core" (CLAUDE.md J). The `ci.yml` "Provider Leakage
+  (Cardinal Rule 2)" job does not flag it: it only greps `*.cs` files for provider
+  namespaces in Domain, Application and Persistence.Abstractions (not
+  Domain.Specifications), and for Domain.Specifications it only prints an INFO line for
+  `.cs` references (DEBT-001, "tracked, not blocking"). It never inspects
+  `<PackageReference>` entries in csproj files. Source: read-only comparison of
+  2026-11-28 (main b8f9318).
+- **Next step:** investigate whether the package dependency is a Cardinal Rule 2
+  violation beyond the quarantined debt, and why the check misses csproj-level
+  references. Record only; ci.yml and csproj files are unchanged.
+- **Status:** Open
+
 ---
 
 ## Future-Regret Flags

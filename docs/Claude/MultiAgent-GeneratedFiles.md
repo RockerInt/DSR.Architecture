@@ -147,3 +147,25 @@ Run `feat-d741cbb44f51`. Micro Plan v2 has no `new` rows; every change is a `mod
 |------|------|-------|
 | `docs/Claude/featurespecs/FS-QGS-A.json` | FeatureSpec, revalidated; committed before the run as `e83f847` | orchestrator |
 <!-- /run:exec-a3b711e0-4b32-47c4-9448-efac71eb616d -->
+<!-- run:exec-29817ae0-46e0-48fe-88e1-20e1f7aca268 -->
+## Run FS-RELEASE-SAFETY — Generated Files
+
+Run `feat-ade75bd48854`. `new` rows of Micro Plan v1 plus new test files.
+
+| file | kind | owner |
+|------|------|-------|
+| `.github/scripts/fixtures/release/FixtureLib/FixtureLib.csproj` | release fixture | implementer (step 1) |
+| `.github/scripts/fixtures/release/FixtureLib/Widget.cs` | release fixture | implementer (step 1) |
+| `.github/scripts/fixtures/release/cases.json` | release fixture | implementer (step 1) |
+| `.github/scripts/release/ApiDump.cs` | release tooling | implementer (step 1) |
+| `.github/scripts/release/discovery.py` | release tooling | implementer (step 1) |
+| `.github/scripts/release/feed.py` | release tooling | implementer (step 1) |
+| `.github/scripts/release/graph.py` | release tooling | implementer (step 1) |
+| `.github/scripts/release/preflight.py` | release tooling | implementer (step 1) |
+| `.github/scripts/release/push.py` | release tooling | implementer (step 1) |
+| `.github/scripts/release/release.py` | release tooling | implementer (step 1) |
+| `.github/scripts/release/report.py` | release tooling | implementer (step 1) |
+| `.github/scripts/release/self_test.py` | network-free self-test runner | tester (step 1) |
+| `.github/scripts/release/check-release-wiring.sh` | release wiring conformance check | tester (step 2) |
+| `docs/Claude/featurespecs/FS-RELEASE-SAFETY.json` | FeatureSpec, committed before the run as `7fdaa21` | orchestrator |
+<!-- /run:exec-29817ae0-46e0-48fe-88e1-20e1f7aca268 -->

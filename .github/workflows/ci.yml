@@ -399,3 +399,41 @@ jobs:
             exit 1
           fi
           echo "Forbidden patterns scan: ALL CHECKS PASSED"
+
+  release-preflight:
+    name: Release preflight (dry run)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Release wiring checks
+        run: .github/scripts/release/check-release-wiring.sh
+
+      - name: Release tooling self-test
+        run: python3 .github/scripts/release/self_test.py
+
+      - name: Release dry run (live nuget.org)
+        run: |
+          # Exit 0 = releasable, 2 = blocked (expected verdict), anything else = tool failure.
+          # Capture the code explicitly so bash -e does not abort before the check.
+          code=0
+          python3 .github/scripts/release/release.py run --dry-run --out-dir release-out || code=$?
+          echo "release.py exit code: $code"
+          case "$code" in
+            0|2) exit 0 ;;
+            *) echo "::error::release.py failed with exit code $code"; exit 1 ;;
+          esac
+
+      - name: Upload release report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-report
+          path: release-out/release-report.json
+          if-no-files-found: ignore
