@@ -85,9 +85,10 @@ Order:
 - **Without `## Execution Steps`:** one step. Run `implementer`, then `tester` (in parallel only when their file sets are disjoint and the tests do not depend on the new code).
 - **With `## Execution Steps`:** for each step X = `lastCompletedStep + 1` …: dispatch `implementer` and `tester` with only that step's rows, then run `ctx.py step --n X`. A new user approval is NOT needed between steps.
 
-Halt conditions (return to the user, do not advance):
+Halt conditions (return to the user, do not advance). For a step, they are checked after BOTH `implementer` and `tester` have finished that step:
 
-- `implementer` returns `HALT`, `ERROR`, or `BUILD: FAILED`
+- `implementer` returns `HALT` or `ERROR`
+- `implementer` returns `BUILD: FAILED`, unless every build error is in a file that the same step assigns to the `tester`. In that case the orchestrator continues to the `tester` for that step, then re-runs the CI-form build (`dotnet restore src/Dsr.Architecture.sln`, then `dotnet build src/Dsr.Architecture.sln -c Release --no-restore -p:TreatWarningsAsErrors=true`, plus each out-of-solution test project the step touches, by path). If the build still fails, halt. Any other build failure (an error in a file the step does not assign to the `tester`) halts immediately, without running the `tester`.
 - `tester` returns `TESTS: FAILED` or any `DEGRADED` tier
 - any agent output violates its contract (`contracts.md §9`)
 
