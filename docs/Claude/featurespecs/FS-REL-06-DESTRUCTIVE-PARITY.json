@@ -1,0 +1,37 @@
+{
+  "id": "FS-REL-06-DESTRUCTIVE-PARITY",
+  "title": "Destructive-operation semantics and cross-provider write parity (WP-06)",
+  "summary": "DRAFT (Reliability Recovery Phase A). Implements ADR-REL-007 (contract change, L3). REL-007 (EXECUTED): null criteria make Dapper RemoveAsync/RemoveRangeAsync and Mongo RemoveRangeAsync empty the table/collection and Mongo RemoveAsync delete an arbitrary document, all reporting Success; EF rejects. REL-006 (EXECUTED): RemoveAsync(spec) removes one deferred row in EF and all rows immediately in Dapper; ordering precedence differs. Gate 1 escalates.",
+  "acceptance_criteria": [
+    "RemoveAsync and RemoveRangeAsync with null or empty criteria return a Validation failure and delete nothing on EF, Mongo and Dapper (REL-007)",
+    "RemoveAsync(spec) removes every matching aggregate on every provider; RemoveByIdAsync on a missing id returns NotFound on every provider (REL-006)",
+    "Writes participate in the unit of work on every provider: nothing is persisted before SaveChangesAsync/commit, and rollback discards them",
+    "A specification with both OrderBy and OrderByDescending is rejected with a Validation failure on every provider",
+    "Release notes and ADR-REL-012 record the semantic changes for Persistence.Abstractions (major)",
+    "§5.1 Each defect closed by this spec has its REL repro test (DefectRegister.md) shown FAILING on the unfixed code and PASSING after the fix; the repro is declared in the Micro Plan's '## Expected Interim Failures' (contracts.md §3) and its [Trait(\"KnownDefect\",\"REL-NNN\")] is removed in this PR",
+    "§5.2 Behavior is verified through the real Microsoft.Extensions.DependencyInjection container (public registration extensions only, ValidateOnBuild=true, ValidateScopes=true) and against real infrastructure via Testcontainers; direct instantiation and mocks do not count as verification (CLAUDE.md §R.5)",
+    "§5.3 The cross-provider conformance suites (docs/Refactors/Reliability/WorkPackages.md §1) pass for every provider and dialect this spec touches",
+    "§5.4 The concurrency and fault-injection scenarios in scope (program prompt §6) are executed, not only unit-tested",
+    "§5.5 No assertion is weakened, no test is skipped without a tracked ID and reason, and every new test runs in a required CI job (quarantined repros excepted, §R.5)",
+    "§5.6 docs/Refactors/Reliability/DefectRegister.md (status → FIXED with commit) and ContractMatrix.md are updated in the same PR; residual risks are added to ResidualRisks.md"
+  ],
+  "out_of_scope": [
+    "An unrestricted-delete API (not proposed)",
+    "Dapper identity/write defects (FS-REL-07)"
+  ],
+  "constraints": {
+    "public_surface_delta": "breaking",
+    "providers": [
+      "ef",
+      "mongo",
+      "dapper"
+    ],
+    "performance": null
+  },
+  "references": [
+    "docs/Refactors/Reliability/WorkPackages.md",
+    "docs/Refactors/Reliability/DefectRegister.md",
+    "CLAUDE.md §R",
+    "docs/Refactors/Reliability/ADR/ADR-REL-007-destructive-operations.md"
+  ]
+}

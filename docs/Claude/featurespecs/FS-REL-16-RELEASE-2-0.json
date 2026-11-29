@@ -1,0 +1,32 @@
+{
+  "id": "FS-REL-16-RELEASE-2-0",
+  "title": "Release 2.0 version plan (WP-16; planning only, no publishing)",
+  "summary": "DRAFT (Reliability Recovery Phase A). Implements ADR-REL-012. Produces the 2.0 version plan per package from the ApiCompat/preflight report, resolves the 7 preflight CONFLICT packages (same version as nuget.org, different content; REL-043 also shows a locally packed EF 1.0.5 shadowing the nuget.org package and a Domain 1.0.6 binary break with Mongo 1.0.7), drafts release notes including every accepted recovery ADR, and drafts NuGet deprecation messages for EF 1.0.x and Mongo 1.0.x. Resolves CORRECTNESS-002 (EventSourcing in the .sln, Contracts-only tier) and records the maintainer's CORRECTNESS-003 decision. Runs only when §R.7 allows a release (no open CRITICAL entry for a released package).",
+  "acceptance_criteria": [
+    "Each package has a target version derived from the preflight/ApiCompat diff, with no CONFLICT left",
+    "Release notes list every accepted recovery ADR, every breaking change with migration snippets, and every open non-CRITICAL defect as a known issue",
+    "EventSourcing is in src/Dsr.Architecture.sln and builds in CI",
+    "Deprecation messages for published 1.x packages with published-impact YES defects are drafted for maintainer approval",
+    "The RELEASE-GATE-001 backlog proposal (WorkPackages.md §6) is filed in ARCHITECTURE_BACKLOG.md",
+    "§5.1 Each defect closed by this spec has its REL repro test (DefectRegister.md) shown FAILING on the unfixed code and PASSING after the fix; the repro is declared in the Micro Plan's '## Expected Interim Failures' (contracts.md §3) and its [Trait(\"KnownDefect\",\"REL-NNN\")] is removed in this PR",
+    "§5.2 Behavior is verified through the real Microsoft.Extensions.DependencyInjection container (public registration extensions only, ValidateOnBuild=true, ValidateScopes=true) and against real infrastructure via Testcontainers; direct instantiation and mocks do not count as verification (CLAUDE.md §R.5)",
+    "§5.3 The cross-provider conformance suites (docs/Refactors/Reliability/WorkPackages.md §1) pass for every provider and dialect this spec touches",
+    "§5.4 The concurrency and fault-injection scenarios in scope (program prompt §6) are executed, not only unit-tested",
+    "§5.5 No assertion is weakened, no test is skipped without a tracked ID and reason, and every new test runs in a required CI job (quarantined repros excepted, §R.5)",
+    "§5.6 docs/Refactors/Reliability/DefectRegister.md (status → FIXED with commit) and ContractMatrix.md are updated in the same PR; residual risks are added to ResidualRisks.md"
+  ],
+  "out_of_scope": [
+    "NuGet publishing and tag creation (maintainer action)"
+  ],
+  "constraints": {
+    "public_surface_delta": "none",
+    "performance": null
+  },
+  "references": [
+    "docs/Refactors/Reliability/WorkPackages.md",
+    "docs/Refactors/Reliability/DefectRegister.md",
+    "CLAUDE.md §R",
+    "docs/Refactors/Reliability/ADR/ADR-REL-012-recovery-vs-release-2-0.md",
+    ".github/scripts/release/"
+  ]
+}
