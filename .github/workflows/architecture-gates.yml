@@ -2,17 +2,8 @@ name: Architecture Gates
 
 on:
   pull_request:
-    paths:
-      - 'src/Dsr.Architecture.Infrastructure.Persistence.EntityFramework/**'
-      - 'tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests/**'
-      - '.github/workflows/architecture-gates.yml'
-      - '.github/ff004-allowlist.txt'
-      - '.github/scripts/**'
   push:
     branches: [main]
-    paths:
-      - 'src/Dsr.Architecture.Infrastructure.Persistence.EntityFramework/**'
-      - 'tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests/**'
 
 concurrency:
   group: architecture-gates-${{ github.ref }}

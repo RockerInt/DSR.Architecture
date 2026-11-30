@@ -2,18 +2,8 @@ name: CI
 
 on:
   pull_request:
-    paths:
-      - 'src/**'
-      - 'tests/**'
-      - 'tools/Dsr.Qgs/**'
-      - '.github/workflows/ci.yml'
-      - '.github/scripts/**'
   push:
     branches: [main]
-    paths:
-      - 'src/**'
-      - 'tests/**'
-      - 'tools/Dsr.Qgs/**'
 
 concurrency:
   group: ci-${{ github.ref }}

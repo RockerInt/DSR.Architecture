@@ -444,3 +444,30 @@ None.
 15. Gate 5: PASS — READY — WARN accepted: only environmental (suppressed) failures
 16. [done] stage_changed — advance
 <!-- /run:exec-4fba1e3c-54c6-4a45-9b39-ed5f5fd2ade5 -->
+
+---
+
+<!-- run:exec-9a48ead5-573d-41ab-a7f5-6c0f72659f19 -->
+## Run feat-e7fd67032b90 — Make the merge-gating CI workflows run on every pull request, so they can be required checks on main
+
+- feature: Make the merge-gating CI workflows run on every pull request, so they can be required checks on main (feat-e7fd67032b90)
+- executionId: exec-9a48ead5-573d-41ab-a7f5-6c0f72659f19
+- final stage: done
+
+### Events
+
+1. [macro] context_initialized
+2. [macro_refinement] stage_changed — macro plan v1 recorded
+3. [macro_refinement] macro_plan_recorded
+4. Gate 1: PASS — literal APPROVED MACRO PLAN received
+5. [micro] stage_changed — Gate 1 passed
+6. [micro] micro_plan_recorded
+7. Gate 2: PASS — contracts §3 match; 3 rows, 8 columns each; rows sorted; no cardinal touch; no Execution Steps/Interim Failures; no row outside Macro Plan Modules Involved (none under src/)
+8. Gate 3: PASS — all 3 rows NONE, each risk cell has a justification bullet
+9. [implementation] stage_changed — advance
+10. [implementation] step_completed
+11. [governance] stage_changed — advance
+12. Gate 4: PASS — APPROVE
+13. Gate 5: PASS — READY — WARN accepted: only environmental (suppressed) failures
+14. [done] stage_changed — advance
+<!-- /run:exec-9a48ead5-573d-41ab-a7f5-6c0f72659f19 -->

@@ -456,3 +456,20 @@ Run `feat-de80d043cdcf`. public_surface_delta: none. Only `.github/scripts/relea
   - Difference from the FeatureSpec wording: Provider's "six IClient/Client methods" are 12 signature lines under 8 member keys (Post and Update are generic overloads); the set matches the independent check.
   - Domain 191/6/8, Domain.Specifications 0/38/2, Persistence.Abstractions 13/2/15, Infrastructure.Persistence.EntityFramework 32/292/28: identical to PR #11; only the API header now names both compared paths.
 <!-- /run:exec-4fba1e3c-54c6-4a45-9b39-ed5f5fd2ade5 -->
+<!-- run:exec-9a48ead5-573d-41ab-a7f5-6c0f72659f19 -->
+## Run FS-CI-REQUIRED — Safety Summary
+
+Run `feat-e7fd67032b90`. public_surface_delta: none. Only `.github/workflows/ci.yml`, `.github/workflows/architecture-gates.yml` (trigger block only) and the GOVDOCS-002 status line in `ARCHITECTURE_BACKLOG.md` changed. No file under `src/`, `tests/` or `tools/` changed; the four path-filtered advisory workflows and `qgs.yml` unchanged.
+
+### Gates
+- Gate 1 PASS: the maintainer's literal approval of Macro Plan v1 (`97e596b2…`), not delegated.
+- Gates 2–3 PASS on Micro Plan v1 (`1a6938c7…`; 3 rows, single step, all tiers NONE with justification).
+- Stage 3 step 1: BUILD: OK; TESTS: PASSED (governance-docs `--self-test` 18 cases and real tree exit 0; EF `Category=FitnessFunction` 32/32; workflows byte-identical from `concurrency:` onward).
+- Gate 4 PASS: auditor APPROVE, no Required Actions. Tier mapping T0 [], T1 []; T2: system-simplifier PROPOSE (duplicated EF test runs across architecture-gates.yml and ci.yml, backlog candidate); advisory that `PR #16` is a prediction to verify when the PR opens.
+- Gate 5 PASS: READY — WARN accepted: only environmental (suppressed) failures (gate-5-run-13). First Gate 5 with the `KnownDefect!~REL-` test filter. Restore, build, solution tests and EF tests exit 0; IEG exit 2 (FAIL from NONE files and known NU1603/NU1701 diagnostics). QGS strict: outcome WARN, counts HIGH 42 / MEDIUM 91 / LOW 115 / NONE 114, failures 60; newNone 0, downgrades 0, newGenuineFailures 0, newEnvironmentalFailures 12 (Kafka 6, Dapper 6, NO_TEST_PROJECT, suppressed until 2027-02-28).
+
+### Pending (hosted CI only)
+- On the PR: every ci.yml and architecture-gates.yml job reports a conclusion, none skipped, all pass.
+- A throwaway docs-only PR runs `Governance docs check` and passes; linked from the PR, then closed.
+- PR number in the GOVDOCS-002 line matches the real PR.
+<!-- /run:exec-9a48ead5-573d-41ab-a7f5-6c0f72659f19 -->

@@ -481,3 +481,16 @@ Run `feat-de80d043cdcf`. Micro Plan v1, single step. Condensed from the implemen
 
 Tester-owned file (not an Implementer Summary): `.github/scripts/release/self_test.py` (+113/-3).
 <!-- /run:exec-4fba1e3c-54c6-4a45-9b39-ed5f5fd2ade5 -->
+<!-- run:exec-9a48ead5-573d-41ab-a7f5-6c0f72659f19 -->
+## Run FS-CI-REQUIRED — Diffs (Implementer Summaries, in step order)
+
+Run `feat-e7fd67032b90`. Micro Plan v1, single step. Condensed from the implementer's report.
+
+### Implementer Summary (step 1)
+- `.github/workflows/architecture-gates.yml` (modify): deleted the `paths:` lists under `on.pull_request` (5 entries) and `on.push` (2 entries). `push.branches: [main]`, `concurrency`, `env` and the five jobs unchanged.
+- `.github/workflows/ci.yml` (modify): deleted the `paths:` lists under `on.pull_request` (5 entries) and `on.push` (3 entries). `push.branches: [main]`, `concurrency`, `env` and the eight jobs unchanged.
+- `ARCHITECTURE_BACKLOG.md` (modify): GOVDOCS-002 `- **Status:** Open` → `- **Status:** Closed (FS-CI-REQUIRED, PR #16)`; heading, Finding and Next step unchanged.
+- Total diff: 1 insertion, 20 deletions. Governance-docs check `--self-test` and real tree exit 0. BUILD: OK (0 errors).
+
+No tester-owned files (no test file created or modified).
+<!-- /run:exec-9a48ead5-573d-41ab-a7f5-6c0f72659f19 -->

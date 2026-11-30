@@ -190,3 +190,12 @@ Run `feat-de80d043cdcf`. Micro Plan v1 has no `new` rows; every repo change is a
 |------|------|-------|
 | `docs/Claude/featurespecs/FS-PREFLIGHT-TFM.json` | FeatureSpec (c7efeaf) | orchestrator |
 <!-- /run:exec-4fba1e3c-54c6-4a45-9b39-ed5f5fd2ade5 -->
+<!-- run:exec-9a48ead5-573d-41ab-a7f5-6c0f72659f19 -->
+## Run FS-CI-REQUIRED — Generated Files
+
+Run `feat-e7fd67032b90`. Micro Plan v1 has no `new` rows; every repo change is a `modify`.
+
+| file | kind | owner |
+|------|------|-------|
+| `docs/Claude/featurespecs/FS-CI-REQUIRED.json` | FeatureSpec (drafted 2026-11-29, committed with this run) | orchestrator |
+<!-- /run:exec-9a48ead5-573d-41ab-a7f5-6c0f72659f19 -->

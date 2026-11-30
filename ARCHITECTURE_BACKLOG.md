@@ -369,7 +369,7 @@ target version, and status.
   catch can merge unchecked.
 - **Next step:** add `.claude/**`, `CLAUDE.md` and `tests/CLAUDE.md` to the `paths` filter (and
   to the `push` filter if one exists), then confirm the check job runs on a docs-only PR.
-- **Status:** Open
+- **Status:** Closed (FS-CI-REQUIRED, PR #16)
 
 ### GOVDOCS-003: The interim-failure rule is repeated in six governance documents
 - **Priority:** Low
