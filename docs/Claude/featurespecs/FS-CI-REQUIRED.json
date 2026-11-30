@@ -1,0 +1,43 @@
+{
+  "id": "FS-CI-REQUIRED",
+  "title": "Make the merge-gating CI workflows run on every pull request, so they can be required checks on main",
+  "summary": "DRAFT (2026-11-29, not run). `main` has no required checks: `gh api repos/{owner}/{repo}/branches/main/protection` returns 404 (ResidualRisks.md §6, Reliability README decision 3, conflict C3). Before checks can be made required, the workflows that report them must run on every pull request. A required check whose workflow was skipped by an `on.pull_request.paths` filter never reports, so GitHub leaves it 'Expected — Waiting for status to be reported' and the PR cannot merge. Today `.github/workflows/ci.yml` runs only for `src/**`, `tests/**`, `tools/Dsr.Qgs/**`, `.github/workflows/ci.yml` and `.github/scripts/**`. `architecture-gates.yml` runs only for the EF provider, its test project, its own file, `.github/ff004-allowlist.txt` and `.github/scripts/**`. One effect is GOVDOCS-002 (ARCHITECTURE_BACKLOG.md, High): the `Governance docs check` job in ci.yml does not run on PRs that change only `CLAUDE.md`, `tests/CLAUDE.md`, `.claude/**` or `docs/**`, which are exactly the files it validates. This was observed on PR #14 (docs and CLAUDE.md only) and PR #15 (`.claude/orchestration/scripts/ctx.py` only): only `qgs` ran on either PR. This spec removes the `paths` filters from ci.yml and architecture-gates.yml, for both `pull_request` and `push`. The Governance docs check then runs on every PR, including governance-doc-only ones, which closes GOVDOCS-002. The spec changes no job's steps, and it lists which checks the maintainer should then mark as required. Cost: the last main CI run (46318204916) took about 2.5 minutes wall-clock, with the Testcontainers jobs the longest. That cost then applies to every PR. Changing branch protection is a repository-settings action for the maintainer; it is not part of this diff.",
+  "acceptance_criteria": [
+    "`.github/workflows/ci.yml` has no `paths:` or `paths-ignore:` key under `on.pull_request` or `on.push`. `on.push.branches` stays `[main]`, and `concurrency`, `env` and every job's steps are byte-identical apart from the trigger block",
+    "`.github/workflows/architecture-gates.yml` has no `paths:` or `paths-ignore:` key under `on.pull_request` or `on.push`, and its jobs are unchanged",
+    "GOVDOCS-002: the `Governance docs check` job (ci.yml `governance-docs`) runs on a pull request that changes only governance docs. Evidence: the PR for this spec, plus a check run listed on a throwaway docs-only PR (for example one that touches only `tests/CLAUDE.md`, or only a file under `.claude/` or `docs/`), linked in the PR description and then closed. The job passes on both",
+    "On the PR for this spec, every job of ci.yml and architecture-gates.yml reports a conclusion (none is skipped), and all of them pass",
+    "No job gains an `if:` that skips it based on changed files. Path-conditional skipping would bring back the never-reporting required-check problem",
+    "Workflows that will not be required keep their path filters: `outcome-conformance.yml`, `outcome-round-trip.yml`, `result-surface-freeze.yml` and `analyzer-severity-enforcement.yml` are not edited. `qgs.yml` already has no paths filter and is not edited",
+    "ARCHITECTURE_BACKLOG.md GOVDOCS-002 is set to `**Status:** Closed (FS-CI-REQUIRED)` with the PR number. The CLAUDE.md Commands section needs no change",
+    "The PR description lists the checks to mark as required on main (see the required_checks reference below), with each check name exactly as GitHub reports it, and notes that `Release preflight (dry run)` is deliberately not on the list",
+    "Only these files change: `.github/workflows/ci.yml`, `.github/workflows/architecture-gates.yml`, `ARCHITECTURE_BACKLOG.md` (the GOVDOCS-002 status line), plus the pipeline records under `.claude/orchestration/` and `docs/Claude/MultiAgent-*.md`",
+    "`python3 .github/scripts/check-governance-docs.py --self-test` and `python3 .github/scripts/check-governance-docs.py` both exit 0"
+  ],
+  "out_of_scope": [
+    "Changing branch protection or rulesets on main. The maintainer does that after merge, using the list in references",
+    "The non-required 'known defects' job and the `KnownDefect!~REL-` filter on the ci.yml test steps (CLAUDE.md §R.5). Both are owned by WP-01 FS-REL-01-HARNESS",
+    "Making `Release preflight (dry run)` meaningful: it treats preflight exit 2 as a pass (ci.yml release-preflight), which is the RELEASE-GATE-001 proposal",
+    "Fixing the QGS baseline refresh refused on main (FS-QGS-FORMULA)",
+    "Removing the overlap between architecture-gates.yml (`Architectural Fitness Functions`, `Unit & Integration Tests`) and ci.yml `Unit Tests`, which already runs the EF tests including Category=FitnessFunction. This is a simplification candidate for ARCHITECTURE_BACKLOG.md, not this spec",
+    "Any change to job steps, runner images, action versions, timeouts or concurrency groups",
+    "src/, tests/, tools/ and PublicAPI files"
+  ],
+  "constraints": {
+    "public_surface_delta": "none",
+    "performance": "Every PR now runs the full ci.yml (Testcontainers SQL Server, Mongo replica set, NATS) and architecture-gates.yml. The last main CI run took about 2.5 minutes wall-clock. This is accepted as the price of having required checks."
+  },
+  "references": [
+    "ARCHITECTURE_BACKLOG.md (GOVDOCS-002)",
+    "docs/Refactors/Reliability/README.md (§4 decision 3, §5 conflict C3)",
+    "docs/Refactors/Reliability/ResidualRisks.md (§6, no required checks on main)",
+    ".github/workflows/ci.yml",
+    ".github/workflows/architecture-gates.yml",
+    ".github/workflows/qgs.yml",
+    "CLAUDE.md §R.5 ('every new test runs in a required CI job')",
+    "Change level: §B L1 (CI configuration, no framework surface). Merge gating changes, so Gate 1 goes to the maintainer, not DELEGATE GATE 1",
+    "required_checks (to mark as required on main after merge; check names as GitHub reports them): ci.yml — 'Build (All Projects)', 'Unit Tests', 'Integration Tests (Testcontainers)', 'Dependency Direction (Cardinal Rule 1)', 'Provider Leakage (Cardinal Rule 2)', 'Forbidden Patterns (Section F)', 'Governance docs check'; qgs.yml — 'qgs' (job has no name:, PR mode is non-strict); architecture-gates.yml — 'Sync-Over-Async Scanner (FF-004)', 'Reflection Scanner (FF-002)', 'Internal Dependency Drift Check'",
+    "not_required (keep advisory): 'Release preflight (dry run)' until RELEASE-GATE-001; 'Architectural Fitness Functions' and 'Unit & Integration Tests' (architecture-gates.yml) because ci.yml 'Unit Tests' already runs the same EF test project; outcome-conformance, outcome-round-trip, result-surface-freeze and analyzer-severity-enforcement because they stay path-filtered (result-surface-freeze can become required later by removing its filter: RS0016/RS0017 also fail 'Build (All Projects)' under TreatWarningsAsErrors)",
+    "Also recommended in the same protection rule: require branches to be up to date before merging, so required checks run against the merge result"
+  ]
+}
