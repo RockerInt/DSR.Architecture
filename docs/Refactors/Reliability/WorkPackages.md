@@ -102,6 +102,8 @@ Legend:
 | WP-13 | FS-REL-13-NATS | NATS startup composition, connect, subscribe, publish registration, loggers, health | H3, H6 | REL-031, 034 (NATS part) | WP-02, WP-09 | additive (likely) |
 | WP-12 | FS-REL-12-CACHING | Key derivation, serialization boundary, fail-open, breaker scope, single-flight, invalidation, provider wiring | H1 (cache), H6 | REL-019, 020, 021, 022, 023, 024, 039, 044 | WP-02, WP-15; **ADR-REL-004, ADR-REL-005** | additive + behavior |
 | WP-14 | FS-REL-14-OPERATIONAL | Cancellation, async purity guard, health checks, bounded retries, resilience parity, FF-004 extension | H6 | REL-040 (rest), 045, 034 (shared parts) | WP-03 … WP-13; **ADR-REL-011** | additive |
+| WP-18 | FS-REL-18-UTILITIES-HTTP *(proposed after Phase A, no draft yet)* | `WebUtilities` per-request headers and a shared handler; no console output in TryCatch; `CloneParseId` failure reporting | H6 (REL-049) | REL-047, 048, 049 | WP-01 (quarantine); an ADR only if the `[Obsolete]`/removal route or the `CloneParseId` behavior change is chosen | defect fix; deprecation = contract change |
+| WP-19 | FS-REL-19-EF-ANALYTICS *(proposed after Phase A, no draft yet)* | `AnalyticsQueryBuilder` overload binding for grouped Sum/Avg/Max/Min (obsolete API, kept under §R.3) | — | REL-050 | WP-01, WP-02 | no (defect fix) |
 | WP-17 | FS-REL-17-CLAIMS | README and package descriptions aligned with ContractMatrix.md; tiers; stale V1 docs | — | (claims) | all functional WPs; **ADR-REL-010** | no |
 | WP-16 | FS-REL-16-RELEASE-2-0 | 2.0 version plan, preflight CONFLICT bumps, deprecation messages, release notes; no publishing | — | REL-043 | all; **ADR-REL-012**; §R.7 satisfied | n/a |
 
@@ -120,7 +122,8 @@ Default order (§A9), with deviations justified:
 6. **WP-09** Outbox, then **WP-11** Inbox, **WP-10** Kafka and **WP-13** NATS. *Deviation:* Inbox before Kafka. The inbox contract
    (ADR-REL-002) changes the consumer pipeline that Kafka's commit policy depends on.
 7. **WP-12** Caching and resilience.
-8. **WP-14** Operational semantics.
+8. **WP-14** Operational semantics. **WP-18** (Utilities HTTP, REL-047 is a security HIGH) and **WP-19** (EF grouped analytics) are
+   independent of the provider chain and can run any time after WP-01 (WP-19 also after WP-02); WP-18 should not wait for step 8.
 9. **WP-17** Align advertised claims.
 10. **WP-16** Release 2.0 version plan and release, once §R.7 allows it (no open CRITICAL in released packages).
 

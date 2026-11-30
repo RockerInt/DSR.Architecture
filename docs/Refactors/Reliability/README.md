@@ -9,7 +9,7 @@
 | File | Content |
 |---|---|
 | [Baseline.md](Baseline.md) | Commit, environment, build, per-project test results, CI status, dated exceptions, release state |
-| [DefectRegister.md](DefectRegister.md) | REL-001 … REL-046 (+ REL-F01) with evidence status, file:line, repro path, published impact |
+| [DefectRegister.md](DefectRegister.md) | REL-001 … REL-050 (+ REL-F01) with evidence status, file:line, repro path, published impact |
 | [RootCauses.md](RootCauses.md) | H1–H7 verdicts plus two new root causes (R8, R9), with defect mapping |
 | [ContractMatrix.md](ContractMatrix.md) | Capability × provider/dialect status, with a mapping to the tests that exist today |
 | [ADR/](ADR/) | ADR-REL-001 … ADR-REL-013 drafts (all *Proposed*; ADR-REL-009 is a record, not proposed) |
@@ -21,7 +21,7 @@
 ## 2. Headline results (evidence-labeled)
 
 - **The CI test suite (841 tests) is green (EXECUTED), yet 32 defects reproduce against real infrastructure (EXECUTED).** 14 of
-  the 46 registered defects are CRITICAL. The suites stay green because tests construct components directly, mock the component
+  the 50 registered defects are CRITICAL (REL-047 … 050 added after Phase A from PRs #1, #3, #4). The suites stay green because tests construct components directly, mock the component
   under test, or assert the defect as intended behavior (RootCauses.md H4).
 - **No persistence provider can be composed through its public registration.** EF, Mongo and Dapper fail with an
   open-generic arity error (REL-001). This also holds for the published EF 1.0.5.
@@ -71,6 +71,8 @@ Details and justification for the deviations are in WorkPackages.md §3.
 8. **Version for never-published packages:** 1.0.0 or 2.0.0. The recommendation is 2.0.0.
 9. **Support tiers** (ADR-REL-010): initial assignment, with every provider at *Preview*.
 10. **Open PRs #1–#4** (`devin/*`, April 2026): close, rebase or keep. They predate PR #5 onward and overlap recovery scope.
+    Their findings not yet on `main` are registered as REL-047 … REL-050 (WP-18, WP-19), so closing them loses no finding.
+    PR #2's persistence tests are not on `main` either; WP-01 decides whether to import any.
 
 ## 5. Conflicts found (§1 of the program prompt)
 

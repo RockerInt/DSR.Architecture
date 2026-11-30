@@ -77,12 +77,17 @@ infrastructure. Entries resting on one line only are marked STATIC.
 | REL-044 | Caching provider options ignored (Memory/MultiLayer always Redis; L1 unwired) | HIGH | STATIC | NO |
 | REL-045 | EF circuit breaker inert on default path; provider resilience divergence (UNIFICATION-002) | MEDIUM | STATIC | UNKNOWN |
 | REL-046 | `default(Outcome<T>)` is a failure with `Errors == null` | HIGH | REPRODUCES (via REL-022/023) | NO (Result unpublished) |
+| REL-047 | Utilities `ConectAsync(…, HttpClient client, …)` writes per-call headers into the caller's shared client (header leakage, security) | HIGH | STATIC | LIKELY YES (Utilities 1.0.5, metadata only) |
+| REL-048 | Utilities `ConectAsync(…, baseAddress, …)` creates and disposes an `HttpClient` per call | MEDIUM | STATIC | LIKELY YES (Utilities 1.0.5, metadata only) |
+| REL-049 | Exceptions written to `Console` (TryCatch) or swallowed via `Debug.WriteLine` (Utilities `CloneParseId`) | MEDIUM | STATIC | TryCatch 1.0.0 LIKELY YES; Utilities UNKNOWN |
+| REL-050 | EF grouped analytics picks the `Enumerable` Sum/Average/Max/Min overload by parameter count | HIGH | STATIC (+ EXECUTED reflection check, outside the harness) | UNKNOWN (EF 1.0.5 has a different implementation) |
 
-Totals: 46 defects (REL-001 to REL-046) plus one FIXED seed (REL-F01).
+Totals: 50 defects (REL-001 to REL-050) plus one FIXED seed (REL-F01). REL-047 … REL-050 were added after Phase A from the
+open external PRs #1, #3 and #4 (findings not yet on `main`; see their entries).
 
-- By severity: 14 CRITICAL, 23 HIGH, 9 MEDIUM, 0 LOW.
+- By severity: 14 CRITICAL, 25 HIGH, 11 MEDIUM, 0 LOW.
 - REPRODUCES (fully or partly): 32.
-- STATIC only: 13.
+- STATIC only: 17 (REL-050 also has an executed reflection check, not a harness repro).
 - CANNOT RUN: 1 (REL-032).
 
 Final consolidated harness run, `../dsr-reliability-harness/results/final/*.trx` (EXECUTED):
@@ -515,6 +520,84 @@ Seed findings verified FIXED (EXECUTED):
   - Produced by `CompositeResiliencePolicy.cs:66,78-82,102-115`, `FallbackPolicy.cs:58-62`, `CachedReadRepositoryDecorator.cs:325`.
 - **Expected:** invariant I1 (IsSuccess xor IsFailure, with errors on failure). Code iterating `Errors` throws `NullReferenceException`.
 - **Covering:** FS-CONF-D (OutcomeV2InvariantsTests I1, never written; that part is re-homed). New: FS-REL-15-FAILURE-VISIBILITY (WorkPackages.md).
+
+### REL-047: Shared `HttpClient` overloads leak per-call headers into later calls
+- **Component:** Utilities (`WebUtilities`). **Severity:** HIGH (security: cross-call credential/header leakage). **Status:** STATIC
+- **Source:** finding of open PR #4 (`devin/*`, 2026-04-20), not fixed on `main`.
+- **Code:** `Utilities/WebUtilities.cs:96` and `:132` (`ConectAsync<T>` / `ConectAsync` taking `HttpClient client`) call
+  `client.DefaultRequestHeaders.Add(entry.Key, entry.Value)` for every per-call header (`:104`, `:138`); without headers they call
+  `client.DefaultRequestHeaders.Accept.Clear()` (`:109`, `:143`). The obsolete sync wrappers `Conect(…, HttpClient client, …)`
+  (`:195`, `:208`) delegate to them.
+- **Effect:** the caller's (typically shared or `IHttpClientFactory`-owned) client keeps the headers. A later call made for another user or
+  tenant sends the previous call's `Authorization`/API-key headers; repeating a call with the same header key throws or sends duplicate
+  values; a call without headers silently strips the caller's configured `Accept`. `DefaultRequestHeaders` is also not safe to mutate
+  while other requests are in flight on the same client.
+- **Expected:** per-call headers go on that call's `HttpRequestMessage` only; the caller's client is never mutated.
+- **Published impact:** LIKELY YES. The nuget.org `Dsr.Architecture.Utilities` 1.0.5 assembly contains four `ConectAsync` state machines
+  and references `get_DefaultRequestHeaders` (metadata scan only, no execution).
+- **Repro path:** a `KnownDefect=REL-047` test that sends two calls through one client to a local `HttpListener`/stub handler, the first
+  with an `Authorization` header and the second without, and asserts the second request carries no `Authorization`.
+- **Classification:** defect fix (§R.2), behavior only changes from wrong to correct; no signature change.
+- **Covering:** none today. Proposed: **WP-18 FS-REL-18-UTILITIES-HTTP** (WorkPackages.md §2).
+
+### REL-048: Base-address `ConectAsync` overloads create an `HttpClient` per call
+- **Component:** Utilities (`WebUtilities`). **Severity:** MEDIUM (availability under load). **Status:** STATIC
+- **Source:** finding of open PR #1 (2026-04-16), not on `main` (PR #1 marked the overloads `[Obsolete]`; `main` has no attribute on them).
+- **Code:** `Utilities/WebUtilities.cs:22` and `:59` do `using var client = new HttpClient { BaseAddress = … }` per call (`:25`, `:61`);
+  the obsolete sync `Conect(…, string baseAddress, …)` overloads (`:168`, `:181`) delegate to them.
+- **Effect:** every call opens a new connection pool; sockets linger in `TIME_WAIT` after dispose, which exhausts ephemeral ports under
+  sustained load, and DNS changes are only picked up because nothing is reused.
+- **Expected:** a reused handler (for example one static `SocketsHttpHandler` with `PooledConnectionLifetime`), or a documented
+  deprecation toward the `HttpClient` overloads.
+- **Classification:** an internal shared handler is a defect fix (§R.2). Marking the overloads `[Obsolete]` or removing them is a
+  contract change and needs an ADR plus a `DEPRECATIONS.md` entry (Cardinal Rule 5; §R.1 for 1.x → 2.0).
+- **Published impact:** LIKELY YES (same 1.0.5 metadata scan as REL-047).
+- **Covering:** proposed WP-18.
+
+### REL-049: Exceptions written to `Console` or swallowed through `Debug.WriteLine`
+- **Component:** TryCatch, Utilities. **Severity:** MEDIUM (diagnosability, possible sensitive-data exposure, silent partial results).
+  **Status:** STATIC
+- **Source:** finding of open PR #1, not fixed on `main`. ResidualRisks.md §7 listed the TryCatch part as hygiene residue; it is now
+  registered.
+- **Code:**
+  - `TryCatch/TryCatch.cs:42` (`Apply`) and `:102` (`Apply<T>`) call `Console.WriteLine(ex.ToString())` on every caught exception, before
+    the handler runs. Full exception text (messages can contain connection strings, SQL or payload fragments) goes to stdout, bypassing
+    `ILogger` and the redaction used elsewhere (`LoggingBehavior` → `sanitizer.Redact`).
+  - `Utilities/Utilities.cs:284` (`CloneParseId<TIn,TOut>`, `:206`) and `:372` (`CloneParseId(Type, Type, object?)`, `:299`) catch every
+    exception per property and only call `Debug.WriteLine(ex.Message)`, which is compiled out of Release builds. A failed property
+    conversion is silently dropped and the caller gets a partially populated clone.
+- **Expected:** no console output from library code; failures either surface (exception or `Outcome` failure) or go to an injected logger.
+- **Published impact:** TryCatch 1.0.0: LIKELY YES (its assembly references `WriteLine`; metadata only). Utilities 1.0.5: UNKNOWN (its
+  assembly references no `WriteLine`, so the swallow may differ).
+- **Classification:** removing the console write is a defect fix. Making `CloneParseId` fail instead of returning a partial clone changes
+  observable behavior beyond wrong → correct for callers that rely on best-effort cloning: treat it as a contract change (§R.2 "when
+  unsure") unless the ADR for WP-18 decides otherwise.
+- **Covering:** proposed WP-18 (TryCatch and Utilities parts). Note: EF and Dapper reference TryCatch 1.0.0 from NuGet (ResidualRisks.md §7).
+
+### REL-050: EF grouped analytics binds the wrong `Enumerable` aggregation overloads
+- **Component:** EF provider, analytics (`IAnalyticsSpecification`, obsolete, removal V15). **Severity:** HIGH (grouped Max/Min cannot
+  work; grouped Sum/Avg only work for `int` selectors; fails loudly, not silently). **Status:** STATIC, plus an EXECUTED reflection
+  check outside the harness.
+- **Source:** finding of open PR #3 (2026-04-20), not fixed on `main`.
+- **Code:** `EntityFramework/CompiledQueries/Analytics/AnalyticsQueryBuilder.cs:34-35` (`GetEnumerableMethod`) takes
+  `typeof(Enumerable).GetMethods().First(m => m.Name == name && m.GetParameters().Length == 2)`, cached at `:38-41`.
+  `BuildAggregationWithSelector` (`:155-156`) calls `MakeGenericMethod(elementType)` and `Expression.Call(groupingParam, selector)`.
+  Reached through `BuildGroupByQueryTyped` (`:63-75`, via `MethodInfo.Invoke`) and `BuildAggregationExpression` (`:128-131`).
+  Scalar (non-grouped) aggregations use other code (`AutoCompiledSpecificationExecutor.cs:215-216`, `SpecificationEvaluator.cs:220-221`).
+- **Executed check (scratch console app, .NET SDK 10.0.103, deleted afterwards):** the same selection and call shape, element type
+  `Row(decimal Amount, int Qty)`:
+  - `Sum` → `Int32 Sum[TSource](IEnumerable<TSource>, Func<TSource,Int32>)`: `Qty` OK; `Amount` → `ArgumentException`
+    (`Func<Row,Decimal>` cannot be used for `Func<Row,Int32>`). `Average` behaves the same.
+  - `Max` → `TSource Max[TSource](IEnumerable<TSource>, IComparer<TSource>)`: both selectors → `ArgumentException`
+    (cannot be used for `IComparer<Row>`). `Min` behaves the same.
+  - This proves the overload selection on the current runtime, not the end-to-end EF behavior (not run through a provider; the exception
+    arrives wrapped in `TargetInvocationException` from `:75`). End-to-end reachability is masked by REL-001/REL-002.
+- **Expected:** overloads bound by selector result type (and `Max/Min<TSource,TResult>(IEnumerable<TSource>, Func<TSource,TResult>)`).
+- **Published impact:** UNKNOWN. EF 1.0.5 contains `AnalyticsQueryBuilder.BuildAggregationWithSelector` but with compiler-generated
+  lambdas, so it is a different implementation.
+- **Existing tests:** none for this builder; PR #2/#3 tests are not on `main`.
+- **Covering:** none today. FS-REL-03-EF-QUERY lists analytics specifications as out of scope, so this is not WP-03. Proposed:
+  **WP-19 FS-REL-19-EF-ANALYTICS** (WorkPackages.md §2), after WP-02 so the repro runs through real composition.
 
 ### REL-F01: EF.Tests did not compile (`Ignore<DomainError>` vs `Ignore<Error>`)
 - **Status:** FIXED (EXECUTED: the project builds; 108/108 pass). Fixed in the PR #5 follow-up (dead line removed).

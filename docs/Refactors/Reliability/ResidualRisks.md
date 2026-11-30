@@ -2,7 +2,8 @@
 
 ## 1. Defects not yet executed (STATIC only)
 
-These 13 entries rest on code reading alone: REL-005, 011, 033, 034, 035, 037, 038, 039, 040, 041, 042, 044, 045. Each is assigned
+These 17 entries rest on code reading alone: REL-005, 011, 033, 034, 035, 037, 038, 039, 040, 041, 042, 044, 045, 047, 048, 049, 050
+(REL-050 also has an executed reflection check outside the harness). Each is assigned
 to a WP whose first step is an executed repro. If a repro does not reproduce, the entry is downgraded (§A4). REL-032 is CANNOT RUN
 until REL-025 is fixed.
 
@@ -56,7 +57,7 @@ Once a mask is removed, new defects are likely. The register must be revisited a
 | Risk | Detail | Mitigation |
 |---|---|---|
 | No required checks on `main` | `gh api …/branches/main/protection` returns 404. §5 "every new test runs in a required CI job" cannot be satisfied | Maintainer decision: enable branch protection (README §Decisions) |
-| Gate 5 has no test filter | `ctx.py:490-491`. Quarantined repros in the `.sln` would fail every Gate 5 (conflicts with §R.5) | ctx.py change in WorkPackages.md §1.3, which needs authorization |
+| Gate 5 has no test filter | `ctx.py:490-491`. Quarantined repros in the `.sln` would fail every Gate 5 (conflicts with §R.5) | Made by the maintainer; under review as PR #15 (`pipeline/gate5-knowndefect-filter`), filter semantics EXECUTED-verified |
 | QGS fails on every main push | The baseline refresh is refused (score 35.16 < 36.45) on every visible main run. The baseline cannot advance | Reported as a governance defect; not fixed (out of scope). It does not block Gate 5, which uses a temporary copy |
 | Release dry run "green" while blocked | `ci.yml:421-431` treats preflight exit 2 as a pass | RELEASE-GATE-001 proposal |
 | §R.7 not mechanically enforced | The preflight does not read the register | RELEASE-GATE-001 proposal |
@@ -66,7 +67,7 @@ Once a mask is removed, new defects are likely. The register must be revisited a
 
 ## 7. Hygiene residue (not registered as defects)
 
-- `TryCatch.cs:39-50` writes to `Console` and swallows when no handler is set. EF and Dapper reference TryCatch 1.0.0 from NuGet,
+- `TryCatch.cs:39-50` writes to `Console` and swallows when no handler is set (the `Console` write is now registered as REL-049). EF and Dapper reference TryCatch 1.0.0 from NuGet,
   which pulls Newtonsoft.Json into the providers transitively (§F.3). TryCatch is unused in provider code (STATIC).
 - `Utilities.cs:97,125-140,931` contains bare `catch { }` blocks (STATIC).
 - `EfErrorTranslator.cs:30-31` uses `throw exception;`, which resets the stack trace (STATIC).
