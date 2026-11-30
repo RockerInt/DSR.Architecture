@@ -26,6 +26,9 @@ bypass the cache. They are counted, never collided. The canonicalizer is the cro
 - **B. Cacheable types are read models.** The decorator caches only types with a serialization contract. Aggregates are cached
   through an explicit `ICacheSerializer<T>`, or a projection (`ListAsync<TProjected>`). Entities without one are passed through
   uncached, with a one-time warning and a metric, never a failure. **Recommended.**
+  - *Cross-reference (2026-11-30):* ADR-REL-013 registers caching as `.AddRepository<TId,T>().WithCaching()` on the provider
+    builder and relies on this option: an aggregate without `ICacheSerializer<T>` passes through uncached (warning + metric);
+    `WithCaching()` on it is not a registration or build error.
 - **C. Stop exposing `Validator` as public state on `AggregateRoot`** (`[JsonIgnore]` or a non-public property). This touches the
   §R.6 rule "Validator.Against / Validator exposed on AggregateRoot" and a published Domain type.
 

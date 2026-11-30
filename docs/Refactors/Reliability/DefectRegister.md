@@ -1,6 +1,6 @@
 # Defect Register: Reliability Recovery
 
-Commit for every entry: `267a56b`. Harness root: `../dsr-reliability-harness/` (abbreviated `H/`).
+Commit for every entry: `267a56b`. Harness root: `../dsr-reliability-harness/` (abbreviated `H/`; local git repository, no remote; snapshot commit `b7cd399` (2026-11-30), which includes `Harness.PublishedMongo`).
 
 **Status:**
 - **REPRODUCES**: an executed repro fails on the current commit.
@@ -31,13 +31,13 @@ infrastructure. Entries resting on one line only are marked STATIC.
 
 | ID | Component | Severity | Status | Published impact |
 |---|---|---|---|---|
-| REL-001 | Composition: open-generic arity (EF/Mongo/Dapper) | CRITICAL | REPRODUCES | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 UNKNOWN; Dapper NO (unpublished) |
+| REL-001 | Composition: open-generic arity (EF/Mongo/Dapper) | CRITICAL | REPRODUCES | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 NO (EXECUTED 2026-11-30: API absent, see entry); Dapper NO (unpublished) |
 | REL-002 | EF default read path: sync query, result discarded, failure | CRITICAL | REPRODUCES | YES (EF 1.0.5: failure with 0 errors) |
 | REL-003 | EF non-string literals fail at any complexity | CRITICAL | REPRODUCES | YES (masked: 1.0.5 fails every spec) |
 | REL-004 | Captured variables (EF value baking; Dapper closures) | HIGH | REPRODUCES (Dapper) / CANNOT RUN (EF) | EF UNKNOWN; Dapper NO (unpublished) |
 | REL-005 | EF compiled-query/plan key collisions | HIGH | STATIC | UNKNOWN |
 | REL-006 | EF vs Dapper vs Mongo semantic divergence (ordering, RemoveAsync(spec)) | HIGH | REPRODUCES | EF UNKNOWN; Dapper NO |
-| REL-007 | Null criteria → unrestricted delete (Dapper, Mongo) | CRITICAL | REPRODUCES | Dapper NO (unpublished); Mongo 1.0.7 UNKNOWN |
+| REL-007 | Null criteria → unrestricted delete (Dapper, Mongo) | CRITICAL | REPRODUCES | Dapper NO (unpublished); Mongo 1.0.7 NO (EXECUTED 2026-11-30, see entry) |
 | REL-008 | Unique violation on PostgreSQL → unknown/Critical (EF, Dapper) | HIGH | REPRODUCES | EF UNKNOWN; Dapper NO |
 | REL-009 | Connection failures never transient (EF, Dapper; SQL Server, PostgreSQL) | HIGH | REPRODUCES | EF UNKNOWN; Dapper NO |
 | REL-010 | `AddCompiledQueriesPersistence` fails ValidateOnBuild | HIGH | REPRODUCES | UNKNOWN |
@@ -123,6 +123,11 @@ Seed findings verified FIXED (EXECUTED):
 - **Repro:** `H/Harness.Persistence/Composition/CompositionReproTests.cs` (`EF_AddUnifiedPersistence_*`, `EF_AddReadOnlyPersistence_*`,
   `Dapper_AddUnifiedDapperPersistence_*`, `Mongo_AddUnifiedMongoPersistence_*`, each with `strict: true/false`).
   Published: `H/Harness.Published/PublishedEfTests.cs::Published_EF_AddUnifiedPersistence_Builds`.
+  Published Mongo 1.0.7 (EXECUTED 2026-11-30, `H/Harness.PublishedMongo/PublishedMongoTests.cs`, nuget.org-only cache):
+  1.0.7 has no `AddUnifiedMongoPersistence`, `MongoDbContext` or open-generic repository registration. Its only
+  `IServiceCollection` extension is `Dsr.Architecture.Infrastructure.Persistence` 1.0.8 `AddPersistenceServices(IConfiguration)`,
+  which registers one singleton (`IPersistenceSettings`, factory). `BuildServiceProvider()` succeeds with and without
+  `ValidateOnBuild`/`ValidateScopes`. REL-001 does not apply to published Mongo 1.0.7.
 - **Expected:** `services.AddUnified*Persistence<TCtx>(…)` followed by `BuildServiceProvider()` resolves `IRepository<TId,T>`.
 - **Observed:** `BuildServiceProvider()` throws `ArgumentException: Arity of open generic service type 'IRepository`2[TId,TAggregate]' does
   not equal arity of open generic implementation type 'EFRepository`3[TContext,TId,TAggregate]'`. Identical for
@@ -210,6 +215,14 @@ Seed findings verified FIXED (EXECUTED):
 - **Repro:** `DapperReproTests.cs::Dapper_RemoveAsync_NullCriteria_*`, `Dapper_RemoveRangeAsync_NullCriteria_*` (SQL Server, PostgreSQL),
   `MongoReproTests.cs::Mongo_RemoveRangeAsync_NullCriteria_*`, `Mongo_RemoveAsync_NullCriteria_*`.
   Control: `EfReproTests.cs::EF_RemoveAsync_NullCriteria_DoesNotDeleteEverything` (passes).
+  Published Mongo 1.0.7 (EXECUTED 2026-11-30, `H/Harness.PublishedMongo/PublishedMongoDeleteTests.cs`, nuget.org-only cache,
+  mongo:7.0.14 replica set via the harness container setup): the delete-by-criteria path exists
+  (`MongoRepository<T>.Remove/RemoveRange/RemoveAsync/RemoveRangeAsync(Expression<Func<T,bool>>)`).
+  `RemoveRangeAsync(null)` and `RemoveAsync(null)` throw `ArgumentNullException (Parameter 'filter')`, documents 4 → 4.
+  Control `RemoveRangeAsync(x => x.CustomerId == "C1")` → 4 → 3. REL-007 does not apply to published Mongo 1.0.7.
+  Deviation: with default driver conventions no 1.0.7 repository over `MongoEntity` can be constructed (`BsonSerializationException`,
+  `Entity`/`Entity<ObjectId>`/`MongoEntity` all declare `Id`/`Enable`); the harness maps the two base classes with no members.
+  The sync `Remove`/`RemoveRange` overloads were not executed.
 - **Observed:**
   - Dapper `RemoveAsync(null)` and `RemoveRangeAsync(null)` → **Success, table emptied (4 → 0)** on both dialects.
   - Mongo `RemoveRangeAsync(null)` → Success, collection emptied (4 → 0).
@@ -489,7 +502,7 @@ Seed findings verified FIXED (EXECUTED):
   - `AddMongoPersistenceWithOutbox` (`Mongo/DependencyInjection.cs:141`) registers the singleton hosted `IndexInitializer<TContext>`, which takes the scoped `TContext` (`Indexing/IndexInitializer.cs:40`).
   - `IOutboxMessageHandler` has no implementation (`Outbox/OutboxDispatcher.cs:59,156`).
   - Index creation failure is log-only (`IndexInitializer.cs:122-127`).
-- **Covering:** FS-REL-08-MONGO-UOW.
+- **Covering:** FS-REL-02-COMPOSITION (registration parts, ADR-REL-013); ADR-REL-011 (index-creation failure visibility). Was FS-REL-08-MONGO-UOW; reassigned 2026-11-30 to match WorkPackages.md WP-02.
 
 ### REL-043: Packaging integrity
 - **Component:** release. **Severity:** HIGH. **Status:** REPRODUCES (EXECUTED)

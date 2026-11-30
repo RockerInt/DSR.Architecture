@@ -3,8 +3,8 @@
 - **Status:** Proposed (Phase A draft). Not accepted. Acceptance by the maintainer is required (CLAUDE.md §R.2).
 - **Date:** 2026-11-29
 - **Recovery program:** docs/Refactors/Reliability/
-- **Defects:** REL-002 (sync part), REL-034, REL-035, REL-040, REL-045
-- **Affected packages:** Persistence.EntityFramework, Persistence.Dapper, Infrastructure.EDA, EDA providers, Caching
+- **Defects:** REL-002 (sync part), REL-034, REL-035, REL-040, REL-045; REL-042 (index-creation failure visibility only; assigned 2026-11-30 by ADR-REL-013's revision, decisions unchanged)
+- **Affected packages:** Persistence.EntityFramework, Persistence.Dapper, Infrastructure.EDA, EDA providers, Caching; Persistence.Mongo (REL-042 index initializer, added 2026-11-30)
 - **Public-API impact:** Additive: `IHealthCheck` registrations, metrics. No signature removal.
 - **ApiCompat classification:** Additive.
 - **Must land before 2.0:** Recommended.

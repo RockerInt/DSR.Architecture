@@ -451,6 +451,24 @@ target version, and status.
   (a dump format version bump), or to keep the limitation documented in the release plan.
 - **Status:** Open
 
+### ADR-012-REV: Revise ADR-REL-012's 1.x deprecation and version plan
+- **Priority:** High
+- **Category:** Release planning (recovery, ADR-REL-012)
+- **Finding:** ADR-REL-012 recommends deprecating Mongo 1.0.x because of REL-001, but REL-001 and REL-007 do not
+  reproduce on published Mongo 1.0.7 (EXECUTED 2026-11-30, DefectRegister; harness snapshot `b7cd399`).
+  1.0.7 has no `AddUnifiedMongoPersistence`.
+- **Inputs for the revision:**
+  - (a) List every `Dsr.*` package ID published on nuget.org by this account against the packages present in the
+    repository, flagging orphans in both directions (published but no longer in the repo, e.g.
+    `Dsr.Architecture.Infrastructure.Persistence` 1.0.8; in the repo but never published).
+  - (b) Mongo 1.0.7 is a different design (`MongoRepository<T>`, `MongoEntity`, `IPersistenceSettings`) that depends on
+    `Dsr.Architecture.Infrastructure.Persistence` 1.0.8, not `Persistence.Abstractions`. It shares no API with the
+    repository's Mongo design, so any Mongo release from the repository is 2.0.0; the csproj `<Version>` 1.1.0 is wrong.
+  - (c) Any 1.0.x deprecation is worded "superseded by 2.0 (different API)" and applied at the 2.0 release, not
+    "broken". EF 1.0.5 keeps its EXECUTED REL-001/002/003 evidence.
+- **Next step:** amend ADR-REL-012 (stays Proposed) with the inputs above for maintainer review.
+- **Status:** Open
+
 ---
 
 ## Quality Gate & Pipeline Items
