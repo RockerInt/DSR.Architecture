@@ -1,7 +1,7 @@
 # ADR-REL-013: Composition registration model (per-context builders, closed repository registration)
 
 - **Status:** Proposed (Phase A draft). Not accepted. Acceptance by the maintainer is required (CLAUDE.md §R.2).
-- **Date:** 2026-11-29. **Revised:** 2026-11-30 (see Revisions 2026-11-30, (2) and (3)).
+- **Date:** 2026-11-29. **Revised:** 2026-11-30 (see Revisions 2026-11-30, (2), (3) and (4)).
 - **Recovery program:** docs/Refactors/Reliability/
 - **Defects (contract-change parts, decided here):**
   - REL-001: all parts.
@@ -24,7 +24,8 @@
   - Infrastructure.Caching.
   - Infrastructure.EDA (the `IEventContextAccessor` default in `AddEda`).
   - Application (new entry point `AddApplicationPipeline` → `ApplicationPipelineBuilder`; `AddDsrApplication` removed;
-    `AddApplicationServices` (published 1.0.5) restored as `[Obsolete(error: true)]` stubs).
+    `AddApplicationServices` (published 1.0.5) restored as `[Obsolete(error: true)]` stubs; `ApplicationPipelineOptions` loses
+    `UseTransaction`, `UseIdempotency` and `UseDomainEventDispatch`).
   - Persistence.Abstractions (one new public type, `RepositoryRegistration<TId,TAggregate>`, and a new package reference to
     `Microsoft.Extensions.DependencyInjection.Abstractions`).
 - **Change level:** §B L3 (public surface change).
@@ -35,6 +36,8 @@
   - Public types change: `IndexInitializer<TContext>` constructor, Mongo `OutboxDispatcherOptions` name.
   - `AddDsrApplication` (never published) is removed. The published 1.0.5 `AddApplicationServices` overloads return as
     `[Obsolete(error: true)]` stubs. The new `AddApplicationPipeline` makes transactions, idempotency and domain-event dispatch opt-in.
+  - `ApplicationPipelineOptions` loses `UseTransaction`, `UseIdempotency` and `UseDomainEventDispatch`. Its section is bound with
+    `ErrorOnUnknownConfiguration = true`, so a 1.0.5 `appsettings` that still sets those keys fails at startup.
 - **ApiCompat classification:** Breaking. See Versioning.
 - **Must land before 2.0:** Yes (blocks every other WP's composition tests; §R.7).
 
@@ -91,6 +94,24 @@ Status stays **Proposed**. Changes from Revision 2026-11-30 (2):
   `ITransactionalUnitOfWork`), citing DefectRegister REL-037 (EXECUTED 2026-11-30).
 - **The name `ApplicationPipelineBuilder`** is accepted as written.
 - **Consequences:** the open question about `AddApplicationServices` is replaced by this decision.
+
+## Revision 2026-11-30 (4)
+Status stays **Proposed**. Changes from Revision 2026-11-30 (3):
+- **`ApplicationPipelineOptions` in 2.0** loses `UseTransaction`, `UseIdempotency` and `UseDomainEventDispatch`.
+  - The builder opt-ins (`.AddTransactions()`, `.AddIdempotency()`, `.AddDomainEventDispatch()`) are the only source of truth
+    (§F.7). A flag next to an opt-in would be a second switch for the same behavior.
+  - The flags for default-on behaviors stay: `UseValidation`, `UseAuthorization`, `UseLogging`, `UseMetrics`, `UseExceptionHandling`.
+- **`AddApplicationPipeline` binds `Application:Pipeline` with `BinderOptions.ErrorOnUnknownConfiguration = true`**, so an
+  unknown key fails at startup.
+  - If the unknown key is one of the three removed flags, the exception message names the replacing opt-in, for example
+    `"UseTransaction was removed in 2.0; call .AddTransactions() on AddApplicationPipeline(...)"`.
+  - **Reason:** the default binder ignores unknown keys. A 1.0.5 `appsettings` with `"UseTransaction": true` would otherwise be
+    silently ignored, and since 2.0 registers `TransactionBehavior` only through `.AddTransactions()`, that is a silent loss of
+    commits.
+  - See "Options binding" under "`ITransactionalUnitOfWork` and Application behaviors".
+- **The compiler message constant** for the `AddApplicationServices` stubs is replaced by a shorter one. The provider list
+  (EF multi-context, Dapper, Mongo after WP-08) stays in the release notes.
+- **The release-notes migration section** adds the `appsettings` change, with a before/after snippet.
 
 ## Why an ADR is needed (RootCauses H3)
 REL-001 cannot be fixed by a one-line change. `IRepository<TId,TAggregate>` cannot be mapped to
@@ -210,11 +231,12 @@ This replaces three different shapes in the current code:
           => throw new NotSupportedException(Message);
       ```
     - The second overload is possible because `ApplicationPipelineOptions` still exists in the same namespace
-      (`Application/Settings/ApplicationPipelineOptions.cs:7`). It now has `init`-only properties and two more flags, but any
-      1.0.5 call site hits the obsolete error first.
+      (`Application/Settings/ApplicationPipelineOptions.cs:7`). In 2.0 it has `init`-only properties and no longer has the three
+      opt-in flags (Revision 2026-11-30 (4)), but any 1.0.5 call site hits the obsolete error first.
     - The stubs never keep the old name with changed semantics: they cannot be called.
-    - **`Message`** (one constant, kept short enough for a compiler error):
-      `"AddApplicationServices was removed in 2.0. 1.0.5 committed through your registered Domain IUnitOfWork; 2.0 commits only after services.AddApplicationPipeline(configuration, assemblies).AddTransactions(), through the ITransactionalUnitOfWork a provider builder registers (EF multi-context or Dapper; Mongo after WP-08). See the 2.0 release notes (REL-037)."`
+    - **`Message`** (one constant, kept short enough for a compiler error; replaced by Revision 2026-11-30 (4)):
+      `"AddApplicationServices was removed in 2.0. Use services.AddApplicationPipeline(configuration, assemblies).AddTransactions(). Transactions now commit through a provider's ITransactionalUnitOfWork, not your Domain IUnitOfWork. See the 2.0 release notes (REL-037)."`
+    - The provider list (EF multi-context or Dapper; Mongo after WP-08) is in the release notes, not in the message.
   - **Release-notes migration section (Application)** carries the detail:
     - **In 1.0.5:** `AddApplicationServices()` registered `TransactionBehavior` by default (`UseTransaction = true`), and it
       committed through the consumer-registered `Dsr.Architecture.Domain.Abstractions.Repositories.IUnitOfWork` (`CompleteAsync`).
@@ -228,6 +250,35 @@ This replaces three different shapes in the current code:
       - A consumer-registered Domain `IUnitOfWork` no longer causes commits.
     - Idempotency and domain-event dispatch are likewise opt-in (`.AddIdempotency()`, `.AddDomainEventDispatch()`).
     - A migration snippet from `AddApplicationServices(o => …)` to `AddApplicationPipeline(…)` plus opt-ins.
+    - **`appsettings` change (Revision 2026-11-30 (4)):** remove `UseTransaction`, `UseIdempotency` and `UseDomainEventDispatch`
+      from `Application:Pipeline` and call the matching opt-ins instead. Startup fails while any of the three keys remains,
+      whatever its value, with a message naming the opt-in. Any other unknown key in the section also fails startup.
+
+      Before (1.0.5):
+      ```json
+      "Application": {
+        "Pipeline": {
+          "UseLogging": true,
+          "UseTransaction": true,
+          "UseIdempotency": true,
+          "UseDomainEventDispatch": true
+        }
+      }
+      ```
+      After (2.0):
+      ```json
+      "Application": {
+        "Pipeline": {
+          "UseLogging": true
+        }
+      }
+      ```
+      ```csharp
+      services.AddApplicationPipeline(configuration, assemblies)
+          .AddTransactions()
+          .AddIdempotency()
+          .AddDomainEventDispatch();
+      ```
   - **New entry point:** `services.AddApplicationPipeline(IConfiguration configuration, params Assembly[] scanAssemblies)` →
     `ApplicationPipelineBuilder`.
     - Naming follows the persistence builders: `Add<Area>` returns `<Area>Builder` (`AddEfPersistence` → `EfPersistenceBuilder`),
@@ -239,6 +290,30 @@ This replaces three different shapes in the current code:
     registered.
   - **Opt-ins:** `.AddTransactions()` (`TransactionBehavior`), `.AddIdempotency()` (`IdempotencyBehavior`),
     `.AddDomainEventDispatch()` (`DomainEventDispatchBehavior`). Each one returns the builder.
+  - **Options binding (Revision 2026-11-30 (4)):**
+    - `ApplicationPipelineOptions` in 2.0 keeps `SectionName = "Application:Pipeline"` and the flags `UseValidation`,
+      `UseAuthorization`, `UseLogging`, `UseMetrics` and `UseExceptionHandling` (default `true`). `UseTransaction`,
+      `UseIdempotency` and `UseDomainEventDispatch` are removed; the opt-ins are the only source of truth (§F.7).
+    - `AddApplicationPipeline` binds the section with `BinderOptions.ErrorOnUnknownConfiguration = true`.
+    - **Removed keys first.** Before the binder runs, it checks the section's keys (case-insensitive, as configuration keys are)
+      for the three removed flags and throws `InvalidOperationException` naming the replacing opt-in:
+
+      | Key | Message |
+      |---|---|
+      | `UseTransaction` | `UseTransaction was removed in 2.0; call .AddTransactions() on AddApplicationPipeline(...)` |
+      | `UseIdempotency` | `UseIdempotency was removed in 2.0; call .AddIdempotency() on AddApplicationPipeline(...)` |
+      | `UseDomainEventDispatch` | `UseDomainEventDispatch was removed in 2.0; call .AddDomainEventDispatch() on AddApplicationPipeline(...)` |
+
+      - The check is on presence, not value: `"UseTransaction": false` fails too, because the key shows unmigrated configuration.
+      - If several removed keys are present, the message names each one.
+      - This check exists because the binder's own unknown-key error does not name the replacement.
+    - **Other unknown keys** fail with the binder's own `InvalidOperationException`, which names the key.
+    - **When it fails:** `services.Configure<T>(section, …)` binds lazily, on the first `IOptions<T>` resolution, which would move
+      the failure to the first `Send`. So `AddApplicationPipeline` binds eagerly when it is called, from the `IConfiguration` it
+      receives, and registers the bound instance. The exception is thrown during host composition, before the container is built.
+    - **Reason:** the default binder ignores unknown keys. A 1.0.5 `appsettings` with `"UseTransaction": true` would otherwise be
+      silently ignored, and 2.0 registers `TransactionBehavior` only through `.AddTransactions()`: a silent loss of commits.
+    - `ErrorOnUnknownConfiguration` applies to `Application:Pipeline` only.
   - **Validation probes (lifetimes):**
     - Each opt-in also registers one closed, **scoped**, internal probe type whose constructor takes that behavior's dependencies:
       - `TransactionProbe(ITransactionalUnitOfWork, IDomainEventCollector)`;
@@ -373,6 +448,10 @@ public sealed class RepositoryRegistration<TId, TAggregate>
     error naming `ITransactionalUnitOfWork`. WP-08 inverts this test.
   - Each opt-in without its dependency fails `ValidateOnBuild`.
   - Each opt-in with its dependency registered as scoped passes `ValidateOnBuild` + `ValidateScopes`.
+- Required options-binding tests (Revision 2026-11-30 (4)):
+  - For each removed key (`UseTransaction`, `UseIdempotency`, `UseDomainEventDispatch`) in `Application:Pipeline`,
+    `AddApplicationPipeline` throws `InvalidOperationException` whose message names the replacing opt-in.
+  - An arbitrary unknown key in `Application:Pipeline` fails startup.
 
 ### Deferred: possible additive minor after 2.0
 Option 3 (model scanning, e.g. EF `.AddRepositoriesFromModel()`) is not part of 2.0. If wanted, it can come later as an additive
@@ -423,6 +502,8 @@ first (see prerequisites).
   - Release notes carry the migration snippets, which match the `[Obsolete]` messages.
   - Application 1.0.5 consumers calling `AddApplicationServices` (either overload) get a compiler error carrying the migration
     message. The detail on the changed transaction source is in the release notes.
+  - Application 1.0.5 `appsettings` that set `UseTransaction`, `UseIdempotency` or `UseDomainEventDispatch` fail at startup with a
+    message naming the opt-in. Any other unknown key in `Application:Pipeline` also fails startup, where 1.0.5 ignored it.
 - One explicit line per aggregate. Composition becomes checkable by `ValidateOnBuild`, and every README snippet runs in CI.
 - `AddDsrApplication` is removed, and `AddApplicationServices` is a compile error with a migration message.
   `AddApplicationPipeline` registers transaction, idempotency and domain-event behaviors only on opt-in, so the change is a
