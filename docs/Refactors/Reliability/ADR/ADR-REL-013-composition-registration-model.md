@@ -1,7 +1,7 @@
 # ADR-REL-013: Composition registration model (per-context builders, closed repository registration)
 
 - **Status:** Proposed (Phase A draft). Not accepted. Acceptance by the maintainer is required (CLAUDE.md §R.2).
-- **Date:** 2026-11-29. **Revised:** 2026-11-30 (see Revision 2026-11-30 and Revision 2026-11-30 (2)).
+- **Date:** 2026-11-29. **Revised:** 2026-11-30 (see Revisions 2026-11-30, (2) and (3)).
 - **Recovery program:** docs/Refactors/Reliability/
 - **Defects (contract-change parts, decided here):**
   - REL-001: all parts.
@@ -23,7 +23,8 @@
   - Persistence.EntityFramework, Persistence.Mongo, Persistence.Dapper.
   - Infrastructure.Caching.
   - Infrastructure.EDA (the `IEventContextAccessor` default in `AddEda`).
-  - Application (new entry point `AddApplicationPipeline` → `ApplicationPipelineBuilder`; `AddDsrApplication` obsolete).
+  - Application (new entry point `AddApplicationPipeline` → `ApplicationPipelineBuilder`; `AddDsrApplication` removed;
+    `AddApplicationServices` (published 1.0.5) restored as `[Obsolete(error: true)]` stubs).
   - Persistence.Abstractions (one new public type, `RepositoryRegistration<TId,TAggregate>`, and a new package reference to
     `Microsoft.Extensions.DependencyInjection.Abstractions`).
 - **Change level:** §B L3 (public surface change).
@@ -32,8 +33,8 @@
   - Old EF registration methods (published 1.0.5) become `[Obsolete(error: true)]`; old Mongo, Dapper and Caching
     registration methods (never published) are removed.
   - Public types change: `IndexInitializer<TContext>` constructor, Mongo `OutboxDispatcherOptions` name.
-  - `AddDsrApplication` becomes `[Obsolete(error: true)]`; the new `AddApplicationPipeline` makes transactions, idempotency
-    and domain-event dispatch opt-in.
+  - `AddDsrApplication` (never published) is removed. The published 1.0.5 `AddApplicationServices` overloads return as
+    `[Obsolete(error: true)]` stubs. The new `AddApplicationPipeline` makes transactions, idempotency and domain-event dispatch opt-in.
 - **ApiCompat classification:** Breaking. See Versioning.
 - **Must land before 2.0:** Yes (blocks every other WP's composition tests; §R.7).
 
@@ -64,7 +65,7 @@ Status stays **Proposed**. Changes from the 2026-11-29 draft:
 ## Revision 2026-11-30 (2)
 Status stays **Proposed**. Changes from Revision 2026-11-30:
 - **Application:**
-  - `AddDsrApplication` becomes `[Obsolete(error: true)]` instead of changing its defaults.
+  - `AddDsrApplication` becomes `[Obsolete(error: true)]` instead of changing its defaults (superseded by Revision 2026-11-30 (3): removed).
   - A new entry point `AddApplicationPipeline(…)` returns `ApplicationPipelineBuilder`.
   - The decision cites the published Application 1.0.5 evidence (DefectRegister REL-037, EXECUTED 2026-11-30).
 - **Old methods:**
@@ -77,6 +78,19 @@ Status stays **Proposed**. Changes from Revision 2026-11-30:
   a composition test asserts it.
 - **Caching:** refers to "the accepted option of ADR-REL-004" instead of assuming option B. Option B's behavior stays the current
   proposal.
+
+## Revision 2026-11-30 (3)
+Status stays **Proposed**. Changes from Revision 2026-11-30 (2):
+- **`AddDsrApplication`** (never published) is **removed** at 2.0, like the Mongo, Dapper and Caching methods (§R.1). The
+  "obsolete by maintainer decision" text is withdrawn.
+- **`AddApplicationServices`** (the published 1.0.5 name) returns as `[Obsolete(error: true)]` stubs, removed in 3.0.
+  - `ApplicationPipelineOptions` still exists (`Application/Settings/ApplicationPipelineOptions.cs:7`, same namespace as 1.0.5),
+    so **both** 1.0.5 overloads are shipped.
+  - Their bodies throw `NotSupportedException` with the same message.
+- **Message and release notes** state how the transaction source changed (1.0.5 `IUnitOfWork` → 2.0 forwarded
+  `ITransactionalUnitOfWork`), citing DefectRegister REL-037 (EXECUTED 2026-11-30).
+- **The name `ApplicationPipelineBuilder`** is accepted as written.
+- **Consequences:** the open question about `AddApplicationServices` is replaced by this decision.
 
 ## Why an ADR is needed (RootCauses H3)
 REL-001 cannot be fixed by a one-line change. `IRepository<TId,TAggregate>` cannot be mapped to
@@ -181,13 +195,39 @@ This replaces three different shapes in the current code:
     - With a consumer `IUnitOfWork`, one `Send` ran the handler and called `CompleteAsync` once, so the behavior committed.
     - A consumer moving to a same-named method whose default no longer registers the behavior would compile, build and run, and
       silently stop committing.
-  - **Decision:**
-    - `AddDsrApplication` becomes `[Obsolete(error: true)]`. Its message reads: `"Transactions, idempotency and domain-event
-      dispatch are now opt-in. Use services.AddApplicationPipeline(configuration, assemblies).AddTransactions().AddIdempotency()
-      .AddDomainEventDispatch(); see the 2.0 release notes."` It is removed in 3.0 (`DEPRECATIONS.md`).
-    - The rule "an old name is never kept with changed semantics" applies.
-    - `AddDsrApplication` itself was never published; 1.0.5's name is `AddApplicationServices`. It is made obsolete rather than
-      removed by maintainer decision (2026-11-30), although §R.1 would allow removal.
+  - **Decision (Revision 2026-11-30 (3)):**
+    - `AddDsrApplication` was never published (1.0.5's name is `AddApplicationServices`). It is **removed** at 2.0 (§R.1),
+      like the unpublished Mongo, Dapper and Caching methods.
+    - The published 1.0.5 overloads return as **`[Obsolete(error: true)]` stubs**, removed in 3.0 (`DEPRECATIONS.md` entry):
+      ```csharp
+      [Obsolete(Message, error: true)]
+      public static IServiceCollection AddApplicationServices(this IServiceCollection services)
+          => throw new NotSupportedException(Message);
+
+      [Obsolete(Message, error: true)]
+      public static IServiceCollection AddApplicationServices(
+          this IServiceCollection services, Action<ApplicationPipelineOptions> configure)
+          => throw new NotSupportedException(Message);
+      ```
+    - The second overload is possible because `ApplicationPipelineOptions` still exists in the same namespace
+      (`Application/Settings/ApplicationPipelineOptions.cs:7`). It now has `init`-only properties and two more flags, but any
+      1.0.5 call site hits the obsolete error first.
+    - The stubs never keep the old name with changed semantics: they cannot be called.
+    - **`Message`** (one constant, kept short enough for a compiler error):
+      `"AddApplicationServices was removed in 2.0. 1.0.5 committed through your registered Domain IUnitOfWork; 2.0 commits only after services.AddApplicationPipeline(configuration, assemblies).AddTransactions(), through the ITransactionalUnitOfWork a provider builder registers (EF multi-context or Dapper; Mongo after WP-08). See the 2.0 release notes (REL-037)."`
+  - **Release-notes migration section (Application)** carries the detail:
+    - **In 1.0.5:** `AddApplicationServices()` registered `TransactionBehavior` by default (`UseTransaction = true`), and it
+      committed through the consumer-registered `Dsr.Architecture.Domain.Abstractions.Repositories.IUnitOfWork` (`CompleteAsync`).
+      Without that registration, `Send` threw `InvalidOperationException` (DefectRegister REL-037, EXECUTED 2026-11-30).
+    - **In 2.0:**
+      - `TransactionBehavior` depends on `Dsr.Architecture.Persistence.Abstractions.ITransactionalUnitOfWork`, which a provider
+        builder forwards. Domain's `IUnitOfWork` is no longer used.
+      - Transactions run only after `services.AddApplicationPipeline(configuration, assemblies).AddTransactions()` **and** with
+        a provider that registers one: EF with `.EnlistInMultiContextUnitOfWork()`, or Dapper. Mongo is supported after WP-08;
+        until then `.AddTransactions()` with Mongo fails `ValidateOnBuild`.
+      - A consumer-registered Domain `IUnitOfWork` no longer causes commits.
+    - Idempotency and domain-event dispatch are likewise opt-in (`.AddIdempotency()`, `.AddDomainEventDispatch()`).
+    - A migration snippet from `AddApplicationServices(o => …)` to `AddApplicationPipeline(…)` plus opt-ins.
   - **New entry point:** `services.AddApplicationPipeline(IConfiguration configuration, params Assembly[] scanAssemblies)` →
     `ApplicationPipelineBuilder`.
     - Naming follows the persistence builders: `Add<Area>` returns `<Area>Builder` (`AddEfPersistence` → `EfPersistenceBuilder`),
@@ -256,7 +296,9 @@ This replaces three different shapes in the current code:
   | Caching | `AddCachedReadRepository<TId,TAggregate>` |
 
   Published Mongo 1.0.7 has none of these methods (DefectRegister REL-001, EXECUTED 2026-11-30).
-- **Application:** see "`ITransactionalUnitOfWork` and Application behaviors".
+- **Application:** `AddDsrApplication` (never published) is removed at 2.0. The published 1.0.5 `AddApplicationServices`
+  overloads are `[Obsolete(error: true)]` stubs that throw `NotSupportedException`, removed in 3.0. See "`ITransactionalUnitOfWork`
+  and Application behaviors".
 
 ### Unregistered repository (3e)
 - Nothing custom.
@@ -379,10 +421,11 @@ first (see prerequisites).
   - EF 1.0.5 consumers move to `AddEfPersistence<TContext>(…).AddRepository<…>()`.
   - Mongo 1.0.7 consumers move to a different design in any case.
   - Release notes carry the migration snippets, which match the `[Obsolete]` messages.
-  - Application 1.0.5 consumers call `AddApplicationServices`, which this repository no longer has, so they get a plain
-    compile error. Whether to also ship `AddApplicationServices` as `[Obsolete(error: true)]` with the same message is an open
-    question for the maintainer.
+  - Application 1.0.5 consumers calling `AddApplicationServices` (either overload) get a compiler error carrying the migration
+    message. The detail on the changed transaction source is in the release notes.
 - One explicit line per aggregate. Composition becomes checkable by `ValidateOnBuild`, and every README snippet runs in CI.
-- `AddDsrApplication` is a compile error with a migration message. `AddApplicationPipeline` registers transaction, idempotency and
-  domain-event behaviors only on opt-in, so the change is a visible migration step and never a silent loss of commits.
-- Mongo, Dapper and Caching old registration methods are gone at 2.0. Only EF keeps an obsolete phase.
+- `AddDsrApplication` is removed, and `AddApplicationServices` is a compile error with a migration message.
+  `AddApplicationPipeline` registers transaction, idempotency and domain-event behaviors only on opt-in, so the change is a
+  visible migration step and never a silent loss of commits.
+- Never-published registration methods (Mongo, Dapper, Caching, `AddDsrApplication`) are gone at 2.0. Only published names
+  keep an obsolete phase: the EF methods (1.0.5) and `AddApplicationServices` (Application 1.0.5).
