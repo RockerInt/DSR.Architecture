@@ -152,14 +152,19 @@ approval, and it is revoked the same way when the plan changes.
 python3 .claude/orchestration/scripts/ctx.py qgs-gate [--test-project <path>]...
 ```
 
-with one `--test-project` for every test project outside `src/Dsr.Architecture.sln`
-that the Micro Plan touches (e.g. `tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests`,
-`tests/Dsr.Qgs.Tests`). `qgs-gate` refuses to run before Gate 4 PASS.
+No arguments are needed. `qgs-gate` itself finds every git-tracked test project
+(`*Test.csproj` / `*Tests.csproj`) that is not in `src/Dsr.Architecture.sln` and always runs it,
+whatever the Micro Plan touched. `--test-project <path>` is only for an additional project that
+discovery does not find. Out-of-solution projects are skipped only when listed in
+`GATE5_SKIP_PROJECTS` in `ctx.py`, and each entry needs a recorded reason, which `summary.md`
+prints. If discovery cannot list the solution or the tracked projects, the verdict is `BLOCK`.
+`qgs-gate` refuses to run before Gate 4 PASS.
 
 `qgs-gate` runs, in order, stopping at the first failure:
 
-1. `dotnet build src/Dsr.Architecture.sln -c Release -p:TreatWarningsAsErrors=true`
-2. `dotnet test src/Dsr.Architecture.sln -c Release --no-build`, then `dotnet test <project> -c Release` for each `--test-project`
+1. `dotnet restore src/Dsr.Architecture.sln`, then `dotnet build src/Dsr.Architecture.sln -c Release --no-restore -p:TreatWarningsAsErrors=true`
+2. `dotnet test src/Dsr.Architecture.sln -c Release --no-build`, then `dotnet test <project> -c Release` for each
+   discovered out-of-solution test project and each `--test-project`; all with `--filter "KnownDefect!~REL-"` (CLAUDE.md §R.5)
 3. IEG guard over `git ls-files -- 'src/*.cs'` (exit 0 or 2 continues)
 4. `tools/Dsr.Qgs gate --mode strict --no-persist --json` on a temp copy of `.qgs/`
 
