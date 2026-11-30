@@ -23,7 +23,7 @@
 | 008 Error translation | none (defect fix) | EF, Dapper, Application | yes |
 | 010 Tiers | docs | all | yes |
 | 011 Operational | additive | EF, Dapper, EDA, Kafka, NATS, Caching | yes |
-| 013 Composition | **breaking** (registration model) | EF, Mongo, Dapper, Caching, EDA | yes |
+| 013 Composition | **breaking** (registration model) | EF, Mongo, Dapper, Caching, EDA, Application, Persistence.Abstractions (+1 type) | yes |
 
 Everything above lands before the first 2.0 tag, so that no ADR forces a 3.0 (§R.7).
 
@@ -44,6 +44,8 @@ Everything above lands before the first 2.0 tag, so that no ADR forces a 3.0 (§
 - **Recommendation: (b) together with (a).** The packages cannot work through their documented registration, so deprecation
   prevents new adoption at no cost to existing (non-working) consumers. Option (c) contradicts §R.1, under which nothing is owed to 1.x.
 - Unpublished packages (Dapper, Caching, EDA, Kafka, NATS, Result): release notes only.
+- **Note 2026-11-30:** REL-001 does not reproduce on Mongo 1.0.7 (API absent; see DefectRegister). The Mongo 1.0.x
+  deprecation basis is invalid; pending revision (ARCHITECTURE_BACKLOG.md ADR-012-REV).
 
 ## Open release questions
 - **EventSourcing outside the `.sln` (CORRECTNESS-002):** add it to the `.sln` so CI builds it, tier it *Contracts-only*

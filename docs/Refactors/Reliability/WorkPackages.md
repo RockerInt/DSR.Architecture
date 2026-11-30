@@ -107,6 +107,12 @@ Legend:
 | WP-17 | FS-REL-17-CLAIMS | README and package descriptions aligned with ContractMatrix.md; tiers; stale V1 docs | — | (claims) | all functional WPs; **ADR-REL-010** | no |
 | WP-16 | FS-REL-16-RELEASE-2-0 | 2.0 version plan, preflight CONFLICT bumps, deprecation messages, release notes; no publishing | — | REL-043 | all; **ADR-REL-012**; §R.7 satisfied | n/a |
 
+**WP-02 classification (2026-11-30, ADR-REL-013 revision):** L1 defect fixes inside WP-02 (no public-surface change):
+REL-010, REL-031 (DI part), REL-036 (R1 error text, Kafka validation message). Contract changes decided by ADR-REL-013:
+REL-001, 038, 041 (registration), 036 (default `IEventContextAccessor`, Mongo `OutboxDispatcherOptions` rename), 037
+(registration), 042 (captive `IndexInitializer`, `IOutboxMessageHandler`). Outside WP-02's ADR: REL-041 atomicity claim
+(ADR-REL-007), REL-042 index-failure visibility (ADR-REL-011), REL-037 category loss (ADR-REL-008).
+
 ## 3. Order
 
 Default order (§A9), with deviations justified:
