@@ -75,6 +75,32 @@ public static class BaselineMetaIo
     }
 }
 
+// The single score used on both sides of the baseline ratchet: 'baseline create' and
+// 'baseline update' store it in BaselineMeta.LastScore, and 'baseline update' compares
+// the proposed report with it. Unweighted mean of per-file tier weights
+// (HIGH 1.0, MEDIUM 0.6, LOW 0.3, anything else 0), times 100, rounded to 2 decimals.
+// PR scoring ('qgs pr') keeps its impact-weighted PrScoringEngine; that score is never
+// compared with LastScore (FS-QGS-FORMULA).
+public static class BaselineScore
+{
+    public static double SelfScore(IReadOnlyList<IegFile> files)
+    {
+        if (files.Count == 0) return 100.0;
+        double sum = 0;
+        foreach (var f in files)
+        {
+            sum += f.Tier switch
+            {
+                TierConstants.High => 1.0,
+                TierConstants.Medium => 0.6,
+                TierConstants.Low => 0.3,
+                _ => 0.0
+            };
+        }
+        return Math.Round((sum / files.Count) * 100.0, 2);
+    }
+}
+
 // Pure decision: given the prior meta and the proposed new state, should we
 // allow the baseline to be updated? Encapsulated so tests can pin the rule.
 public static class BaselineDriftRule
@@ -85,6 +111,7 @@ public static class BaselineDriftRule
         BaselineMeta? prior,
         int newNoneCount,
         int downgradeCount,
+        int newGenuineFailureCount,
         double proposedScore)
     {
         var reasons = new List<string>();
@@ -100,6 +127,11 @@ public static class BaselineDriftRule
             allow = false;
             reasons.Add($"refusing update: {downgradeCount} tier downgrade(s) vs baseline");
         }
+        if (newGenuineFailureCount > 0)
+        {
+            allow = false;
+            reasons.Add($"refusing update: {newGenuineFailureCount} new genuine failure(s) vs baseline");
+        }
         if (prior is not null && proposedScore < prior.LastScore)
         {
             allow = false;
@@ -107,7 +139,11 @@ public static class BaselineDriftRule
         }
 
         if (allow && reasons.Count == 0)
-            reasons.Add("allow update: no regressions vs prior baseline");
+        {
+            reasons.Add(prior is null
+                ? "allow update: no regressions (no prior meta)"
+                : $"allow update: no regressions vs prior baseline (proposed score {proposedScore:F2} >= prior {prior.LastScore:F2})");
+        }
 
         return new Decision(allow, reasons);
     }

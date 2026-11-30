@@ -50,6 +50,8 @@ with this file. In this repository:
   (`pr --base origin/main` for PR scoring). It reads `.qgs/baseline.json` and
   `docs/Claude/IEGv2-report.json`, which `dotnet run --project tools/Dsr.Ieg` produces.
   The baseline is updated only by CI on green `main`; never edit it by hand.
+  QGS drops files named exactly `GlobalSuppressions.cs` (attribute-only, always NONE) from
+  the IEG report it reads (`IegReportExclusions`); `gate` and `baseline` print the count.
 - Result surface: declared in `src/Dsr.Architecture.Result/PublicAPI.Shipped.txt` and
   `PublicAPI.Unshipped.txt` (PublicApiAnalyzers). RS0016/RS0017 are build errors, so any
   surface change edits those files in the same PR as a signed-off change;
