@@ -88,7 +88,7 @@ Legend:
 | WP | FeatureSpec | Scope (owned components) | Root causes | Defects closed | Prerequisites | API? |
 |---|---|---|---|---|---|---|
 | WP-01 | FS-REL-01-HARNESS | Conformance projects (§1), quarantine mechanism, known-defects job, CI filters, controls, import of harness repros, Kafka test project skeleton, Dapper test traceability | H4 | none (quarantines all); resolves the QGS `NO_TEST_PROJECT` suppressions (2027-02-28) | ctx.py filter change authorized by the maintainer | no |
-| WP-02 | FS-REL-02-COMPOSITION | Registration extensions EF/Mongo/Dapper/Caching/EDA/NATS; `ValidationMode`; `IDbContextAccessor`; `ITransactionalUnitOfWork` registration; Mongo outbox composition | H3 | REL-001, 010, 031 (DI part), 036, 037 (registration), 038, 041, 042 | WP-01; **ADR-REL-013** | **yes (breaking)** |
+| WP-02 | FS-REL-02-COMPOSITION | Registration extensions EF/Mongo/Dapper/Caching/EDA/NATS; `ValidationMode`; `IDbContextAccessor`; `ITransactionalUnitOfWork` registration; Mongo outbox composition | H3 | REL-001, 010, 031 (DI part), 036, 037 (registration), 038, 041, 042 | WP-01 (open); **ADR-REL-013** (accepted 2026-11-30: satisfied) | **yes (breaking)** |
 | WP-03 | FS-REL-03-EF-QUERY | EF compiled-query factory, fingerprint visitor, key generator, canary executor | H1 (EF), async purity | REL-002, 003, 004 (EF), 005, 011 | WP-01, WP-02 | no (defect fix) |
 | WP-04 | FS-REL-04-DAPPER-TRANSLATION | `SqlExpressionVisitor`, `SqlBuilder`, Dapper Count/Any | H1 (Dapper) | REL-004 (Dapper), 015, 016 | WP-01, WP-02; **ADR-REL-006** | behavior only |
 | WP-15 | FS-REL-15-FAILURE-VISIBILITY | `Outcome` default-instance invariant; policies never return `default`; Outcome invariant tests I1/I2/I9 (from FS-CONF-D) | H6 | REL-046 | WP-01 | behavior only |
@@ -112,6 +112,9 @@ REL-010, REL-031 (DI part), REL-036 (R1 error text, Kafka validation message). C
 REL-001, 038, 041 (registration), 036 (default `IEventContextAccessor`, Mongo `OutboxDispatcherOptions` rename), 037
 (registration), 042 (captive `IndexInitializer`, `IOutboxMessageHandler`). Outside WP-02's ADR: REL-041 atomicity claim
 (ADR-REL-007), REL-042 index-failure visibility (ADR-REL-011), REL-037 category loss (ADR-REL-008).
+
+**WP-02 prerequisites (2026-11-30):** ADR-REL-013 was accepted by the maintainer (as merged at `6ec853c`), so the ADR
+prerequisite is satisfied. WP-01 is still a prerequisite. FS-REL-02-COMPOSITION stays a draft.
 
 ## 3. Order
 

@@ -1,6 +1,6 @@
 # ADR-REL-013: Composition registration model (per-context builders, closed repository registration)
 
-- **Status:** Proposed (Phase A draft). Not accepted. Acceptance by the maintainer is required (CLAUDE.md §R.2).
+- **Status:** Accepted (2026-11-30, RockerInt, maintainer). See "Acceptance".
 - **Date:** 2026-11-29. **Revised:** 2026-11-30 (see Revisions 2026-11-30, (2), (3) and (4)).
 - **Recovery program:** docs/Refactors/Reliability/
 - **Defects (contract-change parts, decided here):**
@@ -40,6 +40,19 @@
     `ErrorOnUnknownConfiguration = true`, so a 1.0.5 `appsettings` that still sets those keys fails at startup.
 - **ApiCompat classification:** Breaking. See Versioning.
 - **Must land before 2.0:** Yes (blocks every other WP's composition tests; §R.7).
+
+## Acceptance
+Accepted by the maintainer on 2026-11-30, per CLAUDE.md §R.2. The accepted text is this ADR as merged on `main` at `6ec853c`
+(Revisions 2026-11-30 to (4) included). The revision sections below keep their "Status stays Proposed" lines as history.
+Maintainer's message, verbatim:
+
+> I, RockerInt (maintainer), accept ADR-REL-013 as merged on main at 6ec853c, per
+> CLAUDE.md §R.2. Record it: branch docs/accept-adr-rel-013; set Status to "Accepted
+> (2026-11-30, RockerInt, maintainer)"; add an "Acceptance" section quoting this message
+> verbatim; update the ADR index/README status table; in WorkPackages.md mark
+> ADR-REL-013 as satisfied for WP-02 (WP-01 is still a prerequisite); leave
+> FS-REL-02-COMPOSITION a draft. Do not change any other ADR. Open a PR, wait for
+> required checks, merge, report.
 
 ## Revision 2026-11-30
 Status stays **Proposed**. Changes from the 2026-11-29 draft:
