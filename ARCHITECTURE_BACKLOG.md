@@ -234,6 +234,9 @@ target version, and status.
 - **Note:** FS-QGS-A put CS0618 and CS0162 into `<WarningsNotAsErrors>` in the EF.Tests csproj, so the strict
   build passes while both stay visible as warnings. The demotion also covers any future CS0618 in that project.
   Removing that entry is part of this item's next step.
+- **Note:** once these warnings are fixed, add the EntityFramework tests project to
+  `src/Dsr.Architecture.sln`. No `ctx.py` change is needed for that: Gate 5 discovers out-of-solution test projects
+  and runs solution tests, so the project stays covered either way (PIPELINE-001, PR #21).
 - **Status:** Open
 
 ### TESTING-DEPS-001: Testcontainers 4.14 migration (builder constructors and removed APIs)
@@ -462,19 +465,6 @@ target version, and status.
   when it does not).
 - **Status:** Open
 
-### PIPELINE-001: Gate 5 does not run out-of-solution test projects the Micro Plan does not touch
-- **Priority:** High
-- **Owner:** `ctx.py` maintainer
-- **Category:** Governed pipeline (Gate 5)
-- **Finding:** `ctx.py qgs-gate` tests `src/Dsr.Architecture.sln` plus only the projects passed with
-  `--test-project` (`.claude/orchestration/pipeline.md` Stage 4: out-of-solution projects the Micro Plan
-  touches). The architecture fitness functions (FF-T01..FF-T10) live in
-  `Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests`, which is outside the solution. A change
-  like PR #19, which touched only `Dsr.Qgs.Tests`, would get READY from Gate 5 while CI fails FF-T01.
-- **Next step:** make Gate 5 run every out-of-solution test project (or at least the `Category=FitnessFunction`
-  tests) regardless of the Micro Plan.
-- **Status:** Open
-
 ---
 
 ## Future-Regret Flags
@@ -486,3 +476,16 @@ target version, and status.
 ## Completed Items
 
 *(Move items here when resolved, with the PR/version that closed them)*
+
+### PIPELINE-001: Gate 5 does not run out-of-solution test projects the Micro Plan does not touch
+- **Priority:** High
+- **Owner:** `ctx.py` maintainer
+- **Category:** Governed pipeline (Gate 5)
+- **Finding:** `ctx.py qgs-gate` tests `src/Dsr.Architecture.sln` plus only the projects passed with
+  `--test-project` (`.claude/orchestration/pipeline.md` Stage 4: out-of-solution projects the Micro Plan
+  touches). The architecture fitness functions (FF-T01..FF-T10) live in
+  `Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests`, which is outside the solution. A change
+  like PR #19, which touched only `Dsr.Qgs.Tests`, would get READY from Gate 5 while CI fails FF-T01.
+- **Next step:** make Gate 5 run every out-of-solution test project (or at least the `Category=FitnessFunction`
+  tests) regardless of the Micro Plan.
+- **Status:** Resolved (PR #21: Gate 5 discovers every git-tracked out-of-solution test project and always runs it; skips live in `GATE5_SKIP_PROJECTS` with a reason)
