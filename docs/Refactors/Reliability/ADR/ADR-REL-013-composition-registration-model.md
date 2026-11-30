@@ -1,7 +1,7 @@
 # ADR-REL-013: Composition registration model (per-context builders, closed repository registration)
 
 - **Status:** Proposed (Phase A draft). Not accepted. Acceptance by the maintainer is required (CLAUDE.md §R.2).
-- **Date:** 2026-11-29. **Revised:** 2026-11-30 (see Revision 2026-11-30).
+- **Date:** 2026-11-29. **Revised:** 2026-11-30 (see Revision 2026-11-30 and Revision 2026-11-30 (2)).
 - **Recovery program:** docs/Refactors/Reliability/
 - **Defects (contract-change parts, decided here):**
   - REL-001: all parts.
@@ -23,14 +23,17 @@
   - Persistence.EntityFramework, Persistence.Mongo, Persistence.Dapper.
   - Infrastructure.Caching.
   - Infrastructure.EDA (the `IEventContextAccessor` default in `AddEda`).
-  - Application (`AddDsrApplication` behavior registration).
-  - Persistence.Abstractions (one new public type, `RepositoryRegistration<TId,TAggregate>`).
+  - Application (new entry point `AddApplicationPipeline` → `ApplicationPipelineBuilder`; `AddDsrApplication` obsolete).
+  - Persistence.Abstractions (one new public type, `RepositoryRegistration<TId,TAggregate>`, and a new package reference to
+    `Microsoft.Extensions.DependencyInjection.Abstractions`).
 - **Change level:** §B L3 (public surface change).
 - **Public-API impact:** **Breaking.**
   - New per-context builder entry points and per-aggregate registration methods.
-  - The old registration methods become `[Obsolete(error: true)]`.
+  - Old EF registration methods (published 1.0.5) become `[Obsolete(error: true)]`; old Mongo, Dapper and Caching
+    registration methods (never published) are removed.
   - Public types change: `IndexInitializer<TContext>` constructor, Mongo `OutboxDispatcherOptions` name.
-  - `AddDsrApplication` registers fewer behaviors by default.
+  - `AddDsrApplication` becomes `[Obsolete(error: true)]`; the new `AddApplicationPipeline` makes transactions, idempotency
+    and domain-event dispatch opt-in.
 - **ApiCompat classification:** Breaking. See Versioning.
 - **Must land before 2.0:** Yes (blocks every other WP's composition tests; §R.7).
 
@@ -57,6 +60,23 @@ Status stays **Proposed**. Changes from the 2026-11-29 draft:
 - **Versioning:** the "EF/Mongo published" reasoning is removed. Published Mongo 1.0.7 is a different design that shares no API
   with this repository (DefectRegister REL-001, EXECUTED 2026-11-30), so the "practical break is small" claim is kept for EF 1.0.5 only.
 - **Gate 1 and prerequisites** stated (section "Change level, Gate 1, prerequisites").
+
+## Revision 2026-11-30 (2)
+Status stays **Proposed**. Changes from Revision 2026-11-30:
+- **Application:**
+  - `AddDsrApplication` becomes `[Obsolete(error: true)]` instead of changing its defaults.
+  - A new entry point `AddApplicationPipeline(…)` returns `ApplicationPipelineBuilder`.
+  - The decision cites the published Application 1.0.5 evidence (DefectRegister REL-037, EXECUTED 2026-11-30).
+- **Old methods:**
+  - `[Obsolete(error: true)]` applies to the **EF** methods only (published 1.0.5).
+  - Mongo, Dapper and Caching old methods are **removed** at 2.0 (§R.1: never published).
+- **`RepositoryRegistration<TId,TAggregate>`:**
+  - Exact public members are listed.
+  - The one-owner index moves into it, so no package needs `InternalsVisibleTo`.
+- **Opt-in validation probes:** lifetimes are specified (scoped). Mongo + `.AddTransactions()` fails at build until WP-08, and
+  a composition test asserts it.
+- **Caching:** refers to "the accepted option of ADR-REL-004" instead of assuming option B. Option B's behavior stays the current
+  proposal.
 
 ## Why an ADR is needed (RootCauses H3)
 REL-001 cannot be fixed by a one-line change. `IRepository<TId,TAggregate>` cannot be mapped to
@@ -115,8 +135,10 @@ This replaces three different shapes in the current code:
 - **Registering the same `(TId, TAggregate)` a second time throws `InvalidOperationException` at registration.** This applies
   whether the second registration is in another context, another provider, or another mode in the same context.
   - The message names both contexts.
-  - The check is done by an internal registration index that every builder shares through the `IServiceCollection` (one
-    singleton descriptor). It does not depend on call order.
+  - The check runs inside `RepositoryRegistration<TId,TAggregate>.Add` (Persistence.Abstractions), which every provider builder
+    calls. The registration index is a private type of that class, stored in the `IServiceCollection` as one singleton instance
+    descriptor. Because the index is never touched from another package, no `InternalsVisibleTo` is needed.
+  - The check does not depend on call order.
 - Consequence: splitting one aggregate's reads and writes across two contexts (e.g. a read replica) is not supported by 2.0. If
   it is wanted later, it is an additive change with its own ADR.
 
@@ -147,18 +169,52 @@ This replaces three different shapes in the current code:
     (`Dapper/UnitOfWork.cs:11`).
   - Mongo: nothing until WP-08 defines a transactional unit of work. `ITransactionalMongoUnitOfWork` has no implementation today.
   - If a second provider forwards it, registration throws (one transactional unit of work per container).
-- **Application behaviors:** `AddDsrApplication` (`Application/DependencyInjection.cs:68-70`) today always registers
-  `IdempotencyBehavior`, `TransactionBehavior` and `DomainEventDispatchBehavior`. Their dependencies are `IIdempotencyStore`,
-  `ITransactionalUnitOfWork`, `IDomainEventCollector` and `IDomainEventDispatcher`. Some of these have no registered framework
-  implementation: no provider registers `ITransactionalUnitOfWork`, and no `IDomainEventDispatcher` implementation exists in `src/`.
-  - MediatR registers open behaviors as open generics, which `ValidateOnBuild` does not check, so today the failure surfaces on
-    the first `Send`.
-  - 2.0 decision:
-    - These three behaviors become **opt-in on a returned `ApplicationBuilder`**: `.AddTransactions()`, `.AddIdempotency()`,
-      `.AddDomainEventDispatch()`.
-    - Each opt-in registers a closed validation descriptor for its dependency, so `ValidateOnBuild` fails with the standard
-      container error when the dependency is missing.
-    - The other five behaviors stay registered by default.
+- **Application behaviors (Revision 2026-11-30 (2)):**
+  - Today `AddDsrApplication` (`Application/DependencyInjection.cs:68-70`) always registers `IdempotencyBehavior`,
+    `TransactionBehavior` and `DomainEventDispatchBehavior`. Their dependencies are `IIdempotencyStore`, `ITransactionalUnitOfWork`,
+    `IDomainEventCollector` and `IDomainEventDispatcher`, and some have no framework implementation.
+  - MediatR registers behaviors as open generics, which `ValidateOnBuild` does not check, so a missing dependency surfaces on the
+    first `Send`.
+  - **Evidence that a silent default change is unsafe** (published Application 1.0.5, EXECUTED 2026-11-30; DefectRegister REL-037):
+    - 1.0.5's `AddApplicationServices()` registers `TransactionBehavior` **by default**: `ApplicationPipelineOptions.UseTransaction`
+      defaults to `true`.
+    - With a consumer `IUnitOfWork`, one `Send` ran the handler and called `CompleteAsync` once, so the behavior committed.
+    - A consumer moving to a same-named method whose default no longer registers the behavior would compile, build and run, and
+      silently stop committing.
+  - **Decision:**
+    - `AddDsrApplication` becomes `[Obsolete(error: true)]`. Its message reads: `"Transactions, idempotency and domain-event
+      dispatch are now opt-in. Use services.AddApplicationPipeline(configuration, assemblies).AddTransactions().AddIdempotency()
+      .AddDomainEventDispatch(); see the 2.0 release notes."` It is removed in 3.0 (`DEPRECATIONS.md`).
+    - The rule "an old name is never kept with changed semantics" applies.
+    - `AddDsrApplication` itself was never published; 1.0.5's name is `AddApplicationServices`. It is made obsolete rather than
+      removed by maintainer decision (2026-11-30), although §R.1 would allow removal.
+  - **New entry point:** `services.AddApplicationPipeline(IConfiguration configuration, params Assembly[] scanAssemblies)` →
+    `ApplicationPipelineBuilder`.
+    - Naming follows the persistence builders: `Add<Area>` returns `<Area>Builder` (`AddEfPersistence` → `EfPersistenceBuilder`),
+      so `AddApplicationPipeline` → `ApplicationPipelineBuilder`.
+    - It also matches 1.0.5's `ApplicationPipelineOptions`.
+    - The name `ApplicationBuilder` is **not** used: it collides with ASP.NET Core's `Microsoft.AspNetCore.Builder.ApplicationBuilder`,
+      which the Api package's consumers have in scope. That is an AI-usability and ambiguity cost (§D priority 5).
+  - **Default behaviors:** Validation, Authorization, Logging, Metrics and ExceptionHandling, whose dependencies are optional or
+    registered.
+  - **Opt-ins:** `.AddTransactions()` (`TransactionBehavior`), `.AddIdempotency()` (`IdempotencyBehavior`),
+    `.AddDomainEventDispatch()` (`DomainEventDispatchBehavior`). Each one returns the builder.
+  - **Validation probes (lifetimes):**
+    - Each opt-in also registers one closed, **scoped**, internal probe type whose constructor takes that behavior's dependencies:
+      - `TransactionProbe(ITransactionalUnitOfWork, IDomainEventCollector)`;
+      - `IdempotencyProbe(IIdempotencyStore)`;
+      - `DomainEventDispatchProbe(IDomainEventCollector, IDomainEventDispatcher)`.
+    - `ValidateOnBuild` validates closed descriptors, so a missing dependency fails the build with the standard container error.
+    - Scoped is required: a scoped probe may depend on singleton, scoped or transient services, so `ValidateScopes` passes
+      whatever lifetime the dependency has (`ITransactionalUnitOfWork` and `IDomainEventCollector` are scoped). A singleton probe
+      would fail `ValidateScopes` as a captive dependency.
+    - Probes are never resolved at runtime. They are internal to Application, with no `InternalsVisibleTo`.
+  - **Mongo + `.AddTransactions()`:**
+    - Until WP-08 defines a Mongo transactional unit of work, the Mongo builder forwards no `ITransactionalUnitOfWork`.
+    - So a container composed with `AddMongoPersistence<…>()` and `AddApplicationPipeline(…).AddTransactions()` **fails at build**
+      (`ValidateOnBuild`) with the standard error naming `ITransactionalUnitOfWork`.
+    - Without `ValidateOnBuild` it fails on the first command `Send`, as in 1.0.5.
+    - A composition test asserts the build failure. WP-08 inverts it.
   - Error-category loss in `TransactionBehavior` (`TransactionBehavior.cs:86-97`) stays with ADR-REL-008.
 
 ### EDA default `IEventContextAccessor` (REL-036)
@@ -183,23 +239,24 @@ This replaces three different shapes in the current code:
 - **Out of scope here:** index creation that fails only in the log (`IndexInitializer.cs:122-127`). Making it visible (startup
   failure or health check) is ADR-REL-011.
 
-### Old registration methods (3c)
-- In 2.0, every old method is `[Obsolete(error: true)]`. Its message carries the migration snippet, for example:
-  `"Use services.AddEfPersistence<TContext>(o => …).AddRepository<TId, TAggregate>(); see the 2.0 release notes."`
-- Each one is removed in 3.0, with a `DEPRECATIONS.md` entry (Cardinal Rule 5).
-- **An old name is never kept with changed semantics.** The bodies are not rewritten; they stay as they are behind the error
-  attribute.
-- Methods covered:
+### Old registration methods (3c; Revision 2026-11-30 (2))
+- **EF (published 1.0.5):** `AddUnifiedPersistence`, `AddReadOnlyPersistence`, `AddWritePersistence`, `AddTrackedDbContext` and
+  `AddMultiContextUnitOfWork` are `[Obsolete(error: true)]` in 2.0.
+  - Each message carries the migration snippet, for example:
+    `"Use services.AddEfPersistence<TContext>(o => …).AddRepository<TId, TAggregate>(); see the 2.0 release notes."`
+  - They are removed in 3.0, with a `DEPRECATIONS.md` entry (Cardinal Rule 5).
+  - **An old name is never kept with changed semantics:** the bodies are not rewritten.
+- **Mongo, Dapper and Caching (never published)** are **removed** at 2.0 (§R.1: nothing is owed to unpublished surface). Release
+  notes list the replacements:
 
   | Package | Methods |
   |---|---|
-  | EF | `AddUnifiedPersistence`, `AddReadOnlyPersistence`, `AddWritePersistence`, `AddTrackedDbContext`, `AddMultiContextUnitOfWork` |
   | Mongo | `AddUnifiedMongoPersistence`, `AddReadOnlyMongoPersistence`, `AddWriteMongoPersistence`, `AddMongoPersistenceWithOutbox` |
   | Dapper | `AddUnifiedDapperPersistence`, `AddReadOnlyDapperPersistence`, `AddWriteDapperPersistence`, `AddTransactionalDapperUnitOfWork` |
   | Caching | `AddCachedReadRepository<TId,TAggregate>` |
 
-- Of these, only the EF methods were ever published (1.0.5). For Mongo, Dapper and Caching the obsolete phase serves source
-  consumers of this repository. The maintainer may instead remove those at 2.0 (§R.1: nothing is owed to unpublished surface).
+  Published Mongo 1.0.7 has none of these methods (DefectRegister REL-001, EXECUTED 2026-11-30).
+- **Application:** see "`ITransactionalUnitOfWork` and Application behaviors".
 
 ### Unregistered repository (3e)
 - Nothing custom.
@@ -209,20 +266,54 @@ This replaces three different shapes in the current code:
 - A composition test asserts it. No custom mechanism is added, so nothing can interfere with `ValidateOnBuild`.
 
 ### Caching (REL-038; 3f)
-- **Chained on the builder:** `.AddRepository<Guid, Order>().WithCaching()` (also after `.AddReadRepository<…>()`).
-  - The per-aggregate methods return `RepositoryRegistration<TId,TAggregate>`, a sealed class in Persistence.Abstractions. It
-    carries the `IServiceCollection` and the closed descriptors that call just created.
-  - `WithCaching()` is an extension in Infrastructure.Caching on that type. It decorates exactly the `IReadRepository<TId,TAggregate>`
-    descriptor in that registration.
+- **Chained on the builder:** `.AddRepository<Guid, Order>().WithCaching()`, also after `.AddReadRepository<…>()`.
+  - `WithCaching()` is an extension in Infrastructure.Caching on `RepositoryRegistration<TId,TAggregate>`.
+  - It replaces exactly that registration's `IReadRepository<TId,TAggregate>` descriptor, at its index in the collection, with
+    the decorator.
   - It never searches the collection by service type, so it does not depend on registration order. This replaces the descriptor
     search at `Caching/DependencyInjection.cs:166-169`.
+  - It returns `IServiceCollection` (terminal).
+  - It throws `InvalidOperationException` if the registration has no read descriptor (write mode), or if the descriptor is no
+    longer in the collection (e.g. a second `WithCaching()`).
   - In unified mode only `IReadRepository<TId,TAggregate>` is decorated; reads through `IRepository<TId,TAggregate>` are not cached.
-- **Interaction with ADR-REL-004 option B:**
-  - The decorator caches only types with a serialization contract.
-  - An aggregate without an `ICacheSerializer<T>` registration passes through **uncached**, with a one-time warning and a metric.
-  - `WithCaching()` on such an aggregate is **not** a registration or build error.
-- New public type cost (Tier 1, §D.1): +1 type (`RepositoryRegistration<TId,TAggregate>`). It is the only provider-neutral way
-  for Caching to chain onto three providers' builders without referencing them.
+- **Serialization boundary:** follows **the accepted option of ADR-REL-004**. ADR-REL-004 is Proposed; its current proposal is
+  option B:
+  - the decorator caches only types with a serialization contract;
+  - an aggregate without an `ICacheSerializer<T>` registration passes through uncached, with a one-time warning and a metric;
+  - `WithCaching()` on such an aggregate is not a registration or build error.
+
+  If ADR-REL-004 is accepted with another option, this section follows it.
+
+### `RepositoryRegistration<TId,TAggregate>` (Persistence.Abstractions; Revision 2026-11-30 (2))
+These are the minimum members needed by `WithCaching()` and by the one-owner rule:
+```csharp
+public sealed class RepositoryRegistration<TId, TAggregate>
+    where TAggregate : class, IAggregateRoot<TId>
+{
+    // Claims (TId, TAggregate) for contextType in the collection's owner index (throws InvalidOperationException
+    // naming both contexts on a second claim), adds the descriptors, and returns the registration.
+    public static RepositoryRegistration<TId, TAggregate> Add(
+        IServiceCollection services, Type contextType, IReadOnlyList<ServiceDescriptor> descriptors);
+
+    public IServiceCollection Services { get; }
+
+    // The IReadRepository<TId, TAggregate> descriptor added by Add; null in write mode.
+    public ServiceDescriptor? ReadRepositoryDescriptor { get; }
+}
+```
+- **No public constructor.** `Add` is the only way to create one, so every registration goes through the owner check.
+- **`InternalsVisibleTo`:** none.
+  - The owner index is a private nested type used only by `Add`.
+  - EF, Mongo and Dapper call the public `Add`.
+  - Caching uses the two public properties.
+  - The existing production-to-production `InternalsVisibleTo` (`EDA.Abstractions` → `EDA`,
+    `Dsr.Architecture.Infrastructure.EDA.Abstractions.csproj:26`) is not extended.
+- **New package reference:** Persistence.Abstractions gains `Microsoft.Extensions.DependencyInjection.Abstractions`.
+  - It is not a provider concept (Cardinal Rule 2; the CI leakage scan's patterns are unaffected).
+  - Precedent: `Dsr.Architecture.Infrastructure.EDA.Abstractions.csproj:22`.
+- **Consumers** may also call `Add` to register their own repository implementation and still use `WithCaching()`.
+- **Cost (Tier 1, §D.1):** +1 public type with 3 members. It is the only provider-neutral way for Caching to chain onto three
+  providers' builders without referencing them.
 
 ### Composition tests (3g)
 - Every provider has tests that:
@@ -235,6 +326,11 @@ This replaces three different shapes in the current code:
 - Composition tests register services only through public framework entry points. There are no hand-written `AddScoped`/
   `AddSingleton` registrations of framework types, which today mask REL-001 (`Mongo.Tests/…/ServiceRegistrationTests.cs:11-14,104-129`).
   - Only consumer-owned types (aggregates, contexts, handlers) are registered by hand.
+- Required negative tests (Revision 2026-11-30 (2)):
+  - `AddMongoPersistence<…>()` + `AddApplicationPipeline(…).AddTransactions()` fails `ValidateOnBuild` with the standard container
+    error naming `ITransactionalUnitOfWork`. WP-08 inverts this test.
+  - Each opt-in without its dependency fails `ValidateOnBuild`.
+  - Each opt-in with its dependency registered as scoped passes `ValidateOnBuild` + `ValidateScopes`.
 
 ### Deferred: possible additive minor after 2.0
 Option 3 (model scanning, e.g. EF `.AddRepositoriesFromModel()`) is not part of 2.0. If wanted, it can come later as an additive
@@ -283,6 +379,10 @@ first (see prerequisites).
   - EF 1.0.5 consumers move to `AddEfPersistence<TContext>(…).AddRepository<…>()`.
   - Mongo 1.0.7 consumers move to a different design in any case.
   - Release notes carry the migration snippets, which match the `[Obsolete]` messages.
+  - Application 1.0.5 consumers call `AddApplicationServices`, which this repository no longer has, so they get a plain
+    compile error. Whether to also ship `AddApplicationServices` as `[Obsolete(error: true)]` with the same message is an open
+    question for the maintainer.
 - One explicit line per aggregate. Composition becomes checkable by `ValidateOnBuild`, and every README snippet runs in CI.
-- `AddDsrApplication` no longer registers transaction, idempotency and domain-event behaviors by default. Applications opt in,
-  which is a visible migration step.
+- `AddDsrApplication` is a compile error with a migration message. `AddApplicationPipeline` registers transaction, idempotency and
+  domain-event behaviors only on opt-in, so the change is a visible migration step and never a silent loss of commits.
+- Mongo, Dapper and Caching old registration methods are gone at 2.0. Only EF keeps an obsolete phase.

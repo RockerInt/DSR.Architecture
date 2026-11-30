@@ -1,6 +1,6 @@
 # Defect Register: Reliability Recovery
 
-Commit for every entry: `267a56b`. Harness root: `../dsr-reliability-harness/` (abbreviated `H/`; local git repository, no remote; snapshot commit `b7cd399` (2026-11-30), which includes `Harness.PublishedMongo`).
+Commit for every entry: `267a56b`. Harness root: `../dsr-reliability-harness/` (abbreviated `H/`; local git repository, no remote; snapshot commits `b7cd399` (2026-11-30, `Harness.PublishedMongo`) and `82ba444` (2026-11-30, `Harness.PublishedApplication`)).
 
 **Status:**
 - **REPRODUCES**: an executed repro fails on the current commit.
@@ -67,7 +67,7 @@ infrastructure. Entries resting on one line only are marked STATIC.
 | REL-034 | NATS/Kafka hosted loops: unobserved tasks, null loggers, no health signal | HIGH | STATIC | NO |
 | REL-035 | OutboxDispatcher: swallow-and-loop, discarded mark outcomes, poisoned rows re-leased forever | MEDIUM | STATIC | NO |
 | REL-036 | EDA composition traps (`IEventContextAccessor` missing, outbox order, opaque Kafka validation, bus name) | MEDIUM | REPRODUCES (partial) | NO |
-| REL-037 | Application pipeline unresolvable through framework registrations | HIGH | STATIC | UNKNOWN |
+| REL-037 | Application pipeline unresolvable through framework registrations | HIGH | STATIC | UNKNOWN (Application 1.0.5 EXECUTED 2026-11-30: different contract, `TransactionBehavior` runs and commits with a consumer `IUnitOfWork`; whether a published provider registers it was not checked; see entry) |
 | REL-038 | `AddCachedReadRepository` incompatible with provider registrations | HIGH | STATIC | NO |
 | REL-039 | Cache decorator caches inner failures as successes | HIGH | STATIC | NO |
 | REL-040 | Synchronous I/O in async paths (Dapper, EF analytics, validation) | MEDIUM | STATIC (EF read: see REL-002, EXECUTED) | UNKNOWN |
@@ -472,6 +472,18 @@ Seed findings verified FIXED (EXECUTED):
   - `TransactionBehavior.cs:20-24` needs `ITransactionalUnitOfWork`, which no provider registers.
   - `DomainEventDispatchBehavior.cs:15-19` and `IdempotencyBehavior.cs:22-26` need services with no implementation in `src/`.
   - `TransactionBehavior.cs:86-97` maps every non-conflict persistence error to `CriticalUnknown`, losing the translated category.
+- **Published Application 1.0.5 (EXECUTED 2026-11-30, `H/Harness.PublishedApplication/PublishedApplicationTests.cs`, nuget.org-only cache):**
+  - Entry point is `AddApplicationServices(IServiceCollection[, Action<ApplicationPipelineOptions>])`, not `AddDsrApplication`.
+    `ApplicationPipelineOptions.UseTransaction`/`UseIdempotency` (and the other `Use*` flags) default to `true`.
+  - It registers 7 open `IPipelineBehavior<,>`: Validation, Authorization, Logging, Metrics, ExceptionHandling, Idempotency,
+    Transaction. Dependencies: `TransactionBehavior(Domain.Abstractions.Repositories.IUnitOfWork, ILogger)`;
+    `IdempotencyBehavior(IEnumerable<IIdempotencyStore>, ILogger)` (optional by construction); the others take `IEnumerable<…>`
+    or `ILogger`/`IErrorPolicy` (registered). `ITransactionalUnitOfWork` does not exist in 1.0.5.
+  - With a consumer `IUnitOfWork` registered: `ValidateOnBuild`+`ValidateScopes` build succeeds; `Send(command)` succeeds, the
+    handler runs once and `CompleteAsync` is called **once**, so `TransactionBehavior` ran and committed by default.
+  - Without it: the build succeeds (open behaviors are not validated), and `Send` throws `InvalidOperationException: Unable to
+    resolve service for type 'Dsr.Architecture.Domain.Abstractions.Repositories.IUnitOfWork' while attempting to activate
+    'TransactionBehavior`2[…]'`; the handler does not run.
 - **Covering:** FS-REL-02-COMPOSITION (registration); FS-REL-05-ERROR-TRANSLATION (category loss).
 
 ### REL-038: `AddCachedReadRepository` cannot decorate any provider registration
