@@ -90,7 +90,9 @@ internal static class Program
         if (isCreate && existing != null && !force)
             throw new ArgumentException($"baseline already exists at {ctx.BaselineStore.PathFor(ctx.QgsDir)}; use --force or 'baseline update'");
 
-        var report = await ctx.Reader.ReadAsync(ctx.ReportPath, ctx.Ct);
+        var read = await ctx.Reader.ReadWithExclusionsAsync(ctx.ReportPath, ctx.Ct);
+        var report = read.Report;
+        Console.WriteLine($"qgs baseline: {IegReportExclusions.Describe(read)}");
         var (genuine, suppressed) = SplitFailures(report.Failures, ctx.Suppressions);
         var counts = IegCountsExtensions.Tally(report.Files, report.Failures.Count);
         var sha = await ctx.Git.CurrentShaAsync(ctx.RepoRoot, ctx.Ct);
@@ -103,19 +105,16 @@ internal static class Program
             var detector = new RegressionDetector();
             var regressions = detector.Detect(existing, report, ctx.Suppressions);
 
-            // Compute the proposed score on whole-report-vs-self (no diff context):
-            // any new NONE / new genuine failure pulls the proposed score down.
-            var allSources = report.Files.Select(f => f.Source).ToList();
-            var engine = new PrScoringEngine();
-            var proposedPr = engine.Score(
-                allSources, report, existing, regressions,
-                new Dictionary<string, int>(StringComparer.Ordinal),
-                new ImpactSignals(
-                    new Dictionary<string, double>(StringComparer.Ordinal),
-                    new Dictionary<string, double>(StringComparer.Ordinal)));
+            // The proposed score uses the same formula as the stored LastScore
+            // (BaselineScore.SelfScore); new genuine failures are refused explicitly.
+            var proposedScore = BaselineScore.SelfScore(report.Files);
 
             var decision = BaselineDriftRule.Evaluate(
-                existingMeta, regressions.NewNone.Count, regressions.Downgrades.Count, proposedPr.ScoreOutOf100);
+                existingMeta,
+                regressions.NewNone.Count,
+                regressions.Downgrades.Count,
+                regressions.NewGenuineFailures.Count,
+                proposedScore);
 
             if (!decision.Allow)
             {
@@ -145,7 +144,7 @@ internal static class Program
             SchemaVersion: BaselineMetaIo.CurrentSchemaVersion,
             CommitSha: baseline.Sha,
             LastUpdated: baseline.CapturedAt,
-            LastScore: ComputeBaselineSelfScore(report),
+            LastScore: BaselineScore.SelfScore(report.Files),
             LastHigh: counts.High,
             LastMedium: counts.Medium,
             LastLow: counts.Low,
@@ -159,30 +158,12 @@ internal static class Program
         return 0;
     }
 
-    // Whole-report self-score: average per-file weight under v1.1 rules.
-    // Stable reference for drift comparisons across baseline updates.
-    private static double ComputeBaselineSelfScore(IegReport report)
-    {
-        if (report.Files.Count == 0) return 100.0;
-        double sum = 0;
-        foreach (var f in report.Files)
-        {
-            sum += f.Tier switch
-            {
-                TierConstants.High => 1.0,
-                TierConstants.Medium => 0.6,
-                TierConstants.Low => 0.3,
-                _ => 0.0
-            };
-        }
-        return Math.Round((sum / report.Files.Count) * 100.0, 2);
-    }
-
     private static async Task<int> BaselineDiff(Context ctx)
     {
         var baseline = await ctx.BaselineStore.LoadAsync(ctx.QgsDir, ctx.Ct);
         if (baseline is null) return Fail("baseline not found; run 'qgs baseline create' first.");
-        var report = await ctx.Reader.ReadAsync(ctx.ReportPath, ctx.Ct);
+        var read = await ctx.Reader.ReadWithExclusionsAsync(ctx.ReportPath, ctx.Ct);
+        var report = read.Report;
 
         var detector = new RegressionDetector();
         var regressions = detector.Detect(baseline, report, ctx.Suppressions);
@@ -200,6 +181,7 @@ internal static class Program
         else
         {
             Console.WriteLine($"qgs baseline diff (baseline sha={baseline.Sha}, captured={baseline.CapturedAt:u})");
+            Console.WriteLine($"  {IegReportExclusions.Describe(read)}");
             Console.WriteLine($"  new NONE:                  {regressions.NewNone.Count}");
             Console.WriteLine($"  tier downgrades:           {regressions.Downgrades.Count}");
             Console.WriteLine($"  new genuine failures:      {regressions.NewGenuineFailures.Count}");
@@ -315,7 +297,8 @@ internal static class Program
         var modeArg = ctx.Args.Get("mode") ?? "non-strict";
         var mode = modeArg.Equals("strict", StringComparison.OrdinalIgnoreCase) ? GateMode.Strict : GateMode.NonStrict;
 
-        var report = await ctx.Reader.ReadAsync(ctx.ReportPath, ctx.Ct);
+        var read = await ctx.Reader.ReadWithExclusionsAsync(ctx.ReportPath, ctx.Ct);
+        var report = read.Report;
         var baseline = await ctx.BaselineStore.LoadAsync(ctx.QgsDir, ctx.Ct);
 
         if (baseline is null)
@@ -350,11 +333,14 @@ internal static class Program
 
         if (ctx.Args.HasFlag("json"))
         {
+            // stdout stays pure JSON; the exclusion count goes to stderr.
+            await Console.Error.WriteLineAsync($"qgs gate: {IegReportExclusions.Describe(read)}");
             Console.WriteLine(ReportRenderer.GateJson(decision, report));
         }
         else
         {
             Console.WriteLine($"qgs gate ({mode}) → {decision.Outcome.ToString().ToUpperInvariant()}");
+            Console.WriteLine($"  {IegReportExclusions.Describe(read)}");
             foreach (var reason in decision.Reasons) Console.WriteLine($"  {reason}");
         }
 
