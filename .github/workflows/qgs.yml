@@ -21,6 +21,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0   # need full history for diff + churn
+          # Write deploy key (ruleset bypass) so the baseline refresh can push to
+          # main over SSH. Push to main only; PR runs keep the default token.
+          ssh-key: ${{ github.event_name == 'push' && secrets.QGS_DEPLOY_KEY || '' }}
 
       - uses: actions/setup-dotnet@v6
         with:
@@ -101,7 +104,7 @@ jobs:
         run: |
           git config user.name  "qgs-bot"
           git config user.email "qgs-bot@users.noreply.github.com"
-          git add .qgs/baseline.json .qgs/trend.jsonl .qgs/reports/dashboard.json .qgs/reports/dashboard.md || true
+          git add .qgs/baseline.json .qgs/baseline.meta.json .qgs/trend.jsonl .qgs/reports/dashboard.json .qgs/reports/dashboard.md || true
           if ! git diff --cached --quiet; then
             git commit -m "qgs: refresh baseline + trend + dashboard [skip ci]"
             git push
