@@ -256,6 +256,49 @@ target version, and status.
   version, then remove the direct SSH.NET 2026.0.0 references added by FS-QGS-A.
 - **Status:** Open
 
+### TESTING-GOVERNANCE-003: FF-T01 scans by folder path, not by type role
+- **Priority:** Low
+- **Category:** Test governance (K.2.3)
+- **Finding:** FF-T01 (`tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests/FitnessFunctions/TestingGovernancePhase4Tests.cs:55`)
+  only scans files under `Infrastructure/` folders (line 75). A public helper type moved out of such a folder
+  escapes the rule. PR #19 moved `ConsoleCaptureCollection` from `tests/Dsr.Qgs.Tests/Infrastructure/` to
+  `tests/Dsr.Qgs.Tests/Cli/` for that reason: xUnit 2.9.2 reads `[CollectionDefinition]` only from public
+  (exported) types, so the rule's own remedy (`internal`) would have silently dropped `DisableParallelization`.
+- **Next step:** consider an explicit `[CollectionDefinition]` exemption, like the existing `IAsyncLifetime` one
+  (line 71), and decide whether the rule should detect helper types by role rather than by folder.
+- **Status:** Open
+
+### TESTING-HARNESS-001: Dsr.Qgs Program writes straight to Console
+- **Priority:** Low
+- **Category:** Test harness
+- **Finding:** `tools/Dsr.Qgs/Program.cs` writes to `Console.Out` / `Console.Error` directly, so
+  `tests/Dsr.Qgs.Tests/Cli/BaselineUpdateCommandTests.cs` redirects the process-wide console and needs the
+  non-parallel `ConsoleCaptureCollection` (`tests/Dsr.Qgs.Tests/Cli/ConsoleCaptureCollection.cs`).
+- **Next step:** make Program take `TextWriter` for stdout and stderr, then delete `ConsoleCaptureCollection`
+  and the `[Collection]` attribute on its consumers.
+- **Status:** Open
+
+### TESTING-DETERMINISM-002: Existing FF-T10 violations (wall-clock time in test code)
+- **Priority:** Medium
+- **Category:** Test governance (K.2.2)
+- **Finding:** FF-T10 reports 13 violations but does not fail the job (`ReportOnly = true`, see
+  TESTING-GOVERNANCE-001). As reported by Architecture Gates run 46466379665 (2026-11-30), paths under `tests/`:
+  - `Dsr.Architecture.Eda.Tests/OutcomeIdempotencyStoreTests.cs:62`
+  - `Dsr.Architecture.Infrastructure.Persistence.Mongo.Tests/EdgeCases/EdgeCaseTests.cs:109,153`
+  - `Dsr.Architecture.Infrastructure.Persistence.Mongo.Tests/Queries/FilterTranslationTests.cs:185`
+  - `Dsr.Architecture.Infrastructure.Persistence.Mongo.Tests/Infrastructure/TestEntities.cs:18,29`
+  - `Dsr.Architecture.Infrastructure.Persistence.Mongo.Tests/Infrastructure/MongoTestFixture.cs:121`
+  - `Dsr.Architecture.Infrastructure.Persistence.Mongo.Tests/Outbox/OutboxLifecycleTests.cs:32,93,117`
+  - `Dsr.Architecture.Infrastructure.Persistence.Mongo.Tests/Integration/DataConsistencyTests.cs:36,174`
+    (line 174 is an assertion message string, a likely false positive of the scan)
+  - `Dsr.Architecture.Infrastructure.Caching.Tests/Distributed/DistributedIntegrationTests.cs:51`
+
+  TESTING-DETERMINISM-001 already covers 10 of these; the new ones are `OutcomeIdempotencyStoreTests.cs:62`,
+  `MongoTestFixture.cs:121` and `DataConsistencyTests.cs:174`.
+- **Next step:** fix them with TESTING-DETERMINISM-001 (inject `TimeProvider`, `FakeTimeProvider` in tests), or
+  baseline them, so that TESTING-GOVERNANCE-001 can set `ReportOnly = false`.
+- **Status:** Open
+
 ---
 
 ## Unification Items
@@ -403,6 +446,33 @@ target version, and status.
   conflict. This is a known limitation that the release plan must take into account.
 - **Next step:** decide whether to add markers for base types and interface implementations
   (a dump format version bump), or to keep the limitation documented in the release plan.
+- **Status:** Open
+
+---
+
+## Quality Gate & Pipeline Items
+
+### QGS-001: GlobalSuppressions.cs exclusion matches by file name only
+- **Priority:** Low
+- **Category:** Quality gate (QGS)
+- **Finding:** `IegReportExclusions` (`tools/Dsr.Qgs/Core/IegReportReader.cs:21`) drops every IEG report entry
+  whose file is named exactly `GlobalSuppressions.cs`. It assumes the file holds only assembly-level
+  attributes but does not check, so any code placed in a file with that name is unscored.
+- **Next step:** verify the file contains only assembly-level attributes before excluding it (and report it
+  when it does not).
+- **Status:** Open
+
+### PIPELINE-001: Gate 5 does not run out-of-solution test projects the Micro Plan does not touch
+- **Priority:** High
+- **Owner:** `ctx.py` maintainer
+- **Category:** Governed pipeline (Gate 5)
+- **Finding:** `ctx.py qgs-gate` tests `src/Dsr.Architecture.sln` plus only the projects passed with
+  `--test-project` (`.claude/orchestration/pipeline.md` Stage 4: out-of-solution projects the Micro Plan
+  touches). The architecture fitness functions (FF-T01..FF-T10) live in
+  `Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests`, which is outside the solution. A change
+  like PR #19, which touched only `Dsr.Qgs.Tests`, would get READY from Gate 5 while CI fails FF-T01.
+- **Next step:** make Gate 5 run every out-of-solution test project (or at least the `Category=FitnessFunction`
+  tests) regardless of the Micro Plan.
 - **Status:** Open
 
 ---
