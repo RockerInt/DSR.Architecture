@@ -104,7 +104,7 @@ jobs:
         run: |
           git config user.name  "qgs-bot"
           git config user.email "qgs-bot@users.noreply.github.com"
-          git add .qgs/baseline.json .qgs/trend.jsonl .qgs/reports/dashboard.json .qgs/reports/dashboard.md || true
+          git add .qgs/baseline.json .qgs/baseline.meta.json .qgs/trend.jsonl .qgs/reports/dashboard.json .qgs/reports/dashboard.md || true
           if ! git diff --cached --quiet; then
             git commit -m "qgs: refresh baseline + trend + dashboard [skip ci]"
             git push
