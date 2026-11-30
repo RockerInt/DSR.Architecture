@@ -1,0 +1,34 @@
+{
+  "id": "FS-REL-11-INBOX",
+  "title": "Inbox state machine and transport dispositions (WP-11)",
+  "summary": "DRAFT (Reliability Recovery Phase A). Implements ADR-REL-002 (breaking change to the unpublished IInboxStore). REL-029 (EXECUTED): InboxIdempotencyMiddleware records 'processed' before the handler runs, so a failed handler is recorded as processed and a redelivery is deduplicated as Success. REL-030 (EXECUTED): the InMemory transport drops Retry and DeadLetter dispositions. Ships one EF reference inbox store so the capability is testable. Gate 1 escalates.",
+  "acceptance_criteria": [
+    "A failed handler never results in Completed; its redelivery runs the handler again (REL-029)",
+    "Concurrent duplicate deliveries run the handler once while the first holds a valid lease",
+    "A crash mid-handler leads to reprocessing after lease expiry",
+    "The EF inbox store passes the inbox contract suite on SQL Server and PostgreSQL",
+    "The InMemory transport honors Retry (redelivery with backoff) and DeadLetter dispositions (REL-030)",
+    "§5.1 Each defect closed by this spec has its REL repro test (DefectRegister.md) shown FAILING on the unfixed code and PASSING after the fix; the repro is declared in the Micro Plan's '## Expected Interim Failures' (contracts.md §3) and its [Trait(\"KnownDefect\",\"REL-NNN\")] is removed in this PR",
+    "§5.2 Behavior is verified through the real Microsoft.Extensions.DependencyInjection container (public registration extensions only, ValidateOnBuild=true, ValidateScopes=true) and against real infrastructure via Testcontainers; direct instantiation and mocks do not count as verification (CLAUDE.md §R.5)",
+    "§5.3 The cross-provider conformance suites (docs/Refactors/Reliability/WorkPackages.md §1) pass for every provider and dialect this spec touches",
+    "§5.4 The concurrency and fault-injection scenarios in scope (program prompt §6) are executed, not only unit-tested",
+    "§5.5 No assertion is weakened, no test is skipped without a tracked ID and reason, and every new test runs in a required CI job (quarantined repros excepted, §R.5)",
+    "§5.6 docs/Refactors/Reliability/DefectRegister.md (status → FIXED with commit) and ContractMatrix.md are updated in the same PR; residual risks are added to ResidualRisks.md"
+  ],
+  "out_of_scope": [
+    "Exactly-once processing (not promised)"
+  ],
+  "constraints": {
+    "public_surface_delta": "breaking",
+    "providers": [
+      "ef"
+    ],
+    "performance": null
+  },
+  "references": [
+    "docs/Refactors/Reliability/WorkPackages.md",
+    "docs/Refactors/Reliability/DefectRegister.md",
+    "CLAUDE.md §R",
+    "docs/Refactors/Reliability/ADR/ADR-REL-002-inbox-state-machine.md"
+  ]
+}

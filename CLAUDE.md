@@ -16,7 +16,7 @@ and its tests, and every change is judged as a change to a public contract.
 User-level rules in `~/.claude/rules/ecc/` apply only where they do not conflict
 with this file. In this repository:
 - C# naming wins: PascalCase for types, members and methods, not camelCase.
-- Test requirements are the IEG tiers in `tests/CLAUDE.md`, not a fixed coverage
+- Test requirements are the testing tiers (Tier 0/1/2, K.2–K.4) in `tests/CLAUDE.md`, not a fixed coverage
   percentage, mandatory E2E tests or mandatory TDD (recovery work: see §R.5).
 - Review verdicts are `APPROVE`, `REJECT` and `CONDITIONAL_APPROVE` (§J), not BLOCK/WARN.
 - `architect` is the user-level agent; the pipeline uses `pipeline-architect`.
@@ -67,7 +67,7 @@ with this file. In this repository:
 
 ## R. Reliability Recovery Mode (ACTIVE)
 
-Active until the maintainer closes the program tracked in docs/Refactors/Reliability/.
+Active until the maintainer closes the program tracked in `docs/Refactors/Reliability/`.
 For recovery work, this section overrides conflicting rules elsewhere in this file and in
 `tests/CLAUDE.md`. Outside recovery work, nothing changes.
 
@@ -89,11 +89,11 @@ They apply to the 2.0 surface from the moment 2.0 is published.
   intends (e.g. an operation persists and then returns failure; a null criterion deletes
   everything; a consumer loop dies silently). Classified §B L1 regardless of diff size,
   provided that: a regression test exists and fails on the unfixed code; the fix is
-  recorded in docs/Refactors/Reliability/DefectRegister.md; observable behavior only
+  recorded in `docs/Refactors/Reliability/DefectRegister.md`; observable behavior only
   changes from wrong to correct.
 - **Contract change:** changes what the contract promises (members added or removed, new
   semantics, new exception types, null behavior changed by design). Stays §B L3 and
-  requires an accepted ADR under docs/Refactors/Reliability/ADR/.
+  requires an accepted ADR under `docs/Refactors/Reliability/ADR/`.
 - At Gate 1, the first two conditions are verified from existing artifacts: the FeatureSpec
   cites one or more REL-NNN entries in DefectRegister.md with status REPRODUCES, and each
   entry names a repro test that carries the `KnownDefect` trait. The third condition
@@ -118,9 +118,9 @@ execution logs, `README.md` and package descriptions are claims to verify. A gre
 or green CI proves that the checks pass, not that the contract holds. Contract correctness
 is proven only by behavioral tests executed against the current commit.
 
-### R.5 Test requirements added on top of the IEG tiers
+### R.5 Test requirements added on top of the testing tiers
 
-For any FeatureSpec in the recovery program, in addition to the IEG tiers in
+For any FeatureSpec in the recovery program, in addition to the testing tiers (Tier 0/1/2, K.2–K.4) in
 `tests/CLAUDE.md`:
 
 - A regression test is written first and shown failing on the unfixed code.
@@ -149,7 +149,7 @@ These rules stay in force but may be changed by accepted recovery ADRs:
 ### R.7 Release gate
 
 No `release/*` tag is created while any CRITICAL entry in
-docs/Refactors/Reliability/DefectRegister.md is open in a package being released, unless
+`docs/Refactors/Reliability/DefectRegister.md` is open in a package being released, unless
 the maintainer accepts it in writing and the release notes list it as a known issue.
 Public-API changes required by accepted recovery ADRs land before the 2.0 release, so they
 do not force a 3.0. Until the release preflight (`.github/scripts/release/`) enforces this
@@ -575,7 +575,7 @@ Claude MUST always resolve to one of these outcomes.
 - Mandatory `AggregateRoot<TId>` inheritance (adoption blocker)
 - Dapper provider at alpha quality (parity gap)
 - No centralized package versioning (`Directory.Packages.props` missing)
-- Verified reliability defects: docs/Refactors/Reliability/DefectRegister.md
+- Verified reliability defects: `docs/Refactors/Reliability/DefectRegister.md`
 
 ---
 

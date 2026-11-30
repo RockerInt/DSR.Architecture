@@ -1,0 +1,37 @@
+{
+  "id": "FS-REL-03-EF-QUERY",
+  "title": "EF query pipeline: async compiled queries, literal-safe fingerprints, collision-free keys (WP-03)",
+  "summary": "DRAFT (Reliability Recovery Phase A). Defect fix (§R.2, L1). REL-002: CompiledQueryFactory.cs:24 compiles ctx.BuildQuery(spec).ToList() with EF.CompileAsyncQuery, so every spec-based read executes a synchronous query, discards it and returns Critical failure (EXECUTED, including the canary path and published 1.0.5). REL-003: ExpressionFingerprintVisitor replaces constants with string constants and the rebuild throws for int/bool literals (EXECUTED). REL-004 (EF), REL-005 (key collisions, STATIC) and REL-011 (canary projected list) are closed in the same pipeline.",
+  "acceptance_criteria": [
+    "ListAsync/GetAsync/projection over the expression corpus (x.Qty > 15, x.Flag == true, !x.Flag, captured variables, nullable, AND/OR, nested properties where supported) return correct rows on EF·SQL Server and EF·PostgreSQL, on the default path and on the canary path",
+    "A DbCommandInterceptor guard records zero synchronous commands during every async repository call (REL-002, ADR-REL-011)",
+    "Two specs of identical shape with different literal or captured values never share a compiled delegate or return each other's rows (REL-004, REL-005)",
+    "x => !x.Flag and x => x.Flag, ordered vs unordered specs, and x.Name.StartsWith(s) vs x.Email.StartsWith(s) produce distinct keys (REL-005)",
+    "Canary projected ListAsync returns every row (REL-011)",
+    "The cancellation token reaches the database command (cancellation test against SQL Server)",
+    "§5.1 Each defect closed by this spec has its REL repro test (DefectRegister.md) shown FAILING on the unfixed code and PASSING after the fix; the repro is declared in the Micro Plan's '## Expected Interim Failures' (contracts.md §3) and its [Trait(\"KnownDefect\",\"REL-NNN\")] is removed in this PR",
+    "§5.2 Behavior is verified through the real Microsoft.Extensions.DependencyInjection container (public registration extensions only, ValidateOnBuild=true, ValidateScopes=true) and against real infrastructure via Testcontainers; direct instantiation and mocks do not count as verification (CLAUDE.md §R.5)",
+    "§5.3 The cross-provider conformance suites (docs/Refactors/Reliability/WorkPackages.md §1) pass for every provider and dialect this spec touches",
+    "§5.4 The concurrency and fault-injection scenarios in scope (program prompt §6) are executed, not only unit-tested",
+    "§5.5 No assertion is weakened, no test is skipped without a tracked ID and reason, and every new test runs in a required CI job (quarantined repros excepted, §R.5)",
+    "§5.6 docs/Refactors/Reliability/DefectRegister.md (status → FIXED with commit) and ContractMatrix.md are updated in the same PR; residual risks are added to ResidualRisks.md"
+  ],
+  "out_of_scope": [
+    "Analytics specifications (IAnalyticsSpecification, obsolete V15)",
+    "Removing the compiled-query feature (§R.3)"
+  ],
+  "constraints": {
+    "public_surface_delta": "none",
+    "providers": [
+      "ef"
+    ],
+    "performance": null
+  },
+  "references": [
+    "docs/Refactors/Reliability/WorkPackages.md",
+    "docs/Refactors/Reliability/DefectRegister.md",
+    "CLAUDE.md §R",
+    "src/Dsr.Architecture.Infrastructure.Persistence.EntityFramework/CompiledQueries/",
+    "docs/Refactors/Reliability/RootCauses.md#h1"
+  ]
+}

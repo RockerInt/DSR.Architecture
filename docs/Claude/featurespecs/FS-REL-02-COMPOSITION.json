@@ -1,0 +1,42 @@
+{
+  "id": "FS-REL-02-COMPOSITION",
+  "title": "Composition root: every provider registers, builds and resolves (WP-02)",
+  "summary": "DRAFT (Reliability Recovery Phase A). Implements ADR-REL-013 (repository registration model). REL-001: every Add*Persistence extension maps a 2-arity open-generic service to a 3-arity implementation, so BuildServiceProvider throws for EF, Mongo and Dapper (EXECUTED, also on published EF 1.0.5). Also fixes REL-010 (ValidationMode/IValidationStrategy), REL-036 (EDA composition traps), REL-037 (ITransactionalUnitOfWork registration), REL-038 (AddCachedReadRepository vs provider registrations), REL-041 (IDbContextAccessor, ambiguous ctors), REL-042 (Mongo outbox captive dependency, missing IOutboxMessageHandler) and the DI part of REL-031 (ConsumerDelegate). Contract change: Gate 1 escalates to the maintainer.",
+  "acceptance_criteria": [
+    "For EF, Mongo and Dapper: the documented registration (ADR-REL-013) followed by BuildServiceProvider(ValidateOnBuild=true, ValidateScopes=true) succeeds and resolves IRepository/IReadRepository/IWriteRepository for registered aggregates, IUnitOfWork and ITransactionalUnitOfWork",
+    "AddCompiledQueriesPersistence with default flags passes ValidateOnBuild (REL-010)",
+    "AddTrackedDbContext and AddMultiContextUnitOfWork build and resolve (IDbContextAccessor registered; no ambiguous constructors) (REL-041)",
+    "AddMongoPersistenceWithOutbox builds under ValidateScopes and its hosted services start and stop (REL-042)",
+    "AddCachedReadRepository decorates the provider's closed registration (REL-038)",
+    "AddEda + any transport + AddEfOutboxStore build in either call order, or fail fast with a message naming an existing API; IEventBus resolves without a consumer-supplied IEventContextAccessor or the requirement is validated at startup with a clear message (REL-036)",
+    "NATS AddNats host StartAsync no longer fails on ConsumerDelegate resolution (REL-031 DI part; connection behavior is FS-REL-13-NATS)",
+    "Missing configuration (connection string, database, bootstrap servers) fails at host start with a message naming the option, for every provider",
+    "PublicAPI and ApiCompat deltas are recorded for every changed registration method, with release-notes migration snippets (ADR-REL-013)",
+    "§5.1 Each defect closed by this spec has its REL repro test (DefectRegister.md) shown FAILING on the unfixed code and PASSING after the fix; the repro is declared in the Micro Plan's '## Expected Interim Failures' (contracts.md §3) and its [Trait(\"KnownDefect\",\"REL-NNN\")] is removed in this PR",
+    "§5.2 Behavior is verified through the real Microsoft.Extensions.DependencyInjection container (public registration extensions only, ValidateOnBuild=true, ValidateScopes=true) and against real infrastructure via Testcontainers; direct instantiation and mocks do not count as verification (CLAUDE.md §R.5)",
+    "§5.3 The cross-provider conformance suites (docs/Refactors/Reliability/WorkPackages.md §1) pass for every provider and dialect this spec touches",
+    "§5.4 The concurrency and fault-injection scenarios in scope (program prompt §6) are executed, not only unit-tested",
+    "§5.5 No assertion is weakened, no test is skipped without a tracked ID and reason, and every new test runs in a required CI job (quarantined repros excepted, §R.5)",
+    "§5.6 docs/Refactors/Reliability/DefectRegister.md (status → FIXED with commit) and ContractMatrix.md are updated in the same PR; residual risks are added to ResidualRisks.md"
+  ],
+  "out_of_scope": [
+    "Repository behavior beyond resolution (other FS-REL specs)",
+    "Package or capability removal (§R.3)"
+  ],
+  "constraints": {
+    "public_surface_delta": "breaking",
+    "providers": [
+      "ef",
+      "mongo",
+      "dapper"
+    ],
+    "performance": null
+  },
+  "references": [
+    "docs/Refactors/Reliability/WorkPackages.md",
+    "docs/Refactors/Reliability/DefectRegister.md",
+    "CLAUDE.md §R",
+    "docs/Refactors/Reliability/ADR/ADR-REL-013-composition-registration-model.md",
+    "docs/Refactors/Reliability/RootCauses.md#h3"
+  ]
+}

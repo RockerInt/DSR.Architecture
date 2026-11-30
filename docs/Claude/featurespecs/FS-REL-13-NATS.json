@@ -1,0 +1,31 @@
+{
+  "id": "FS-REL-13-NATS",
+  "title": "NATS: host starts, connects, subscribes, delivers, reports health (WP-13)",
+  "summary": "DRAFT (Reliability Recovery Phase A). REL-031 (EXECUTED): AddEda + AddNats host StartAsync throws 'Unable to resolve service for type ConsumerDelegate' in both core and JetStream modes; STATIC follow-ons: nothing calls NatsConnectionManager.ConnectAsync, no subscription declarations, no IEventPublisher registered. REL-034 (NATS part): init-only NullLogger properties never set, unobserved runner tasks, no health check. FS-NATS-CLOSE (PR #6) fixed only test fixtures. Applies the SIMPLIFICATION-005 per-class fixture pattern.",
+  "acceptance_criteria": [
+    "Through the real host: start, connect, subscribe, publish via IEventBus → outbox → NATS, deliver, ack, redeliver, reconnect after broker restart, shutdown and dispose, in core and JetStream modes",
+    "A host whose critical connection or subscription failed reports Unhealthy and does not report healthy",
+    "All NATS components log through injected loggers; runner faults are observed and reported",
+    "NatsStartupHostedServiceTests no longer asserts the Phase 3 failure as expected behavior",
+    "§5.1 Each defect closed by this spec has its REL repro test (DefectRegister.md) shown FAILING on the unfixed code and PASSING after the fix; the repro is declared in the Micro Plan's '## Expected Interim Failures' (contracts.md §3) and its [Trait(\"KnownDefect\",\"REL-NNN\")] is removed in this PR",
+    "§5.2 Behavior is verified through the real Microsoft.Extensions.DependencyInjection container (public registration extensions only, ValidateOnBuild=true, ValidateScopes=true) and against real infrastructure via Testcontainers; direct instantiation and mocks do not count as verification (CLAUDE.md §R.5)",
+    "§5.3 The cross-provider conformance suites (docs/Refactors/Reliability/WorkPackages.md §1) pass for every provider and dialect this spec touches",
+    "§5.4 The concurrency and fault-injection scenarios in scope (program prompt §6) are executed, not only unit-tested",
+    "§5.5 No assertion is weakened, no test is skipped without a tracked ID and reason, and every new test runs in a required CI job (quarantined repros excepted, §R.5)",
+    "§5.6 docs/Refactors/Reliability/DefectRegister.md (status → FIXED with commit) and ContractMatrix.md are updated in the same PR; residual risks are added to ResidualRisks.md"
+  ],
+  "out_of_scope": [
+    "Kafka (FS-REL-10)"
+  ],
+  "constraints": {
+    "public_surface_delta": "additive",
+    "performance": null
+  },
+  "references": [
+    "docs/Refactors/Reliability/WorkPackages.md",
+    "docs/Refactors/Reliability/DefectRegister.md",
+    "CLAUDE.md §R",
+    "docs/Claude/featurespecs/FS-NATS-CLOSE.json",
+    "ARCHITECTURE_BACKLOG.md SIMPLIFICATION-005"
+  ]
+}
