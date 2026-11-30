@@ -103,7 +103,7 @@ If a halt needs a new Micro Plan (not a Macro Plan change), use `ctx.py advance 
 Sequential, never in parallel:
 
 1. `auditor`, with input: the full Stage 3 diff, the approved Macro Plan, the Micro Plan and the IEG Tier Mapping. Then **Gate 4**: save the report, verbatim, to a temp file, then `ctx.py gate --n 4 --result PASS --report <auditor-report.md>`. `ctx.py` reads the verdict from the report and refuses a PASS the report does not support; a refusal is a HALT. Failures are recorded with `--result HALT --reason "<why>"`.
-2. Only after a Gate 4 PASS, **Gate 5**: `ctx.py qgs-gate`, with `--test-project <path>` for every test project outside the solution that the Micro Plan touches. This is a deterministic run of build, tests, IEG and the QGS tool, with no agent (`stage-gates.md` Gate 5). It records PASS or HALT itself.
+2. Only after a Gate 4 PASS, **Gate 5**: `ctx.py qgs-gate`. It runs the solution tests plus every git-tracked test project outside the solution, which it discovers itself; `--test-project <path>` is only for additional projects, and skips live in `GATE5_SKIP_PROJECTS` in `ctx.py`, each with a reason. This is a deterministic run of build, tests, IEG and the QGS tool, with no agent (`stage-gates.md` Gate 5). It records PASS or HALT itself.
 
 Gate 5 PASS → `ctx.py advance --to done` → write the output files.
 

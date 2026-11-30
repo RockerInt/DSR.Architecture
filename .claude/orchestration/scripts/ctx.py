@@ -492,6 +492,17 @@ GATE5_BUILD = ["dotnet", "build", SOLUTION, "-c", "Release", "--no-restore", "-p
 GATE5_TEST_FILTER = "KnownDefect!~REL-"
 GATE5_TEST = ["dotnet", "test", SOLUTION, "-c", "Release", "--no-build", "--filter", GATE5_TEST_FILTER]
 GATE5_EXTRA_TEST = ["dotnet", "test", "{project}", "-c", "Release", "--filter", GATE5_TEST_FILTER]
+# Test projects outside the solution are not covered by GATE5_TEST, but CI runs them (PIPELINE-001:
+# FF-T01 lives in the EntityFramework test project, which is not in the solution). Gate 5 therefore
+# finds every tracked test project that is not in the solution and runs it, whatever the Micro Plan touched.
+GATE5_SLN_LIST = ["dotnet", "sln", SOLUTION, "list"]
+GATE5_LIST_CSPROJ = ["git", "ls-files", "--", "*.csproj"]
+TEST_PROJECT_RE = re.compile(r"Tests?\.csproj$")
+# Out-of-solution test projects Gate 5 skips on purpose. Key: project file name without .csproj
+# (suffix match). Every entry needs a recorded reason; the reason is printed in summary.md.
+GATE5_SKIP_PROJECTS = {
+    "Persistence.Conformance.Tests": "empty; removed from solution and CI in b20c159, returns with FS-CONF-D",
+}
 GATE5_CHANGESET = ["git", "ls-files", "--", "src/*.cs"]
 GATE5_IEG = ["dotnet", "run", "-c", "Release", "--project", "tools/Dsr.Ieg", "--", "guard",
              "--solution", SOLUTION, "--changeset", "{changeset}", "--report", "{ieg}"]
@@ -521,6 +532,41 @@ def _run(cmd, cwd):
 def _tail(text, lines=200):
     rows = text.splitlines()
     return "\n".join(rows[-lines:])
+
+
+def _skip_reason(rel_path):
+    stem = Path(rel_path).name[:-len(".csproj")]
+    for key, why in GATE5_SKIP_PROJECTS.items():
+        if stem == key or stem.endswith("." + key):
+            return why
+    return None
+
+
+def discover_out_of_solution_tests(repo):
+    """Return (code, detail, run, skipped): tracked test projects not in the solution.
+
+    code is None/non-zero when a listing command fails; Gate 5 then blocks, because an
+    unknown set of tests must not count as a passing set.
+    """
+    code, sln_out = _run(GATE5_SLN_LIST, repo)
+    if code != 0:
+        return code, "could not list solution projects: %s" % _tail(sln_out, 20), [], []
+    sln_dir = (repo / SOLUTION).parent
+    in_sln = set()
+    for line in sln_out.splitlines():
+        line = line.strip().replace("\\", "/")
+        if line.endswith(".csproj"):
+            in_sln.add(os.path.normpath(str(sln_dir / line)))
+    code, files_out = _run(GATE5_LIST_CSPROJ, repo)
+    if code != 0:
+        return code, "could not list tracked .csproj files: %s" % _tail(files_out, 20), [], []
+    run, skipped = [], []
+    for rel in sorted(set(files_out.split())):
+        if not TEST_PROJECT_RE.search(rel) or os.path.normpath(str(repo / rel)) in in_sln:
+            continue
+        why = _skip_reason(rel)
+        (skipped.append((rel, why)) if why else run.append(rel))
+    return 0, "%d run, %d skipped" % (len(run), len(skipped)), run, skipped
 
 
 def qgs_verdict(code, stdout):
@@ -561,9 +607,19 @@ def cmd_qgs_gate(store, args):
     out_dir = store.run_dir(ctx) / ("gate-5-run-%d" % seq)
     work = Path(tempfile.mkdtemp(prefix="qgs-gate-"))
     steps, verdict, reason, gate_json = [], None, None, None
+    extra, skipped = [], []
     try:
-        plan = [("restore", GATE5_RESTORE), ("build", GATE5_BUILD), ("test", GATE5_TEST)] + \
-               [("test %s" % p, _fill(GATE5_EXTRA_TEST, project=p)) for p in (args.test_project or [])]
+        code, detail, extra, skipped = discover_out_of_solution_tests(repo)
+        steps.append(("discover tests", GATE5_SLN_LIST + ["+"] + GATE5_LIST_CSPROJ, code, detail))
+        if code != 0:
+            verdict, reason = "BLOCK", detail
+            plan = []
+        else:
+            for p in args.test_project or []:
+                if p not in extra:
+                    extra.append(p)
+            plan = [("restore", GATE5_RESTORE), ("build", GATE5_BUILD), ("test", GATE5_TEST)] + \
+                   [("test %s" % p, _fill(GATE5_EXTRA_TEST, project=p)) for p in extra]
         for name, cmd in plan:
             code, output = _run(cmd, repo)
             steps.append((name, cmd, code, output))
@@ -607,7 +663,11 @@ def cmd_qgs_gate(store, args):
 
     lines = ["# Gate 5 run", "", "- verdict: %s" % verdict, "- reason: %s" % reason,
              "- test filter: `%s` (KnownDefect repro tests excluded, CLAUDE.md §R.5)" % GATE5_TEST_FILTER,
-             "- microPlan: %s" % micro, "", "| step | command | exit |", "|---|---|---|"]
+             "- microPlan: %s" % micro,
+             "- out-of-solution test projects run: %s" % (", ".join("`%s`" % p for p in extra) or "none")]
+    for rel, why in skipped:
+        lines.append("- skipped on purpose: `%s` — %s" % (rel, why))
+    lines += ["", "| step | command | exit |", "|---|---|---|"]
     for name, cmd, code, _ in steps:
         lines.append("| %s | `%s` | %s |" % (name, " ".join(cmd), code))
     for name, _, code, output in steps:
@@ -824,7 +884,8 @@ def main(argv=None):
     s.set_defaults(fn=cmd_gate)
     s = sub.add_parser("qgs-gate", help="Gate 5: run build, tests, IEG and QGS, and record the verdict")
     s.add_argument("--test-project", action="append",
-                   help="extra test project outside the solution touched by the Micro Plan (repeatable)")
+                   help="additional test project to run (repeatable); out-of-solution test projects "
+                        "tracked in git are already discovered and run")
     s.set_defaults(fn=cmd_qgs_gate)
     s = sub.add_parser("advance"); s.add_argument("--to", required=True); s.add_argument("--reason")
     s.set_defaults(fn=cmd_advance)
