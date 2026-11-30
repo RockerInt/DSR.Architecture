@@ -487,8 +487,11 @@ def cmd_gate(store, args):
 SOLUTION = "src/Dsr.Architecture.sln"
 GATE5_RESTORE = ["dotnet", "restore", SOLUTION]
 GATE5_BUILD = ["dotnet", "build", SOLUTION, "-c", "Release", "--no-restore", "-p:TreatWarningsAsErrors=true"]
-GATE5_TEST = ["dotnet", "test", SOLUTION, "-c", "Release", "--no-build"]
-GATE5_EXTRA_TEST = ["dotnet", "test", "{project}", "-c", "Release"]
+# CLAUDE.md §R.5: repro tests for defects not fixed yet carry [Trait("KnownDefect", "REL-NNN")]
+# and never run in Gate 5. VSTest keeps tests that have no KnownDefect trait under `!~`.
+GATE5_TEST_FILTER = "KnownDefect!~REL-"
+GATE5_TEST = ["dotnet", "test", SOLUTION, "-c", "Release", "--no-build", "--filter", GATE5_TEST_FILTER]
+GATE5_EXTRA_TEST = ["dotnet", "test", "{project}", "-c", "Release", "--filter", GATE5_TEST_FILTER]
 GATE5_CHANGESET = ["git", "ls-files", "--", "src/*.cs"]
 GATE5_IEG = ["dotnet", "run", "-c", "Release", "--project", "tools/Dsr.Ieg", "--", "guard",
              "--solution", SOLUTION, "--changeset", "{changeset}", "--report", "{ieg}"]
@@ -603,6 +606,7 @@ def cmd_qgs_gate(store, args):
         shutil.rmtree(str(work), ignore_errors=True)
 
     lines = ["# Gate 5 run", "", "- verdict: %s" % verdict, "- reason: %s" % reason,
+             "- test filter: `%s` (KnownDefect repro tests excluded, CLAUDE.md §R.5)" % GATE5_TEST_FILTER,
              "- microPlan: %s" % micro, "", "| step | command | exit |", "|---|---|---|"]
     for name, cmd, code, _ in steps:
         lines.append("| %s | `%s` | %s |" % (name, " ".join(cmd), code))
