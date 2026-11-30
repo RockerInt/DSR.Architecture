@@ -1,62 +1,22 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-04-21T03:38:41Z",
+  "generatedAt": "2026-11-30T18:16:03Z",
   "counts": {
-    "high": 13,
-    "medium": 54,
-    "low": 90,
-    "none": 117,
-    "failures": 91
+    "high": 42,
+    "medium": 91,
+    "low": 115,
+    "none": 111,
+    "failures": 59
   },
   "timeSeries": [
     {
-      "date": "2026-04-21",
-      "sha": "4f0ed2bac135ec26b7aa56d7a8f8ebcf9ea0e09b",
-      "high": 13,
-      "medium": 54,
-      "low": 90,
-      "none": 117,
-      "failures": 91,
-      "gate": "WARN"
-    },
-    {
-      "date": "2026-04-21",
-      "sha": "4f0ed2bac135ec26b7aa56d7a8f8ebcf9ea0e09b",
-      "high": 13,
-      "medium": 54,
-      "low": 90,
-      "none": 117,
-      "failures": 91,
-      "gate": "WARN"
-    },
-    {
-      "date": "2026-04-21",
-      "sha": "4f0ed2bac135ec26b7aa56d7a8f8ebcf9ea0e09b",
-      "high": 13,
-      "medium": 54,
-      "low": 90,
-      "none": 117,
-      "failures": 91,
-      "gate": "WARN"
-    },
-    {
-      "date": "2026-04-21",
-      "sha": "4f0ed2bac135ec26b7aa56d7a8f8ebcf9ea0e09b",
-      "high": 13,
-      "medium": 54,
-      "low": 90,
-      "none": 117,
-      "failures": 91,
-      "gate": "WARN"
-    },
-    {
-      "date": "2026-04-21",
-      "sha": "4f0ed2bac135ec26b7aa56d7a8f8ebcf9ea0e09b",
-      "high": 13,
-      "medium": 54,
-      "low": 90,
-      "none": 117,
-      "failures": 91,
+      "date": "2026-11-30",
+      "sha": "b3f648c3f4f50d77ea052d54b0880aaa02c93ea7",
+      "high": 42,
+      "medium": 91,
+      "low": 115,
+      "none": 111,
+      "failures": 59,
       "gate": "WARN"
     }
   ],
@@ -66,28 +26,35 @@
       "high": 0,
       "medium": 2,
       "low": 0,
-      "none": 1
+      "none": 4
+    },
+    {
+      "project": "Dsr.Architecture.Api",
+      "high": 2,
+      "medium": 1,
+      "low": 2,
+      "none": 0
     },
     {
       "project": "Dsr.Architecture.Application",
       "high": 0,
-      "medium": 13,
-      "low": 7,
-      "none": 14
+      "medium": 14,
+      "low": 8,
+      "none": 16
     },
     {
       "project": "Dsr.Architecture.Domain",
       "high": 0,
-      "medium": 2,
+      "medium": 4,
       "low": 1,
-      "none": 2
+      "none": 8
     },
     {
       "project": "Dsr.Architecture.Domain.Specifications",
       "high": 0,
       "medium": 1,
-      "low": 0,
-      "none": 13
+      "low": 1,
+      "none": 16
     },
     {
       "project": "Dsr.Architecture.EventSourcing",
@@ -106,58 +73,65 @@
     {
       "project": "Dsr.Architecture.Infrastructure.EDA",
       "high": 0,
-      "medium": 0,
-      "low": 5,
-      "none": 24
+      "medium": 4,
+      "low": 11,
+      "none": 14
     },
     {
       "project": "Dsr.Architecture.Infrastructure.EDA.Abstractions",
       "high": 0,
-      "medium": 1,
-      "low": 10,
-      "none": 28
+      "medium": 16,
+      "low": 11,
+      "none": 10
     },
     {
       "project": "Dsr.Architecture.Infrastructure.EDA.InMemory",
       "high": 0,
       "medium": 0,
-      "low": 1,
+      "low": 3,
       "none": 0
     },
     {
       "project": "Dsr.Architecture.Infrastructure.EDA.Outbox.EntityFramework",
       "high": 0,
       "medium": 0,
-      "low": 1,
+      "low": 2,
       "none": 0
     },
     {
       "project": "Dsr.Architecture.Infrastructure.EDA.Providers.Kafka",
       "high": 0,
       "medium": 0,
-      "low": 2,
+      "low": 6,
+      "none": 4
+    },
+    {
+      "project": "Dsr.Architecture.Infrastructure.EDA.Providers.NATS",
+      "high": 25,
+      "medium": 7,
+      "low": 0,
       "none": 0
     },
     {
       "project": "Dsr.Architecture.Infrastructure.Persistence.Dapper",
       "high": 0,
       "medium": 0,
-      "low": 15,
+      "low": 17,
       "none": 3
     },
     {
       "project": "Dsr.Architecture.Infrastructure.Persistence.EntityFramework",
       "high": 0,
       "medium": 0,
-      "low": 34,
-      "none": 3
+      "low": 36,
+      "none": 2
     },
     {
       "project": "Dsr.Architecture.Infrastructure.Persistence.Mongo",
       "high": 1,
-      "medium": 15,
+      "medium": 16,
       "low": 3,
-      "none": 21
+      "none": 22
     },
     {
       "project": "Dsr.Architecture.Infrastructure.Provider",
@@ -167,270 +141,277 @@
       "none": 0
     },
     {
+      "project": "Dsr.Architecture.Observability",
+      "high": 2,
+      "medium": 0,
+      "low": 0,
+      "none": 1
+    },
+    {
       "project": "Dsr.Architecture.Persistence.Abstractions",
       "high": 0,
-      "medium": 2,
-      "low": 1,
-      "none": 1
+      "medium": 3,
+      "low": 2,
+      "none": 2
     },
     {
       "project": "Dsr.Architecture.Result",
       "high": 0,
-      "medium": 1,
-      "low": 0,
-      "none": 1
+      "medium": 6,
+      "low": 2,
+      "none": 3
     }
   ],
   "hotspots": [
     {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Behaviors/DomainEventDispatchBehavior.cs",
-      "tier": "LOW",
-      "confidence": 0.4
-    },
-    {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Behaviors/ExceptionHandlingBehavior.cs",
-      "tier": "LOW",
-      "confidence": 0.4
-    },
-    {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Behaviors/LoggingBehavior.cs",
-      "tier": "LOW",
-      "confidence": 0.4
-    },
-    {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Behaviors/MetricsBehavior.cs",
-      "tier": "LOW",
-      "confidence": 0.4
-    },
-    {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Behaviors/PipelineInstanceCache.cs",
-      "tier": "LOW",
-      "confidence": 0.4
-    },
-    {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Behaviors/ValidationBehavior.cs",
-      "tier": "LOW",
-      "confidence": 0.4
-    },
-    {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Application/Messaging/MessageDispatchResult.cs",
-      "tier": "LOW",
-      "confidence": 0.4
-    },
-    {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Domain/Exceptions/DomainException.cs",
-      "tier": "LOW",
-      "confidence": 0.4
-    },
-    {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Caching/Abstractions/ICacheMetrics.cs",
-      "tier": "LOW",
-      "confidence": 0.4
-    },
-    {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Caching/Abstractions/ICacheWarmer.cs",
-      "tier": "LOW",
-      "confidence": 0.4
-    },
-    {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Caching/Distributed/ICacheInvalidationBus.cs",
-      "tier": "LOW",
-      "confidence": 0.4
-    },
-    {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Caching/Distributed/InvalidationCoordinator.cs",
-      "tier": "LOW",
-      "confidence": 0.4
-    },
-    {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Caching/Distributed/RedisInvalidationBus.cs",
-      "tier": "LOW",
-      "confidence": 0.4
-    },
-    {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Caching/MultiLayer/IMultiLayerCache.cs",
-      "tier": "LOW",
-      "confidence": 0.4
-    },
-    {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Caching/MultiLayer/MultiLayerCacheCoordinator.cs",
-      "tier": "LOW",
-      "confidence": 0.4
-    },
-    {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Caching/Warming/CacheWarmer.cs",
-      "tier": "LOW",
-      "confidence": 0.4
-    },
-    {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Caching/Warming/ScheduledWarmer.cs",
-      "tier": "LOW",
-      "confidence": 0.4
-    },
-    {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Bus/IEventBus.cs",
-      "tier": "LOW",
-      "confidence": 0.4
-    },
-    {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Bus/PublishOptions.cs",
-      "tier": "LOW",
-      "confidence": 0.4
-    },
-    {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Configuration/ConsumerRegistration.cs",
-      "tier": "LOW",
-      "confidence": 0.4
-    },
-    {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Configuration/EventMapping.cs",
-      "tier": "LOW",
-      "confidence": 0.4
-    },
-    {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Consumers/ConsumerContext.cs",
-      "tier": "LOW",
-      "confidence": 0.4
-    },
-    {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Contracts/EnvelopeHeadersJsonContext.cs",
-      "tier": "LOW",
-      "confidence": 0.4
-    },
-    {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Outbox/OutboxRecord.cs",
-      "tier": "LOW",
-      "confidence": 0.4
-    },
-    {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Reliability/PoisonVerdict.cs",
-      "tier": "LOW",
-      "confidence": 0.4
-    },
-    {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Routing/TopicAttribute.cs",
-      "tier": "LOW",
-      "confidence": 0.4
-    },
-    {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Serialization/IEventSerializerRegistry.cs",
-      "tier": "LOW",
-      "confidence": 0.4
-    },
-    {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.InMemory/InMemoryConsumerHost.cs",
+      "source": "src/Dsr.Architecture.Api/DependencyInjection/AddOutcomeProblemDetails.cs",
       "tier": "LOW",
       "confidence": 0.3
     },
     {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Outbox.EntityFramework/OutboxHeaderDeserializationException.cs",
+      "source": "src/Dsr.Architecture.Api/ProblemDetails/OutcomeHttpResultExtensions.cs",
       "tier": "LOW",
       "confidence": 0.3
     },
     {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Configuration/KafkaTransportBuilder.cs",
-      "tier": "LOW",
-      "confidence": 0.3
-    },
-    {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Consumers/KafkaConsumerHost.cs",
-      "tier": "LOW",
-      "confidence": 0.3
-    },
-    {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA/Bus/EventBus.cs",
+      "source": "src/Dsr.Architecture.Application/Behaviors/AuthorizationBehavior.cs",
       "tier": "LOW",
       "confidence": 0.4
     },
     {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA/Configuration/EdaBuilder.cs",
+      "source": "src/Dsr.Architecture.Application/Behaviors/DomainEventDispatchBehavior.cs",
       "tier": "LOW",
       "confidence": 0.4
     },
     {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA/Configuration/EdaStartupValidator.cs",
+      "source": "src/Dsr.Architecture.Application/Behaviors/ExceptionHandlingBehavior.cs",
       "tier": "LOW",
       "confidence": 0.4
     },
     {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA/Consumers/MediatorConsumerDispatcher.cs",
-      "tier": "LOW",
-      "confidence": 0.3
-    },
-    {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.EDA/Serialization/EventSerializerRegistry.cs",
-      "tier": "LOW",
-      "confidence": 0.3
-    },
-    {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.Dapper/DapperDbContext.cs",
-      "tier": "LOW",
-      "confidence": 0.3
-    },
-    {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.Dapper/DapperDbContextOptions.cs",
-      "tier": "LOW",
-      "confidence": 0.3
-    },
-    {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.Dapper/DapperReadRepository.cs",
+      "source": "src/Dsr.Architecture.Application/Behaviors/LoggingBehavior.cs",
       "tier": "LOW",
       "confidence": 0.4
     },
     {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.Dapper/IUnitOfWork.cs",
+      "source": "src/Dsr.Architecture.Application/Behaviors/MetricsBehavior.cs",
+      "tier": "LOW",
+      "confidence": 0.4
+    },
+    {
+      "source": "src/Dsr.Architecture.Application/Behaviors/PipelineInstanceCache.cs",
+      "tier": "LOW",
+      "confidence": 0.4
+    },
+    {
+      "source": "src/Dsr.Architecture.Application/Behaviors/ValidationBehavior.cs",
+      "tier": "LOW",
+      "confidence": 0.4
+    },
+    {
+      "source": "src/Dsr.Architecture.Application/Messaging/MessageDispatchResult.cs",
+      "tier": "LOW",
+      "confidence": 0.4
+    },
+    {
+      "source": "src/Dsr.Architecture.Domain.Specifications/AggregationDefinition.cs",
+      "tier": "LOW",
+      "confidence": 0.4
+    },
+    {
+      "source": "src/Dsr.Architecture.Domain/Exceptions/DomainException.cs",
+      "tier": "LOW",
+      "confidence": 0.4
+    },
+    {
+      "source": "src/Dsr.Architecture.Infrastructure.Caching/Abstractions/ICacheMetrics.cs",
+      "tier": "LOW",
+      "confidence": 0.4
+    },
+    {
+      "source": "src/Dsr.Architecture.Infrastructure.Caching/Abstractions/ICacheWarmer.cs",
+      "tier": "LOW",
+      "confidence": 0.4
+    },
+    {
+      "source": "src/Dsr.Architecture.Infrastructure.Caching/Distributed/ICacheInvalidationBus.cs",
+      "tier": "LOW",
+      "confidence": 0.4
+    },
+    {
+      "source": "src/Dsr.Architecture.Infrastructure.Caching/Distributed/InvalidationCoordinator.cs",
+      "tier": "LOW",
+      "confidence": 0.4
+    },
+    {
+      "source": "src/Dsr.Architecture.Infrastructure.Caching/Distributed/RedisInvalidationBus.cs",
+      "tier": "LOW",
+      "confidence": 0.4
+    },
+    {
+      "source": "src/Dsr.Architecture.Infrastructure.Caching/MultiLayer/IMultiLayerCache.cs",
+      "tier": "LOW",
+      "confidence": 0.4
+    },
+    {
+      "source": "src/Dsr.Architecture.Infrastructure.Caching/MultiLayer/MultiLayerCacheCoordinator.cs",
+      "tier": "LOW",
+      "confidence": 0.4
+    },
+    {
+      "source": "src/Dsr.Architecture.Infrastructure.Caching/Warming/CacheWarmer.cs",
+      "tier": "LOW",
+      "confidence": 0.4
+    },
+    {
+      "source": "src/Dsr.Architecture.Infrastructure.Caching/Warming/ScheduledWarmer.cs",
+      "tier": "LOW",
+      "confidence": 0.4
+    },
+    {
+      "source": "src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Bus/IEventBus.cs",
+      "tier": "LOW",
+      "confidence": 0.4
+    },
+    {
+      "source": "src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Bus/PublishOptions.cs",
+      "tier": "LOW",
+      "confidence": 0.4
+    },
+    {
+      "source": "src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Configuration/ConsumerRegistration.cs",
+      "tier": "LOW",
+      "confidence": 0.4
+    },
+    {
+      "source": "src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Configuration/EventMapping.cs",
+      "tier": "LOW",
+      "confidence": 0.4
+    },
+    {
+      "source": "src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Configuration/IEventMappingRegistry.cs",
+      "tier": "LOW",
+      "confidence": 0.4
+    },
+    {
+      "source": "src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Contracts/EnvelopeHeadersJsonContext.cs",
+      "tier": "LOW",
+      "confidence": 0.4
+    },
+    {
+      "source": "src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Outbox/OutboxRecord.cs",
+      "tier": "LOW",
+      "confidence": 0.4
+    },
+    {
+      "source": "src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Reliability/IPoisonClassifier.cs",
+      "tier": "LOW",
+      "confidence": 0.4
+    },
+    {
+      "source": "src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Reliability/PoisonVerdict.cs",
+      "tier": "LOW",
+      "confidence": 0.4
+    },
+    {
+      "source": "src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Routing/TopicAttribute.cs",
+      "tier": "LOW",
+      "confidence": 0.4
+    },
+    {
+      "source": "src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Serialization/IEventSerializerRegistry.cs",
+      "tier": "LOW",
+      "confidence": 0.4
+    },
+    {
+      "source": "src/Dsr.Architecture.Infrastructure.EDA.InMemory/InMemoryBroker.cs",
       "tier": "LOW",
       "confidence": 0.3
     },
     {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.Dapper/Providers/PostgreSqlDapperDbContext.cs",
+      "source": "src/Dsr.Architecture.Infrastructure.EDA.InMemory/InMemoryConsumerHost.cs",
       "tier": "LOW",
       "confidence": 0.3
     },
     {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.Dapper/Providers/SqlServerDapperDbContext.cs",
+      "source": "src/Dsr.Architecture.Infrastructure.EDA.InMemory/InMemoryPublisher.cs",
       "tier": "LOW",
       "confidence": 0.3
     },
     {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.Dapper/Providers/SqliteDapperDbContext.cs",
+      "source": "src/Dsr.Architecture.Infrastructure.EDA.Outbox.EntityFramework/EfOutboxStore.cs",
       "tier": "LOW",
       "confidence": 0.3
     },
     {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.Dapper/Specifications/DapperAnalyticsBuilder.cs",
+      "source": "src/Dsr.Architecture.Infrastructure.EDA.Outbox.EntityFramework/OutboxHeaderDeserializationException.cs",
       "tier": "LOW",
       "confidence": 0.3
     },
     {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.Dapper/Specifications/DapperSpecificationEvaluator.cs",
+      "source": "src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Bus/KafkaDeadLetterWriter.cs",
       "tier": "LOW",
       "confidence": 0.3
     },
     {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.Dapper/Specifications/IDapperSpecificationEvaluator.cs",
+      "source": "src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Bus/KafkaEventPublisher.cs",
+      "tier": "LOW",
+      "confidence": 0.4
+    },
+    {
+      "source": "src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Configuration/KafkaTransportBuilder.cs",
+      "tier": "LOW",
+      "confidence": 0.4
+    },
+    {
+      "source": "src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Consumers/KafkaConsumerHost.cs",
       "tier": "LOW",
       "confidence": 0.3
     },
     {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.Dapper/Specifications/ISqlBuilder.cs",
+      "source": "src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Internal/KafkaConsumerFactory.cs",
       "tier": "LOW",
       "confidence": 0.3
     },
     {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.Dapper/Specifications/SqlBuilder.cs",
+      "source": "src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/Internal/KafkaProducerFactory.cs",
       "tier": "LOW",
       "confidence": 0.3
     },
     {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.Dapper/Specifications/SqlExpressionVisitor.cs",
+      "source": "src/Dsr.Architecture.Infrastructure.EDA/Bus/EventBus.cs",
       "tier": "LOW",
-      "confidence": 0.3
+      "confidence": 0.4
     },
     {
-      "source": "/Users/jjimenez/Documents/Code/DSR.Architecture/src/Dsr.Architecture.Infrastructure.Persistence.Dapper/TableAttribute.cs",
+      "source": "src/Dsr.Architecture.Infrastructure.EDA/Configuration/EdaStartupValidator.cs",
       "tier": "LOW",
-      "confidence": 0.3
+      "confidence": 0.4
+    },
+    {
+      "source": "src/Dsr.Architecture.Infrastructure.EDA/Consumers/MediatorConsumerDispatcher.cs",
+      "tier": "LOW",
+      "confidence": 0.4
+    },
+    {
+      "source": "src/Dsr.Architecture.Infrastructure.EDA/Dispatch/OutboxDispatcher.cs",
+      "tier": "LOW",
+      "confidence": 0.4
+    },
+    {
+      "source": "src/Dsr.Architecture.Infrastructure.EDA/Pipeline/Middleware/ConsumerObservabilityMiddleware.cs",
+      "tier": "LOW",
+      "confidence": 0.4
+    },
+    {
+      "source": "src/Dsr.Architecture.Infrastructure.EDA/Pipeline/Middleware/InboxIdempotencyMiddleware.cs",
+      "tier": "LOW",
+      "confidence": 0.4
+    },
+    {
+      "source": "src/Dsr.Architecture.Infrastructure.EDA/Pipeline/Middleware/RetryClassifierMiddleware.cs",
+      "tier": "LOW",
+      "confidence": 0.4
     }
   ]
 }

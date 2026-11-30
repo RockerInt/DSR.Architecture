@@ -1,5 +1,1 @@
-{"sha":"4f0ed2bac135ec26b7aa56d7a8f8ebcf9ea0e09b","timestamp":"2026-04-21T00:34:05Z","counts":{"high":13,"medium":54,"low":90,"none":117,"failures":91},"gate":"WARN","mode":"non-strict"}
-{"sha":"4f0ed2bac135ec26b7aa56d7a8f8ebcf9ea0e09b","timestamp":"2026-04-21T00:34:29Z","counts":{"high":13,"medium":54,"low":90,"none":117,"failures":91},"gate":"WARN","mode":"non-strict"}
-{"sha":"4f0ed2bac135ec26b7aa56d7a8f8ebcf9ea0e09b","timestamp":"2026-04-21T00:34:35Z","counts":{"high":13,"medium":54,"low":90,"none":117,"failures":91},"gate":"WARN","mode":"strict"}
-{"sha":"4f0ed2bac135ec26b7aa56d7a8f8ebcf9ea0e09b","timestamp":"2026-04-21T01:32:52Z","counts":{"high":13,"medium":54,"low":90,"none":117,"failures":91},"gate":"WARN","mode":"non-strict"}
-{"sha":"4f0ed2bac135ec26b7aa56d7a8f8ebcf9ea0e09b","timestamp":"2026-04-21T03:38:35Z","counts":{"high":13,"medium":54,"low":90,"none":117,"failures":91},"gate":"WARN","mode":"strict"}
+{"sha":"b3f648c3f4f50d77ea052d54b0880aaa02c93ea7","timestamp":"2026-11-30T18:16:02Z","counts":{"high":42,"medium":91,"low":115,"none":111,"failures":59},"gate":"WARN","mode":"strict"}

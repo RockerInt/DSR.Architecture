@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "sha": "269a8fd3d4a875baecbc0a2591db8ccb3ccb90f7",
-  "capturedAt": "2026-11-28T04:23:22Z",
+  "sha": "b3f648c3f4f50d77ea052d54b0880aaa02c93ea7",
+  "capturedAt": "2026-11-30T18:16:05Z",
   "counts": {
     "high": 42,
-    "medium": 90,
+    "medium": 91,
     "low": 115,
     "none": 111,
     "failures": 59
@@ -202,6 +202,7 @@
     "src/Dsr.Architecture.Infrastructure.EDA.Providers.NATS/Capabilities/NatsDeclaredIntent.cs": "MEDIUM",
     "src/Dsr.Architecture.Infrastructure.EDA.Providers.NATS/Configuration/NatsOptions.cs": "HIGH",
     "src/Dsr.Architecture.Infrastructure.EDA.Providers.NATS/Configuration/NatsOptionsCloner.cs": "HIGH",
+    "src/Dsr.Architecture.Infrastructure.EDA.Providers.NATS/Configuration/NatsOptionsValidation.cs": "MEDIUM",
     "src/Dsr.Architecture.Infrastructure.EDA.Providers.NATS/Configuration/NatsOptionsValidator.cs": "MEDIUM",
     "src/Dsr.Architecture.Infrastructure.EDA.Providers.NATS/Configuration/NatsTransportBuilder.cs": "HIGH",
     "src/Dsr.Architecture.Infrastructure.EDA.Providers.NATS/Connection/NatsConnectionDescriptor.cs": "HIGH",
@@ -562,6 +563,7 @@
     "src/Dsr.Architecture.Infrastructure.EDA.Providers.NATS/Capabilities/NatsDeclaredIntent.cs": 0.7,
     "src/Dsr.Architecture.Infrastructure.EDA.Providers.NATS/Configuration/NatsOptions.cs": 0.8,
     "src/Dsr.Architecture.Infrastructure.EDA.Providers.NATS/Configuration/NatsOptionsCloner.cs": 0.8,
+    "src/Dsr.Architecture.Infrastructure.EDA.Providers.NATS/Configuration/NatsOptionsValidation.cs": 0.5,
     "src/Dsr.Architecture.Infrastructure.EDA.Providers.NATS/Configuration/NatsOptionsValidator.cs": 0.7,
     "src/Dsr.Architecture.Infrastructure.EDA.Providers.NATS/Configuration/NatsTransportBuilder.cs": 0.8,
     "src/Dsr.Architecture.Infrastructure.EDA.Providers.NATS/Connection/NatsConnectionDescriptor.cs": 0.8,
