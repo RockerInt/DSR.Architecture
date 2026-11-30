@@ -593,3 +593,4 @@ Its notes live in `docs/design/governance-runtime/`, and nothing reads them. If 
 is ever built, the authority order is Constitution (§A–D), then Skills (§J,
 `tests/CLAUDE.md`), then the runtime, and the layer may never produce, change or
 suppress a decision.
+
