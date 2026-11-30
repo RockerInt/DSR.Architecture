@@ -12,7 +12,7 @@
 | [DefectRegister.md](DefectRegister.md) | REL-001 … REL-050 (+ REL-F01) with evidence status, file:line, repro path, published impact |
 | [RootCauses.md](RootCauses.md) | H1–H7 verdicts plus two new root causes (R8, R9), with defect mapping |
 | [ContractMatrix.md](ContractMatrix.md) | Capability × provider/dialect status, with a mapping to the tests that exist today |
-| [ADR/](ADR/) | ADR-REL-001 … ADR-REL-013 drafts (all *Proposed*; ADR-REL-009 is a record, not proposed) |
+| [ADR/](ADR/) | ADR-REL-001 … ADR-REL-013 (ADR-REL-013 *Accepted* 2026-11-30 by the maintainer; the others are *Proposed* drafts; ADR-REL-009 is a record, not proposed) |
 | [WorkPackages.md](WorkPackages.md) | Conformance architecture (§A8), WP-01 … WP-17, order, queue reconciliation, deadline plan, backlog proposal |
 | [ResidualRisks.md](ResidualRisks.md) | STATIC-only defects, masked behavior, unverified items, harness and governance limitations |
 | `docs/Claude/featurespecs/FS-REL-*.json` | 17 new FeatureSpec drafts, one per WP |
@@ -51,7 +51,7 @@ Details and justification for the deviations are in WorkPackages.md §3.
 
 ## 4. Decisions that need the maintainer
 
-1. **ADRs:** accept, revise or reject ADR-REL-001 … 008, 010 … 013. Every WP that implements one escalates Gate 1 to you (§R.2).
+1. **ADRs:** accept, revise or reject ADR-REL-001 … 008, 010 … 012 (ADR-REL-013: *accepted 2026-11-30*). Every WP that implements one escalates Gate 1 to you (§R.2).
    Contract changes requested:
    - Breaking: 002 (inbox), 007 (destructive/parity, Persistence.Abstractions major), 013 (registration model).
    - Additive: 001 (outbox schema), 003 (Kafka), 004/005 (caching), 011 (operational).
