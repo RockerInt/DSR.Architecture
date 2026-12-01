@@ -65,7 +65,7 @@ jobs:
             --no-build \
             --logger "trx;LogFileName=eda-retry.trx" \
             --results-directory build-artifacts/ \
-            --filter "Category=Conformance&FullyQualifiedName~DefaultConsumerRetryPolicy"
+            --filter "Category=Conformance&FullyQualifiedName~DefaultConsumerRetryPolicy&KnownDefect!~REL-"
 
       - name: Fail if no tests ran
         run: .github/scripts/assert-tests-ran.sh build-artifacts/eda-retry.trx
@@ -99,7 +99,7 @@ jobs:
             --no-build \
             --logger "trx;LogFileName=api-edge.trx" \
             --results-directory build-artifacts/ \
-            --filter "Category=Conformance"
+            --filter "Category=Conformance&KnownDefect!~REL-"
 
       - name: Fail if no tests ran
         run: .github/scripts/assert-tests-ran.sh build-artifacts/api-edge.trx

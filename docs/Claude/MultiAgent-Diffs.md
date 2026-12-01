@@ -494,3 +494,43 @@ Run `feat-e7fd67032b90`. Micro Plan v1, single step. Condensed from the implemen
 
 No tester-owned files (no test file created or modified).
 <!-- /run:exec-9a48ead5-573d-41ab-a7f5-6c0f72659f19 -->
+<!-- run:exec-7d0a48f5-1bf9-46a3-897e-ba83741b1578 -->
+## Run FS-REL-01a-QUARANTINE — Implementer Summaries
+
+Run `feat-daa49cd7083b` (Micro Plan v5 after four remediation loops; earlier plan versions' summaries are superseded by the final state below). Step order of Micro Plan v5.
+
+### Step 1 — CI quarantine plumbing (implemented in v1/v2, verified unchanged in v3–v5)
+- `.github/scripts/assert-known-defects.sh` (new): verdict script for criterion f. Per-REL quarantined TRX (`REL-NNN.trx`), controls TRX plus `expected-controls.txt` from `dotnet test --list-tests --filter "Category=Contract"`; fails on an unexpected pass, a REPRODUCES/Evidence=test entry with no quarantined test, a control not passed or missing by name ("environment broken: quarantined failures are not evidence"), or a malformed register table.
+- `.github/scripts/check-test-filters.py` (new): guard for criterion e with `--self-test`; every `dotnet test` outside `known-defects.yml` must carry `KnownDefect!~REL-`.
+- `.github/workflows/ci.yml`, `architecture-gates.yml`, `outcome-conformance.yml`, `outcome-round-trip.yml` (modify): `KnownDefect!~REL-` on every test step; Caching Unit step `Category!=Conformance&KnownDefect!~REL-`; four new Integration steps with `assert-tests-ran.sh`; three Governance-docs-check steps. No job renamed.
+- `.github/workflows/known-defects.yml` (new, non-required).
+
+### Step 2 — test projects and imports
+- `src/Dsr.Architecture.sln` (modify): membership of Persistence.Conformance.Tests, Conformance.Eda.Tests, Infrastructure.EDA.Providers.Kafka.Tests (maintainer-allowed; no other src/ change).
+- csprojs: Conformance.Eda.Tests and Kafka.Tests (new; Testcontainers 4.4.0, SSH.NET 2026.0.0, Npgsql EF 10.0.0 confined here); Persistence.Conformance.Tests (modify; no Npgsql EF; resolves Npgsql 9.0.0); Caching.Tests (+ Testcontainers.Redis).
+
+### Step 3 — new ADR-REL-013 prerequisite repros (tester files only)
+
+### Step 4 — FF-T01/FF-T07 compliance (tester files only)
+- Harness types internal; Theory enum parameters mapped from strings; `CountingSourceState<T>` / `RecordingPublisherState` per-test state; `EfHarness.StandardSeed` deterministic ids (v4).
+
+### Step 5 — docs and QGS
+- `.qgs/suppressions.json`: Kafka and Dapper NO_TEST_PROJECT rules removed via `qgs suppress remove` (rules `[]`).
+- `docs/Refactors/Reliability/DefectRegister.md`: Evidence column; REL-051 added (totals 51); REL-036/038 REPRODUCES (EXECUTED); REL-037/041/042 REPRODUCES (EXECUTED, registration-level; container level masked by REL-001); REL-027 SQL Server note; REL-008/015 sibling links.
+- `docs/Refactors/Reliability/ResidualRisks.md`: §5.1 workaround table (19 sites); §5.2 accepted/fixed testing deviations (maintainer acceptance 2026-12-01); §6 required-checks row refreshed.
+- `docs/Refactors/Reliability/WorkPackages.md`: WP-02 deviation note (verbatim).
+- `docs/Claude/featurespecs/FS-REL-02-COMPOSITION.json`: workaround-removal criterion covers the 9 Dapper sibling cases; new criterion to replace quarantined composition repros against the new builder API.
+<!-- /run:exec-7d0a48f5-1bf9-46a3-897e-ba83741b1578 -->
+
+<!-- run:exec-76e0c467-15b7-4da2-ad24-0a7f67364bf1 -->
+## Run FS-REL-01a-CI-FIX — Implementer Summaries
+
+Run `feat-4035c34fc41e` (Micro Plan v1, single step).
+
+### Step 1 — image pre-pull, drift guard, controls-first, OR-bypass check
+- `.github/scripts/assert-known-defects.sh` (modify): control evaluation factored into one function `check_controls`, used by both the full verdict and the new `--controls-gate --controls <dir>...` mode. The gate prints "Controls gate: OK" (exit 0) or "Controls gate: FAILED" with findings containing "environment broken: quarantined failures are not evidence" (exit 1); `--register`/`--quarantined` with it, or no `--controls`, exit 2. Full verdict mode unchanged.
+- `.github/scripts/check-test-filters.py` (modify): structural `filter_problem()`; after stripping wrapping parentheses it fails on a top-level `|`, on `KnownDefect!~REL-` not being exactly one top-level `&` conjunct, on unbalanced parentheses and on a backslash escape. Existing messages kept; real tree passes.
+- `.github/scripts/container-images.py` (new): stdlib-only shared extractor and drift guard. Resolves every Testcontainers image under `tests/` from unqualified consts (scoped to the enclosing type), qualified consts and inline literals (multi-line chains); fails closed on unresolved/ambiguous arguments, a Testcontainers builder without `WithImage` and invalid references. Modes: `--list`, `--pull` (3 attempts, backoff 5 s / 15 s, exit 1 if any image still fails), default real-tree check (extraction plus pre-pull wiring before the first `dotnet test` in the 'Integration Tests (Testcontainers)' job and in known-defects.yml), `--self-test` (manifest documented in the docstring). Real tree: 9 images.
+- `.github/workflows/ci.yml` (modify): step 'Pre-pull Testcontainers images' in 'Integration Tests (Testcontainers)' after 'Restore & Build', before the unchanged 'Pre-pull NATS test image'; steps 'Container image guard self-test' and 'Container image guard (real tree)' in 'Governance docs check'. No job added, renamed or removed; no filter changed.
+- `.github/workflows/known-defects.yml` (modify): 'Pre-pull Testcontainers images' step; per project: expected-controls listing, controls run, `--controls-gate`; on gate failure `::error::environment broken: quarantined failures are not evidence (<project>)`, repros skipped, step exits 1 at the end; otherwise per-REL repros. 'Assert known-defects verdict' runs with `if: ${{ !cancelled() }}`. Job name unchanged.
+<!-- /run:exec-76e0c467-15b7-4da2-ad24-0a7f67364bf1 -->

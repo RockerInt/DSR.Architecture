@@ -2,8 +2,12 @@
 
 ## 1. Defects not yet executed (STATIC only)
 
-These 17 entries rest on code reading alone: REL-005, 011, 033, 034, 035, 037, 038, 039, 040, 041, 042, 044, 045, 047, 048, 049, 050
-(REL-050 also has an executed reflection check outside the harness). Each is assigned
+These 13 entries rest on code reading alone: REL-005, 011, 033, 034, 035, 039, 040, 044, 045, 047, 048, 049, 050
+(REL-050 also has an executed reflection check outside the harness; REL-011 has a quarantined repro that cannot run past REL-002).
+REL-037, 038, 041 and 042 are now REPRODUCES: REL-038 at registration, and REL-037, 041 and 042 at registration level only, because REL-001
+masks every container-level build (maintainer-accepted deviation, 2026-11-30). Two parts stay STATIC until REL-001 is fixed: the REL-041
+ambiguous EF repository constructors and the REL-042 captive `IndexInitializer`. FS-REL-02 adds their executed repros in its Expected
+Interim Failures. Each is assigned
 to a WP whose first step is an executed repro. If a repro does not reproduce, the entry is downgraded (§A4). REL-032 is CANNOT RUN
 until REL-025 is fixed.
 
@@ -23,7 +27,7 @@ Once a mask is removed, new defects are likely. The register must be revisited a
 
 | Item | State |
 |---|---|
-| EF outbox on SQL Server | **Now EXECUTED**: no duplicates with two dispatchers × 1,000 messages. Residual: duplicates after lease expiry (30 s, sequential batch) or after a failed MarkSent are plausible (STATIC). |
+| EF outbox on SQL Server | **EXECUTED in the Phase A harness**: no duplicates with two dispatchers × 1,000 messages. The repo repro was reduced to PostgreSQL; SQL Server is "not reproduced under the tested load; not asserted (no test)". Residual: duplicates after lease expiry (30 s, sequential batch) or after a failed MarkSent are plausible (STATIC). See §5. |
 | Dapper with the Npgsql version pinned by its project | **Now EXECUTED** on Npgsql 9.0.0 (REL-007/008/009/012–016 reproduce). |
 | Kafka rebalance | UNVERIFIED (masked by REL-025). |
 | Dapper on SQLite | **Now EXECUTED**: `!x.Flag` inverted, `AddAsync` fails. |
@@ -41,22 +45,86 @@ Once a mask is removed, new defects are likely. The register must be revisited a
 
 ## 5. Harness limitations
 
-- The harness uses closed-generic registrations (REL-001), `ValidateOnBuild=false` for EF (REL-010) and a harness-supplied
-  `IEventContextAccessor` (REL-036). Behaviors behind these workarounds could differ once the real composition works. WP-02
-  re-runs every suite on real composition.
+### 5.1 Workarounds in the quarantine tests
+
+Every site below carries a `WORKAROUND REL-` label in `tests/`. The list is exactly the output of `grep -rn "WORKAROUND REL-" tests`.
+Behaviors behind a workaround could differ once the real composition works.
+
+| Test path | REL | Workaround | Removed by |
+|---|---|---|---|
+| `tests/Dsr.Architecture.Persistence.Conformance.Tests/Infrastructure/EfHarness.cs:25` | REL-001 | closed-generic repository registration | FS-REL-02-COMPOSITION |
+| `tests/Dsr.Architecture.Persistence.Conformance.Tests/Infrastructure/EfHarness.cs:27` | REL-010 | `ValidateOnBuild=false` | FS-REL-02-COMPOSITION |
+| `tests/Dsr.Architecture.Persistence.Conformance.Tests/Infrastructure/DapperHarness.cs:25,30,35` | REL-001 | `ReplaceOpenGenerics` (closed-generic repositories). Also used by the 9 REL-008/REL-015 Contract sibling cases (`Dapper_UniqueViolation_TranslatesToUniqueViolation_Contract` SqlServer ×1, `Dapper_Criteria_ReturnCorrectRows_Contract` ×8) under the maintainer-authorized a2 extension; they verify translation only, not composition | FS-REL-02-COMPOSITION |
+| `tests/Dsr.Architecture.Persistence.Conformance.Tests/Mongo/MongoReproTests.cs:29` | REL-001 | closed-generic read/write repositories | FS-REL-02-COMPOSITION |
+| `tests/Dsr.Architecture.Persistence.Conformance.Tests/Dapper/DapperSqliteTests.cs:45` | REL-001 | closed-generic registration | FS-REL-02-COMPOSITION |
+| `tests/Dsr.Architecture.Persistence.Conformance.Tests/EntityFramework/EfReproTests.cs:193` | REL-001 | inline closed-generic repository (`EF_ConnectionFailure_TranslatesToTransient`) | FS-REL-02-COMPOSITION |
+| `tests/Dsr.Architecture.Conformance.Eda.Tests/Infrastructure/EdaHarness.cs:31` (used by `Outbox/OutboxInboxReproTests.cs:28`, `Nats/NatsReproTests.cs:30`) | REL-036 | `HarnessEventContextAccessor` (the framework ships no `IEventContextAccessor`) | FS-REL-02-COMPOSITION |
+| `tests/Dsr.Architecture.Conformance.Eda.Tests/Infrastructure/EdaHarness.cs:60` (used by `Outbox/OutboxInboxReproTests.cs:35`) | REL-029 | `RecordingInboxStore` (the framework ships no inbox store) | the FeatureSpec fixing REL-029 (FS-REL-11-INBOX) |
+| `tests/Dsr.Architecture.Conformance.Eda.Tests/Infrastructure/EdaHarness.cs:73` (used by `Outbox/OutboxInboxReproTests.cs:38`) | REL-027/REL-028 | `RecordingPublisher` replaces the broker publisher | the FeatureSpecs fixing REL-027/028 (FS-REL-09-OUTBOX) |
+| `tests/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka.Tests/Infrastructure/KafkaHarness.cs:30` (used by `KafkaReproTests.cs:33`) | REL-036 | `HarnessEventContextAccessor` | FS-REL-02-COMPOSITION |
+| `tests/Dsr.Architecture.Infrastructure.Caching.Tests/Infrastructure/CachingConformanceHarness.cs:62,108` | REL-019..REL-024 | `CountingSource`, an in-process closed `IReadRepository` the cache decorator wraps | the FeatureSpecs fixing those REL IDs (FS-REL-12-CACHING) |
+
+The Kafka Contract control uses no workaround: it builds nothing with `ValidateOnBuild=false` (that site was removed) and reads the broker
+through an admin client. The composition repros (REL-036/037/038/041/042/051) use no harness workaround. FS-REL-02-COMPOSITION also
+replaces the repros that call registration APIs removed by ADR-REL-013 (its criterion from decision b).
+
+### 5.2 Test-infrastructure adaptations
+
+#### Accepted testing-invariant deviations
+
+Every row below is accepted by the maintainer in writing: "maintainer written acceptance 2026-12-01 (CLAUDE.md §I.5, tests/CLAUDE.md K.1; Gate 4 remediation 3)".
+Only FS-REL-02-COMPOSITION and FS-REL-01b-CONTRACTS may remove a deviation. Site lists are the output of `grep` over `tests/` at that date.
+
+| Rule | Site(s) | Confinement | Removed by |
+|---|---|---|---|
+| K.2.1 `Guid.NewGuid()` test data (names, topics, keys, event ids) | Quarantined repros: `Conformance.Eda.Tests/Outbox/OutboxInboxReproTests.cs` (4 topic/consumer names), `Conformance.Eda.Tests/Nats/NatsReproTests.cs` (topic), `Kafka.Tests/KafkaReproTests.cs` (2 topics), `Caching.Tests/Conformance/CachingReproTests.cs` (`I()` item id, `Inst()` key prefix, Customer id), `Persistence.Conformance.Tests/Dapper/DapperReproTests.cs` (id), `Persistence.Conformance.Tests/EntityFramework/EfReproTests.cs` (lookup id), `Persistence.Conformance.Tests/Mongo/MongoReproTests.cs` (database name, `GuidMongoOrder` id) | Quarantined (`KnownDefect=REL-*`): the values never decide an assertion; they only keep runs from colliding on shared containers | FS-REL-01b-CONTRACTS |
+| K.2.1 (same rule, isolation names on shared harness and required paths) | `Conformance.Eda.Tests/Infrastructure/EdaContainers.cs` and `Kafka.Tests/Infrastructure/KafkaContainers.cs` (`NewDatabase`), `Persistence.Conformance.Tests/Infrastructure/Containers.cs` and `DapperHarness.cs` (database names), `Dapper/DapperSqliteTests.cs` (temp file name), `Conformance.Eda.Tests/Infrastructure/EdaHarness.cs` and `Kafka.Tests/Infrastructure/KafkaHarness.cs` (event ids, `HarnessEventContextAccessor`, published `OrderPlaced` ids), and the required Contract controls `Caching.Tests/Conformance/CachingContractControlTests.cs` (key prefix) and `Kafka.Tests/KafkaContractControlTests.cs` (topic) | Names only, harmless in required jobs: each is a per-run namespace for a container database, topic or key prefix; none is an asserted value | FS-REL-01b-CONTRACTS (contract fixtures replace the harness copies) |
+| K.2.3 parallelization off | `Conformance.Eda.Tests/AssemblyInfo.cs`, `Kafka.Tests/AssemblyInfo.cs` (`DisableTestParallelization = true`, justification comment present) | Whole assembly: the tests share broker topics, a database and the remaining static state (`Probe.Handled`/`FailFirst`, `RecordingInboxStore.Processed`; all `static readonly`, reached only from quarantined tests). `RecordingPublisher` state is per-test instance state and no longer a reason. Throughput is lower; isolation is by serial execution | FS-REL-01b-CONTRACTS |
+| K.2.4/K.2.6 static `Probe.Handled`, `Probe.FailFirst` (Eda) | `Conformance.Eda.Tests/Infrastructure/EdaHarness.cs:41-42 (`static readonly`)` | Step-4 reachability: reachable only from quarantined tests (`OutboxInboxReproTests` REL-029/030, `NatsReproTests` REL-031) - ACCEPTED (2026-12-01). Required `EdaContractControlTests` uses only the stateless `UseDb`/`OutboxRowsAsync`. Parallelization off in the assembly | FS-REL-01b-CONTRACTS |
+| K.2.4/K.2.6 static `RecordingInboxStore.Processed` | `EdaHarness.cs:65` | Reachable only from quarantined `OutboxInboxReproTests` REL-029 - ACCEPTED (2026-12-01); `static readonly`. Parallelization off | FS-REL-01b-CONTRACTS |
+| K.2.4/K.2.6 static `RecordingPublisher.Published`, `AlwaysFail`, `Attempts` | `Conformance.Eda.Tests/Infrastructure/EdaHarness.cs` (`RecordingPublisherState`), consumed by `OutboxInboxReproTests` REL-027/028 | FIXED: now per-test instance state (`RecordingPublisherState`, constructor-injected, one instance per test; FF-T07 compliant). No longer static | - |
+| K.2.4/K.2.6 static `Probe.Handled`, `Probe.FailFirst` (Kafka) | `Kafka.Tests/Infrastructure/KafkaHarness.cs:41-42` | Reachable only from quarantined `KafkaReproTests` REL-025/026 - ACCEPTED (2026-12-01); `static readonly`. Required `KafkaContractControlTests` does not touch it. Parallelization off in the assembly | FS-REL-01b-CONTRACTS |
+| K.2.4/K.2.6 static `CountingSource<T>.Data`, `ListCalls`, `CountCalls`, `AnyCalls`, `GetByIdCalls`, `Delay` | `Caching.Tests/Infrastructure/CachingConformanceHarness.cs` (`CountingSourceState<T>`), consumed by `CachingReproTests` REL-019..024 | FIXED: now per-test instance state (`CountingSourceState<T>`, FF-T07 compliant). No longer static. Required `CachingContractControlTests` does not reference the harness | - |
+| K.2.4/K.2.6 static `EfHarness.CanaryFlags`, `CompositionReproTests.Strict` | `Persistence.Conformance.Tests/Infrastructure/EfHarness.cs:35` (read-only use in `EfAlternatePathTests`), `Persistence.Conformance.Tests/Composition/CompositionReproTests.cs:25` (immutable options) | Not mutated at run time - accepted | FS-REL-01b-CONTRACTS |
+| K.2.8 `catch (InvalidOperationException) { }` | `Conformance.Eda.Tests/Infrastructure/XunitLoggerProvider.cs:19` (comment at lines 16-17), `Kafka.Tests/Infrastructure/KafkaHarness.cs:137` (comment at lines 132-134) | Logger sink only, no assertions. The comment states that `ITestOutputHelper` throws `InvalidOperationException` after its test finished; only that type is ignored and any other exception propagates | FS-REL-01b-CONTRACTS |
+| FF-T01 public surface of test types | `Conformance.Eda.Tests`, `Kafka.Tests`, `Caching.Tests` and `Persistence.Conformance.Tests` `Infrastructure/` harness types | Compliant: harness types are `internal` (fixtures implementing `IAsyncLifetime` stay public, exempt). Public Theory parameters are primitive strings (`nameof(Db.X)`, `nameof(Dialect.X)`), mapped with `Enum.Parse` inside the test | - |
+| K.5.4 sentinel `127.0.0.1:1` connection strings (composition repros; never connected, no server contacted) | `Persistence.Conformance.Tests/Composition/ApplicationPipelineCompositionReproTests.cs`, `CachedRepositoryCompositionReproTests.cs`, `CompositionReproTests.cs`, `EfMultiContextCompositionReproTests.cs`, `MongoOutboxCompositionReproTests.cs`; `Conformance.Eda.Tests/Composition/EdaCompositionReproTests.cs` | Quarantined composition repros (REL-036/037/038/041/042); each file carries a "K.5.4 note" comment | FS-REL-02-COMPOSITION (its builder-API replacement criterion) |
+| K.5.4 sentinel `127.0.0.1:1` connection strings (REL-009 connection-failure repros; the unreachable port is the test input) | `Conformance.Eda.Tests/Persistence/EfPostgreSql/EfPostgresTranslationTests.cs:39` (`Host=127.0.0.1;Port=1`), `Persistence.Conformance.Tests/Dapper/DapperReproTests.cs` (`bad` strings in `Dapper_ConnectionFailure_TranslatesToTransient`, SQL Server `127.0.0.1,1` and PostgreSQL `Port=1`) | Quarantined (`KnownDefect=REL-009`) | FS-REL-01b-CONTRACTS (contract fixtures replace these repros) |
+
+#### Fixed, not accepted
+
+- `EfHarness.StandardSeed()` (feeds the 3 required EF Controls) formerly used `Guid.NewGuid()`. It now uses the deterministic ids
+  `00000000-0000-0000-0000-00000000000{1..4}` in the same order. No assertion changed. The 72 quarantined repros were re-run: all still fail with the
+  same attribution (one differs only by a `CreateDate` timestamp inside the failure text).
+
+#### Other adaptations
+
+- The static helpers hold state in static fields because the hosts under test are built by the framework; the K.2.4/K.2.6 rows above record where each is reachable.
+- Time uses `TimeProvider` instead of `DateTime.UtcNow`, and waits are bounded `WaitAsync` polls with diagnostics.
+- The Kafka test project uses plain Npgsql ADO.NET, not Dapper.
+
+### 5.3 Other limitations
+
 - The caching inner source is an in-process counting repository. The decorator and Redis are real. Source-side behavior
   (e.g. EF query cost under stampede) is not measured.
 - The outbox concurrency test uses a recording `IEventPublisher`. The store and dispatcher are real; broker effects are not.
+- **REL-027 on SQL Server (residual risk):** the repo repro is PostgreSQL only. The Phase A harness saw no duplicates on SQL Server under
+  two dispatchers × 1,000 messages, so the register records "SQL Server: not reproduced under the tested load; not asserted (no test)".
+  A SQL Server double-publish under heavier load, lease expiry or a failed MarkSent is unasserted. No Contract control and no allowlist
+  covers it (maintainer decision, remediation 1).
 - Timing results (8.1 s to dead-letter, 30 s consume wait) come from one machine (macOS arm64, Docker Desktop, 10 CPUs). The
   harness asserts contract outcomes, not timings.
 - Single runs: no repetition was used to measure flakiness. The outbox PostgreSQL duplicates (1,000 of 1,000) and every
   deterministic failure are far outside a flake margin. The SQL Server outbox "no duplicates" result is one run, not a proof.
+- The Dapper Contract siblings (REL-008 SQL Server, REL-015 ×8) pass today but run through the REL-001 workaround, so they say nothing
+  about composition.
 
 ## 6. Governance and process risks
 
 | Risk | Detail | Mitigation |
 |---|---|---|
-| No required checks on `main` | `gh api …/branches/main/protection` returns 404. §5 "every new test runs in a required CI job" cannot be satisfied | Maintainer decision: enable branch protection (README §Decisions) |
+| Required checks on `main` (refreshed 2026-12-01) | Repository ruleset 28406048 (`main protection`, active, target `~DEFAULT_BRANCH`: deletion, non_fast_forward, pull_request, required_status_checks) requires 11 checks: Build (All Projects), Unit Tests, Integration Tests (Testcontainers), Dependency Direction (Cardinal Rule 1), Provider Leakage (Cardinal Rule 2), Forbidden Patterns (Section F), Governance docs check, qgs, Sync-Over-Async Scanner (FF-004), Reflection Scanner (FF-002), Internal Dependency Drift Check. The classic branch-protection endpoint still returns 404 because the ruleset is used instead | The maintainer keeps `known-defects.yml` out of the ruleset (next row) |
+| New required jobs run quarantine-project Contract controls | The FS-REL-01a test projects (Persistence.Conformance, Conformance.Eda, Kafka, Caching) add `Category=Contract` controls to required jobs; `known-defects.yml` stays non-required and fails when a quarantined repro unexpectedly passes or a Contract control is missing | `assert-known-defects.sh` (f2); the maintainer keeps `known-defects.yml` out of the ruleset |
 | Gate 5 has no test filter | `ctx.py:490-491`. Quarantined repros in the `.sln` would fail every Gate 5 (conflicts with §R.5) | Made by the maintainer; under review as PR #15 (`pipeline/gate5-knowndefect-filter`), filter semantics EXECUTED-verified |
 | QGS fails on every main push | The baseline refresh is refused (score 35.16 < 36.45) on every visible main run. The baseline cannot advance | Reported as a governance defect; not fixed (out of scope). It does not block Gate 5, which uses a temporary copy |
 | Release dry run "green" while blocked | `ci.yml:421-431` treats preflight exit 2 as a pass | RELEASE-GATE-001 proposal |

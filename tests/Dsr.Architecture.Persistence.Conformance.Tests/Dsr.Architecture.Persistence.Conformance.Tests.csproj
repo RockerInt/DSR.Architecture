@@ -10,11 +10,14 @@
       RESULT-2026-Q2 Phase 1 conformance test project.
       Asserts cross-provider parity on (ErrorCode, ErrorCategory) as
       ratified in docs/Refactors/Application/OutcomeConformanceMatrix.md.
-      Unit-level only — runs against synthesized provider exceptions so
-      the suite is deterministic, fast, and self-contained (per
+      Cross-provider parity tests on (ErrorCode, ErrorCategory) run against
+      synthesized provider exceptions (deterministic, self-contained, per
       CLAUDE.md §K.7: test projects must not reference other test projects).
-      Testcontainers-backed provider integration tests live in each
-      provider's own test project.
+      Reliability recovery (FS-REL-01a) adds Testcontainers-backed conformance
+      and quarantined repro tests (KnownDefect=REL-NNN) for the EF, Mongo and
+      Dapper providers and composition. Npgsql stays at the Dapper provider's
+      9.0.0: Npgsql.EntityFrameworkCore.PostgreSQL is deliberately not
+      referenced here (it lives in the EDA conformance projects).
     -->
   </PropertyGroup>
 
@@ -23,6 +26,15 @@
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
     <PackageReference Include="FluentAssertions" Version="8.5.0" />
+    <PackageReference Include="Testcontainers.MsSql" Version="4.4.0" />
+    <PackageReference Include="Testcontainers.PostgreSql" Version="4.4.0" />
+    <PackageReference Include="Testcontainers.MongoDb" Version="4.4.0" />
+    <!-- GHSA-mggc-4xg6-vcxf, GHSA-q939-rpr3-3284: SSH.NET 2023.0.0 is pulled in transitively by Testcontainers.
+         Exact direct test-only pin; remove after the Testcontainers 4.14 migration (TESTING-DEPS-001). -->
+    <PackageReference Include="SSH.NET" Version="2026.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.3" />
+    <PackageReference Include="Microsoft.Extensions.Configuration" Version="10.0.3" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.3" />
   </ItemGroup>
 
   <ItemGroup>
@@ -30,6 +42,9 @@
     <ProjectReference Include="..\..\src\Dsr.Architecture.Infrastructure.Persistence.EntityFramework\Dsr.Architecture.Infrastructure.Persistence.EntityFramework.csproj" />
     <ProjectReference Include="..\..\src\Dsr.Architecture.Infrastructure.Persistence.Mongo\Dsr.Architecture.Infrastructure.Persistence.Mongo.csproj" />
     <ProjectReference Include="..\..\src\Dsr.Architecture.Infrastructure.Persistence.Dapper\Dsr.Architecture.Infrastructure.Persistence.Dapper.csproj" />
+    <ProjectReference Include="..\..\src\Dsr.Architecture.Application\Dsr.Architecture.Application.csproj" />
+    <ProjectReference Include="..\..\src\Dsr.Architecture.Infrastructure.Caching\Dsr.Architecture.Infrastructure.Caching.csproj" />
+    <ProjectReference Include="..\..\src\Dsr.Architecture.Infrastructure.EDA.Abstractions\Dsr.Architecture.Infrastructure.EDA.Abstractions.csproj" />
   </ItemGroup>
 
 </Project>

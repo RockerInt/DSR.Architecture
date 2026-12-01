@@ -1,55 +1,66 @@
 {
-  "executionId": "exec-9a48ead5-573d-41ab-a7f5-6c0f72659f19",
+  "delegation": {
+    "gate1": {
+      "baseVersion": 1,
+      "grantedAt": "2026-12-01T06:36:59.591403Z",
+      "maxIterations": 3,
+      "sequence": 4
+    }
+  },
+  "executionId": "exec-76e0c467-15b7-4da2-ad24-0a7f67364bf1",
   "feature": {
-    "id": "feat-e7fd67032b90",
-    "name": "Make the merge-gating CI workflows run on every pull request, so they can be required checks on main",
-    "specHash": "296ce435bfe26eef1891721f5f9f36c287046d951da3e622986ce2a73584916b",
-    "specId": "FS-CI-REQUIRED"
+    "id": "feat-4035c34fc41e",
+    "name": "CI fix for FS-REL-01a: image pre-pull, drift guard, controls-first known-defects, OR-bypass filter check",
+    "specHash": "6b5acdd37236cb39fdc837daf2f90756a478e296d8a48a4a3ce5c40c23d79f18",
+    "specId": "FS-REL-01a-CI-FIX"
   },
   "gates": {
     "1": {
-      "approvedBy": "user",
-      "planHash": "97e596b22b89458b81d415e5c297b097c0b5bf60e25a525d551f3ee617466aea",
-      "reason": "literal APPROVED MACRO PLAN received",
+      "approvedBy": "agent:macro-approver",
+      "changeLevel": "L1",
+      "planHash": "a97602efc64eb1b143bf44e778446832ad8894ea34ad1a2aea28a4dc31ba4f7b",
+      "reason": "delegated: macro-approver APPROVE (L1, iteration 0 of 3)",
+      "reportHash": "501d224e08221802fa025bb6e5f018014f5ffb15b091d8f0b6db979093ddb130",
+      "reportPath": ".claude/orchestration/runs/feat-4035c34fc41e/gate-1-approval-5.md",
       "result": "PASS",
-      "sequence": 4
+      "sequence": 5
     },
     "2": {
-      "planHash": "1a6938c7f6a2d2c3a7780326de1f74efa856ef6243b6d2462b3abb2d892fb571",
-      "reason": "contracts §3 match; 3 rows, 8 columns each; rows sorted; no cardinal touch; no Execution Steps/Interim Failures; no row outside Macro Plan Modules Involved (none under src/)",
-      "result": "PASS",
-      "sequence": 7
-    },
-    "3": {
-      "planHash": "1a6938c7f6a2d2c3a7780326de1f74efa856ef6243b6d2462b3abb2d892fb571",
-      "reason": "all 3 rows NONE, each risk cell has a justification bullet",
+      "planHash": "0c0d2708b663d3fdd9977ff5d57556f7b80050b8b89906f45419a1eb08335ea6",
+      "reason": "8 rows, all 8 columns, sorted, test_file per §3, no steps/interim section, all rows .github CI tooling within Macro §2",
       "result": "PASS",
       "sequence": 8
     },
-    "4": {
-      "planHash": "1a6938c7f6a2d2c3a7780326de1f74efa856ef6243b6d2462b3abb2d892fb571",
-      "reason": "APPROVE",
-      "reportHash": "ef1f1ef524994df293d3be013ba16de1db2bdded60f6350704903003e614902c",
-      "reportPath": ".claude/orchestration/runs/feat-e7fd67032b90/gate-4-report-12.md",
+    "3": {
+      "planHash": "0c0d2708b663d3fdd9977ff5d57556f7b80050b8b89906f45419a1eb08335ea6",
+      "reason": "all rows NONE with justification bullet",
       "result": "PASS",
-      "sequence": 12
+      "sequence": 9
     },
-    "5": {
-      "planHash": "1a6938c7f6a2d2c3a7780326de1f74efa856ef6243b6d2462b3abb2d892fb571",
-      "reason": "READY — WARN accepted: only environmental (suppressed) failures",
-      "reportHash": "d0dd81ae20fd4127305de9b8b8de7dd4774180f78bde41a1b43369e25a7ee22b",
-      "reportPath": ".claude/orchestration/runs/feat-e7fd67032b90/gate-5-run-13/summary.md",
+    "4": {
+      "planHash": "0c0d2708b663d3fdd9977ff5d57556f7b80050b8b89906f45419a1eb08335ea6",
+      "reason": "APPROVE",
+      "reportHash": "73bef8f3f6ef60351e292dedf8c8a416a99b47a2fe27701670b47d7a3784f6d6",
+      "reportPath": ".claude/orchestration/runs/feat-4035c34fc41e/gate-4-report-13.md",
       "result": "PASS",
       "sequence": 13
+    },
+    "5": {
+      "planHash": "0c0d2708b663d3fdd9977ff5d57556f7b80050b8b89906f45419a1eb08335ea6",
+      "reason": "READY — PASS: no regressions vs baseline",
+      "reportHash": "abe90a79fc25bb8c6f9eb4c882d16b264a31296e0aa9a8a6bdbbe022b10f5e42",
+      "reportPath": ".claude/orchestration/runs/feat-4035c34fc41e/gate-5-run-14/summary.md",
+      "result": "PASS",
+      "sequence": 14
     }
   },
   "history": [
     {
       "event": "context_initialized",
-      "hash": "296ce435bfe26eef1891721f5f9f36c287046d951da3e622986ce2a73584916b",
+      "hash": "6b5acdd37236cb39fdc837daf2f90756a478e296d8a48a4a3ce5c40c23d79f18",
       "sequence": 1,
       "stage": "macro",
-      "ts": "2026-11-30T01:48:24.389079Z"
+      "ts": "2026-12-01T06:34:07.097915Z"
     },
     {
       "event": "stage_changed",
@@ -58,128 +69,136 @@
       "sequence": 2,
       "stage": "macro_refinement",
       "to": "macro_refinement",
-      "ts": "2026-11-30T01:51:00.245704Z"
+      "ts": "2026-12-01T06:36:59.531872Z"
     },
     {
       "event": "macro_plan_recorded",
-      "hash": "97e596b22b89458b81d415e5c297b097c0b5bf60e25a525d551f3ee617466aea",
+      "hash": "a97602efc64eb1b143bf44e778446832ad8894ea34ad1a2aea28a4dc31ba4f7b",
       "sequence": 3,
       "stage": "macro_refinement",
-      "ts": "2026-11-30T01:51:00.245898Z",
+      "ts": "2026-12-01T06:36:59.532058Z",
       "version": 1
     },
     {
-      "event": "gate_1",
-      "hash": "97e596b22b89458b81d415e5c297b097c0b5bf60e25a525d551f3ee617466aea",
-      "reason": "literal APPROVED MACRO PLAN received",
-      "result": "PASS",
+      "event": "gate1_delegated",
+      "note": "max 3 reviewer iterations",
       "sequence": 4,
       "stage": "macro_refinement",
-      "ts": "2026-11-30T02:26:41.130038Z"
+      "ts": "2026-12-01T06:36:59.591172Z"
+    },
+    {
+      "event": "gate_1",
+      "hash": "a97602efc64eb1b143bf44e778446832ad8894ea34ad1a2aea28a4dc31ba4f7b",
+      "reason": "delegated: macro-approver APPROVE (L1, iteration 0 of 3)",
+      "report": ".claude/orchestration/runs/feat-4035c34fc41e/gate-1-approval-5.md",
+      "result": "PASS",
+      "sequence": 5,
+      "stage": "macro_refinement",
+      "ts": "2026-12-01T06:37:51.910676Z"
     },
     {
       "event": "stage_changed",
       "from": "macro_refinement",
       "reason": "Gate 1 passed",
-      "sequence": 5,
+      "sequence": 6,
       "stage": "micro",
       "to": "micro",
-      "ts": "2026-11-30T02:26:41.130044Z"
+      "ts": "2026-12-01T06:37:51.910683Z"
     },
     {
       "event": "micro_plan_recorded",
-      "hash": "1a6938c7f6a2d2c3a7780326de1f74efa856ef6243b6d2462b3abb2d892fb571",
-      "sequence": 6,
+      "hash": "0c0d2708b663d3fdd9977ff5d57556f7b80050b8b89906f45419a1eb08335ea6",
+      "sequence": 7,
       "stage": "micro",
-      "ts": "2026-11-30T02:28:42.889311Z",
+      "ts": "2026-12-01T06:41:06.694666Z",
       "version": 1
     },
     {
       "event": "gate_2",
-      "hash": "1a6938c7f6a2d2c3a7780326de1f74efa856ef6243b6d2462b3abb2d892fb571",
-      "reason": "contracts §3 match; 3 rows, 8 columns each; rows sorted; no cardinal touch; no Execution Steps/Interim Failures; no row outside Macro Plan Modules Involved (none under src/)",
-      "result": "PASS",
-      "sequence": 7,
-      "stage": "micro",
-      "ts": "2026-11-30T02:28:42.964249Z"
-    },
-    {
-      "event": "gate_3",
-      "hash": "1a6938c7f6a2d2c3a7780326de1f74efa856ef6243b6d2462b3abb2d892fb571",
-      "reason": "all 3 rows NONE, each risk cell has a justification bullet",
+      "hash": "0c0d2708b663d3fdd9977ff5d57556f7b80050b8b89906f45419a1eb08335ea6",
+      "reason": "8 rows, all 8 columns, sorted, test_file per §3, no steps/interim section, all rows .github CI tooling within Macro §2",
       "result": "PASS",
       "sequence": 8,
       "stage": "micro",
-      "ts": "2026-11-30T02:28:43.061802Z"
+      "ts": "2026-12-01T06:41:06.752140Z"
+    },
+    {
+      "event": "gate_3",
+      "hash": "0c0d2708b663d3fdd9977ff5d57556f7b80050b8b89906f45419a1eb08335ea6",
+      "reason": "all rows NONE with justification bullet",
+      "result": "PASS",
+      "sequence": 9,
+      "stage": "micro",
+      "ts": "2026-12-01T06:41:06.811292Z"
     },
     {
       "event": "stage_changed",
       "from": "micro",
       "reason": "advance",
-      "sequence": 9,
+      "sequence": 10,
       "stage": "implementation",
       "to": "implementation",
-      "ts": "2026-11-30T02:28:43.128917Z"
+      "ts": "2026-12-01T06:41:06.872723Z"
     },
     {
       "event": "step_completed",
-      "sequence": 10,
+      "sequence": 11,
       "stage": "implementation",
       "step": 1,
-      "ts": "2026-11-30T02:30:11.583286Z"
+      "ts": "2026-12-01T06:46:18.929885Z"
     },
     {
       "event": "stage_changed",
       "from": "implementation",
       "reason": "advance",
-      "sequence": 11,
+      "sequence": 12,
       "stage": "governance",
       "to": "governance",
-      "ts": "2026-11-30T02:30:11.652939Z"
+      "ts": "2026-12-01T06:46:19.001994Z"
     },
     {
       "event": "gate_4",
-      "hash": "1a6938c7f6a2d2c3a7780326de1f74efa856ef6243b6d2462b3abb2d892fb571",
+      "hash": "0c0d2708b663d3fdd9977ff5d57556f7b80050b8b89906f45419a1eb08335ea6",
       "reason": "APPROVE",
-      "report": ".claude/orchestration/runs/feat-e7fd67032b90/gate-4-report-12.md",
-      "result": "PASS",
-      "sequence": 12,
-      "stage": "governance",
-      "ts": "2026-11-30T02:31:39.985252Z"
-    },
-    {
-      "event": "gate_5",
-      "hash": "1a6938c7f6a2d2c3a7780326de1f74efa856ef6243b6d2462b3abb2d892fb571",
-      "reason": "READY — WARN accepted: only environmental (suppressed) failures",
-      "report": ".claude/orchestration/runs/feat-e7fd67032b90/gate-5-run-13/summary.md",
+      "report": ".claude/orchestration/runs/feat-4035c34fc41e/gate-4-report-13.md",
       "result": "PASS",
       "sequence": 13,
       "stage": "governance",
-      "ts": "2026-11-30T02:32:57.369209Z"
+      "ts": "2026-12-01T06:48:21.481934Z"
+    },
+    {
+      "event": "gate_5",
+      "hash": "0c0d2708b663d3fdd9977ff5d57556f7b80050b8b89906f45419a1eb08335ea6",
+      "reason": "READY — PASS: no regressions vs baseline",
+      "report": ".claude/orchestration/runs/feat-4035c34fc41e/gate-5-run-14/summary.md",
+      "result": "PASS",
+      "sequence": 14,
+      "stage": "governance",
+      "ts": "2026-12-01T06:50:31.608455Z"
     },
     {
       "event": "stage_changed",
       "from": "governance",
       "reason": "advance",
-      "sequence": 14,
+      "sequence": 15,
       "stage": "done",
       "to": "done",
-      "ts": "2026-11-30T02:33:04.433707Z"
+      "ts": "2026-12-01T06:50:39.724547Z"
     }
   ],
-  "lastUpdated": "2026-11-30T02:33:04.433878Z",
+  "lastUpdated": "2026-12-01T06:50:39.728516Z",
   "macroPlan": {
     "approved": true,
-    "approvedAt": "2026-11-30T02:26:41.129836Z",
-    "approvedHash": "97e596b22b89458b81d415e5c297b097c0b5bf60e25a525d551f3ee617466aea",
-    "hash": "97e596b22b89458b81d415e5c297b097c0b5bf60e25a525d551f3ee617466aea",
-    "path": ".claude/orchestration/runs/feat-e7fd67032b90/macro-plan-v1.md",
+    "approvedAt": "2026-12-01T06:37:51.910255Z",
+    "approvedHash": "a97602efc64eb1b143bf44e778446832ad8894ea34ad1a2aea28a4dc31ba4f7b",
+    "hash": "a97602efc64eb1b143bf44e778446832ad8894ea34ad1a2aea28a4dc31ba4f7b",
+    "path": ".claude/orchestration/runs/feat-4035c34fc41e/macro-plan-v1.md",
     "version": 1
   },
   "microPlan": {
-    "hash": "1a6938c7f6a2d2c3a7780326de1f74efa856ef6243b6d2462b3abb2d892fb571",
-    "parentMacroHash": "97e596b22b89458b81d415e5c297b097c0b5bf60e25a525d551f3ee617466aea",
-    "path": ".claude/orchestration/runs/feat-e7fd67032b90/micro-plan-v1.md",
+    "hash": "0c0d2708b663d3fdd9977ff5d57556f7b80050b8b89906f45419a1eb08335ea6",
+    "parentMacroHash": "a97602efc64eb1b143bf44e778446832ad8894ea34ad1a2aea28a4dc31ba4f7b",
+    "path": ".claude/orchestration/runs/feat-4035c34fc41e/micro-plan-v1.md",
     "version": 1
   },
   "progress": {

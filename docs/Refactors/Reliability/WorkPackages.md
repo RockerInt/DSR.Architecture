@@ -114,6 +114,8 @@ REL-001, 038, 041 (registration), 036 (default `IEventContextAccessor`, Mongo `O
 **WP-02 prerequisites (2026-11-30):** ADR-REL-013 was accepted by the maintainer (as merged at `6ec853c`), so the ADR
 prerequisite is satisfied. WP-01 (since the split: WP-01a) is still a prerequisite. FS-REL-02-COMPOSITION stays a draft.
 
+ADR-REL-013 (3i) prerequisite satisfied with a maintainer-accepted deviation (2026-11-30): REL-037, 041 and 042 reproduce at registration level because REL-001 masks container-level builds; the remaining parts are FS-REL-02 Expected Interim Failures.
+
 **WP-01 split (2026-11-30):** WP-01 (FS-REL-01-HARNESS, now deleted) is split into **WP-01a** (FS-REL-01a-QUARANTINE) and
 **WP-01b** (FS-REL-01b-CONTRACTS). WP-02 depends on WP-01a only. WP-01b is required before WP-03. The other WPs that listed WP-01
 (WP-04, WP-05, WP-15, WP-19) keep the old meaning and list both; WP-18 needs only the quarantine (WP-01a).
