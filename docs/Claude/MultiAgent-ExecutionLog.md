@@ -541,3 +541,31 @@ None.
 56. Gate 5: PASS — READY — PASS: no regressions vs baseline
 57. [done] stage_changed — advance
 <!-- /run:exec-7d0a48f5-1bf9-46a3-897e-ba83741b1578 -->
+
+---
+
+<!-- run:exec-76e0c467-15b7-4da2-ad24-0a7f67364bf1 -->
+## Run feat-4035c34fc41e — CI fix for FS-REL-01a: image pre-pull, drift guard, controls-first known-defects, OR-bypass filter check
+
+- feature: CI fix for FS-REL-01a: image pre-pull, drift guard, controls-first known-defects, OR-bypass filter check (feat-4035c34fc41e)
+- executionId: exec-76e0c467-15b7-4da2-ad24-0a7f67364bf1
+- final stage: done
+
+### Events
+
+1. [macro] context_initialized
+2. [macro_refinement] stage_changed — macro plan v1 recorded
+3. [macro_refinement] macro_plan_recorded
+4. [macro_refinement] gate1_delegated — max 3 reviewer iterations
+5. Gate 1: PASS — delegated: macro-approver APPROVE (L1, iteration 0 of 3)
+6. [micro] stage_changed — Gate 1 passed
+7. [micro] micro_plan_recorded
+8. Gate 2: PASS — 8 rows, all 8 columns, sorted, test_file per §3, no steps/interim section, all rows .github CI tooling within Macro §2
+9. Gate 3: PASS — all rows NONE with justification bullet
+10. [implementation] stage_changed — advance
+11. [implementation] step_completed
+12. [governance] stage_changed — advance
+13. Gate 4: PASS — APPROVE
+14. Gate 5: PASS — READY — PASS: no regressions vs baseline
+15. [done] stage_changed — advance
+<!-- /run:exec-76e0c467-15b7-4da2-ad24-0a7f67364bf1 -->

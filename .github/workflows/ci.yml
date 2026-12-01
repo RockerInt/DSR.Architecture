@@ -162,6 +162,11 @@ jobs:
       - name: Restore & Build
         run: dotnet build src/Dsr.Architecture.sln -c Release
 
+      # Pre-pull every Testcontainers image the tests reference (derived from tests/**/*.cs,
+      # 3 attempts with backoff) so a registry hiccup fails here, not inside a fixture.
+      - name: Pre-pull Testcontainers images
+        run: python3 .github/scripts/container-images.py --pull
+
       # Pre-pull the NATS test image so the NATS tests never pull concurrently.
       # The reference is read from the single constant in NatsTestImage.cs.
       - name: Pre-pull NATS test image
@@ -506,6 +511,12 @@ jobs:
 
       - name: Test filter guard (real tree)
         run: python3 .github/scripts/check-test-filters.py
+
+      - name: Container image guard self-test
+        run: python3 .github/scripts/container-images.py --self-test
+
+      - name: Container image guard (real tree)
+        run: python3 .github/scripts/container-images.py
 
       - name: Known-defects assert script self-test
         run: .github/scripts/test-assert-known-defects.sh

@@ -1,0 +1,651 @@
+{
+  "cases": [
+    {
+      "name": "unqualified const resolves to the const of the enclosing type",
+      "kind": "extract",
+      "sources": {
+        "tests/ProjA/Fixture.cs": "using Testcontainers.PostgreSql;\nusing Testcontainers.MsSql;\n\nnamespace Ns;\n\npublic sealed class Db\n{\n    private const string Image = \"postgres:16.4-alpine\";\n    private readonly PostgreSqlContainer _c = new PostgreSqlBuilder().WithImage(Image).Build();\n}\n"
+      },
+      "expect": {
+        "exit": 0,
+        "images": [
+          "postgres:16.4-alpine"
+        ],
+        "findings": []
+      }
+    },
+    {
+      "name": "three same-named consts in one file each resolve to their own type",
+      "kind": "extract",
+      "sources": {
+        "tests/ProjA/Fixture.cs": "using Testcontainers.PostgreSql;\nusing Testcontainers.MsSql;\n\nnamespace Ns;\n\npublic sealed class A\n{\n    private const string Image = \"postgres:16.4-alpine\";\n    private readonly PostgreSqlContainer _c = new PostgreSqlBuilder().WithImage(Image).Build();\n}\n\npublic sealed class B\n{\n    private const string Image = \"mcr.microsoft.com/mssql/server:2022-CU14-ubuntu-22.04\";\n    private readonly MsSqlContainer _c = new MsSqlBuilder().WithImage(Image).Build();\n}\n\npublic sealed class C\n{\n    private const string Image = \"nats:2.9.25\";\n    private readonly PostgreSqlContainer _c = new PostgreSqlBuilder().WithImage(Image).Build();\n}\n"
+      },
+      "expect": {
+        "exit": 0,
+        "images": [
+          "mcr.microsoft.com/mssql/server:2022-CU14-ubuntu-22.04",
+          "nats:2.9.25",
+          "postgres:16.4-alpine"
+        ],
+        "findings": []
+      }
+    },
+    {
+      "name": "qualified const resolves across files, same project preferred",
+      "kind": "extract",
+      "sources": {
+        "tests/ProjA/NatsTestImage.cs": "namespace Ns;\n\ninternal static class NatsTestImage\n{\n    public const string Reference = \"nats:2.9.25\";\n}\n",
+        "tests/ProjA/Broker.cs": "using Testcontainers.PostgreSql;\nusing Testcontainers.MsSql;\n\nnamespace Ns;\n\npublic sealed class Broker\n{\n    private readonly PostgreSqlContainer _c = new PostgreSqlBuilder().WithImage(NatsTestImage.Reference).Build();\n}\n",
+        "tests/ProjB/NatsTestImage.cs": "namespace Ns;\n\ninternal static class NatsTestImage\n{\n    public const string Reference = \"nats:9.9.9\";\n}\n"
+      },
+      "expect": {
+        "exit": 0,
+        "images": [
+          "nats:2.9.25"
+        ],
+        "findings": []
+      }
+    },
+    {
+      "name": "qualified const resolves from another project when the own project has none",
+      "kind": "extract",
+      "sources": {
+        "tests/ProjB/NatsTestImage.cs": "namespace Ns;\n\ninternal static class NatsTestImage\n{\n    public const string Reference = \"nats:2.9.25\";\n}\n",
+        "tests/ProjA/Fixture.cs": "using Testcontainers.PostgreSql;\nusing Testcontainers.MsSql;\n\nnamespace Ns;\n\npublic sealed class Broker\n{\n    private readonly PostgreSqlContainer _c = new PostgreSqlBuilder().WithImage(NatsTestImage.Reference).Build();\n}\n"
+      },
+      "expect": {
+        "exit": 0,
+        "images": [
+          "nats:2.9.25"
+        ],
+        "findings": []
+      }
+    },
+    {
+      "name": "multi-line inline literal in a builder chain",
+      "kind": "extract",
+      "sources": {
+        "tests/ProjA/Fixture.cs": "using Testcontainers.PostgreSql;\nusing Testcontainers.MsSql;\n\nnamespace Ns;\n\npublic sealed class Fixture\n{\n    private readonly object _c = new ContainerBuilder()\n        .WithPortBinding(27017, true)\n        .WithImage(\"mongo:7\")\n        .Build();\n}\n"
+      },
+      "expect": {
+        "exit": 0,
+        "images": [
+          "mongo:7"
+        ],
+        "findings": []
+      }
+    },
+    {
+      "name": "floating and suffixed tags are valid and the list is sorted and unique",
+      "kind": "extract",
+      "sources": {
+        "tests/ProjA/Fixture.cs": "using Testcontainers.PostgreSql;\nusing Testcontainers.MsSql;\n\nnamespace Ns;\n\npublic sealed class Fixture\n{\n    private readonly object _a = new MsSqlBuilder()\n        .WithImage(\"mcr.microsoft.com/mssql/server:2022-latest\")\n        .Build();\n    private readonly object _b = new MsSqlBuilder().WithImage(\"mcr.microsoft.com/mssql/server:2022-latest\").Build();\n    private readonly object _c = new PostgreSqlBuilder().WithImage(\"postgres:16.4-alpine\").Build();\n}\n"
+      },
+      "expect": {
+        "exit": 0,
+        "images": [
+          "mcr.microsoft.com/mssql/server:2022-latest",
+          "postgres:16.4-alpine"
+        ],
+        "findings": []
+      }
+    },
+    {
+      "name": "WithImage inside a comment is ignored",
+      "kind": "extract",
+      "sources": {
+        "tests/ProjA/Fixture.cs": "using Testcontainers.PostgreSql;\nusing Testcontainers.MsSql;\n\nnamespace Ns;\n\npublic sealed class Fixture\n{\n    // new PostgreSqlBuilder().WithImage(variable)\n    /* new PostgreSqlBuilder().WithImage($\"x:{y}\") */\n    private readonly object _c = new PostgreSqlBuilder().WithImage(\"postgres:16\").Build();\n}\n"
+      },
+      "expect": {
+        "exit": 0,
+        "images": [
+          "postgres:16"
+        ],
+        "findings": []
+      }
+    },
+    {
+      "name": "a *Builder without a Testcontainers using is not a container builder",
+      "kind": "extract",
+      "sources": {
+        "tests/ProjA/Fixture.cs": "namespace Ns;\n\npublic sealed class T\n{\n    private readonly object _b = new NatsTransportBuilder();\n}\n"
+      },
+      "expect": {
+        "exit": 0,
+        "images": [],
+        "findings": []
+      }
+    },
+    {
+      "name": "interpolated WithImage argument is unresolved",
+      "kind": "extract",
+      "sources": {
+        "tests/ProjA/Fixture.cs": "using Testcontainers.PostgreSql;\nusing Testcontainers.MsSql;\n\nnamespace Ns;\n\npublic sealed class Fixture\n{\n    private readonly object _c = new PostgreSqlBuilder().WithImage($\"postgres:{Version}\").Build();\n}\n"
+      },
+      "expect": {
+        "exit": 1,
+        "findings": [
+          "WithImage argument '$\"postgres:{Version}\"' is not a string literal or a const reference"
+        ]
+      }
+    },
+    {
+      "name": "concatenated WithImage argument is unresolved",
+      "kind": "extract",
+      "sources": {
+        "tests/ProjA/Fixture.cs": "using Testcontainers.PostgreSql;\nusing Testcontainers.MsSql;\n\nnamespace Ns;\n\npublic sealed class Fixture\n{\n    private readonly object _c = new PostgreSqlBuilder().WithImage(\"postgres:\" + \"16\").Build();\n}\n"
+      },
+      "expect": {
+        "exit": 1,
+        "findings": [
+          "WithImage argument '\"postgres:\" + \"16\"' is not a string literal or a const reference"
+        ]
+      }
+    },
+    {
+      "name": "method-call WithImage argument is unresolved",
+      "kind": "extract",
+      "sources": {
+        "tests/ProjA/Fixture.cs": "using Testcontainers.PostgreSql;\nusing Testcontainers.MsSql;\n\nnamespace Ns;\n\npublic sealed class Fixture\n{\n    private readonly object _c = new PostgreSqlBuilder().WithImage(Pick()).Build();\n}\n"
+      },
+      "expect": {
+        "exit": 1,
+        "findings": [
+          "WithImage argument 'Pick()' is not a string literal or a const reference"
+        ]
+      }
+    },
+    {
+      "name": "variable WithImage argument is unresolved",
+      "kind": "extract",
+      "sources": {
+        "tests/ProjA/Fixture.cs": "using Testcontainers.PostgreSql;\nusing Testcontainers.MsSql;\n\nnamespace Ns;\n\npublic sealed class Fixture\n{\n    private readonly object _c = new PostgreSqlBuilder().WithImage(image).Build();\n}\n"
+      },
+      "expect": {
+        "exit": 1,
+        "findings": [
+          "unresolved const 'image' (no const string of that name in the enclosing type)"
+        ]
+      }
+    },
+    {
+      "name": "non-const static readonly field is unresolved",
+      "kind": "extract",
+      "sources": {
+        "tests/ProjA/Fixture.cs": "using Testcontainers.PostgreSql;\nusing Testcontainers.MsSql;\n\nnamespace Ns;\n\npublic sealed class Fixture\n{\n    private static readonly string Image = \"postgres:16\";\n    private readonly object _c = new PostgreSqlBuilder().WithImage(Image).Build();\n}\n"
+      },
+      "expect": {
+        "exit": 1,
+        "findings": [
+          "unresolved const 'Image'"
+        ]
+      }
+    },
+    {
+      "name": "const declared in another type is not visible to an unqualified reference",
+      "kind": "extract",
+      "sources": {
+        "tests/ProjA/Fixture.cs": "using Testcontainers.PostgreSql;\nusing Testcontainers.MsSql;\n\nnamespace Ns;\n\npublic sealed class A\n{\n    private const string Image = \"postgres:16\";\n}\n\npublic sealed class B\n{\n    private readonly object _c = new PostgreSqlBuilder().WithImage(Image).Build();\n}\n"
+      },
+      "expect": {
+        "exit": 1,
+        "findings": [
+          "unresolved const 'Image' (no const string of that name in the enclosing type)"
+        ]
+      }
+    },
+    {
+      "name": "two consts of the same name in one type are ambiguous",
+      "kind": "extract",
+      "sources": {
+        "tests/ProjA/Fixture.cs": "using Testcontainers.PostgreSql;\nusing Testcontainers.MsSql;\n\nnamespace Ns;\n\npublic sealed class Fixture\n{\n    private const string Image = \"postgres:16\";\n    private const string Image = \"postgres:17\";\n    private readonly object _c = new PostgreSqlBuilder().WithImage(Image).Build();\n}\n"
+      },
+      "expect": {
+        "exit": 1,
+        "findings": [
+          "ambiguous const 'Image' (2 declarations)"
+        ]
+      }
+    },
+    {
+      "name": "qualified const that does not exist is unresolved",
+      "kind": "extract",
+      "sources": {
+        "tests/ProjA/Fixture.cs": "using Testcontainers.PostgreSql;\nusing Testcontainers.MsSql;\n\nnamespace Ns;\n\npublic sealed class Fixture\n{\n    private readonly object _c = new PostgreSqlBuilder().WithImage(NatsTestImage.Reference).Build();\n}\n"
+      },
+      "expect": {
+        "exit": 1,
+        "findings": [
+          "unresolved const 'NatsTestImage.Reference' (no const string of that name in a type named NatsTestImage)"
+        ]
+      }
+    },
+    {
+      "name": "qualified const declared twice in the same project is ambiguous",
+      "kind": "extract",
+      "sources": {
+        "tests/ProjA/N1.cs": "namespace Ns;\n\ninternal static class NatsTestImage\n{\n    public const string Reference = \"nats:2.9.25\";\n}\n",
+        "tests/ProjA/N2.cs": "namespace Ns2;\n\ninternal static class NatsTestImage\n{\n    public const string Reference = \"nats:2.10.0\";\n}\n",
+        "tests/ProjA/Fixture.cs": "using Testcontainers.PostgreSql;\nusing Testcontainers.MsSql;\n\nnamespace Ns;\n\npublic sealed class Fixture\n{\n    private readonly object _c = new PostgreSqlBuilder().WithImage(NatsTestImage.Reference).Build();\n}\n"
+      },
+      "expect": {
+        "exit": 1,
+        "findings": [
+          "ambiguous const 'NatsTestImage.Reference' (2 declarations)"
+        ]
+      }
+    },
+    {
+      "name": "builder without WithImage is reported",
+      "kind": "extract",
+      "sources": {
+        "tests/ProjA/Fixture.cs": "using Testcontainers.PostgreSql;\nusing Testcontainers.MsSql;\n\nnamespace Ns;\n\npublic sealed class Fixture\n{\n    private readonly object _c = new PostgreSqlBuilder().Build();\n}\n"
+      },
+      "expect": {
+        "exit": 1,
+        "findings": [
+          "Testcontainers builder 'PostgreSqlBuilder' has no WithImage"
+        ]
+      }
+    },
+    {
+      "name": "builder whose WithImage is in a separate statement fails closed",
+      "kind": "extract",
+      "sources": {
+        "tests/ProjA/Fixture.cs": "using Testcontainers.PostgreSql;\nusing Testcontainers.MsSql;\n\nnamespace Ns;\n\npublic sealed class Fixture\n{\n    public void Build()\n    {\n        var b = new PostgreSqlBuilder();\n        b = b.WithImage(\"postgres:16\");\n    }\n}\n"
+      },
+      "expect": {
+        "exit": 1,
+        "images": [
+          "postgres:16"
+        ],
+        "findings": [
+          "Testcontainers builder 'PostgreSqlBuilder' has no WithImage"
+        ]
+      }
+    },
+    {
+      "name": "findings are ordered by file then line",
+      "kind": "extract",
+      "sources": {
+        "tests/ProjB/Z.cs": "using Testcontainers.PostgreSql;\nusing Testcontainers.MsSql;\n\nnamespace Ns;\n\npublic sealed class Z\n{\n    private readonly object _c = new MsSqlBuilder().Build();\n}\n",
+        "tests/ProjA/Fixture.cs": "using Testcontainers.PostgreSql;\nusing Testcontainers.MsSql;\n\nnamespace Ns;\n\npublic sealed class Fixture\n{\n    private readonly object _a = new PostgreSqlBuilder().Build();\n    private readonly object _b = new PostgreSqlBuilder().WithImage(x + y).Build();\n}\n"
+      },
+      "expect": {
+        "exit": 1,
+        "findings": [
+          "Testcontainers builder 'PostgreSqlBuilder' has no WithImage",
+          "WithImage argument 'x + y'",
+          "Testcontainers builder 'MsSqlBuilder' has no WithImage"
+        ]
+      }
+    },
+    {
+      "name": "empty reference is invalid",
+      "kind": "extract",
+      "sources": {
+        "tests/ProjA/Fixture.cs": "using Testcontainers.PostgreSql;\nusing Testcontainers.MsSql;\n\nnamespace Ns;\n\npublic sealed class Fixture\n{\n    private readonly object _c = new PostgreSqlBuilder().WithImage(\"\").Build();\n}\n"
+      },
+      "expect": {
+        "exit": 1,
+        "findings": [
+          "invalid image reference '': empty"
+        ]
+      }
+    },
+    {
+      "name": "tag-less reference is invalid",
+      "kind": "extract",
+      "sources": {
+        "tests/ProjA/Fixture.cs": "using Testcontainers.PostgreSql;\nusing Testcontainers.MsSql;\n\nnamespace Ns;\n\npublic sealed class Fixture\n{\n    private readonly object _c = new PostgreSqlBuilder().WithImage(\"postgres\").Build();\n}\n"
+      },
+      "expect": {
+        "exit": 1,
+        "findings": [
+          "invalid image reference 'postgres': missing explicit tag"
+        ]
+      }
+    },
+    {
+      "name": "tag-less reference with a registry port-like path is invalid",
+      "kind": "extract",
+      "sources": {
+        "tests/ProjA/Fixture.cs": "using Testcontainers.PostgreSql;\nusing Testcontainers.MsSql;\n\nnamespace Ns;\n\npublic sealed class Fixture\n{\n    private readonly object _c = new PostgreSqlBuilder().WithImage(\"registry.example.com/postgres\").Build();\n}\n"
+      },
+      "expect": {
+        "exit": 1,
+        "findings": [
+          "missing explicit tag"
+        ]
+      }
+    },
+    {
+      "name": "uppercase repository is invalid",
+      "kind": "extract",
+      "sources": {
+        "tests/ProjA/Fixture.cs": "using Testcontainers.PostgreSql;\nusing Testcontainers.MsSql;\n\nnamespace Ns;\n\npublic sealed class Fixture\n{\n    private readonly object _c = new PostgreSqlBuilder().WithImage(\"Postgres:16\").Build();\n}\n"
+      },
+      "expect": {
+        "exit": 1,
+        "findings": [
+          "repository must be lowercase"
+        ]
+      }
+    },
+    {
+      "name": "whitespace in the reference is invalid",
+      "kind": "extract",
+      "sources": {
+        "tests/ProjA/Fixture.cs": "using Testcontainers.PostgreSql;\nusing Testcontainers.MsSql;\n\nnamespace Ns;\n\npublic sealed class Fixture\n{\n    private readonly object _c = new PostgreSqlBuilder().WithImage(\"postgres: 16\").Build();\n}\n"
+      },
+      "expect": {
+        "exit": 1,
+        "findings": [
+          "contains whitespace"
+        ]
+      }
+    },
+    {
+      "name": "tag starting with a dot is invalid",
+      "kind": "extract",
+      "sources": {
+        "tests/ProjA/Fixture.cs": "using Testcontainers.PostgreSql;\nusing Testcontainers.MsSql;\n\nnamespace Ns;\n\npublic sealed class Fixture\n{\n    private readonly object _c = new PostgreSqlBuilder().WithImage(\"postgres:.16\").Build();\n}\n"
+      },
+      "expect": {
+        "exit": 1,
+        "findings": [
+          "invalid tag"
+        ]
+      }
+    },
+    {
+      "name": "ci.yml with the pre-pull step before the first dotnet test passes",
+      "kind": "workflow",
+      "file": "ci.yml",
+      "content": "name: CI\njobs:\n  unit:\n    name: Unit Tests\n    runs-on: ubuntu-latest\n    steps:\n      - name: Test\n        run: dotnet test src/x.sln\n  integration:\n    name: Integration Tests (Testcontainers)\n    runs-on: ubuntu-latest\n    steps:\n      - name: Restore & Build\n        run: dotnet build\n      - name: Pre-pull Testcontainers images\n        run: python3 .github/scripts/container-images.py --pull\n      - name: Test\n        run: dotnet test tests/A/A.csproj\n  docs:\n    name: Governance docs check\n    steps:\n      - name: Guard\n        run: python3 .github/scripts/container-images.py\n",
+      "expect": {
+        "exit": 0,
+        "findings": []
+      }
+    },
+    {
+      "name": "ci.yml integration job without the pre-pull step fails",
+      "kind": "workflow",
+      "file": "ci.yml",
+      "content": "name: CI\njobs:\n  unit:\n    name: Unit Tests\n    runs-on: ubuntu-latest\n    steps:\n      - name: Test\n        run: dotnet test src/x.sln\n  integration:\n    name: Integration Tests (Testcontainers)\n    runs-on: ubuntu-latest\n    steps:\n      - name: Restore & Build\n        run: dotnet build\n      - name: Pre-pull\n        run: echo nothing\n      - name: Test\n        run: dotnet test tests/A/A.csproj\n  docs:\n    name: Governance docs check\n    steps:\n      - name: Guard\n        run: python3 .github/scripts/container-images.py\n",
+      "expect": {
+        "exit": 1,
+        "findings": [
+          "job 'Integration Tests (Testcontainers)' has no step running container-images.py --pull"
+        ]
+      }
+    },
+    {
+      "name": "ci.yml pre-pull only in another job does not count",
+      "kind": "workflow",
+      "file": "ci.yml",
+      "content": "name: CI\njobs:\n  unit:\n    name: Unit Tests\n    runs-on: ubuntu-latest\n    steps:\n      - name: Pull\n        run: python3 .github/scripts/container-images.py --pull\n      - name: Test\n        run: dotnet test src/x.sln\n  integration:\n    name: Integration Tests (Testcontainers)\n    runs-on: ubuntu-latest\n    steps:\n      - name: Restore & Build\n        run: dotnet build\n      - name: Test\n        run: dotnet test tests/A/A.csproj\n  docs:\n    name: Governance docs check\n    steps:\n      - name: Guard\n        run: python3 .github/scripts/container-images.py\n",
+      "expect": {
+        "exit": 1,
+        "findings": [
+          "has no step running container-images.py --pull"
+        ]
+      }
+    },
+    {
+      "name": "ci.yml pre-pull after the first dotnet test fails",
+      "kind": "workflow",
+      "file": "ci.yml",
+      "content": "name: CI\njobs:\n  unit:\n    name: Unit Tests\n    runs-on: ubuntu-latest\n    steps:\n      - name: Test\n        run: dotnet test src/x.sln\n  integration:\n    name: Integration Tests (Testcontainers)\n    runs-on: ubuntu-latest\n    steps:\n      - name: Restore & Build\n        run: dotnet build\n      - name: Test\n        run: dotnet test tests/A/A.csproj\n      - name: Pre-pull Testcontainers images\n        run: python3 .github/scripts/container-images.py --pull\n  docs:\n    name: Governance docs check\n    steps:\n      - name: Guard\n        run: python3 .github/scripts/container-images.py\n",
+      "expect": {
+        "exit": 1,
+        "findings": [
+          "container-images.py --pull step comes after the first dotnet test step"
+        ]
+      }
+    },
+    {
+      "name": "ci.yml pre-pull only in a comment does not count",
+      "kind": "workflow",
+      "file": "ci.yml",
+      "content": "name: CI\njobs:\n  unit:\n    name: Unit Tests\n    runs-on: ubuntu-latest\n    steps:\n      - name: Test\n        run: dotnet test src/x.sln\n  integration:\n    name: Integration Tests (Testcontainers)\n    runs-on: ubuntu-latest\n    steps:\n      - name: Restore & Build\n        run: dotnet build\n      - name: Pre-pull Testcontainers images\n        run: echo skip\n        # python3 .github/scripts/container-images.py --pull\n      - name: Test\n        run: dotnet test tests/A/A.csproj\n  docs:\n    name: Governance docs check\n    steps:\n      - name: Guard\n        run: python3 .github/scripts/container-images.py\n",
+      "expect": {
+        "exit": 1,
+        "findings": [
+          "has no step running container-images.py --pull"
+        ]
+      }
+    },
+    {
+      "name": "ci.yml without the integration job fails",
+      "kind": "workflow",
+      "file": "ci.yml",
+      "content": "name: CI\njobs:\n  unit:\n    name: Unit Tests\n    steps:\n      - name: Test\n        run: dotnet test src/x.sln\n",
+      "expect": {
+        "exit": 1,
+        "findings": [
+          "has no step running container-images.py --pull"
+        ]
+      }
+    },
+    {
+      "name": "ci.yml pre-pull in the same step as dotnet test counts as not before it",
+      "kind": "workflow",
+      "file": "ci.yml",
+      "content": "name: CI\njobs:\n  unit:\n    name: Unit Tests\n    runs-on: ubuntu-latest\n    steps:\n      - name: Test\n        run: dotnet test src/x.sln\n  integration:\n    name: Integration Tests (Testcontainers)\n    runs-on: ubuntu-latest\n    steps:\n      - name: Restore & Build\n        run: dotnet build\n      - name: Test\n        run: |\n          dotnet test tests/A/A.csproj\n          python3 .github/scripts/container-images.py --pull\n  docs:\n    name: Governance docs check\n    steps:\n      - name: Guard\n        run: python3 .github/scripts/container-images.py\n",
+      "expect": {
+        "exit": 1,
+        "findings": [
+          "comes after the first dotnet test step"
+        ]
+      }
+    },
+    {
+      "name": "known-defects.yml with the pre-pull step before the first dotnet test passes",
+      "kind": "workflow",
+      "file": "known-defects.yml",
+      "content": "name: Known defects\njobs:\n  known-defects:\n    name: Known defects\n    steps:\n      - name: Restore & Build\n        run: dotnet build\n      - name: Pre-pull Testcontainers images\n        run: python3 .github/scripts/container-images.py --pull\n      - name: Run quarantined\n        run: dotnet test tests/A/A.csproj --filter \"KnownDefect=REL-001\"\n",
+      "expect": {
+        "exit": 0,
+        "findings": []
+      }
+    },
+    {
+      "name": "known-defects.yml without the pre-pull step fails",
+      "kind": "workflow",
+      "file": "known-defects.yml",
+      "content": "name: Known defects\njobs:\n  known-defects:\n    name: Known defects\n    steps:\n      - name: Restore & Build\n        run: dotnet build\n      - name: Run quarantined\n        run: dotnet test tests/A/A.csproj --filter \"KnownDefect=REL-001\"\n",
+      "expect": {
+        "exit": 1,
+        "findings": [
+          "job 'known-defects.yml' has no step running container-images.py --pull"
+        ]
+      }
+    },
+    {
+      "name": "known-defects.yml pre-pull after the first dotnet test fails",
+      "kind": "workflow",
+      "file": "known-defects.yml",
+      "content": "name: Known defects\njobs:\n  known-defects:\n    steps:\n      - name: Run quarantined\n        run: dotnet test tests/A/A.csproj --filter \"KnownDefect=REL-001\"\n      - name: Pre-pull Testcontainers images\n        run: python3 .github/scripts/container-images.py --pull\n",
+      "expect": {
+        "exit": 1,
+        "findings": [
+          "comes after the first dotnet test step"
+        ]
+      }
+    },
+    {
+      "name": "known-defects.yml with no dotnet test and a pre-pull step passes",
+      "kind": "workflow",
+      "file": "known-defects.yml",
+      "content": "name: Known defects\njobs:\n  k:\n    steps:\n      - name: Pre-pull\n        run: python3 .github/scripts/container-images.py --pull\n",
+      "expect": {
+        "exit": 0,
+        "findings": []
+      }
+    },
+    {
+      "name": "retry: success on the first attempt needs no backoff",
+      "kind": "retry",
+      "images": [
+        "a:1"
+      ],
+      "outcomes": {
+        "a:1": [
+          true
+        ]
+      },
+      "expect": {
+        "exit": 0,
+        "calls": {
+          "a:1": 1
+        },
+        "sleeps": [],
+        "failed": []
+      }
+    },
+    {
+      "name": "retry: success on attempt 2 sleeps once",
+      "kind": "retry",
+      "images": [
+        "a:1"
+      ],
+      "outcomes": {
+        "a:1": [
+          false,
+          true
+        ]
+      },
+      "expect": {
+        "exit": 0,
+        "calls": {
+          "a:1": 2
+        },
+        "sleeps": [
+          5
+        ],
+        "failed": []
+      }
+    },
+    {
+      "name": "retry: success on attempt 3 sleeps twice with the fixed backoff",
+      "kind": "retry",
+      "images": [
+        "a:1"
+      ],
+      "outcomes": {
+        "a:1": [
+          false,
+          false,
+          true
+        ]
+      },
+      "expect": {
+        "exit": 0,
+        "calls": {
+          "a:1": 3
+        },
+        "sleeps": [
+          5,
+          15
+        ],
+        "failed": []
+      }
+    },
+    {
+      "name": "retry: all attempts failing exits 1 after 3 calls",
+      "kind": "retry",
+      "images": [
+        "a:1"
+      ],
+      "outcomes": {
+        "a:1": [
+          false,
+          false,
+          false
+        ]
+      },
+      "expect": {
+        "exit": 1,
+        "calls": {
+          "a:1": 3
+        },
+        "sleeps": [
+          5,
+          15
+        ],
+        "failed": [
+          "a:1"
+        ]
+      }
+    },
+    {
+      "name": "retry: an image with no scripted outcome fails every attempt",
+      "kind": "retry",
+      "images": [
+        "a:1"
+      ],
+      "outcomes": {},
+      "expect": {
+        "exit": 1,
+        "calls": {
+          "a:1": 3
+        },
+        "failed": [
+          "a:1"
+        ]
+      }
+    },
+    {
+      "name": "retry: one failing image does not stop later images",
+      "kind": "retry",
+      "images": [
+        "a:1",
+        "b:2",
+        "c:3"
+      ],
+      "outcomes": {
+        "a:1": [
+          true
+        ],
+        "b:2": [
+          false,
+          false,
+          false
+        ],
+        "c:3": [
+          false,
+          true
+        ]
+      },
+      "expect": {
+        "exit": 1,
+        "calls": {
+          "a:1": 1,
+          "b:2": 3,
+          "c:3": 2
+        },
+        "sleeps": [
+          5,
+          15,
+          5
+        ],
+        "failed": [
+          "b:2"
+        ]
+      }
+    },
+    {
+      "name": "retry: empty image list is a success",
+      "kind": "retry",
+      "images": [],
+      "outcomes": {},
+      "expect": {
+        "exit": 0,
+        "calls": {},
+        "sleeps": [],
+        "failed": []
+      }
+    }
+  ]
+}

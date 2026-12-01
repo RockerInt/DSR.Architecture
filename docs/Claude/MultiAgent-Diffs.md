@@ -521,3 +521,16 @@ Run `feat-daa49cd7083b` (Micro Plan v5 after four remediation loops; earlier pla
 - `docs/Refactors/Reliability/WorkPackages.md`: WP-02 deviation note (verbatim).
 - `docs/Claude/featurespecs/FS-REL-02-COMPOSITION.json`: workaround-removal criterion covers the 9 Dapper sibling cases; new criterion to replace quarantined composition repros against the new builder API.
 <!-- /run:exec-7d0a48f5-1bf9-46a3-897e-ba83741b1578 -->
+
+<!-- run:exec-76e0c467-15b7-4da2-ad24-0a7f67364bf1 -->
+## Run FS-REL-01a-CI-FIX — Implementer Summaries
+
+Run `feat-4035c34fc41e` (Micro Plan v1, single step).
+
+### Step 1 — image pre-pull, drift guard, controls-first, OR-bypass check
+- `.github/scripts/assert-known-defects.sh` (modify): control evaluation factored into one function `check_controls`, used by both the full verdict and the new `--controls-gate --controls <dir>...` mode. The gate prints "Controls gate: OK" (exit 0) or "Controls gate: FAILED" with findings containing "environment broken: quarantined failures are not evidence" (exit 1); `--register`/`--quarantined` with it, or no `--controls`, exit 2. Full verdict mode unchanged.
+- `.github/scripts/check-test-filters.py` (modify): structural `filter_problem()`; after stripping wrapping parentheses it fails on a top-level `|`, on `KnownDefect!~REL-` not being exactly one top-level `&` conjunct, on unbalanced parentheses and on a backslash escape. Existing messages kept; real tree passes.
+- `.github/scripts/container-images.py` (new): stdlib-only shared extractor and drift guard. Resolves every Testcontainers image under `tests/` from unqualified consts (scoped to the enclosing type), qualified consts and inline literals (multi-line chains); fails closed on unresolved/ambiguous arguments, a Testcontainers builder without `WithImage` and invalid references. Modes: `--list`, `--pull` (3 attempts, backoff 5 s / 15 s, exit 1 if any image still fails), default real-tree check (extraction plus pre-pull wiring before the first `dotnet test` in the 'Integration Tests (Testcontainers)' job and in known-defects.yml), `--self-test` (manifest documented in the docstring). Real tree: 9 images.
+- `.github/workflows/ci.yml` (modify): step 'Pre-pull Testcontainers images' in 'Integration Tests (Testcontainers)' after 'Restore & Build', before the unchanged 'Pre-pull NATS test image'; steps 'Container image guard self-test' and 'Container image guard (real tree)' in 'Governance docs check'. No job added, renamed or removed; no filter changed.
+- `.github/workflows/known-defects.yml` (modify): 'Pre-pull Testcontainers images' step; per project: expected-controls listing, controls run, `--controls-gate`; on gate failure `::error::environment broken: quarantined failures are not evidence (<project>)`, repros skipped, step exits 1 at the end; otherwise per-REL repros. 'Assert known-defects verdict' runs with `if: ${{ !cancelled() }}`. Job name unchanged.
+<!-- /run:exec-76e0c467-15b7-4da2-ad24-0a7f67364bf1 -->

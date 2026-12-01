@@ -65,6 +65,78 @@
       "file": "ci.yml",
       "content": "jobs:\n  unit:\n    steps:\n      - name: Test\n        run: dotnet build && dotnet test tests/A/A.csproj --filter \"Category=Unit\"\n",
       "expect": { "exit": 1, "findings": ["lacks KnownDefect!~REL-"] }
+    },
+    {
+      "name": "OR bypass: exclusion first then OR fails",
+      "file": "ci.yml",
+      "content": "jobs:\n  unit:\n    steps:\n      - name: Test\n        run: dotnet test tests/A/A.csproj --filter \"KnownDefect!~REL-|Category=X\"\n",
+      "expect": {"exit": 1, "findings": ["top-level OR"]}
+    },
+    {
+      "name": "OR bypass: OR then exclusion fails",
+      "file": "ci.yml",
+      "content": "jobs:\n  unit:\n    steps:\n      - name: Test\n        run: dotnet test tests/A/A.csproj --filter \"Category=X|KnownDefect!~REL-\"\n",
+      "expect": {"exit": 1, "findings": ["top-level OR"]}
+    },
+    {
+      "name": "OR bypass: whole expression wrapped in parentheses fails",
+      "file": "ci.yml",
+      "content": "jobs:\n  unit:\n    steps:\n      - name: Test\n        run: dotnet test tests/A/A.csproj --filter \"(KnownDefect!~REL-|Category=X)\"\n",
+      "expect": {"exit": 1, "findings": ["top-level OR"]}
+    },
+    {
+      "name": "OR bypass: exclusion only inside a parenthesized OR group fails",
+      "file": "ci.yml",
+      "content": "jobs:\n  unit:\n    steps:\n      - name: Test\n        run: dotnet test tests/A/A.csproj --filter \"(KnownDefect!~REL-|A)&B\"\n",
+      "expect": {"exit": 1, "findings": ["lacks KnownDefect!~REL- as a top-level conjunct"]}
+    },
+    {
+      "name": "exclusion nested inside a parenthesized AND group is not a top-level conjunct and fails",
+      "file": "ci.yml",
+      "content": "jobs:\n  unit:\n    steps:\n      - name: Test\n        run: dotnet test tests/A/A.csproj --filter \"(Category=A&KnownDefect!~REL-)&B\"\n",
+      "expect": {"exit": 1, "findings": ["lacks KnownDefect!~REL- as a top-level conjunct"]}
+    },
+    {
+      "name": "unbalanced parentheses (missing close) fail",
+      "file": "ci.yml",
+      "content": "jobs:\n  unit:\n    steps:\n      - name: Test\n        run: dotnet test tests/A/A.csproj --filter \"(Category=X&KnownDefect!~REL-\"\n",
+      "expect": {"exit": 1, "findings": ["unbalanced parentheses"]}
+    },
+    {
+      "name": "unbalanced parentheses (extra close) fail",
+      "file": "ci.yml",
+      "content": "jobs:\n  unit:\n    steps:\n      - name: Test\n        run: dotnet test tests/A/A.csproj --filter \"Category=X)&KnownDefect!~REL-\"\n",
+      "expect": {"exit": 1, "findings": ["unbalanced parentheses"]}
+    },
+    {
+      "name": "backslash escape inside the filter fails closed",
+      "file": "ci.yml",
+      "content": "jobs:\n  unit:\n    steps:\n      - name: Test\n        run: dotnet test tests/A/A.csproj --filter \"Category=X\\|Y&KnownDefect!~REL-\"\n",
+      "expect": {"exit": 1, "findings": ["backslash escape"]}
+    },
+    {
+      "name": "AND filter with the exclusion as a top-level conjunct passes",
+      "file": "ci.yml",
+      "content": "jobs:\n  unit:\n    steps:\n      - name: Test\n        run: dotnet test tests/A/A.csproj --filter \"Category=Conformance&KnownDefect!~REL-\"\n",
+      "expect": {"exit": 0}
+    },
+    {
+      "name": "parenthesized OR group ANDed with the exclusion passes",
+      "file": "ci.yml",
+      "content": "jobs:\n  unit:\n    steps:\n      - name: Test\n        run: dotnet test tests/A/A.csproj --filter \"(Category=A|Category=B)&KnownDefect!~REL-\"\n",
+      "expect": {"exit": 0}
+    },
+    {
+      "name": "exclusion first then parenthesized OR group passes",
+      "file": "ci.yml",
+      "content": "jobs:\n  unit:\n    steps:\n      - name: Test\n        run: dotnet test tests/A/A.csproj --filter \"KnownDefect!~REL-&(Category=A|Category=B)\"\n",
+      "expect": {"exit": 0}
+    },
+    {
+      "name": "parentheses wrapping an AND-only expression pass",
+      "file": "ci.yml",
+      "content": "jobs:\n  unit:\n    steps:\n      - name: Test\n        run: dotnet test tests/A/A.csproj --filter \"(Category=A&KnownDefect!~REL-)\"\n",
+      "expect": {"exit": 0}
     }
   ]
 }

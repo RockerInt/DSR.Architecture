@@ -228,3 +228,12 @@ Run `feat-daa49cd7083b`, Micro Plan v5 rows with change_type `new`:
 - `tests/Dsr.Architecture.Persistence.Conformance.Tests/Infrastructure/Containers.cs`
 - `tests/Dsr.Architecture.Persistence.Conformance.Tests/Mongo/MongoReproTests.cs`
 <!-- /run:exec-7d0a48f5-1bf9-46a3-897e-ba83741b1578 -->
+
+<!-- run:exec-76e0c467-15b7-4da2-ad24-0a7f67364bf1 -->
+## Run FS-REL-01a-CI-FIX — Generated Files
+
+Run `feat-4035c34fc41e`, Micro Plan v1 rows with change_type `new`:
+
+- `.github/scripts/container-images.py`
+- `.github/scripts/fixtures/container-images/cases.json` (44 self-test cases)
+<!-- /run:exec-76e0c467-15b7-4da2-ad24-0a7f67364bf1 -->

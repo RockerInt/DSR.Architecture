@@ -487,3 +487,19 @@ Run `feat-daa49cd7083b`. public_surface_delta: none (confirmed by architect, app
 ### Pending (hosted CI)
 - PR CI: all 11 required checks pass; per-job executed totals Unit 383 / Integration 494 (criterion h); known-defects workflow verdict OK with all controls passing. PR not merged (maintainer instruction).
 <!-- /run:exec-7d0a48f5-1bf9-46a3-897e-ba83741b1578 -->
+
+<!-- run:exec-76e0c467-15b7-4da2-ad24-0a7f67364bf1 -->
+## Run FS-REL-01a-CI-FIX — Safety Summary
+
+Run `feat-4035c34fc41e` (follow-up to `feat-daa49cd7083b`; context reset authorized by the maintainer). public_surface_delta: none. Only `.github/` CI and governance scripts changed; no `src/` or `tests/` change, no job renamed, removed or added, known-defects.yml stays non-required, ctx.py and fitness rules untouched.
+
+### Gates
+- Gate 1: delegated; macro-approver APPROVE (L1) on Macro Plan v1 (`a97602ef…`), iteration 0 of 3.
+- Gates 2–3 PASS on Micro Plan v1 (8 rows, all tier NONE with justification).
+- Stage 3: step 1 implementer BUILD OK, tester TESTS: PASSED (container-images self-test 44, check-test-filters self-test 23, test-assert-known-defects 33/33; real-tree checks pass).
+- Gate 4 PASS: auditor APPROVE, no Required Actions. T0: C.1–C.5 PASS. T1: no public API growth; extra CI pull time accepted in the Micro Plan. T2: PROPOSE remove the now-redundant 'Pre-pull NATS test image' step after CI proves the new one; consider pre-pulling the Testcontainers Ryuk image; a controls-gate failure may also print a secondary "REPRODUCES … has no quarantined test" message for the skipped project.
+- Gate 5 PASS (gate-5-run-14): READY — PASS: no regressions vs baseline. QGS strict outcome PASS; counts HIGH 42 / MEDIUM 115 / LOW 107 / NONE 147, failures 7; newNone 0, downgrades 0, newGenuineFailures 0, newEnvironmentalFailures 0.
+
+### Pending (hosted CI)
+- Criterion e is verified only on PR #29's CI after push: all 'Integration Tests (Testcontainers)' steps run with 494 executed tests, and known-defects passes with controls first. (The `feat-daa49cd7083b` section's "Pending (hosted CI)" expectation of Integration 494 was not met on run 46586955847; this run is its fix.)
+<!-- /run:exec-76e0c467-15b7-4da2-ad24-0a7f67364bf1 -->

@@ -6,6 +6,12 @@ Offline, read-only, Python 3 standard library only. Every `dotnet test` invocati
 quarantined repro (trait KnownDefect=REL-NNN) can never run in a required job. The only
 exempt file is known-defects.yml, which runs the quarantined tests on purpose.
 
+Filter grammar (fail closed). The filter value passes only when, after stripping parentheses
+that wrap the whole expression, it has no top-level `|` (a `|` outside parentheses) and
+`KnownDefect!~REL-` is exactly one of its top-level `&` conjuncts. Findings: a top-level OR
+(which would let the exclusion be bypassed), the exclusion absent or not a top-level conjunct,
+unbalanced parentheses, or a `\\` escape inside the filter value.
+
 Parsing: comment lines (`# ...`) are ignored; a trailing `\\` joins a line with the next one
 (multi-line `run: |` blocks); a command counts when `dotnet test` starts a (joined) line or
 follows `&&` / `;`. `assert-tests-ran.sh` probe lines and echo text never start with
@@ -55,6 +61,68 @@ RUN_PREFIX = re.compile(r"^\s*(?:-\s+)?(?:run:\s*)?(?:[|>][-+]?\s*)?")
 Finding = Tuple[str, int, str]
 
 
+def split_top_level(expression: str, separator: str) -> List[str]:
+    """Split on `separator` outside parentheses. The parentheses must already be balanced."""
+    parts: List[str] = []
+    depth = 0
+    current: List[str] = []
+    for char in expression:
+        if char == "(":
+            depth += 1
+        elif char == ")":
+            depth -= 1
+        if char == separator and depth == 0:
+            parts.append("".join(current))
+            current = []
+        else:
+            current.append(char)
+    parts.append("".join(current))
+    return parts
+
+
+def parentheses_balanced(expression: str) -> bool:
+    depth = 0
+    for char in expression:
+        if char == "(":
+            depth += 1
+        elif char == ")":
+            depth -= 1
+            if depth < 0:
+                return False
+    return depth == 0
+
+
+def wraps_whole_expression(expression: str) -> bool:
+    """True when the first `(` closes at the last character."""
+    if not (expression.startswith("(") and expression.endswith(")")):
+        return False
+    depth = 0
+    for index, char in enumerate(expression):
+        if char == "(":
+            depth += 1
+        elif char == ")":
+            depth -= 1
+            if depth == 0:
+                return index == len(expression) - 1
+    return False
+
+
+def filter_problem(value: str) -> Optional[str]:
+    """Return why a --filter value does not guarantee the exclusion, or None when it does."""
+    if "\\" in value:
+        return "--filter \"%s\" contains a backslash escape; the guard cannot prove %s" % (value, REQUIRED_TOKEN)
+    if not parentheses_balanced(value):
+        return "--filter \"%s\" has unbalanced parentheses" % value
+    expression = value.strip()
+    while wraps_whole_expression(expression):
+        expression = expression[1:-1].strip()
+    if len(split_top_level(expression, "|")) > 1:
+        return "--filter \"%s\" has a top-level OR (|) that can bypass %s" % (value, REQUIRED_TOKEN)
+    if REQUIRED_TOKEN not in (part.strip() for part in split_top_level(expression, "&")):
+        return "--filter \"%s\" lacks %s as a top-level conjunct" % (value, REQUIRED_TOKEN)
+    return None
+
+
 class UsageError(Exception):
     pass
 
@@ -95,8 +163,9 @@ def check_text(file_name: str, text: str) -> List[Finding]:
             findings.append((file_name, number, "dotnet test has no --filter; add \"%s\"" % REQUIRED_TOKEN))
             continue
         value = next(group for group in match.groups() if group is not None)
-        if REQUIRED_TOKEN not in value:
-            findings.append((file_name, number, "--filter \"%s\" lacks %s" % (value, REQUIRED_TOKEN)))
+        problem = filter_problem(value)
+        if problem is not None:
+            findings.append((file_name, number, problem))
     return findings
 
 

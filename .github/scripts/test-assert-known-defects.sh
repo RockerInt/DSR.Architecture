@@ -301,6 +301,79 @@ output="$("$script" --register "$case_dir/register.md" 2>&1)"
 status=$?
 expect "no --controls -> usage exit 2" 2 "usage:"
 
+# 12. --controls-gate (criterion c): controls only, no register, no quarantined.
+run_gate() {
+  output="$("$script" --controls-gate "$@" 2>&1)"
+  status=$?
+}
+
+baseline g01
+run_gate --controls "$case_dir/controls"
+expect "gate: all controls pass -> exit 0" 0 "Controls gate: OK"
+
+baseline g02
+write_trx "$case_dir/controls/contract.trx" Failed "Ns.Control.Healthy"
+run_gate --controls "$case_dir/controls"
+expect "gate: a control fails -> environment broken naming the control" 1 \
+  "environment broken: quarantined failures are not evidence" "Ns.Control.Healthy" "Failed" "Controls gate: FAILED"
+
+baseline g03
+write_trx "$case_dir/controls/contract.trx" Passed "Ns.Control.Other"
+write_expected "$case_dir/controls" "Ns.Control.Other" "Ns.Control.Vanished"
+run_gate --controls "$case_dir/controls"
+expect "gate: an expected control missing from the TRX -> environment broken naming it" 1 \
+  "environment broken: quarantined failures are not evidence" "Ns.Control.Vanished" "$case_dir/controls"
+
+baseline g04
+rm -f "$case_dir/controls/contract.trx"
+run_gate --controls "$case_dir/controls"
+expect "gate: controls dir without results -> environment broken" 1 \
+  "environment broken: quarantined failures are not evidence" "control missing" "$case_dir/controls"
+
+baseline g05
+rm -f "$case_dir/controls/expected-controls.txt"
+run_gate --controls "$case_dir/controls"
+expect "gate: expected-controls.txt missing -> environment broken" 1 \
+  "environment broken: quarantined failures are not evidence" "expected-controls.txt missing in $case_dir/controls"
+
+baseline g06
+mkdir -p "$case_dir/controls2"
+run_gate --controls "$case_dir/controls" --controls "$case_dir/controls2"
+expect "gate: second controls dir without results -> environment broken naming it" 1 \
+  "environment broken: quarantined failures are not evidence" "$case_dir/controls2"
+
+# Gate ignores quarantined failures: only controls decide.
+baseline g07
+run_gate --controls "$case_dir/controls"
+expect "gate: does not read quarantined results (exit 0 with failing quarantined TRX present)" 0 "Controls gate: OK"
+
+# Misuse of the gate mode is a usage error (exit 2).
+baseline g08
+run_gate --register "$case_dir/register.md" --controls "$case_dir/controls"
+expect "gate: combined with --register -> usage exit 2" 2 "--controls-gate takes only --controls"
+run_gate --quarantined "$case_dir/quarantined" --controls "$case_dir/controls"
+expect "gate: combined with --quarantined -> usage exit 2" 2 "--controls-gate takes only --controls"
+run_gate
+expect "gate: without --controls -> usage exit 2" 2 "--controls-gate takes only --controls"
+
+# 13. Static ordering: in known-defects.yml the --controls-gate call precedes the
+# KnownDefect=$rel invocation (controls first). Read-only check of the repo workflow text.
+workflow="$here/../workflows/known-defects.yml"
+total=$((total + 1))
+if [ ! -f "$workflow" ]; then
+  failed=$((failed + 1)); echo "FAIL  ordering: $workflow not found"
+else
+  gate_line="$(grep -nF -- '--controls-gate' "$workflow" | grep -v '^[0-9]*:[[:space:]]*#' | head -n 1 | cut -d: -f1)"
+  rel_line="$(grep -nF -- '--filter "KnownDefect=$rel"' "$workflow" | head -n 1 | cut -d: -f1)"
+  if [ -z "$gate_line" ] || [ -z "$rel_line" ]; then
+    failed=$((failed + 1)); echo "FAIL  ordering: gate line '${gate_line}' or repro line '${rel_line}' not found in known-defects.yml"
+  elif [ "$gate_line" -lt "$rel_line" ]; then
+    echo "PASS  ordering: --controls-gate (line $gate_line) precedes KnownDefect=\$rel (line $rel_line)"
+  else
+    failed=$((failed + 1)); echo "FAIL  ordering: --controls-gate (line $gate_line) does not precede KnownDefect=\$rel (line $rel_line)"
+  fi
+fi
+
 echo "test-assert-known-defects: $((total - failed))/$total passed"
 if [ "$failed" -gt 0 ]; then
   exit 1

@@ -5,6 +5,13 @@
 #   assert-known-defects.sh --register <DefectRegister.md>
 #       --quarantined <dir> [--quarantined <dir> ...]
 #       --controls <dir> [--controls <dir> ...]
+#   assert-known-defects.sh --controls-gate --controls <dir> [--controls <dir> ...]
+#
+# --controls-gate (criterion c, controls first) checks ONLY the controls, with the same rules
+# as the full verdict (one shared function): at least one result, every result Passed, every
+# name in expected-controls.txt has a TRX result. It takes no --register and no --quarantined
+# (passing either is a usage error, exit 2) and fails with "environment broken: quarantined
+# failures are not evidence", before any quarantined repro is run.
 #
 # Exit codes: 0 verdict OK, 1 verdict failed, 2 usage error.
 #
@@ -53,25 +60,34 @@
 #   - a malformed table: the message names the register line number.
 set -uo pipefail
 
-usage="usage: assert-known-defects.sh --register <file> --quarantined <dir>... --controls <dir>..."
+usage="usage: assert-known-defects.sh --register <file> --quarantined <dir>... --controls <dir>... | --controls-gate --controls <dir>..."
 register=""
+controls_gate=0
 quarantined_dirs=()
 control_dirs=()
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --register) register="${2:-}"; shift 2 || { echo "::error::$usage"; exit 2; } ;;
     --quarantined) quarantined_dirs+=("${2:-}"); shift 2 || { echo "::error::$usage"; exit 2; } ;;
+    --controls-gate) controls_gate=1; shift ;;
     --controls) control_dirs+=("${2:-}"); shift 2 || { echo "::error::$usage"; exit 2; } ;;
     *) echo "::error::Unknown argument '$1'. $usage"; exit 2 ;;
   esac
 done
-if [ -z "$register" ] || [ "${#control_dirs[@]}" -eq 0 ]; then
-  echo "::error::$usage"
-  exit 2
-fi
-if [ ! -f "$register" ]; then
-  echo "::error::Register $register not found"
-  exit 2
+if [ "$controls_gate" -eq 1 ]; then
+  if [ -n "$register" ] || [ "${#quarantined_dirs[@]}" -gt 0 ] || [ "${#control_dirs[@]}" -eq 0 ]; then
+    echo "::error::--controls-gate takes only --controls. $usage"
+    exit 2
+  fi
+else
+  if [ -z "$register" ] || [ "${#control_dirs[@]}" -eq 0 ]; then
+    echo "::error::$usage"
+    exit 2
+  fi
+  if [ ! -f "$register" ]; then
+    echo "::error::Register $register not found"
+    exit 2
+  fi
 fi
 
 failures=0
@@ -127,42 +143,56 @@ for dir in ${quarantined_dirs[@]+"${quarantined_dirs[@]}"}; do
 done
 
 # --- Controls: all must run and pass, and every expected control must have a result. -------
-for dir in "${control_dirs[@]}"; do
-  results=0
-  names_file="$(mktemp)"
-  if [ -d "$dir" ]; then
-    for trx in "$dir"/*.trx; do
-      [ -f "$trx" ] || continue
-      while IFS=$'\t' read -r outcome name; do
-        [ -n "$outcome" ] || continue
-        results=$((results + 1))
-        printf '%s\n' "$name" >> "$names_file"
-        if [ "$outcome" != "Passed" ]; then
-          fail "environment broken: quarantined failures are not evidence (control '$name' outcome $outcome in $dir)"
-        fi
-      done < <(trx_results "$trx")
-    done
-  fi
-  if [ "$results" -eq 0 ]; then
-    fail "environment broken: quarantined failures are not evidence (control missing: no control result in $dir)"
-  fi
+# Shared by the full verdict and --controls-gate so the two cannot drift apart.
+check_controls() {
+  for dir in "${control_dirs[@]}"; do
+    results=0
+    names_file="$(mktemp)"
+    if [ -d "$dir" ]; then
+      for trx in "$dir"/*.trx; do
+        [ -f "$trx" ] || continue
+        while IFS=$'\t' read -r outcome name; do
+          [ -n "$outcome" ] || continue
+          results=$((results + 1))
+          printf '%s\n' "$name" >> "$names_file"
+          if [ "$outcome" != "Passed" ]; then
+            fail "environment broken: quarantined failures are not evidence (control '$name' outcome $outcome in $dir)"
+          fi
+        done < <(trx_results "$trx")
+      done
+    fi
+    if [ "$results" -eq 0 ]; then
+      fail "environment broken: quarantined failures are not evidence (control missing: no control result in $dir)"
+    fi
 
-  expected="$dir/expected-controls.txt"
-  if [ ! -f "$expected" ]; then
-    fail "environment broken: quarantined failures are not evidence (expected-controls.txt missing in $dir)"
-  elif ! listed="$(expected_names "$expected")"; then
-    fail "environment broken: quarantined failures are not evidence (expected-controls.txt in $dir has no 'The following Tests are available:' header)"
-  elif [ -z "$listed" ]; then
-    fail "environment broken: quarantined failures are not evidence (expected-controls.txt in $dir lists zero tests)"
-  else
-    while IFS= read -r expected_name; do
-      if ! grep -qxF -- "$expected_name" "$names_file"; then
-        fail "environment broken: quarantined failures are not evidence (control '$expected_name' missing from the control TRX in $dir)"
-      fi
-    done <<< "$listed"
+    expected="$dir/expected-controls.txt"
+    if [ ! -f "$expected" ]; then
+      fail "environment broken: quarantined failures are not evidence (expected-controls.txt missing in $dir)"
+    elif ! listed="$(expected_names "$expected")"; then
+      fail "environment broken: quarantined failures are not evidence (expected-controls.txt in $dir has no 'The following Tests are available:' header)"
+    elif [ -z "$listed" ]; then
+      fail "environment broken: quarantined failures are not evidence (expected-controls.txt in $dir lists zero tests)"
+    else
+      while IFS= read -r expected_name; do
+        if ! grep -qxF -- "$expected_name" "$names_file"; then
+          fail "environment broken: quarantined failures are not evidence (control '$expected_name' missing from the control TRX in $dir)"
+        fi
+      done <<< "$listed"
+    fi
+    rm -f "$names_file"
+  done
+}
+
+check_controls
+
+if [ "$controls_gate" -eq 1 ]; then
+  if [ "$failures" -gt 0 ]; then
+    echo "Controls gate: FAILED ($failures finding(s))"
+    exit 1
   fi
-  rm -f "$names_file"
-done
+  echo "Controls gate: OK"
+  exit 0
+fi
 
 # --- Register table. ------------------------------------------------------------------------
 header_line=0
