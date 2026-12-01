@@ -39,6 +39,49 @@ public class BaselineScoreTests
         BaselineScore.SelfScore(Array.Empty<IegFile>()).Should().Be(100.0);
     }
 
+    [Theory]
+    [InlineData(TierConstants.High, 10)]
+    [InlineData(TierConstants.Medium, 6)]
+    [InlineData(TierConstants.Low, 3)]
+    [InlineData(TierConstants.None, 0)]
+    [InlineData(TierConstants.Unknown, 0)]
+    [InlineData(TierConstants.UnknownNew, 0)]
+    public void TenthsOf_ShouldReturnTheSingleWeightDefinition(string tier, int expected)
+    {
+        BaselineScore.TenthsOf(tier).Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData(TierConstants.High, 1.0)]
+    [InlineData(TierConstants.Medium, 0.6)]
+    [InlineData(TierConstants.Low, 0.3)]
+    public void SelfScore_ShouldDeriveEachWeightFromTheTenths_ForASingleFile(string tier, double weight)
+    {
+        BaselineScore.SelfScore(new[] { File("src/x.cs", tier) }).Should().Be(Math.Round(weight * 100.0, 2));
+    }
+
+    [Theory]
+    [InlineData(1311, 359, 1311, 359, false)] // identical intersection: equality is not a drop, no tolerance
+    [InlineData(1311, 359, 1398, 359, false)] // improvement
+    [InlineData(1311, 359, 1310, 359, true)]  // one tenth lower
+    [InlineData(10, 2, 15, 3, false)]         // 5.0 vs 5.0 across different counts: equal
+    [InlineData(10, 2, 14, 3, true)]          // 5.0 vs 4.67
+    [InlineData(10, 2, 16, 3, false)]         // 5.0 vs 5.33
+    public void HasDropped_ShouldCompareMeansByCrossMultiplication(
+        long priorSum, long priorCount, long proposedSum, long proposedCount, bool expected)
+    {
+        BaselineScore.HasDropped(priorSum, priorCount, proposedSum, proposedCount).Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData(1311, 359, 36.52)]
+    [InlineData(1398, 359, 38.94)]
+    [InlineData(0, 0, 100.0)]
+    public void DisplayScore_ShouldRoundTheIntegerMeanToTwoDecimals(long sumTenths, long count, double expected)
+    {
+        BaselineScore.DisplayScore(sumTenths, count).Should().Be(expected);
+    }
+
     private static IegFile File(string source, string tier) =>
         new(source, Array.Empty<string>(), 0.0, tier, Array.Empty<string>());
 }

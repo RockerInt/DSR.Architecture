@@ -100,21 +100,25 @@ internal static class Program
         // v1.1 anti-drift: 'baseline update' is gated by BaselineDriftRule.
         // 'baseline create' bypasses (used to bootstrap a brand-new install).
         // --force overrides the guard with an explicit operator decision.
+        ScoredSetMembership? membership = null;
         if (!isCreate && existing is not null && !force)
         {
             var detector = new RegressionDetector();
             var regressions = detector.Detect(existing, report, ctx.Suppressions);
 
-            // The proposed score uses the same formula as the stored LastScore
-            // (BaselineScore.SelfScore); new genuine failures are refused explicitly.
+            // The prior side of the comparison is the per-file map of the prior baseline, never the
+            // sidecar score. The global scores are printed for continuity only.
             var proposedScore = BaselineScore.SelfScore(report.Files);
+            membership = ScoredSetMembership.Compute(existing, report, ctx.Suppressions);
+            PrintMembershipReport(existingMeta, proposedScore, membership);
 
             var decision = BaselineDriftRule.Evaluate(
                 existingMeta,
                 regressions.NewNone.Count,
                 regressions.Downgrades.Count,
                 regressions.NewGenuineFailures.Count,
-                proposedScore);
+                proposedScore,
+                membership);
 
             if (!decision.Allow)
             {
@@ -149,14 +153,40 @@ internal static class Program
             LastMedium: counts.Medium,
             LastLow: counts.Low,
             LastNone: counts.None,
-            LastGenuineFailures: genuine.Count);
+            LastGenuineFailures: genuine.Count,
+            LikeForLikeScore: membership is { IntersectionCount: > 0 } sm
+                ? BaselineScore.DisplayScore(sm.ProposedIntersectionTenths, sm.IntersectionCount)
+                : null,
+            EnteringCount: membership?.EnteringCount,
+            LeavingCount: membership?.LeavingCount);
         await BaselineMetaIo.SaveAsync(ctx.QgsDir, meta, ctx.Ct);
 
         Console.WriteLine($"qgs: baseline written → {ctx.BaselineStore.PathFor(ctx.QgsDir)}");
         Console.WriteLine($"  HIGH={counts.High} MEDIUM={counts.Medium} LOW={counts.Low} NONE={counts.None} failures(genuine={genuine.Count}, suppressed={suppressed.Count})");
-        Console.WriteLine($"  meta: lastScore={meta.LastScore:F2} commitSha={meta.CommitSha[..Math.Min(8, meta.CommitSha.Length)]}");
+        Console.WriteLine($"  meta: lastScore={meta.LastScore.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)} commitSha={meta.CommitSha[..Math.Min(8, meta.CommitSha.Length)]}");
         return 0;
     }
+
+    private static void PrintMembershipReport(BaselineMeta? priorMeta, double proposedScore, ScoredSetMembership m)
+    {
+        var priorGlobal = priorMeta is null ? "n/a" : priorMeta.LastScore.ToString("F2", System.Globalization.CultureInfo.InvariantCulture);
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        Console.WriteLine($"qgs baseline update: global score prior {priorGlobal} -> proposed {proposedScore.ToString("F2", inv)}");
+        if (m.IntersectionCount > 0)
+            Console.WriteLine($"qgs baseline update: like-for-like score prior {BaselineScore.DisplayScore(m.PriorIntersectionTenths, m.IntersectionCount).ToString("F2", inv)} -> proposed {BaselineScore.DisplayScore(m.ProposedIntersectionTenths, m.IntersectionCount).ToString("F2", inv)} over {m.IntersectionCount} common file(s)");
+        else
+            Console.WriteLine("qgs baseline update: like-for-like score n/a (no common files)");
+        Console.WriteLine($"qgs baseline update: scored set prior {m.PriorScoredCount}, proposed {m.ProposedScoredCount}, intersection {m.IntersectionCount}, entering {m.EnteringCount} (NONE {m.EnteringNoneCount}), leaving {m.LeavingCount}, net growth {m.NetGrowth}");
+        foreach (var l in m.Leaving)
+            Console.WriteLine($"  leaving: {ReportRenderer.Rel(l.Source)} ({LeavingCauseText(l.Cause)})");
+    }
+
+    private static string LeavingCauseText(LeavingCause cause) => cause switch
+    {
+        LeavingCause.Deleted => "deleted",
+        LeavingCause.Suppressed => "suppressed",
+        _ => "became a failure"
+    };
 
     private static async Task<int> BaselineDiff(Context ctx)
     {
@@ -180,7 +210,7 @@ internal static class Program
         }
         else
         {
-            Console.WriteLine($"qgs baseline diff (baseline sha={baseline.Sha}, captured={baseline.CapturedAt:u})");
+            Console.WriteLine($"qgs baseline diff (baseline sha={baseline.Sha}, captured={baseline.CapturedAt.ToString("u", System.Globalization.CultureInfo.InvariantCulture)})");
             Console.WriteLine($"  {IegReportExclusions.Describe(read)}");
             Console.WriteLine($"  new NONE:                  {regressions.NewNone.Count}");
             Console.WriteLine($"  tier downgrades:           {regressions.Downgrades.Count}");
@@ -196,7 +226,7 @@ internal static class Program
     {
         var b = await ctx.BaselineStore.LoadAsync(ctx.QgsDir, ctx.Ct);
         if (b is null) return Fail("baseline not found.");
-        Console.WriteLine($"baseline schemaVersion={b.SchemaVersion} sha={b.Sha} capturedAt={b.CapturedAt:u}");
+        Console.WriteLine($"baseline schemaVersion={b.SchemaVersion} sha={b.Sha} capturedAt={b.CapturedAt.ToString("u", System.Globalization.CultureInfo.InvariantCulture)}");
         Console.WriteLine($"  HIGH={b.Counts.High} MEDIUM={b.Counts.Medium} LOW={b.Counts.Low} NONE={b.Counts.None}");
         Console.WriteLine($"  genuine failures={b.GenuineFailures.Count}, suppressed={b.SuppressedFailures.Count}");
         Console.WriteLine($"  files tracked={b.TierByFile.Count}");
@@ -204,7 +234,7 @@ internal static class Program
         var meta = await BaselineMetaIo.LoadAsync(ctx.QgsDir, ctx.Ct);
         if (meta is not null)
         {
-            Console.WriteLine($"  meta: lastScore={meta.LastScore:F2} commitSha={meta.CommitSha[..Math.Min(8, meta.CommitSha.Length)]} lastUpdated={meta.LastUpdated:u}");
+            Console.WriteLine($"  meta: lastScore={meta.LastScore.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)} commitSha={meta.CommitSha[..Math.Min(8, meta.CommitSha.Length)]} lastUpdated={meta.LastUpdated.ToString("u", System.Globalization.CultureInfo.InvariantCulture)}");
         }
         else
         {
@@ -372,7 +402,7 @@ internal static class Program
         if (noun is not ("top" or "rank")) return Fail($"debt: unknown noun '{noun}'");
 
         var ctx = await Context.LoadAsync(args.Skip(1).ToArray());
-        int top = int.TryParse(ctx.Args.Get("n") ?? ctx.Args.Get("top"), out var n) ? n : 25;
+        int top = int.TryParse(ctx.Args.Get("n") ?? ctx.Args.Get("top"), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : 25;
 
         var report = await ctx.Reader.ReadAsync(ctx.ReportPath, ctx.Ct);
         var churnScorer = new ChurnScorer();
@@ -390,7 +420,7 @@ internal static class Program
         {
             Console.WriteLine(ReportRenderer.ToJson(new
             {
-                generatedAt = ctx.Clock.UtcNow.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ"),
+                generatedAt = ctx.Clock.UtcNow.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", System.Globalization.CultureInfo.InvariantCulture),
                 count = ranked.Count,
                 items = ranked.Select(d => new
                 {
@@ -414,7 +444,7 @@ internal static class Program
             int rank = 1;
             foreach (var d in ranked)
             {
-                Console.WriteLine($"  {rank,2}. [{d.Tier,6}] score={d.Score:F3}  {ReportRenderer.Rel(d.Source)}");
+                Console.WriteLine($"  {rank,2}. [{d.Tier,6}] score={d.Score.ToString("F3", System.Globalization.CultureInfo.InvariantCulture)}  {ReportRenderer.Rel(d.Source)}");
                 Console.WriteLine($"        action: {d.SuggestedAction}");
                 rank++;
             }
@@ -514,7 +544,7 @@ internal static class Program
                     var detailPattern = ctx.Args.Get("detail") ?? ".*";
                     var reason = ctx.Args.Get("reason") ?? "(unspecified)";
                     var expires = ctx.Args.Require("expires");
-                    if (!DateTimeOffset.TryParse(expires, out var expiresAt))
+                    if (!DateTimeOffset.TryParse(expires, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var expiresAt))
                         throw new ArgumentException("--expires must be ISO 8601 / yyyy-MM-dd");
 
                     var rule = new Suppression(

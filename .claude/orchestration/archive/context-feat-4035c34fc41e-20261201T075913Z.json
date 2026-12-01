@@ -1,0 +1,209 @@
+{
+  "delegation": {
+    "gate1": {
+      "baseVersion": 1,
+      "grantedAt": "2026-12-01T06:36:59.591403Z",
+      "maxIterations": 3,
+      "sequence": 4
+    }
+  },
+  "executionId": "exec-76e0c467-15b7-4da2-ad24-0a7f67364bf1",
+  "feature": {
+    "id": "feat-4035c34fc41e",
+    "name": "CI fix for FS-REL-01a: image pre-pull, drift guard, controls-first known-defects, OR-bypass filter check",
+    "specHash": "6b5acdd37236cb39fdc837daf2f90756a478e296d8a48a4a3ce5c40c23d79f18",
+    "specId": "FS-REL-01a-CI-FIX"
+  },
+  "gates": {
+    "1": {
+      "approvedBy": "agent:macro-approver",
+      "changeLevel": "L1",
+      "planHash": "a97602efc64eb1b143bf44e778446832ad8894ea34ad1a2aea28a4dc31ba4f7b",
+      "reason": "delegated: macro-approver APPROVE (L1, iteration 0 of 3)",
+      "reportHash": "501d224e08221802fa025bb6e5f018014f5ffb15b091d8f0b6db979093ddb130",
+      "reportPath": ".claude/orchestration/runs/feat-4035c34fc41e/gate-1-approval-5.md",
+      "result": "PASS",
+      "sequence": 5
+    },
+    "2": {
+      "planHash": "0c0d2708b663d3fdd9977ff5d57556f7b80050b8b89906f45419a1eb08335ea6",
+      "reason": "8 rows, all 8 columns, sorted, test_file per §3, no steps/interim section, all rows .github CI tooling within Macro §2",
+      "result": "PASS",
+      "sequence": 8
+    },
+    "3": {
+      "planHash": "0c0d2708b663d3fdd9977ff5d57556f7b80050b8b89906f45419a1eb08335ea6",
+      "reason": "all rows NONE with justification bullet",
+      "result": "PASS",
+      "sequence": 9
+    },
+    "4": {
+      "planHash": "0c0d2708b663d3fdd9977ff5d57556f7b80050b8b89906f45419a1eb08335ea6",
+      "reason": "APPROVE",
+      "reportHash": "73bef8f3f6ef60351e292dedf8c8a416a99b47a2fe27701670b47d7a3784f6d6",
+      "reportPath": ".claude/orchestration/runs/feat-4035c34fc41e/gate-4-report-13.md",
+      "result": "PASS",
+      "sequence": 13
+    },
+    "5": {
+      "planHash": "0c0d2708b663d3fdd9977ff5d57556f7b80050b8b89906f45419a1eb08335ea6",
+      "reason": "READY — PASS: no regressions vs baseline",
+      "reportHash": "abe90a79fc25bb8c6f9eb4c882d16b264a31296e0aa9a8a6bdbbe022b10f5e42",
+      "reportPath": ".claude/orchestration/runs/feat-4035c34fc41e/gate-5-run-14/summary.md",
+      "result": "PASS",
+      "sequence": 14
+    }
+  },
+  "history": [
+    {
+      "event": "context_initialized",
+      "hash": "6b5acdd37236cb39fdc837daf2f90756a478e296d8a48a4a3ce5c40c23d79f18",
+      "sequence": 1,
+      "stage": "macro",
+      "ts": "2026-12-01T06:34:07.097915Z"
+    },
+    {
+      "event": "stage_changed",
+      "from": "macro",
+      "reason": "macro plan v1 recorded",
+      "sequence": 2,
+      "stage": "macro_refinement",
+      "to": "macro_refinement",
+      "ts": "2026-12-01T06:36:59.531872Z"
+    },
+    {
+      "event": "macro_plan_recorded",
+      "hash": "a97602efc64eb1b143bf44e778446832ad8894ea34ad1a2aea28a4dc31ba4f7b",
+      "sequence": 3,
+      "stage": "macro_refinement",
+      "ts": "2026-12-01T06:36:59.532058Z",
+      "version": 1
+    },
+    {
+      "event": "gate1_delegated",
+      "note": "max 3 reviewer iterations",
+      "sequence": 4,
+      "stage": "macro_refinement",
+      "ts": "2026-12-01T06:36:59.591172Z"
+    },
+    {
+      "event": "gate_1",
+      "hash": "a97602efc64eb1b143bf44e778446832ad8894ea34ad1a2aea28a4dc31ba4f7b",
+      "reason": "delegated: macro-approver APPROVE (L1, iteration 0 of 3)",
+      "report": ".claude/orchestration/runs/feat-4035c34fc41e/gate-1-approval-5.md",
+      "result": "PASS",
+      "sequence": 5,
+      "stage": "macro_refinement",
+      "ts": "2026-12-01T06:37:51.910676Z"
+    },
+    {
+      "event": "stage_changed",
+      "from": "macro_refinement",
+      "reason": "Gate 1 passed",
+      "sequence": 6,
+      "stage": "micro",
+      "to": "micro",
+      "ts": "2026-12-01T06:37:51.910683Z"
+    },
+    {
+      "event": "micro_plan_recorded",
+      "hash": "0c0d2708b663d3fdd9977ff5d57556f7b80050b8b89906f45419a1eb08335ea6",
+      "sequence": 7,
+      "stage": "micro",
+      "ts": "2026-12-01T06:41:06.694666Z",
+      "version": 1
+    },
+    {
+      "event": "gate_2",
+      "hash": "0c0d2708b663d3fdd9977ff5d57556f7b80050b8b89906f45419a1eb08335ea6",
+      "reason": "8 rows, all 8 columns, sorted, test_file per §3, no steps/interim section, all rows .github CI tooling within Macro §2",
+      "result": "PASS",
+      "sequence": 8,
+      "stage": "micro",
+      "ts": "2026-12-01T06:41:06.752140Z"
+    },
+    {
+      "event": "gate_3",
+      "hash": "0c0d2708b663d3fdd9977ff5d57556f7b80050b8b89906f45419a1eb08335ea6",
+      "reason": "all rows NONE with justification bullet",
+      "result": "PASS",
+      "sequence": 9,
+      "stage": "micro",
+      "ts": "2026-12-01T06:41:06.811292Z"
+    },
+    {
+      "event": "stage_changed",
+      "from": "micro",
+      "reason": "advance",
+      "sequence": 10,
+      "stage": "implementation",
+      "to": "implementation",
+      "ts": "2026-12-01T06:41:06.872723Z"
+    },
+    {
+      "event": "step_completed",
+      "sequence": 11,
+      "stage": "implementation",
+      "step": 1,
+      "ts": "2026-12-01T06:46:18.929885Z"
+    },
+    {
+      "event": "stage_changed",
+      "from": "implementation",
+      "reason": "advance",
+      "sequence": 12,
+      "stage": "governance",
+      "to": "governance",
+      "ts": "2026-12-01T06:46:19.001994Z"
+    },
+    {
+      "event": "gate_4",
+      "hash": "0c0d2708b663d3fdd9977ff5d57556f7b80050b8b89906f45419a1eb08335ea6",
+      "reason": "APPROVE",
+      "report": ".claude/orchestration/runs/feat-4035c34fc41e/gate-4-report-13.md",
+      "result": "PASS",
+      "sequence": 13,
+      "stage": "governance",
+      "ts": "2026-12-01T06:48:21.481934Z"
+    },
+    {
+      "event": "gate_5",
+      "hash": "0c0d2708b663d3fdd9977ff5d57556f7b80050b8b89906f45419a1eb08335ea6",
+      "reason": "READY — PASS: no regressions vs baseline",
+      "report": ".claude/orchestration/runs/feat-4035c34fc41e/gate-5-run-14/summary.md",
+      "result": "PASS",
+      "sequence": 14,
+      "stage": "governance",
+      "ts": "2026-12-01T06:50:31.608455Z"
+    },
+    {
+      "event": "stage_changed",
+      "from": "governance",
+      "reason": "advance",
+      "sequence": 15,
+      "stage": "done",
+      "to": "done",
+      "ts": "2026-12-01T06:50:39.724547Z"
+    }
+  ],
+  "lastUpdated": "2026-12-01T06:50:39.728516Z",
+  "macroPlan": {
+    "approved": true,
+    "approvedAt": "2026-12-01T06:37:51.910255Z",
+    "approvedHash": "a97602efc64eb1b143bf44e778446832ad8894ea34ad1a2aea28a4dc31ba4f7b",
+    "hash": "a97602efc64eb1b143bf44e778446832ad8894ea34ad1a2aea28a4dc31ba4f7b",
+    "path": ".claude/orchestration/runs/feat-4035c34fc41e/macro-plan-v1.md",
+    "version": 1
+  },
+  "microPlan": {
+    "hash": "0c0d2708b663d3fdd9977ff5d57556f7b80050b8b89906f45419a1eb08335ea6",
+    "parentMacroHash": "a97602efc64eb1b143bf44e778446832ad8894ea34ad1a2aea28a4dc31ba4f7b",
+    "path": ".claude/orchestration/runs/feat-4035c34fc41e/micro-plan-v1.md",
+    "version": 1
+  },
+  "progress": {
+    "lastCompletedStep": 1
+  },
+  "schema": "execution-context/v4",
+  "stage": "done"
+}

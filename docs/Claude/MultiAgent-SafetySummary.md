@@ -506,3 +506,18 @@ Run `feat-4035c34fc41e` (follow-up to `feat-daa49cd7083b`; context reset authori
 - (The `feat-daa49cd7083b` section's "Pending (hosted CI)" expectation of Integration 494 was not met on run 46586955847; this run fixed it.) PR #29 merged at `ee19917`.
 - Main after the merge (`ee19917`): CI, Known defects, Architecture Gates and analyzer-severity-enforcement green. QGS run 46596696015: strict gate PASS (no regressions), `.qgs/suppressions.json` has no rules (Kafka and Dapper NO_TEST_PROJECT suppressions gone), but 'Refresh baseline on green main' was REFUSED by the anti-drift rule (`proposed score 34.82 < prior 36.52`): removing the suppressions moved the formerly failing Kafka/Dapper files into the scored set (files 359 -> 411; HIGH 42 / MEDIUM 91 -> 115 / LOW 115 -> 107 / NONE 111 -> 147; failures 48 -> 7). The baseline stays at `28eaf6e` (lastScore 36.52) pending a maintainer decision.
 <!-- /run:exec-76e0c467-15b7-4da2-ad24-0a7f67364bf1 -->
+
+<!-- run:exec-13f2faa8-2f0b-489f-aac3-002e4147f20a -->
+## Run FS-QGS-RATCHET — Safety Summary
+
+Run `feat-8b46a81fa82a`. public_surface_delta: none (Dsr.Qgs is not packable). Scope: `tools/Dsr.Qgs` and `tests/Dsr.Qgs.Tests` only, under the maintainer's written pipeline exception (CLAUDE.md §I.5, FeatureSpec `constraints.pipeline_exception`). No `src/`, `tools/Dsr.Ieg`, `.qgs/`, workflow or fitness-rule change; no `--force`, no manual baseline edit.
+
+### Gates
+- Gate 1: delegated macro-approver ESCALATE on v1 (change level L2; self-grading under the exception). Delegation revoked; maintainer feedback (executed entering/leaving data, unreachable like-for-like drop kept as an invariant, empty-intersection rule, integer decision, auditor diff check) applied in v2; maintainer `APPROVED MACRO PLAN` for v2 (`4d74b064…`).
+- Micro Plans v1 -> v3 (Gates 2–3 PASS each). Remediation 1: Stage 3 halt (reason strings formatted with the current culture: `38,94` under es_ES) -> invariant culture in `BaselineMeta.cs` and `Program.cs`, one es-ES-pinned test added (shown failing on the pre-fix formatting). Remediation 2: Gate 5 NEEDS_REMEDIATION (gate-5-run-23, FF-T01: `public sealed record RatchetMainCase` in test infrastructure) -> made internal.
+- Gate 4 PASS: auditor APPROVE twice, no Required Actions. Verified on the diff: strict gate, `RegressionDetector`, `GateEvaluator`, `GateDecision`, `PrScoringEngine`, `Baseline.cs`, `BaselineStore.cs` unchanged; weights and `SelfScore` unchanged; integer-only decision; v1 sidecar loads; replaced global-comparison tests strengthened, not weakened. T2: PROPOSE one type per file, 9-parameter record, unreachable like-for-like branch (accepted), "(no prior meta)" text on a meta-present bootstrap.
+- Gate 5 PASS (gate-5-run-32): READY — PASS: no regressions vs baseline. Counts HIGH 42 / MEDIUM 115 / LOW 107 / NONE 147, failures 7; newNone 0, downgrades 0, newGenuineFailures 0, newEnvironmentalFailures 0. Dsr.Qgs.Tests 99/99.
+
+### Pending (hosted CI)
+- Criterion e: the first QGS run on main after merge must refresh the baseline by itself (expected: like-for-like 36.52 -> 38.94 over 359, entering 52, leaving 0, global 34.82).
+<!-- /run:exec-13f2faa8-2f0b-489f-aac3-002e4147f20a -->
