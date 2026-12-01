@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-01T13:58:30Z",
+  "generatedAt": "2026-12-01T14:29:48Z",
   "counts": {
     "high": 42,
     "medium": 115,
@@ -122,6 +122,16 @@
     {
       "date": "2026-12-01",
       "sha": "f1ca55d8692e93736b1aaf277526cdb85c8d9c42",
+      "high": 42,
+      "medium": 115,
+      "low": 107,
+      "none": 147,
+      "failures": 7,
+      "gate": "PASS"
+    },
+    {
+      "date": "2026-12-01",
+      "sha": "133808f4f8c54598532f29a1df332ea435aad799",
       "high": 42,
       "medium": 115,
       "low": 107,
