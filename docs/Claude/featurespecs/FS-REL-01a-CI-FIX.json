@@ -1,0 +1,39 @@
+{
+  "id": "FS-REL-01a-CI-FIX",
+  "title": "CI fix for FS-REL-01a: image pre-pull, drift guard, controls-first known-defects, OR-bypass filter check",
+  "summary": "Follow-up to FS-REL-01a-QUARANTINE (run feat-daa49cd7083b, stage done). On PR #29 (branch test/fs-rel-01a-quarantine), the required 'Integration Tests (Testcontainers)' job failed: 'Run Persistence Conformance Tests' failed 17/17 with DockerImageNotFoundException ('No such image' for mcr.microsoft.com/mssql/server:2022-CU14-ubuntu-22.04 and postgres:16.4-alpine) and the EDA, Kafka and Caching conformance steps were skipped, so criterion h (494 executed tests) was not met. known-defects.yml runs repros before controls, so a missing image can make a repro fail for an environment reason that the controls, run later, no longer detect. This spec pre-pulls every conformance Testcontainers image (following the NATS pre-pull precedent), adds a drift guard for that list, runs controls first in known-defects.yml, and closes the OR-bypass gap in check-test-filters.py. Commits land on PR #29's branch. CI and governance scripts only.",
+  "acceptance_criteria": [
+    "a. A pre-pull step (with retries) for every Testcontainers image used by the conformance projects (Persistence.Conformance.Tests, Conformance.Eda.Tests, Infrastructure.EDA.Providers.Kafka.Tests, Caching.Tests/Conformance), in the required 'Integration Tests (Testcontainers)' job and in .github/workflows/known-defects.yml, following the 'Pre-pull NATS test image' precedent in ci.yml (image references read from the fixtures' constants, validated, then pulled before any dotnet test step that needs them)",
+    "b. Drift guard, run in the required 'Governance docs check' job and with a --self-test: it fails if any image referenced by a Testcontainers fixture under tests/ is not in the pre-pull list",
+    "c. known-defects.yml runs each project's [Trait(\"Category\",\"Contract\")] controls first; if any control fails or is missing (expected controls from `dotnet test --list-tests --filter \"Category=Contract\"`), that project's quarantined repros are not run and the job fails with \"environment broken: quarantined failures are not evidence\". The f2 tests of assert-known-defects.sh (FS-REL-01a-QUARANTINE criterion f2) gain the matching synthetic case",
+    "d. .github/scripts/check-test-filters.py rejects filters in which the KnownDefect!~REL- exclusion can be bypassed by OR ('|') at the top level (e.g. \"KnownDefect!~REL-|Category=X\"); its --self-test gains cases for the bypass and for a valid '&' combination",
+    "e. On PR #29's CI: 'Integration Tests (Testcontainers)' runs all its steps, executed tests = 494 (criterion h of FS-REL-01a-QUARANTINE), and the known-defects job passes with controls run first"
+  ],
+  "out_of_scope": [
+    "Any src/ change",
+    "Changes to test assertions under tests/",
+    "Renaming or removing any workflow job",
+    "Ruleset changes (known-defects is never added to the ruleset)",
+    "Fixing any REL defect",
+    "Testcontainers 4.14 migration (TESTING-DEPS-001)"
+  ],
+  "constraints": {
+    "public_surface_delta": "none",
+    "providers": [],
+    "performance": null,
+    "branch": "Commits land on test/fs-rel-01a-quarantine (PR #29); PR #29 is not merged by this spec",
+    "ci_job_names": "No existing workflow job is renamed or removed; the 11 required check names in the main ruleset keep matching. known-defects is never added to the ruleset",
+    "gate5_filter": "KnownDefect!~REL- is already committed in .claude/orchestration/scripts/ctx.py; no ctx.py change in this spec"
+  },
+  "references": [
+    "docs/Claude/featurespecs/FS-REL-01a-QUARANTINE.json (criteria f, f2, h)",
+    "CLAUDE.md §R.5",
+    ".github/workflows/ci.yml ('Pre-pull NATS test image' step)",
+    ".github/workflows/known-defects.yml",
+    ".github/scripts/assert-known-defects.sh",
+    ".github/scripts/test-assert-known-defects.sh",
+    ".github/scripts/check-test-filters.py",
+    ".github/scripts/check-governance-docs.py",
+    "PR #29 run 46586955847 (Integration Tests failure: DockerImageNotFoundException)"
+  ]
+}

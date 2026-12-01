@@ -314,6 +314,29 @@ target version, and status.
   baseline them, so that TESTING-GOVERNANCE-001 can set `ReportOnly = false`.
 - **Status:** Open
 
+### TESTING-HARNESS-002: Duplicated Eda/Kafka harness copies
+- **Priority:** Medium
+- **Category:** Test harness
+- **Finding:** FS-REL-01a-QUARANTINE left two copies of the same harness code:
+  `tests/Dsr.Architecture.Conformance.Eda.Tests/Infrastructure/EdaHarness.cs` and
+  `tests/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka.Tests/Infrastructure/KafkaHarness.cs` both define
+  `HarnessEventContextAccessor` (REL-036 workaround), `Probe` and the logger sink, and `EdaContainers.cs` /
+  `KafkaContainers.cs` both define a PostgreSQL fixture with `NewDatabase`. Test projects may not reference each
+  other (tests/CLAUDE.md K.7), so the copies drift independently. Raised by the FS-REL-01a Gate 4 auditor.
+- **Next step:** consolidate them in FS-REL-01b-CONTRACTS, where the per-provider contract fixtures replace the
+  harness copies (ResidualRisks.md §5.2 already names FS-REL-01b-CONTRACTS as the remover).
+- **Status:** Open
+
+### GOVDOCS-005: ResidualRisks.md §5.2 table formatting
+- **Priority:** Low
+- **Category:** Governance docs (cosmetic)
+- **Finding:** in `docs/Refactors/Reliability/ResidualRisks.md` §5.2, the "K.2.4/K.2.6 static `Probe.Handled`,
+  `Probe.FailFirst` (Eda)" row nests code spans (`` `EdaHarness.cs:41-42 (`static readonly`)` ``), which renders
+  broken, and its site column uses a different style from the other rows (path plus line numbers inside one span).
+  Raised by the FS-REL-01a Gate 4 auditor.
+- **Next step:** L0 edit: split the span and align the row with the others. No content change.
+- **Status:** Open
+
 ---
 
 ## Unification Items
