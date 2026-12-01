@@ -563,7 +563,10 @@ Seed findings verified FIXED (EXECUTED):
   - `AddTrackedDbContext` (`:234`) and `MultiContextUnitOfWork` (`MultiContextUnitOfWork.cs:13`) depend on it.
   - EF repositories have two equal-length constructors (`EFRepository.cs:20,30`; `ReadEFRepository.cs:25,35`; `WriteEFRepository.cs:21,28`), which is ambiguous when both UoW kinds are registered.
 - **Repro:** `EF_AddTrackedDbContext_AddMultiContextUnitOfWork_RegistersDbContextAccessor` is registration-level (descriptors only; container level masked by REL-001) and fails with `IDbContextAccessor` missing. Maintainer-accepted deviation (2026-11-30).
-- **STATIC (not written):** the ambiguous EF repository constructors. FS-REL-02a-PERSISTENCE adds executed repros in its Expected Interim Failures once REL-001 is fixed.
+- **STATIC (not written):** the ambiguous EF repository constructors. No repro is written: FS-REL-02a-PERSISTENCE closes this part as
+  "FIXED by construction" with a positive test that registers a context with both unit-of-work kinds and asserts the repository
+  is built deterministically through the intended constructor in each mode (default and `.EnlistInMultiContextUnitOfWork()`).
+  This register records it that way when that spec merges.
 - README claims atomicity across contexts (`EF/README.md:33`). **Covering:** FS-REL-02a-PERSISTENCE.
 
 ### REL-042: Mongo outbox composition is broken
