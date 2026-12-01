@@ -1,0 +1,44 @@
+{
+  "id": "FS-REL-01b-CONTRACTS",
+  "title": "Cross-provider contract suites, fixtures, FF-REL-01 and the provider-parity job (WP-01b)",
+  "summary": "DRAFT (Reliability Recovery; split from FS-REL-01-HARNESS on 2026-11-30). Adds the abstract contract suites of WorkPackages.md §1.1 to Persistence.Conformance.Tests and Conformance.Eda.Tests with concrete fixtures per provider and dialect, the FF-REL-01 fitness test, and the restored provider-parity job (absorbed from FS-CONF-D). Prerequisite: FS-REL-01a-QUARANTINE. Required before WP-03 (FS-REL-03-EF-QUERY); not a prerequisite of WP-02.",
+  "acceptance_criteria": [
+    "Persistence.Conformance.Tests contains abstract contract suites (Repository, UnitOfWork, ErrorTranslation, ExpressionCorpus, DestructiveOperation, Composition) with concrete fixtures for EF·SQL Server, EF·PostgreSQL, Mongo, Dapper·SQL Server, Dapper·PostgreSQL, Dapper·SQLite",
+    "Conformance.Eda.Tests contains OutboxContract (per store × dialect), InboxContract and TransportContract (Kafka, NATS core, NATS JetStream, InMemory) with fixtures",
+    "Fixtures build containers only through public registration extensions (ValidateOnBuild=true, ValidateScopes=true), start and stop hosted services, and dispose; a fitness test (FF-REL-01) fails if a conformance test constructs a provider type with 'new'",
+    "Contract cases that fail on current code for a registered defect carry [Trait(\"KnownDefect\",\"REL-NNN\")]; a failing case without a register entry gets a new REL entry first (§R.5)",
+    "The provider-parity job (outcome-conformance.yml) is restored for Persistence.Conformance.Tests with assert-tests-ran.sh and the KnownDefect!~REL- filter (absorbed from FS-CONF-D)",
+    "§5.2 Behavior is verified through the real Microsoft.Extensions.DependencyInjection container (public registration extensions only, ValidateOnBuild=true, ValidateScopes=true) and against real infrastructure via Testcontainers; direct instantiation and mocks do not count as verification (CLAUDE.md §R.5)",
+    "§5.5 No assertion is weakened, no test is skipped without a tracked ID and reason, and every new test runs in a required CI job (quarantined repros excepted, §R.5)"
+  ],
+  "out_of_scope": [
+    "Any src/ change",
+    "Fixing any REL defect",
+    "The quarantine mechanism, imported harness repros and CI filters (FS-REL-01a-QUARANTINE)"
+  ],
+  "constraints": {
+    "public_surface_delta": "none",
+    "providers": [
+      "ef",
+      "mongo",
+      "dapper"
+    ],
+    "performance": null,
+    "prerequisites": [
+      "FS-REL-01a-QUARANTINE"
+    ],
+    "required_before": [
+      "WP-03 (FS-REL-03-EF-QUERY)"
+    ],
+    "not_required_before": [
+      "WP-02 (FS-REL-02-COMPOSITION)"
+    ]
+  },
+  "references": [
+    "docs/Refactors/Reliability/WorkPackages.md",
+    "docs/Claude/featurespecs/FS-REL-01a-QUARANTINE.json",
+    "docs/Claude/featurespecs/FS-CONF-D.json",
+    "CLAUDE.md §R.5",
+    "tests/CLAUDE.md"
+  ]
+}

@@ -1,0 +1,129 @@
+{
+  "id": "FS-REL-01a-QUARANTINE",
+  "title": "Known-defect quarantine, imported harness repros and CI filters (WP-01a)",
+  "summary": "DRAFT (Reliability Recovery; split from FS-REL-01-HARNESS on 2026-11-30). Imports into the repo the 50 non-published KnownDefect test methods and 4 Control tests of ../dsr-reliability-harness at commit 82ba444, keeping their traits; adds new executed, quarantined repros through the real container for the ADR-REL-013 prerequisites (REL-036, 037, 038, 041, 042); implements the CLAUDE.md §R.5 quarantine (KnownDefect!~REL- on every workflow test step, a guard in the required Governance docs check, a non-required known-defects job with a tested assert script); adds an Evidence column to the DefectRegister; removes the QGS NO_TEST_PROJECT suppressions for Kafka and Dapper. Fixes no product defect and adds no contract suite (FS-REL-01b). Prerequisite of WP-02 (FS-REL-02-COMPOSITION).",
+  "acceptance_criteria": [
+    "a. Import: the 50 non-published KnownDefect test methods and the 4 Control tests listed in harness_inventory (harness commit 82ba444) are in the repo with their [Trait(\"KnownDefect\",\"REL-NNN\")] / [Trait(\"Control\",\"…\")] traits unchanged; assertions are not weakened. The 10 published-package test methods (11 executed cases) in harness_inventory.stay_in_harness are not imported: they resolve Dsr.Architecture packages from nuget.org (an isolated nuget.org-only cache and their own nuget.config), not repo code, so in the repo they would test no commit and need a package-restore setup no required job has; they are evidence of published 1.0.x behavior recorded in DefectRegister.md (REL-001, 002, 007, 037), not regression tests",
+    "a2. Every harness workaround in the imported tests (closed-generic registrations for REL-001, ValidateOnBuild=false for REL-010, a harness IEventContextAccessor for REL-036, the counting in-process source behind the caching decorator, the recording IEventPublisher for outbox-store tests) is kept only in quarantined tests or in the 4 Controls, is marked with a comment naming the REL ID, and is listed in ResidualRisks.md; none of it appears in framework code",
+    "b. Projects: tests/Dsr.Architecture.Persistence.Conformance.Tests (filled with the persistence repros and the 4 Controls; its csproj comment 'Unit-level only' is replaced), new tests/Dsr.Architecture.Conformance.Eda.Tests, new tests/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka.Tests (REL-025/026), and a Conformance/ folder in tests/Dsr.Architecture.Infrastructure.Caching.Tests. All four are in src/Dsr.Architecture.sln and build warning-free with -p:TreatWarningsAsErrors=true (CI build form). Each project has at least one passing [Trait(\"Category\",\"Contract\")] control, so its required-job filter never selects zero tests; Conformance.Eda.Tests, Kafka.Tests and Caching.Tests/Conformance get new controls (none is imported for them), each named in the Micro Plan",
+    "b2. Docker-dependent tests run in the required 'Integration Tests (Testcontainers)' job: Persistence.Conformance.Tests, Conformance.Eda.Tests and Kafka.Tests by project; Caching.Tests/Conformance by --filter \"Category=Conformance&KnownDefect!~REL-\", while the existing Caching step in 'Unit Tests' gains \"Category!=Conformance&KnownDefect!~REL-\". Each step keeps assert-tests-ran.sh. New projects use Testcontainers 4.4.0 + SSH.NET 2026.0.0 (TESTING-DEPS-001)",
+    "c. New executed, quarantined repros against repo code through the real Microsoft.Extensions.DependencyInjection container (public registration extensions, ValidateOnBuild=true, ValidateScopes=true), per ADR-REL-013 'Change level, Gate 1, prerequisites (3i)': REL-036 (AddEda without a consumer IEventContextAccessor cannot resolve IEventBus), REL-037 registration part (behaviors registered whose dependencies have no framework implementation surface on first Send, not at build), REL-038 (WithCaching/AddCachedReadRepository finds no closed descriptor), REL-041 registration parts (EF constructor ambiguity; IDbContextAccessor), REL-042 registration parts (captive IndexInitializer under ValidateScopes; IOutboxMessageHandler has no implementation). Each DefectRegister entry becomes REPRODUCES (EXECUTED) with the test path, or records 'does not reproduce' with the executed evidence and the test kept as a Control",
+    "d. Every dotnet test step in .github/workflows/ci.yml, architecture-gates.yml, outcome-conformance.yml and outcome-round-trip.yml applies the exclusion KnownDefect!~REL-, combined with any existing filter by '&' (e.g. \"Category=FitnessFunction&KnownDefect!~REL-\"; steps with no filter get --filter \"KnownDefect!~REL-\")",
+    "e. A guard script (e.g. .github/scripts/check-test-filters.py with a --self-test, following check-governance-docs.py) runs in the required 'Governance docs check' job and fails if any dotnet test invocation in .github/workflows/*.yml lacks KnownDefect!~REL- in its --filter, except in known-defects.yml; its self-test covers a step without a filter, a step with a filter lacking the exclusion, a multi-line step, and the known-defects.yml exemption",
+    "f. A non-required workflow .github/workflows/known-defects.yml (on pull_request and push to main; never added to the ruleset) runs each test project containing quarantined tests with --filter \"KnownDefect~REL-\" --logger trx, then .github/scripts/assert-known-defects.sh, which fails if any quarantined test passed (message: 'REL-NNN unexpectedly passes; update DefectRegister.md and remove the trait in the fixing FeatureSpec') or if a REPRODUCES entry with Evidence=test has no quarantined test in the TRX files",
+    "f2. assert-known-defects.sh has its own tests over synthetic TRX and register inputs, run in a required job: all quarantined tests fail -> exit 0; one passes -> non-zero naming the REL ID; a REPRODUCES Evidence=test entry with no test -> non-zero naming the REL ID; a malformed register summary table (missing Evidence column, unknown Evidence value or wrong column count) -> non-zero with a message naming the line",
+    "g. The DefectRegister.md summary table gains an 'Evidence' column with values test | non-test. Every non-test entry carries a one-line justification in its entry (e.g. REL-043: release preflight evidence; REL-046: observed through the REL-022/023 tests). Every Evidence=test entry links its quarantined test path in the repo",
+    "h. For each required job that runs tests ('Unit Tests', 'Integration Tests (Testcontainers)'), the number of tests executed on the PR (from its TRX files) is >= the number executed on the latest green main run; the per-job comparison is in the auditor report for Gate 4",
+    "i. The QGS NO_TEST_PROJECT suppressions for src/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka/** and src/Dsr.Architecture.Infrastructure.Persistence.Dapper/** are removed with `qgs suppress remove`, and `qgs gate --mode strict` passes (deadline 2027-02-28)",
+    "§5.2 Behavior is verified through the real Microsoft.Extensions.DependencyInjection container (public registration extensions only, ValidateOnBuild=true, ValidateScopes=true) and against real infrastructure via Testcontainers; direct instantiation and mocks do not count as verification (CLAUDE.md §R.5)",
+    "§5.5 No assertion is weakened, no test is skipped without a tracked ID and reason, and every new test runs in a required CI job (quarantined repros excepted, §R.5)"
+  ],
+  "harness_inventory": {
+    "harness_commit": "82ba444 (../dsr-reliability-harness, local git)",
+    "to_Persistence.Conformance.Tests (35 KnownDefect + 4 Control)": [
+      "Harness.Persistence/Composition/CompositionReproTests.cs::EF_AddUnifiedPersistence_BuildsAndResolvesRepository [KnownDefect=REL-001]",
+      "Harness.Persistence/Composition/CompositionReproTests.cs::EF_AddReadOnlyPersistence_BuildsAndResolvesRepository [KnownDefect=REL-001]",
+      "Harness.Persistence/Composition/CompositionReproTests.cs::Dapper_AddUnifiedDapperPersistence_BuildsAndResolvesRepository [KnownDefect=REL-001]",
+      "Harness.Persistence/Composition/CompositionReproTests.cs::Mongo_AddUnifiedMongoPersistence_BuildsAndResolvesRepository [KnownDefect=REL-001]",
+      "Harness.Persistence/Composition/CompositionReproTests.cs::EF_AddCompiledQueriesPersistence_DefaultFlags_PassesValidateOnBuild [KnownDefect=REL-010]",
+      "Harness.Persistence/Dapper/DapperReproTests.cs::Dapper_AddAsync_IntIdentity_PersistsAndSucceeds [KnownDefect=REL-012]",
+      "Harness.Persistence/Dapper/DapperReproTests.cs::Dapper_AddAsync_GuidKey_PersistsClientIdAndSucceeds [KnownDefect=REL-013]",
+      "Harness.Persistence/Dapper/DapperReproTests.cs::Dapper_UpdateAsync_ChangesRow [KnownDefect=REL-014]",
+      "Harness.Persistence/Dapper/DapperReproTests.cs::Dapper_Criteria_ReturnCorrectRows [KnownDefect=REL-015]",
+      "Harness.Persistence/Dapper/DapperReproTests.cs::Dapper_RemoveAsync_NullCriteria_DoesNotEmptyTable [KnownDefect=REL-007]",
+      "Harness.Persistence/Dapper/DapperReproTests.cs::Dapper_RemoveRangeAsync_NullCriteria_DoesNotEmptyTable [KnownDefect=REL-007]",
+      "Harness.Persistence/Dapper/DapperReproTests.cs::Dapper_RemoveAsync_SpecMatchingTwo_RecordsParityWithEf [KnownDefect=REL-006]",
+      "Harness.Persistence/Dapper/DapperReproTests.cs::Dapper_BothOrderings_ParityWithEf [KnownDefect=REL-006]",
+      "Harness.Persistence/Dapper/DapperReproTests.cs::Dapper_CountAsync_PlainSpec_ReturnsCount [KnownDefect=REL-016]",
+      "Harness.Persistence/Dapper/DapperReproTests.cs::Dapper_UniqueViolation_TranslatesToUniqueViolation [KnownDefect=REL-008]",
+      "Harness.Persistence/Dapper/DapperReproTests.cs::Dapper_ConnectionFailure_TranslatesToTransient [KnownDefect=REL-009]",
+      "Harness.Persistence/Dapper/DapperSqliteTests.cs::Dapper_Sqlite_NotFlag_ReturnsFalseRows [KnownDefect=REL-015]",
+      "Harness.Persistence/Dapper/DapperSqliteTests.cs::Dapper_Sqlite_AddAsync_PersistsAndSucceeds [KnownDefect=REL-012]",
+      "Harness.Persistence/EntityFramework/EfAlternatePathTests.cs::EF_DefaultPath_ListAsync_ExecutesNoSynchronousCommand [KnownDefect=REL-002]",
+      "Harness.Persistence/EntityFramework/EfAlternatePathTests.cs::EF_CanaryPath_Literals_ReturnCorrectRows [KnownDefect=REL-003]",
+      "Harness.Persistence/EntityFramework/EfAlternatePathTests.cs::EF_CanaryPath_CapturedVariable_SameShape_ReturnsEachOwnRows [KnownDefect=REL-004]",
+      "Harness.Persistence/EntityFramework/EfAlternatePathTests.cs::EF_CanaryPath_BothOrderings_Recorded [KnownDefect=REL-006]",
+      "Harness.Persistence/EntityFramework/EfAlternatePathTests.cs::EF_CanaryPath_ProjectedList_ReturnsAllRows [KnownDefect=REL-011]",
+      "Harness.Persistence/EntityFramework/EfReproTests.cs::EF_DefaultReadPath_ListAsync_StringLiteral_ReturnsRows [KnownDefect=REL-002]",
+      "Harness.Persistence/EntityFramework/EfReproTests.cs::EF_DefaultReadPath_ListAsync_NullCriteria_ReturnsAll [KnownDefect=REL-002]",
+      "Harness.Persistence/EntityFramework/EfReproTests.cs::EF_NonStringLiteral_ReturnsCorrectRows [KnownDefect=REL-003]",
+      "Harness.Persistence/EntityFramework/EfReproTests.cs::EF_CapturedVariable_SameShapeDifferentValue_ReturnsEachOwnRows [KnownDefect=REL-004]",
+      "Harness.Persistence/EntityFramework/EfReproTests.cs::EF_CapturedInt_ReturnsCorrectRows [KnownDefect=REL-004]",
+      "Harness.Persistence/EntityFramework/EfReproTests.cs::EF_BothOrderings_BehaviourRecorded [KnownDefect=REL-006]",
+      "Harness.Persistence/EntityFramework/EfReproTests.cs::EF_RemoveAsync_SpecMatchingTwo_DeletesBothAfterSave [KnownDefect=REL-006]",
+      "Harness.Persistence/EntityFramework/EfReproTests.cs::EF_ConnectionFailure_TranslatesToTransient [KnownDefect=REL-009]",
+      "Harness.Persistence/Mongo/MongoReproTests.cs::Mongo_RemoveRangeAsync_NullCriteria_DoesNotEmptyCollection [KnownDefect=REL-007]",
+      "Harness.Persistence/Mongo/MongoReproTests.cs::Mongo_RemoveAsync_NullCriteria_DeletesNothing [KnownDefect=REL-007]",
+      "Harness.Persistence/Mongo/MongoReproTests.cs::Mongo_SaveChangesAsync_InTransaction_Commits [KnownDefect=REL-017]",
+      "Harness.Persistence/Mongo/MongoReproTests.cs::Mongo_GuidKeyedAggregate_AddAsync_Persists [KnownDefect=REL-018]",
+      "Harness.Persistence/EntityFramework/EfReproTests.cs::EF_CountAndAny_ReturnCorrectValues [Control=EF-count-any]",
+      "Harness.Persistence/EntityFramework/EfReproTests.cs::EF_RemoveAsync_NullCriteria_DoesNotDeleteEverything [Control=EF-null-criteria-rejected]",
+      "Harness.Persistence/EntityFramework/EfReproTests.cs::EF_SqlServer_DuplicateKey_TranslatesToUniqueViolation [Control=EF-sqlserver-unique]",
+      "Harness.Persistence/Mongo/MongoReproTests.cs::Mongo_Criteria_ReturnCorrectRows [Control=Mongo-criteria]"
+    ],
+    "to_Conformance.Eda.Tests (7 KnownDefect; the 2 EF-PostgreSQL ones in a Persistence/EfPostgreSql/ folder, see constraints.npgsql)": [
+      "Harness.Eda/EfPostgresTranslationTests.cs::EF_PostgreSql_UniqueViolation_TranslatesToUniqueViolation [KnownDefect=REL-008]",
+      "Harness.Eda/EfPostgresTranslationTests.cs::EF_PostgreSql_ConnectionFailure_TranslatesToTransient [KnownDefect=REL-009]",
+      "Harness.Eda/OutboxInboxReproTests.cs::Outbox_TwoDispatchers_NoMessageOwnedByBoth [KnownDefect=REL-027]",
+      "Harness.Eda/OutboxInboxReproTests.cs::Outbox_BrokerOutage_DoesNotDeadLetterWithinSeconds [KnownDefect=REL-028]",
+      "Harness.Eda/OutboxInboxReproTests.cs::Inbox_FailedHandler_IsNotRecordedAsProcessed [KnownDefect=REL-029]",
+      "Harness.Eda/OutboxInboxReproTests.cs::InMemory_RetryDisposition_Redelivers [KnownDefect=REL-030]",
+      "Harness.Eda/NatsReproTests.cs::Nats_Host_Starts_And_Delivers [KnownDefect=REL-031]"
+    ],
+    "to_Infrastructure.EDA.Providers.Kafka.Tests (2 KnownDefect)": [
+      "Harness.Eda/KafkaReproTests.cs::Kafka_FrameworkProducedMessage_IsConsumed_AndHostStopsCleanly [KnownDefect=REL-025]",
+      "Harness.Eda/KafkaReproTests.cs::Kafka_KeylessEvents_SpreadAcrossPartitions [KnownDefect=REL-026]"
+    ],
+    "to_Infrastructure.Caching.Tests/Conformance/ (6 KnownDefect)": [
+      "Harness.Caching/CachingReproTests.cs::Cache_DistinctCustomers_DoNotShareEntries [KnownDefect=REL-019]",
+      "Harness.Caching/CachingReproTests.cs::Cache_CountAndAny_QuerySourceOnMiss [KnownDefect=REL-020]",
+      "Harness.Caching/CachingReproTests.cs::Cache_50ConcurrentMisses_HitSourceOnce [KnownDefect=REL-021]",
+      "Harness.Caching/CachingReproTests.cs::Cache_AggregateRootType_ReadSucceeds_AndDoesNotDisableOtherCaches [KnownDefect=REL-022]",
+      "Harness.Caching/CachingReproTests.cs::Cache_RedisDown_FallsBackToSource_AndRecovers [KnownDefect=REL-023]",
+      "Harness.Caching/CachingReproTests.cs::Cache_PatternInvalidation_ReachesOtherInstance [KnownDefect=REL-024]"
+    ],
+    "stay_in_harness (10 methods, 11 executed cases)": [
+      "Harness.Published/PublishedEfTests.cs::Published_EF_AddUnifiedPersistence_Builds [KnownDefect=REL-001; Published=EF-1.0.5]",
+      "Harness.Published/PublishedEfTests.cs::Published_EF_DefaultReadPath_ListAsync_Works [KnownDefect=REL-002; Published=EF-1.0.5]",
+      "Harness.PublishedMongo/PublishedMongoTests.cs::Published_Mongo_107_HasNo_AddUnifiedMongoPersistence [Published=Mongo-1.0.7]",
+      "Harness.PublishedMongo/PublishedMongoTests.cs::Published_Mongo_107_AddPersistenceServices_Builds (2 InlineData cases) [Published=Mongo-1.0.7]",
+      "Harness.PublishedMongo/PublishedMongoDeleteTests.cs::Published_Mongo_107_RemoveRangeAsync_NullCriteria_DoesNotDeleteEverything [Control=REL-007-Mongo-1.0.7; Published=Mongo-1.0.7]",
+      "Harness.PublishedMongo/PublishedMongoDeleteTests.cs::Published_Mongo_107_RemoveAsync_NullCriteria_DoesNotDelete [Control=REL-007-Mongo-1.0.7; Published=Mongo-1.0.7]",
+      "Harness.PublishedMongo/PublishedMongoDeleteTests.cs::Published_Mongo_107_RemoveRangeAsync_WithCriteria_DeletesMatchesOnly [Control=Mongo-1.0.7; Published=Mongo-1.0.7]",
+      "Harness.PublishedApplication/PublishedApplicationTests.cs::Published_Application_105_Registers_Seven_Behaviors_By_Default [Published=Application-1.0.5]",
+      "Harness.PublishedApplication/PublishedApplicationTests.cs::Published_Application_105_TransactionBehavior_Runs_With_Consumer_UnitOfWork [Published=Application-1.0.5]",
+      "Harness.PublishedApplication/PublishedApplicationTests.cs::Published_Application_105_Without_UnitOfWork_Build_And_Send [Published=Application-1.0.5]"
+    ]
+  },
+  "out_of_scope": [
+    "Any src/ change",
+    "Fixing any REL defect",
+    "Contract suites, per-provider fixtures, FF-REL-01 and the provider-parity job (FS-REL-01b-CONTRACTS)",
+    "Published-package tests (they stay in ../dsr-reliability-harness)",
+    "Testcontainers 4.14 migration (TESTING-DEPS-001)"
+  ],
+  "constraints": {
+    "public_surface_delta": "none",
+    "providers": [
+      "ef",
+      "mongo",
+      "dapper"
+    ],
+    "performance": null,
+    "expires": "2027-02-28",
+    "npgsql": "Dapper pins Npgsql 9.0.0 (src csproj) and EF PostgreSQL uses Npgsql.EntityFrameworkCore.PostgreSQL 10.0.0; the harness splits the projects so the Dapper repros run on Npgsql 9.0.0. Persistence.Conformance.Tests does not reference Npgsql.EntityFrameworkCore.PostgreSQL; the 2 EF-PostgreSQL translation repros (REL-008/009) live in Conformance.Eda.Tests (which needs EF PostgreSQL for the outbox) until the Npgsql versions are unified",
+    "gate5_filter": "KnownDefect!~REL- is already committed in .claude/orchestration/scripts/ctx.py:490-494; no ctx.py change in this spec"
+  },
+  "references": [
+    "docs/Refactors/Reliability/WorkPackages.md",
+    "docs/Refactors/Reliability/DefectRegister.md",
+    "CLAUDE.md §R.5",
+    "docs/Refactors/Reliability/ADR/ADR-REL-013-composition-registration-model.md (Change level, Gate 1, prerequisites (3i))",
+    "../dsr-reliability-harness/README.md (commit 82ba444)",
+    "docs/Claude/featurespecs/FS-QGS-B.json",
+    ".claude/orchestration/scripts/ctx.py:490-494 (Gate 5 filter, committed)",
+    ".github/scripts/check-governance-docs.py",
+    ".qgs/suppressions.json",
+    "tests/CLAUDE.md"
+  ]
+}

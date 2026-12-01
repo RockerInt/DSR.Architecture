@@ -15,7 +15,7 @@
 | [ADR/](ADR/) | ADR-REL-001 … ADR-REL-013 (ADR-REL-013 *Accepted* 2026-11-30 by the maintainer; the others are *Proposed* drafts; ADR-REL-009 is a record, not proposed) |
 | [WorkPackages.md](WorkPackages.md) | Conformance architecture (§A8), WP-01 … WP-17, order, queue reconciliation, deadline plan, backlog proposal |
 | [ResidualRisks.md](ResidualRisks.md) | STATIC-only defects, masked behavior, unverified items, harness and governance limitations |
-| `docs/Claude/featurespecs/FS-REL-*.json` | 17 new FeatureSpec drafts, one per WP |
+| `docs/Claude/featurespecs/FS-REL-*.json` | 18 FeatureSpec drafts, one per WP (WP-01 split into 01a/01b on 2026-11-30) |
 | `../dsr-reliability-harness/` (outside the repo) | Executable repros: 4 projects, 100 tests, 82 reproduce. TRX files in `results/final/` |
 
 ## 2. Headline results (evidence-labeled)
@@ -43,7 +43,7 @@
 
 ## 3. Work-package order
 
-WP-01 harness → WP-02 composition → FS-ARCH-C (C-01/03/04, deadline 2027-02-28) → WP-03 EF query → WP-04 Dapper translation →
+WP-01a quarantine → WP-02 composition (WP-01b contract suites in parallel) → FS-ARCH-C (C-01/03/04, deadline 2027-02-28) → WP-03 EF query → WP-04 Dapper translation →
 WP-15 failure visibility → WP-05 error translation → WP-06 destructive semantics and parity → WP-07 Dapper writes → WP-08 Mongo UoW →
 WP-09 outbox → WP-11 inbox → WP-10 Kafka → WP-13 NATS → WP-12 caching → WP-14 operational → WP-17 claims → WP-16 release 2.0.
 
@@ -56,12 +56,15 @@ Details and justification for the deviations are in WorkPackages.md §3.
    - Breaking: 002 (inbox), 007 (destructive/parity, Persistence.Abstractions major), 013 (registration model).
    - Additive: 001 (outbox schema), 003 (Kafka), 004/005 (caching), 011 (operational).
    - Behavioral: 006 (Dapper subset).
-2. **Gate 5 filter:** *done by the maintainer (working tree, 2026-11-29); commit it to main.* Original ask: the `ctx.py:490-491` change (`--filter "KnownDefect!~REL-"`, WorkPackages.md §1.3). Without it, §R.5
-   quarantine cannot coexist with Gate 5. This blocks FS-REL-01.
-3. **Required checks:** branch protection on `main` (none today). Without it, "every new test runs in a required CI job" has no force.
+2. **Gate 5 filter:** *done.* Committed on `main` in `a350a29` (2026-11-29): `ctx.py:492-494` applies `--filter "KnownDefect!~REL-"`
+   to Gate 5 (WorkPackages.md §1.3). It no longer blocks WP-01a.
+3. **Required checks:** *done.* A repository ruleset on `main` requires 11 checks: Build (All Projects), Unit Tests, Integration Tests
+   (Testcontainers), Dependency Direction (Cardinal Rule 1), Provider Leakage (Cardinal Rule 2), Forbidden Patterns (Section F),
+   Governance docs check, qgs, Sync-Over-Async Scanner (FF-004), Reflection Scanner (FF-002), Internal Dependency Drift Check.
+   Classic branch protection is not used.
 4. **Queue reconciliation:**
-   - FS-CONF-D: SPLIT into WP-01, WP-05, WP-15 and WP-17.
-   - FS-QGS-B: SPLIT/SUPERSEDE into WP-01, WP-04/07, WP-05 and WP-10, with a residual Utilities micro-spec.
+   - FS-CONF-D: SPLIT into WP-01b, WP-05, WP-15 and WP-17.
+   - FS-QGS-B: SPLIT/SUPERSEDE into WP-01a, WP-04/07, WP-05 and WP-10, with a residual Utilities micro-spec.
    - FS-ARCH-C: C-02 goes to WP-05; C-01/03/04 are kept and pulled forward.
    - The renewal policy for the 2027-02-28 exceptions is in WorkPackages.md §5.
 5. **1.x consumers:** NuGet deprecation of EF 1.0.x and Mongo 1.0.x, plus release notes (ADR-REL-012). Recommended.
@@ -72,7 +75,7 @@ Details and justification for the deviations are in WorkPackages.md §3.
 9. **Support tiers** (ADR-REL-010): initial assignment, with every provider at *Preview*.
 10. **Open PRs #1–#4** (`devin/*`, April 2026): close, rebase or keep. They predate PR #5 onward and overlap recovery scope.
     Their findings not yet on `main` are registered as REL-047 … REL-050 (WP-18, WP-19), so closing them loses no finding.
-    PR #2's persistence tests are not on `main` either; WP-01 decides whether to import any.
+    PR #2's persistence tests are not on `main` either; WP-01a decides whether to import any.
 
 ## 5. Conflicts found (§1 of the program prompt)
 
