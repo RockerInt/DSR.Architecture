@@ -337,6 +337,39 @@ target version, and status.
 - **Next step:** L0 edit: split the span and align the row with the others. No content change.
 - **Status:** Open
 
+### TESTING-CI-001: Remove the redundant 'Pre-pull NATS test image' step
+- **Priority:** Low
+- **Category:** CI (test environment)
+- **Finding:** since FS-REL-01a-CI-FIX, the 'Pre-pull Testcontainers images' step in 'Integration Tests (Testcontainers)'
+  (`.github/scripts/container-images.py --pull`) already pulls `nats:2.9.25` (resolved from `NatsTestImage.Reference`). The older
+  'Pre-pull NATS test image' step in `.github/workflows/ci.yml` pulls it again. Raised by the FS-REL-01a-CI-FIX Gate 4 auditor
+  (system-simplifier); proven unnecessary by PR #29 run 46593729319, where the new step pulled all 9 images first.
+- **Next step:** delete the old step. Its semver-form check of the NATS reference is the only thing lost; keep it if wanted by
+  moving it into `container-images.py` validation for that reference. Step-only change, no job rename.
+- **Status:** Open
+
+### TESTING-CI-002: Pre-pull the Testcontainers Ryuk image
+- **Priority:** Medium
+- **Category:** CI (test environment)
+- **Finding:** Testcontainers starts its resource reaper (Ryuk, `testcontainers/ryuk`) before the first container. Its image is
+  not referenced by any fixture, so `container-images.py` neither pulls it nor guards it, and a registry hiccup on that pull fails
+  the first Docker-dependent step for an environment reason. Raised by the FS-REL-01a-CI-FIX Gate 4 auditor (failure-mode-validator).
+- **Next step:** read the Ryuk image reference that the pinned Testcontainers version (4.4.0 / 4.0.0) uses and add it to the
+  pre-pull list (a declared extra in `container-images.py`, covered by its self-test), in both the Integration job and
+  known-defects.yml.
+- **Status:** Open
+
+### TESTING-CI-003: Secondary "has no quarantined test" message after a controls-gate failure
+- **Priority:** Low
+- **Category:** CI (known-defects diagnostics)
+- **Finding:** when a project's controls gate fails in `.github/workflows/known-defects.yml`, its repros are skipped, and the later
+  'Assert known-defects verdict' step can also report "REPRODUCES … has no quarantined test" for that project's REL entries. The
+  job still fails correctly with "environment broken: quarantined failures are not evidence", but the secondary message points the
+  reader at the register instead of the environment. Raised by the FS-REL-01a-CI-FIX Gate 4 auditor.
+- **Next step:** have the verdict suppress the missing-test finding for projects whose controls gate failed (e.g. a marker file
+  written by the loop), with a matching case in `test-assert-known-defects.sh`.
+- **Status:** Open
+
 ---
 
 ## Unification Items
