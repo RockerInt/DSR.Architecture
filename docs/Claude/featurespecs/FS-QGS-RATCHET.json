@@ -1,0 +1,35 @@
+{
+  "id": "FS-QGS-RATCHET",
+  "title": "QGS baseline ratchet compares like-for-like: files entering the scored set do not block the refresh",
+  "summary": "After PR #29 (FS-REL-01a) removed the Kafka and Dapper NO_TEST_PROJECT suppressions, the QGS run on main (run 46596696015, merge ee19917) passed the strict gate (no regressions) but 'Refresh baseline on green main' was refused by the anti-drift rule: 'proposed score 34.82 < prior 36.52'. No file got worse: the formerly failing files entered the scored set (files 359 -> 411; HIGH 42/42, MEDIUM 91 -> 115, LOW 115 -> 107, NONE 111 -> 147; failures 48 -> 7), and because BaselineScore.SelfScore is a mean over the scored set, the global score fell. BaselineDriftRule.Evaluate (tools/Dsr.Qgs/Core/BaselineMeta.cs) compares the proposed global score with BaselineMeta.LastScore, so any growth of the scored set with below-average tiers blocks the ratchet. This spec makes the score check like-for-like (files scored in both the prior and the proposed baseline), keeps the per-file downgrade and new-NONE refusals and the new-genuine-failure refusal, and records both scores and the entering/leaving counts in baseline.meta.json. Scoring weights and the strict gate are unchanged.",
+  "acceptance_criteria": [
+    "a. `baseline update` anti-drift compares like-for-like: the score over files scored in BOTH the prior and the proposed baseline (same formula and weights as BaselineScore.SelfScore, restricted to that intersection) must not drop. Files newly entering the scored set (previously failures, suppressed, or new) are accepted at any tier",
+    "b. The update is still refused on any per-file tier downgrade among files scored in both (and on the existing new-NONE and new-genuine-failure conditions)",
+    "c. baseline.meta.json records lastScore (global) and likeForLikeScore, plus the counts of files entering and leaving the scored set. The existing main meta (schemaVersion 1, written at 28eaf6e) must still load",
+    "d. Tests in tests/Dsr.Qgs.Tests: the exact main case (suppression removal: global 36.52 -> 34.82, no downgrades) is accepted; a real downgrade is refused; a like-for-like drop is refused; a file leaving the scored set is reported",
+    "e. No `--force` usage and no manual baseline edit; after merge, the QGS run on main refreshes the baseline by itself"
+  ],
+  "out_of_scope": [
+    "Any change outside tools/Dsr.Qgs and tests/Dsr.Qgs.Tests (src/, other tests, workflows, .qgs/ data files)",
+    "Changes to scoring weights (HIGH 1.0, MEDIUM 0.6, LOW 0.3, NONE 0) or to BaselineScore.SelfScore's global formula",
+    "Changes to the strict gate (`qgs gate`) or to PR scoring (`qgs pr`, PrScoringEngine)",
+    "`baseline create --force` or any manual edit of .qgs/baseline.json / baseline.meta.json",
+    "tools/Dsr.Ieg"
+  ],
+  "constraints": {
+    "public_surface_delta": "none",
+    "providers": [],
+    "performance": null,
+    "scope": "tools/Dsr.Qgs and its tests (tests/Dsr.Qgs.Tests) only",
+    "pipeline_exception": "Maintainer written exception (CLAUDE.md §I.5, 2026-12-01), for this run only: implementer and tester may edit tools/Dsr.Qgs and tests/Dsr.Qgs.Tests within the approved Micro Plan, overriding the 'never edited' rule for tools/Dsr.Qgs in .claude/skills/multi-agent-governed-execution/SKILL.md:101,113 and .claude/agents/implementer.md:57. Gate 5 (ctx.py qgs-gate) runs the changed tool; the strict gate and scoring weights are out of scope, so its verdict logic is unchanged. tools/Dsr.Ieg stays read-only."
+  },
+  "references": [
+    "QGS run 46596696015 on main (ee19917): baseline update REFUSED, proposed score 34.82 < prior 36.52",
+    "tools/Dsr.Qgs/Core/BaselineMeta.cs (BaselineMeta, BaselineMetaIo, BaselineScore, BaselineDriftRule)",
+    "tools/Dsr.Qgs/Program.cs (baseline update, anti-drift)",
+    "tools/Dsr.Qgs/Gate/RegressionDetector.cs",
+    "tests/Dsr.Qgs.Tests/Core/BaselineDriftRuleTests.cs, BaselineScoreTests.cs; tests/Dsr.Qgs.Tests/Cli/BaselineUpdateCommandTests.cs",
+    "docs/Claude/featurespecs/FS-QGS-FORMULA.json (single score formula, merged at 4ba4d81)",
+    ".github/workflows/qgs.yml ('Refresh baseline on green main')"
+  ]
+}
