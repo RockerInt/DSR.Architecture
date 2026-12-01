@@ -20,7 +20,7 @@
     "§5.2 Behavior is verified through the real Microsoft.Extensions.DependencyInjection container (public registration extensions only, ValidateOnBuild=true, ValidateScopes=true) and against real infrastructure via Testcontainers; direct instantiation and mocks do not count as verification (CLAUDE.md §R.5)",
     "Composition tests register framework services only through public framework entry points; no hand-written AddScoped/AddSingleton of framework types (consumer-owned types only)",
     "PublicAPI and ApiCompat deltas are recorded for every registration member this spec changes, with release-notes migration snippets matching the [Obsolete] messages",
-    "This spec updates the READMEs of the packages it changes and their section of the 2.0 release notes; every registration snippet in those READMEs is extracted by marker, compiled and executed verbatim as a test through the mechanism delivered by FS-REL-02a-PERSISTENCE",
+    "This spec updates the READMEs of the packages it changes and their section of the 2.0 release notes (docs/Releases/2.0/RELEASE-NOTES.md); every registration snippet in those READMEs is extracted by marker, compiled and executed verbatim as a test through the mechanism delivered by FS-REL-02a-PERSISTENCE",
     "§5.5 No assertion is weakened, no test is skipped without a tracked ID and reason, and every new test runs in a required CI job (quarantined repros excepted, §R.5)",
     "§5.6 docs/Refactors/Reliability/DefectRegister.md (status -> FIXED with commit) and ContractMatrix.md are updated in the same PR; residual risks are added to ResidualRisks.md"
   ],
@@ -54,6 +54,7 @@
     "docs/Refactors/Reliability/ADR/ADR-REL-012-recovery-vs-release-2-0.md",
     "docs/Refactors/Reliability/RootCauses.md#h3",
     "docs/Refactors/Reliability/ResidualRisks.md §5.1, §5.2",
-    "docs/Claude/featurespecs/FS-REL-01a-QUARANTINE.json (criterion a2)"
+    "docs/Claude/featurespecs/FS-REL-01a-QUARANTINE.json (criterion a2)",
+    "docs/Releases/2.0/RELEASE-NOTES.md"
   ]
 }
