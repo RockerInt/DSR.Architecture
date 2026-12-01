@@ -44,7 +44,7 @@ jobs:
           dotnet test \
             tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests.csproj \
             --no-restore \
-            --filter "Category=FitnessFunction" \
+            --filter "Category=FitnessFunction&KnownDefect!~REL-" \
             --logger "console;verbosity=detailed" \
             --logger "trx;LogFileName=fitness.trx" \
             --results-directory test-results/
@@ -72,6 +72,7 @@ jobs:
           dotnet test \
             tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests.csproj \
             --no-restore \
+            --filter "KnownDefect!~REL-" \
             --collect:"XPlat Code Coverage" \
             --results-directory ./coverage \
             --logger "console;verbosity=normal" \

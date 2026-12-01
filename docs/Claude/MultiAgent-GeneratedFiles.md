@@ -199,3 +199,32 @@ Run `feat-e7fd67032b90`. Micro Plan v1 has no `new` rows; every repo change is a
 |------|------|-------|
 | `docs/Claude/featurespecs/FS-CI-REQUIRED.json` | FeatureSpec (drafted 2026-11-29, committed with this run) | orchestrator |
 <!-- /run:exec-9a48ead5-573d-41ab-a7f5-6c0f72659f19 -->
+<!-- run:exec-7d0a48f5-1bf9-46a3-897e-ba83741b1578 -->
+## Run FS-REL-01a-QUARANTINE — Generated Files
+
+Run `feat-daa49cd7083b`, Micro Plan v5 rows with change_type `new`:
+
+- `.github/scripts/check-test-filters.py`
+- `.github/scripts/fixtures/test-filters/cases.json`
+- `tests/Dsr.Architecture.Conformance.Eda.Tests/Composition/EdaCompositionReproTests.cs`
+- `tests/Dsr.Architecture.Conformance.Eda.Tests/Dsr.Architecture.Conformance.Eda.Tests.csproj`
+- `tests/Dsr.Architecture.Conformance.Eda.Tests/Infrastructure/EdaContainers.cs`
+- `tests/Dsr.Architecture.Conformance.Eda.Tests/Nats/NatsReproTests.cs`
+- `tests/Dsr.Architecture.Conformance.Eda.Tests/Persistence/EfPostgreSql/EfPostgresTranslationTests.cs`
+- `tests/Dsr.Architecture.Infrastructure.Caching.Tests/Conformance/CachingContractControlTests.cs`
+- `tests/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka.Tests/AssemblyInfo.cs`
+- `tests/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka.Tests/Composition/EdaInboxCompositionReproTests.cs`
+- `tests/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka.Tests/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka.Tests.csproj`
+- `tests/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka.Tests/Infrastructure/KafkaContainers.cs`
+- `tests/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka.Tests/KafkaReproTests.cs`
+- `tests/Dsr.Architecture.Persistence.Conformance.Tests/Composition/ApplicationPipelineCompositionReproTests.cs`
+- `tests/Dsr.Architecture.Persistence.Conformance.Tests/Composition/CachedRepositoryCompositionReproTests.cs`
+- `tests/Dsr.Architecture.Persistence.Conformance.Tests/Composition/CompositionReproTests.cs`
+- `tests/Dsr.Architecture.Persistence.Conformance.Tests/Composition/EfMultiContextCompositionReproTests.cs`
+- `tests/Dsr.Architecture.Persistence.Conformance.Tests/Composition/MongoOutboxCompositionReproTests.cs`
+- `tests/Dsr.Architecture.Persistence.Conformance.Tests/Dapper/DapperSqliteTests.cs`
+- `tests/Dsr.Architecture.Persistence.Conformance.Tests/EntityFramework/EfAlternatePathTests.cs`
+- `tests/Dsr.Architecture.Persistence.Conformance.Tests/EntityFramework/EfReproTests.cs`
+- `tests/Dsr.Architecture.Persistence.Conformance.Tests/Infrastructure/Containers.cs`
+- `tests/Dsr.Architecture.Persistence.Conformance.Tests/Mongo/MongoReproTests.cs`
+<!-- /run:exec-7d0a48f5-1bf9-46a3-897e-ba83741b1578 -->

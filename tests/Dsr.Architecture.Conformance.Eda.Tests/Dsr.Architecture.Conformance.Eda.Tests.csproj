@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.0">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="FluentAssertions" Version="8.5.0" />
+    <PackageReference Include="Testcontainers.PostgreSql" Version="4.4.0" />
+    <PackageReference Include="Testcontainers.MsSql" Version="4.4.0" />
+    <PackageReference Include="Testcontainers.Nats" Version="4.4.0" />
+    <!-- GHSA-mggc-4xg6-vcxf, GHSA-q939-rpr3-3284: SSH.NET 2023.0.0 is pulled in transitively by Testcontainers.
+         Exact direct test-only pin; remove after the Testcontainers 4.14 migration (TESTING-DEPS-001). -->
+    <PackageReference Include="SSH.NET" Version="2026.0.0" />
+    <!-- Test-only pin: raises the vulnerable System.Security.Cryptography.Pkcs pulled in transitively via SqlClient. -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="9.0.21" />
+    <PackageReference Include="Dapper" Version="2.1.66" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.3" />
+    <!-- Npgsql 10 is confined to this project (and the Kafka tests); the Dapper provider pins Npgsql 9.0.0. -->
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Dsr.Architecture.Infrastructure.EDA\Dsr.Architecture.Infrastructure.EDA.csproj" />
+    <ProjectReference Include="..\..\src\Dsr.Architecture.Infrastructure.EDA.InMemory\Dsr.Architecture.Infrastructure.EDA.InMemory.csproj" />
+    <ProjectReference Include="..\..\src\Dsr.Architecture.Infrastructure.EDA.Outbox.EntityFramework\Dsr.Architecture.Infrastructure.EDA.Outbox.EntityFramework.csproj" />
+    <ProjectReference Include="..\..\src\Dsr.Architecture.Infrastructure.EDA.Providers.NATS\Dsr.Architecture.Infrastructure.EDA.Providers.NATS.csproj" />
+    <ProjectReference Include="..\..\src\Dsr.Architecture.Infrastructure.Persistence.EntityFramework\Dsr.Architecture.Infrastructure.Persistence.EntityFramework.csproj" />
+  </ItemGroup>
+
+</Project>

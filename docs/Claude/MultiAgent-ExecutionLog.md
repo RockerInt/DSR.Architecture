@@ -471,3 +471,73 @@ None.
 13. Gate 5: PASS — READY — WARN accepted: only environmental (suppressed) failures
 14. [done] stage_changed — advance
 <!-- /run:exec-9a48ead5-573d-41ab-a7f5-6c0f72659f19 -->
+
+---
+
+<!-- run:exec-7d0a48f5-1bf9-46a3-897e-ba83741b1578 -->
+## Run feat-daa49cd7083b — Known-defect quarantine, imported harness repros and CI filters (WP-01a)
+
+- feature: Known-defect quarantine, imported harness repros and CI filters (WP-01a) (feat-daa49cd7083b)
+- executionId: exec-7d0a48f5-1bf9-46a3-897e-ba83741b1578
+- final stage: done
+
+### Events
+
+1. [macro] context_initialized
+2. [macro_refinement] stage_changed — macro plan v1 recorded
+3. [macro_refinement] macro_plan_recorded
+4. [macro_refinement] gate1_delegated — max 3 reviewer iterations
+5. Gate 1: HALT — macro-approver ESCALATE (iteration 1): C.3 AT_RISK (criterion i, internal ExpressionToSqlConverter); planner recommends maintainer approval
+6. Gate 1: PASS — literal APPROVED MACRO PLAN received
+7. [micro] stage_changed — Gate 1 passed
+8. [micro] micro_plan_recorded
+9. Gate 2: PASS — 52 rows, 8 columns each, sorted; every file_path/test_file in exactly one of steps 1-4; interim-failure rows valid (2->4, 3->4); modules within Macro §2; src/Dsr.Architecture.sln membership-only edit confirmed allowed by maintainer
+10. Gate 3: PASS — all rows NONE with justification bullet (non-src artifacts)
+11. [implementation] stage_changed — advance
+12. [implementation] step_completed
+13. [micro] stage_changed — advance
+14. [micro] micro_plan_recorded
+15. Gate 2: PASS — v2 (remediation 1): 54 rows complete and sorted; each file in exactly one of steps 1-4; interim rows 1/2/3->4 valid; modules within Macro §2; maintainer-authorized criterion-a deviation and a2 extension recorded
+16. Gate 3: PASS — all rows NONE with justification bullet
+17. [implementation] stage_changed — advance
+18. [implementation] step_completed
+19. [implementation] step_completed
+20. [micro] stage_changed — advance
+21. [micro] micro_plan_recorded
+22. Gate 2: PASS — v3 (remediation 2): 55 rows complete and sorted; each file in exactly one of steps 1-4; interim rows valid; deviations (criterion a, a2 extension, criterion c) maintainer-authorized and recorded
+23. Gate 3: PASS — all rows NONE with justification bullet
+24. [implementation] stage_changed — advance
+25. [implementation] step_completed
+26. [implementation] step_completed
+27. [implementation] step_completed
+28. [implementation] step_completed
+29. [governance] stage_changed — advance
+30. Gate 4: HALT — auditor CONDITIONAL_APPROVE with 2 OPEN Required Actions (maintainer acceptance of K.2/K.5.4 test deviations; criterion h main baseline)
+31. [micro] stage_changed — advance
+32. [micro] micro_plan_recorded
+33. Gate 2: PASS — v4 (remediation 3): 55 rows complete and sorted; each file in exactly one of steps 1-5; no interim failures; maps all Gate 4 required actions
+34. Gate 3: PASS — all rows NONE with justification bullet
+35. [implementation] stage_changed — advance
+36. [implementation] step_completed
+37. [implementation] step_completed
+38. [implementation] step_completed
+39. [implementation] step_completed
+40. [implementation] step_completed
+41. [governance] stage_changed — advance
+42. Gate 4: PASS — APPROVE
+43. Gate 5: HALT — NEEDS_REMEDIATION — test tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests.csproj failed (exit 1)
+44. [micro] stage_changed — advance
+45. [micro] micro_plan_recorded
+46. Gate 2: PASS — v5 (remediation 4, Gate 5 FF-T01/FF-T07): 55 rows complete and sorted; each file in exactly one of steps 1-5; interim rows 1/2/3->4 valid (FF check); no STOP rows
+47. Gate 3: PASS — all rows NONE with justification bullet
+48. [implementation] stage_changed — advance
+49. [implementation] step_completed
+50. [implementation] step_completed
+51. [implementation] step_completed
+52. [implementation] step_completed
+53. [implementation] step_completed
+54. [governance] stage_changed — advance
+55. Gate 4: PASS — APPROVE
+56. Gate 5: PASS — READY — PASS: no regressions vs baseline
+57. [done] stage_changed — advance
+<!-- /run:exec-7d0a48f5-1bf9-46a3-897e-ba83741b1578 -->

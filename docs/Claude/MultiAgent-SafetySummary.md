@@ -473,3 +473,17 @@ Run `feat-e7fd67032b90`. public_surface_delta: none. Only `.github/workflows/ci.
 - A throwaway docs-only PR runs `Governance docs check` and passes; linked from the PR, then closed.
 - PR number in the GOVDOCS-002 line matches the real PR.
 <!-- /run:exec-9a48ead5-573d-41ab-a7f5-6c0f72659f19 -->
+<!-- run:exec-7d0a48f5-1bf9-46a3-897e-ba83741b1578 -->
+## Run FS-REL-01a-QUARANTINE — Safety Summary
+
+Run `feat-daa49cd7083b`. public_surface_delta: none (confirmed by architect, approver and three audits). Only `src/` change: `src/Dsr.Architecture.sln` membership (maintainer-allowed). No PublicAPI, InternalsVisibleTo or visibility change; fitness rules and ctx.py untouched; no job renamed; known-defects.yml non-required.
+
+### Gates
+- Gate 1: delegated macro-approver ESCALATE (C.3 AT_RISK on criterion i; planner recommended maintainer approval) → maintainer `APPROVED MACRO PLAN` for v1 (`adf027e3…`) with terms (no src/ change, public-API-only Dapper coverage, stop-and-ask).
+- Micro Plans v1→v5 (Gates 2–3 PASS each). Remediation loops: (1) Kafka control / dialect-partial repros / named-control gap → REL-051, Dapper `_Contract` siblings, REL-027 SQL Server case removed, `--list-tests` expected controls; (2) REL-037/041/042 masked by REL-001 → descriptor-level repros (maintainer-authorized); (3) Gate 4 CONDITIONAL_APPROVE → maintainer written acceptance of K.2/K.5.4 deviations, deterministic `StandardSeed`; (4) Gate 5 NEEDS_REMEDIATION (FF-T01 40, FF-T07 3) → internal harness types, per-test state objects.
+- Gate 4 PASS: auditor APPROVE (audit of Micro Plan v5), no Required Actions. T0: C.1–C.5 PASS; fitness rules untouched and passing (32/32). T1: 55 files = 55 Micro Plan rows; 90 quarantined cases fail with unchanged per-REL counts/attribution; criterion h expected Unit 383 (+0) / Integration 494 (+21) vs main 383 / 473. T2: PROPOSE harden check-test-filters.py against OR filters; consolidate Eda/Kafka harness copies and add K.3.4 span assertions in FS-REL-01b; FakeTimeProvider for non-asserted CreateDate; FLAG public mutable fields on internal state types; cosmetic nested backticks in ResidualRisks §5.2.
+- Gate 5 PASS (gate-5-run-56): READY — PASS: no regressions vs baseline. Restore, build, solution tests, EF.Tests and Qgs.Tests exit 0; IEG exit 2 (baseline-absorbed NONE files). QGS strict outcome PASS; counts HIGH 42 / MEDIUM 115 / LOW 107 / NONE 147, failures 7; newNone 0, downgrades 0, newGenuineFailures 0, newEnvironmentalFailures 0. Kafka and Dapper NO_TEST_PROJECT suppressions removed; the 5 Dapper files are mapped (DapperErrorTranslator MEDIUM, SqlStatementBuilder LOW, DapperEntity/ExpressionToSqlConverter/TableNameResolver NONE), no extra Dapper Contract tests needed beyond the maintainer-decided siblings.
+
+### Pending (hosted CI)
+- PR CI: all 11 required checks pass; per-job executed totals Unit 383 / Integration 494 (criterion h); known-defects workflow verdict OK with all controls passing. PR not merged (maintainer instruction).
+<!-- /run:exec-7d0a48f5-1bf9-46a3-897e-ba83741b1578 -->

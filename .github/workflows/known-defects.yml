@@ -1,0 +1,108 @@
+name: Known defects
+
+# Non-required workflow (never added to the ruleset). It runs the quarantined repro tests
+# (trait KnownDefect=REL-NNN) on purpose and turns their verdict into evidence:
+#   - every quarantined test must FAIL (a pass means DefectRegister.md is stale)
+#   - every control (Category=Contract) must PASS (otherwise the environment is broken)
+#   - every control listed by `dotnet test --list-tests --filter "Category=Contract"`
+#     (expected-controls.txt, written per project) must appear in the controls TRX
+# xunit traits are not written to the TRX, so each REL ID is run on its own and its TRX is
+# named REL-NNN.trx; see the header of .github/scripts/assert-known-defects.sh.
+# FS-REL-01a-QUARANTINE, criterion f.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: known-defects-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  known-defects:
+    name: Known defects (quarantined repros and controls)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.x'
+
+      - name: Restore & Build
+        run: dotnet build src/Dsr.Architecture.sln -c Release
+
+      # Needs Docker (Testcontainers). A failing dotnet test is expected for the quarantined
+      # step and must not abort the job before the assert script runs.
+      - name: Run quarantined repros and controls
+        shell: bash
+        run: |
+          set -uo pipefail
+          projects=(
+            Dsr.Architecture.Persistence.Conformance.Tests
+            Dsr.Architecture.Conformance.Eda.Tests
+            Dsr.Architecture.Infrastructure.EDA.Providers.Kafka.Tests
+            Dsr.Architecture.Infrastructure.Caching.Tests
+          )
+          for project in "${projects[@]}"; do
+            dir="tests/$project"
+            out="known-defects-results/$project"
+            mkdir -p "$out/quarantined" "$out/controls"
+            rels=$(grep -rhoE 'KnownDefect"[[:space:]]*,[[:space:]]*"REL-[0-9]+"' "$dir" --include='*.cs' \
+              | grep -oE 'REL-[0-9]+' | sort -u || true)
+            for rel in $rels; do
+              echo "=== $project: quarantined $rel ==="
+              dotnet test "$dir/$project.csproj" --no-build -c Release \
+                --filter "KnownDefect=$rel" \
+                --logger "trx;LogFileName=$rel.trx" \
+                --results-directory "$out/quarantined" || true
+            done
+            # Expected controls come only from the test runner (no source grep). A failing or
+            # empty listing must fail the step: the assert script then has nothing to compare.
+            # The header is localized, so the listing is forced to English.
+            echo "=== $project: expected controls ==="
+            if ! DOTNET_CLI_UI_LANGUAGE=en dotnet test "$dir/$project.csproj" --no-build -c Release \
+              --list-tests --filter "Category=Contract" > "$out/controls/expected-controls.txt"; then
+              cat "$out/controls/expected-controls.txt"
+              echo "::error::dotnet test --list-tests failed for $project"
+              exit 1
+            fi
+            if ! grep -q '^The following Tests are available:' "$out/controls/expected-controls.txt"; then
+              cat "$out/controls/expected-controls.txt"
+              echo "::error::--list-tests output of $project has no test list header"
+              exit 1
+            fi
+            echo "=== $project: controls ==="
+            dotnet test "$dir/$project.csproj" --no-build -c Release \
+              --filter "Category=Contract" \
+              --logger "trx;LogFileName=controls.trx" \
+              --results-directory "$out/controls" || true
+          done
+
+      - name: Assert known-defects verdict
+        shell: bash
+        run: |
+          set -euo pipefail
+          args=(--register docs/Refactors/Reliability/DefectRegister.md)
+          for dir in known-defects-results/*/; do
+            args+=(--quarantined "${dir}quarantined" --controls "${dir}controls")
+          done
+          .github/scripts/assert-known-defects.sh "${args[@]}"
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: known-defects-trx
+          path: known-defects-results/
+          retention-days: 14
+          if-no-files-found: ignore

@@ -57,7 +57,7 @@ jobs:
             --no-build \
             --logger "trx;LogFileName=idem-serialize.trx" \
             --results-directory build-artifacts/ \
-            --filter "FullyQualifiedName~OutcomeIdempotencyStoreTests"
+            --filter "FullyQualifiedName~OutcomeIdempotencyStoreTests&KnownDefect!~REL-"
 
       - name: Fail if no tests ran
         run: .github/scripts/assert-tests-ran.sh build-artifacts/idem-serialize.trx
@@ -89,6 +89,7 @@ jobs:
           dotnet test tests/Dsr.Architecture.Observability.Tests/Dsr.Architecture.Observability.Tests.csproj \
             --configuration Release \
             --no-build \
+            --filter "KnownDefect!~REL-" \
             --logger "trx;LogFileName=observability.trx" \
             --results-directory build-artifacts/
 

@@ -16,6 +16,11 @@ Commit for every entry: `267a56b`. Harness root: `../dsr-reliability-harness/` (
 - **MEDIUM**: parity gap, limited capability, or degraded diagnosability on a primary path.
 - **LOW**: hygiene or diagnosability.
 
+**Evidence** (summary column):
+- **test**: at least one test in the repo carries the entry's `KnownDefect` trait. The entry links its test paths.
+- **non-test**: no such test exists. The entry gives a one-line justification. `assert-known-defects.sh` requires a quarantined result for every
+  `REPRODUCES` row with Evidence=test.
+
 **Published impact** (does the defect exist in the latest nuget.org version of the package?):
 - **YES / NO / UNKNOWN**.
 - "NO (unpublished)" means the package was never published.
@@ -25,70 +30,74 @@ evidence: a static investigation (subagent, file:line) and an execution run by t
 infrastructure. Entries resting on one line only are marked STATIC.
 
 **§R.5 quarantine.** Every repro carries `[Trait("KnownDefect","REL-NNN")]`. Controls that pass carry
-`[Trait("Control", …)]` instead.
+`[Trait("Control", …)]` instead. Controls and non-reproducing cases that run in the required jobs carry `Category=Contract`
+(for example the Dapper `*_Contract` siblings of REL-008 and REL-015, and the per-project health controls); `known-defects.yml`
+requires every `Category=Contract` test listed by `--list-tests` to pass, otherwise "quarantined failures are not evidence".
 
 ## Summary
 
-| ID | Component | Severity | Status | Published impact |
-|---|---|---|---|---|
-| REL-001 | Composition: open-generic arity (EF/Mongo/Dapper) | CRITICAL | REPRODUCES | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 NO (EXECUTED 2026-11-30: API absent, see entry); Dapper NO (unpublished) |
-| REL-002 | EF default read path: sync query, result discarded, failure | CRITICAL | REPRODUCES | YES (EF 1.0.5: failure with 0 errors) |
-| REL-003 | EF non-string literals fail at any complexity | CRITICAL | REPRODUCES | YES (masked: 1.0.5 fails every spec) |
-| REL-004 | Captured variables (EF value baking; Dapper closures) | HIGH | REPRODUCES (Dapper) / CANNOT RUN (EF) | EF UNKNOWN; Dapper NO (unpublished) |
-| REL-005 | EF compiled-query/plan key collisions | HIGH | STATIC | UNKNOWN |
-| REL-006 | EF vs Dapper vs Mongo semantic divergence (ordering, RemoveAsync(spec)) | HIGH | REPRODUCES | EF UNKNOWN; Dapper NO |
-| REL-007 | Null criteria → unrestricted delete (Dapper, Mongo) | CRITICAL | REPRODUCES | Dapper NO (unpublished); Mongo 1.0.7 NO (EXECUTED 2026-11-30, see entry) |
-| REL-008 | Unique violation on PostgreSQL → unknown/Critical (EF, Dapper) | HIGH | REPRODUCES | EF UNKNOWN; Dapper NO |
-| REL-009 | Connection failures never transient (EF, Dapper; SQL Server, PostgreSQL) | HIGH | REPRODUCES | EF UNKNOWN; Dapper NO |
-| REL-010 | `AddCompiledQueriesPersistence` fails ValidateOnBuild | HIGH | REPRODUCES | UNKNOWN |
-| REL-011 | EF canary projected list returns ≤ 1 element | MEDIUM | STATIC (CANNOT RUN, masked by REL-002) | UNKNOWN |
-| REL-012 | Dapper `AddAsync` persists then returns failure | CRITICAL | REPRODUCES | NO (unpublished) |
-| REL-013 | Dapper discards client-assigned ids; identity read-back broken | HIGH | REPRODUCES | NO |
-| REL-014 | Dapper `UpdateAsync` never succeeds | CRITICAL | REPRODUCES | NO |
-| REL-015 | Dapper criteria translation (`!x.Flag`, bare bool, `!= null`) | CRITICAL | REPRODUCES | NO |
-| REL-016 | Dapper `CountAsync` rejects ordinary specs | MEDIUM | REPRODUCES | NO |
-| REL-017 | Mongo `SaveChangesAsync` does not commit (UNIFICATION-001) | CRITICAL | REPRODUCES | UNKNOWN |
-| REL-018 | Mongo supports only ObjectId keys; exception escapes the repository | HIGH | REPRODUCES | UNKNOWN |
-| REL-019 | Cache key ignores criteria values: cross-query data leak | CRITICAL | REPRODUCES | NO (unpublished) |
-| REL-020 | Cached Count/Any/Scalar answered without a source | CRITICAL | REPRODUCES | NO |
-| REL-021 | No miss coalescing (stampede) | MEDIUM | REPRODUCES | NO |
-| REL-022 | AggregateRoot not cacheable; shared breaker disables all caching | CRITICAL | REPRODUCES | NO |
-| REL-023 | Redis down: fail-closed, no source fallback, slow recovery | HIGH | REPRODUCES | NO |
-| REL-024 | Pattern invalidation does not cross instances; version divergence | HIGH | REPRODUCES | NO |
-| REL-025 | Kafka: every framework message kills the consume loop silently | CRITICAL | REPRODUCES | NO (unpublished) |
-| REL-026 | Kafka: keyless messages pinned to one partition | MEDIUM | REPRODUCES | NO |
-| REL-027 | EF Outbox: concurrent dispatchers double-publish (PostgreSQL) | HIGH | REPRODUCES (PG); SQL Server FIXED-under-load | NO (unpublished) |
-| REL-028 | Outbox dead-letters after ~8 s of broker outage | HIGH | REPRODUCES | NO |
-| REL-029 | Inbox records "processed" before the handler succeeds | CRITICAL | REPRODUCES | NO |
-| REL-030 | InMemory transport drops Retry/DeadLetter dispositions | MEDIUM | REPRODUCES | NO |
-| REL-031 | NATS host cannot start (unresolvable `ConsumerDelegate`) | CRITICAL | REPRODUCES | NO (unpublished) |
-| REL-032 | Kafka: offset advances past a failed message when the DLQ is unreachable | HIGH | CANNOT RUN (masked by REL-025); STATIC | NO |
-| REL-033 | Kafka: unbounded Retry/Seek; pre-disposition failures skip messages | HIGH | STATIC | NO |
-| REL-034 | NATS/Kafka hosted loops: unobserved tasks, null loggers, no health signal | HIGH | STATIC | NO |
-| REL-035 | OutboxDispatcher: swallow-and-loop, discarded mark outcomes, poisoned rows re-leased forever | MEDIUM | STATIC | NO |
-| REL-036 | EDA composition traps (`IEventContextAccessor` missing, outbox order, opaque Kafka validation, bus name) | MEDIUM | REPRODUCES (partial) | NO |
-| REL-037 | Application pipeline unresolvable through framework registrations | HIGH | STATIC | UNKNOWN (Application 1.0.5 EXECUTED 2026-11-30: different contract, `TransactionBehavior` runs and commits with a consumer `IUnitOfWork`; whether a published provider registers it was not checked; see entry) |
-| REL-038 | `AddCachedReadRepository` incompatible with provider registrations | HIGH | STATIC | NO |
-| REL-039 | Cache decorator caches inner failures as successes | HIGH | STATIC | NO |
-| REL-040 | Synchronous I/O in async paths (Dapper, EF analytics, validation) | MEDIUM | STATIC (EF read: see REL-002, EXECUTED) | UNKNOWN |
-| REL-041 | EF `IDbContextAccessor` never registered; ambiguous repository ctors | HIGH | STATIC | UNKNOWN |
-| REL-042 | Mongo outbox composition: captive `IndexInitializer`, missing `IOutboxMessageHandler`, silent index failure | HIGH | STATIC | UNKNOWN |
-| REL-043 | Packaging: same-version/different-content packages; Domain 1.0.6 binary break | HIGH | REPRODUCES | YES |
-| REL-044 | Caching provider options ignored (Memory/MultiLayer always Redis; L1 unwired) | HIGH | STATIC | NO |
-| REL-045 | EF circuit breaker inert on default path; provider resilience divergence (UNIFICATION-002) | MEDIUM | STATIC | UNKNOWN |
-| REL-046 | `default(Outcome<T>)` is a failure with `Errors == null` | HIGH | REPRODUCES (via REL-022/023) | NO (Result unpublished) |
-| REL-047 | Utilities `ConectAsync(…, HttpClient client, …)` writes per-call headers into the caller's shared client (header leakage, security) | HIGH | STATIC | LIKELY YES (Utilities 1.0.5, metadata only) |
-| REL-048 | Utilities `ConectAsync(…, baseAddress, …)` creates and disposes an `HttpClient` per call | MEDIUM | STATIC | LIKELY YES (Utilities 1.0.5, metadata only) |
-| REL-049 | Exceptions written to `Console` (TryCatch) or swallowed via `Debug.WriteLine` (Utilities `CloneParseId`) | MEDIUM | STATIC | TryCatch 1.0.0 LIKELY YES; Utilities UNKNOWN |
-| REL-050 | EF grouped analytics picks the `Enumerable` Sum/Average/Max/Min overload by parameter count | HIGH | STATIC (+ EXECUTED reflection check, outside the harness) | UNKNOWN (EF 1.0.5 has a different implementation) |
+| ID | Component | Severity | Status | Evidence | Published impact |
+|---|---|---|---|---|---|
+| REL-001 | Composition: open-generic arity (EF/Mongo/Dapper) | CRITICAL | REPRODUCES | test | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 NO (EXECUTED 2026-11-30: API absent, see entry); Dapper NO (unpublished) |
+| REL-002 | EF default read path: sync query, result discarded, failure | CRITICAL | REPRODUCES | test | YES (EF 1.0.5: failure with 0 errors) |
+| REL-003 | EF non-string literals fail at any complexity | CRITICAL | REPRODUCES | test | YES (masked: 1.0.5 fails every spec) |
+| REL-004 | Captured variables (EF value baking; Dapper closures) | HIGH | REPRODUCES (Dapper) / CANNOT RUN (EF) | test | EF UNKNOWN; Dapper NO (unpublished) |
+| REL-005 | EF compiled-query/plan key collisions | HIGH | STATIC | non-test | UNKNOWN |
+| REL-006 | EF vs Dapper vs Mongo semantic divergence (ordering, RemoveAsync(spec)) | HIGH | REPRODUCES | test | EF UNKNOWN; Dapper NO |
+| REL-007 | Null criteria → unrestricted delete (Dapper, Mongo) | CRITICAL | REPRODUCES | test | Dapper NO (unpublished); Mongo 1.0.7 NO (EXECUTED 2026-11-30, see entry) |
+| REL-008 | Unique violation on PostgreSQL → unknown/Critical (EF, Dapper) | HIGH | REPRODUCES | test | EF UNKNOWN; Dapper NO |
+| REL-009 | Connection failures never transient (EF, Dapper; SQL Server, PostgreSQL) | HIGH | REPRODUCES | test | EF UNKNOWN; Dapper NO |
+| REL-010 | `AddCompiledQueriesPersistence` fails ValidateOnBuild | HIGH | REPRODUCES | test | UNKNOWN |
+| REL-011 | EF canary projected list returns ≤ 1 element | MEDIUM | STATIC (CANNOT RUN, masked by REL-002) | test | UNKNOWN |
+| REL-012 | Dapper `AddAsync` persists then returns failure | CRITICAL | REPRODUCES | test | NO (unpublished) |
+| REL-013 | Dapper discards client-assigned ids; identity read-back broken | HIGH | REPRODUCES | test | NO |
+| REL-014 | Dapper `UpdateAsync` never succeeds | CRITICAL | REPRODUCES | test | NO |
+| REL-015 | Dapper criteria translation (`!x.Flag`, bare bool, `!= null`) | CRITICAL | REPRODUCES | test | NO |
+| REL-016 | Dapper `CountAsync` rejects ordinary specs | MEDIUM | REPRODUCES | test | NO |
+| REL-017 | Mongo `SaveChangesAsync` does not commit (UNIFICATION-001) | CRITICAL | REPRODUCES | test | UNKNOWN |
+| REL-018 | Mongo supports only ObjectId keys; exception escapes the repository | HIGH | REPRODUCES | test | UNKNOWN |
+| REL-019 | Cache key ignores criteria values: cross-query data leak | CRITICAL | REPRODUCES | test | NO (unpublished) |
+| REL-020 | Cached Count/Any/Scalar answered without a source | CRITICAL | REPRODUCES | test | NO |
+| REL-021 | No miss coalescing (stampede) | MEDIUM | REPRODUCES | test | NO |
+| REL-022 | AggregateRoot not cacheable; shared breaker disables all caching | CRITICAL | REPRODUCES | test | NO |
+| REL-023 | Redis down: fail-closed, no source fallback, slow recovery | HIGH | REPRODUCES | test | NO |
+| REL-024 | Pattern invalidation does not cross instances; version divergence | HIGH | REPRODUCES | test | NO |
+| REL-025 | Kafka: every framework message kills the consume loop silently | CRITICAL | REPRODUCES | test | NO (unpublished) |
+| REL-026 | Kafka: keyless messages pinned to one partition | MEDIUM | REPRODUCES | test | NO |
+| REL-027 | EF Outbox: concurrent dispatchers double-publish (PostgreSQL) | HIGH | REPRODUCES (PG); SQL Server not reproduced under the tested load, not asserted (no test) | test | NO (unpublished) |
+| REL-028 | Outbox dead-letters after ~8 s of broker outage | HIGH | REPRODUCES | test | NO |
+| REL-029 | Inbox records "processed" before the handler succeeds | CRITICAL | REPRODUCES | test | NO |
+| REL-030 | InMemory transport drops Retry/DeadLetter dispositions | MEDIUM | REPRODUCES | test | NO |
+| REL-031 | NATS host cannot start (unresolvable `ConsumerDelegate`) | CRITICAL | REPRODUCES | test | NO (unpublished) |
+| REL-032 | Kafka: offset advances past a failed message when the DLQ is unreachable | HIGH | CANNOT RUN (masked by REL-025); STATIC | non-test | NO |
+| REL-033 | Kafka: unbounded Retry/Seek; pre-disposition failures skip messages | HIGH | STATIC | non-test | NO |
+| REL-034 | NATS/Kafka hosted loops: unobserved tasks, null loggers, no health signal | HIGH | STATIC | non-test | NO |
+| REL-035 | OutboxDispatcher: swallow-and-loop, discarded mark outcomes, poisoned rows re-leased forever | MEDIUM | STATIC | non-test | NO |
+| REL-036 | EDA composition traps (`IEventContextAccessor` missing, outbox order, opaque Kafka validation, bus name) | MEDIUM | REPRODUCES (EXECUTED) | test | NO |
+| REL-037 | Application pipeline unresolvable through framework registrations | HIGH | REPRODUCES (EXECUTED, registration-level; container level masked by REL-001) | test | UNKNOWN (Application 1.0.5 EXECUTED 2026-11-30: different contract, `TransactionBehavior` runs and commits with a consumer `IUnitOfWork`; whether a published provider registers it was not checked; see entry) |
+| REL-038 | `AddCachedReadRepository` incompatible with provider registrations | HIGH | REPRODUCES (EXECUTED) | test | NO |
+| REL-039 | Cache decorator caches inner failures as successes | HIGH | STATIC | non-test | NO |
+| REL-040 | Synchronous I/O in async paths (Dapper, EF analytics, validation) | MEDIUM | STATIC (EF read: see REL-002, EXECUTED) | non-test | UNKNOWN |
+| REL-041 | EF `IDbContextAccessor` never registered; ambiguous repository ctors | HIGH | REPRODUCES (EXECUTED, registration-level; container level masked by REL-001) | test | UNKNOWN |
+| REL-042 | Mongo outbox composition: captive `IndexInitializer`, missing `IOutboxMessageHandler`, silent index failure | HIGH | REPRODUCES (EXECUTED, registration-level; container level masked by REL-001) | test | UNKNOWN |
+| REL-043 | Packaging: same-version/different-content packages; Domain 1.0.6 binary break | HIGH | REPRODUCES | non-test | YES |
+| REL-044 | Caching provider options ignored (Memory/MultiLayer always Redis; L1 unwired) | HIGH | STATIC | non-test | NO |
+| REL-045 | EF circuit breaker inert on default path; provider resilience divergence (UNIFICATION-002) | MEDIUM | STATIC | non-test | UNKNOWN |
+| REL-046 | `default(Outcome<T>)` is a failure with `Errors == null` | HIGH | REPRODUCES (via REL-022/023) | non-test | NO (Result unpublished) |
+| REL-047 | Utilities `ConectAsync(…, HttpClient client, …)` writes per-call headers into the caller's shared client (header leakage, security) | HIGH | STATIC | non-test | LIKELY YES (Utilities 1.0.5, metadata only) |
+| REL-048 | Utilities `ConectAsync(…, baseAddress, …)` creates and disposes an `HttpClient` per call | MEDIUM | STATIC | non-test | LIKELY YES (Utilities 1.0.5, metadata only) |
+| REL-049 | Exceptions written to `Console` (TryCatch) or swallowed via `Debug.WriteLine` (Utilities `CloneParseId`) | MEDIUM | STATIC | non-test | TryCatch 1.0.0 LIKELY YES; Utilities UNKNOWN |
+| REL-050 | EF grouped analytics picks the `Enumerable` Sum/Average/Max/Min overload by parameter count | HIGH | STATIC (+ EXECUTED reflection check, outside the harness) | non-test | UNKNOWN (EF 1.0.5 has a different implementation) |
+| REL-051 | EDA composition: `InboxIdempotencyMiddleware` requires `IInboxStore` even with `UseInboxIdempotency=false` | HIGH | REPRODUCES (EXECUTED) | test | NO (unpublished) |
 
-Totals: 50 defects (REL-001 to REL-050) plus one FIXED seed (REL-F01). REL-047 … REL-050 were added after Phase A from the
-open external PRs #1, #3 and #4 (findings not yet on `main`; see their entries).
+Totals: 51 defects (REL-001 to REL-051) plus one FIXED seed (REL-F01). REL-047 … REL-050 were added after Phase A from the
+open external PRs #1, #3 and #4 (findings not yet on `main`; see their entries). REL-051 was found in FS-REL-01a-QUARANTINE (Stage 3, 2026-11-30).
 
-- By severity: 14 CRITICAL, 25 HIGH, 11 MEDIUM, 0 LOW.
-- REPRODUCES (fully or partly): 32.
-- STATIC only: 17 (REL-050 also has an executed reflection check, not a harness repro).
+- By severity: 14 CRITICAL, 26 HIGH, 11 MEDIUM, 0 LOW.
+- REPRODUCES (fully or partly): 37.
+- STATIC only: 13 (REL-050 also has an executed reflection check, not a harness repro). REL-041 and REL-042 also have STATIC parts, counted under REPRODUCES.
 - CANNOT RUN: 1 (REL-032).
+- By evidence: 36 test (a `KnownDefect` repro in the repo), 15 non-test.
 
 Final consolidated harness run, `../dsr-reliability-harness/results/final/*.trx` (EXECUTED):
 
@@ -114,6 +123,7 @@ Seed findings verified FIXED (EXECUTED):
 ## Entries
 
 ### REL-001: Provider registration extensions build an invalid container
+- **Evidence:** test. `tests/Dsr.Architecture.Persistence.Conformance.Tests/Composition/CompositionReproTests.cs`
 - **Component:** Persistence.EntityFramework, Persistence.Mongo, Persistence.Dapper (composition)
 - **Severity:** CRITICAL. **Status:** REPRODUCES (EXECUTED + STATIC cross-check)
 - **Code:**
@@ -140,6 +150,7 @@ Seed findings verified FIXED (EXECUTED):
 - **Covering FeatureSpec:** none. New: FS-REL-02-COMPOSITION.
 
 ### REL-002: EF default read path runs a synchronous query, discards it and returns failure
+- **Evidence:** test. `tests/Dsr.Architecture.Persistence.Conformance.Tests/EntityFramework/EfAlternatePathTests.cs`, `tests/Dsr.Architecture.Persistence.Conformance.Tests/EntityFramework/EfReproTests.cs`
 - **Component:** Persistence.EntityFramework. **Severity:** CRITICAL. **Status:** REPRODUCES (EXECUTED + STATIC)
 - **Code:**
   - `CompiledQueries/Extensions/CompiledQueryFactory.cs:24` (`EF.CompileAsyncQuery((DbContext ctx) => ctx.BuildQuery(spec).ToList())`), `:31` for projections.
@@ -160,6 +171,7 @@ Seed findings verified FIXED (EXECUTED):
 - **Covering FeatureSpec:** none. New: FS-REL-03-EF-QUERY.
 
 ### REL-003: EF rejects non-string literals in any criterion
+- **Evidence:** test. `tests/Dsr.Architecture.Persistence.Conformance.Tests/EntityFramework/EfAlternatePathTests.cs`, `tests/Dsr.Architecture.Persistence.Conformance.Tests/EntityFramework/EfReproTests.cs`
 - **Component:** Persistence.EntityFramework. **Severity:** CRITICAL. **Status:** REPRODUCES (EXECUTED + STATIC)
 - **Code:**
   - `CompiledQueries/ExpressionFingerprintVisitor.cs:56-58` replaces every non-closure constant with a `string` constant.
@@ -173,6 +185,7 @@ Seed findings verified FIXED (EXECUTED):
 - **Covering FeatureSpec:** none. New: FS-REL-03-EF-QUERY.
 
 ### REL-004: Captured variables
+- **Evidence:** test. `tests/Dsr.Architecture.Persistence.Conformance.Tests/EntityFramework/EfAlternatePathTests.cs`, `tests/Dsr.Architecture.Persistence.Conformance.Tests/EntityFramework/EfReproTests.cs`
 - **Component:** EF, Dapper. **Severity:** HIGH. **Status:** REPRODUCES for Dapper (EXECUTED). CANNOT RUN for EF (every EF read fails, REL-002).
 - **Code:**
   - Dapper: `Specifications/SqlExpressionVisitor.cs:54-62,75-82`. The closure object is bound as `@p0`.
@@ -184,6 +197,7 @@ Seed findings verified FIXED (EXECUTED):
 - **Root cause:** H1 (Dapper visitor; EF key derivation). **Covering:** FS-REL-03-EF-QUERY, FS-REL-04-DAPPER-TRANSLATION.
 
 ### REL-005: EF compiled-query and plan keys collide
+- **Evidence:** non-test. STATIC: code reading only; no executed repro exists in the repo (first step of the owning WP).
 - **Severity:** HIGH. **Status:** STATIC
 - **Code:**
   - `ExpressionFingerprintVisitor.cs:57-58`: all string literals hash to one placeholder.
@@ -194,6 +208,7 @@ Seed findings verified FIXED (EXECUTED):
 - **Impact once REL-002/003 are fixed:** wrong-data reuse of the first spec's delegate. **Covering:** FS-REL-03-EF-QUERY.
 
 ### REL-006: Provider semantic divergence
+- **Evidence:** test. `tests/Dsr.Architecture.Persistence.Conformance.Tests/EntityFramework/EfAlternatePathTests.cs`, `tests/Dsr.Architecture.Persistence.Conformance.Tests/EntityFramework/EfReproTests.cs`, `tests/Dsr.Architecture.Persistence.Conformance.Tests/Dapper/DapperReproTests.cs`
 - **Component:** EF, Dapper, Mongo. **Severity:** HIGH. **Status:** REPRODUCES (EXECUTED), EF ordering STATIC
 - **Code:**
   - Ordering: EF `SpecificationQueryBuilder.cs:71,74` (DESC applied last wins) vs Dapper `SqlBuilder.cs:52-58` (ASC wins).
@@ -207,6 +222,7 @@ Seed findings verified FIXED (EXECUTED):
 - **Expected:** one cross-provider meaning (Cardinal Rule 4). **Covering:** FS-REL-06-DESTRUCTIVE-PARITY. ADR-REL-007.
 
 ### REL-007: Null or empty criteria become unrestricted destructive operations
+- **Evidence:** test. `tests/Dsr.Architecture.Persistence.Conformance.Tests/Mongo/MongoReproTests.cs`, `tests/Dsr.Architecture.Persistence.Conformance.Tests/Dapper/DapperReproTests.cs`
 - **Component:** Dapper, Mongo (EF rejects correctly). **Severity:** CRITICAL. **Status:** REPRODUCES (EXECUTED + STATIC)
 - **Code:**
   - Dapper: `SqlBuilder.BuildWhereClause:34-35` → `DapperWriteRepository.RemoveAsync:152-158`, `RemoveRangeAsync:208-213`.
@@ -230,14 +246,16 @@ Seed findings verified FIXED (EXECUTED):
 - **Expected:** the null criteria is rejected (as EF does). **Covering:** none. New: FS-REL-06-DESTRUCTIVE-PARITY, ADR-REL-007.
 
 ### REL-008: Unique violations on PostgreSQL are untranslated
+- **Evidence:** test. `tests/Dsr.Architecture.Persistence.Conformance.Tests/Dapper/DapperReproTests.cs`, `tests/Dsr.Architecture.Conformance.Eda.Tests/Persistence/EfPostgreSql/EfPostgresTranslationTests.cs`; Contract sibling for the passing SQL Server case: `tests/Dsr.Architecture.Persistence.Conformance.Tests/Dapper/DapperReproTests.cs` (`Dapper_UniqueViolation_TranslatesToUniqueViolation_Contract`)
 - **Component:** EF, Dapper (error translation). **Severity:** HIGH. **Status:** REPRODUCES (EXECUTED + STATIC)
 - **Code:** `EntityFramework/Errors/EfErrorTranslator.cs:55,77-87` (int `Number` only); `Dapper/Errors/DapperErrorTranslator.cs:19-20,34-41,68`.
 - **Repro:** `H/Harness.Eda/EfPostgresTranslationTests.cs::EF_PostgreSql_UniqueViolation_*`, `DapperReproTests.cs::Dapper_UniqueViolation_*`.
-  Controls: SQL Server EF and Dapper map correctly (`EF_SqlServer_DuplicateKey_*` passes; the Dapper SqlServer case passes).
+  Controls: SQL Server EF and Dapper map correctly (`EF_SqlServer_DuplicateKey_*` passes; the Dapper SqlServer case passes and now runs as the required Contract sibling `Dapper_UniqueViolation_TranslatesToUniqueViolation_Contract`, no `KnownDefect` trait, identical body and assertions; the quarantined REL-008 case is PostgreSQL only).
 - **Observed:** EF `DbUpdateException(PostgresException)` → `dsr.persistence.unknown/Critical`. Dapper `PostgresException` → `unknown/Critical`.
 - **Expected:** `dsr.persistence.unique_violation/Conflict` on every dialect. **Root cause:** H7. **Covering:** FS-CONF-D (parity, partially). New: FS-REL-05-ERROR-TRANSLATION.
 
 ### REL-009: Connection failures are never classified as transient
+- **Evidence:** test. `tests/Dsr.Architecture.Persistence.Conformance.Tests/EntityFramework/EfReproTests.cs`, `tests/Dsr.Architecture.Persistence.Conformance.Tests/Dapper/DapperReproTests.cs`, `tests/Dsr.Architecture.Conformance.Eda.Tests/Persistence/EfPostgreSql/EfPostgresTranslationTests.cs`
 - **Component:** EF, Dapper. **Severity:** HIGH. **Status:** REPRODUCES (EXECUTED + STATIC)
 - **Code:** `EfErrorTranslator.cs:21` (`TransientSqlNumbers` omits 53/10054/10060/233/-1; `IsTransient` not consulted); `DapperErrorTranslator.cs`.
 - **Repro:** `EfReproTests.cs::EF_ConnectionFailure_TranslatesToTransient`, `DapperReproTests.cs::Dapper_ConnectionFailure_*`, `EfPostgresTranslationTests.cs::EF_PostgreSql_ConnectionFailure_*`.
@@ -245,6 +263,7 @@ Seed findings verified FIXED (EXECUTED):
 - **Expected:** `dsr.persistence.transient/Unavailable`. Mongo already does this (`MongoErrorTranslator.cs:61-75`). **Covering:** FS-REL-05-ERROR-TRANSLATION.
 
 ### REL-010: EF query infrastructure fails ValidateOnBuild with default flags
+- **Evidence:** test. `tests/Dsr.Architecture.Persistence.Conformance.Tests/Composition/CompositionReproTests.cs`
 - **Severity:** HIGH. **Status:** REPRODUCES (EXECUTED + STATIC)
 - **Code:** `EntityFramework/DependencyInjection.cs:118` registers singleton `ValidationMode`. Its constructor needs `IValidationStrategy` (`Validation/ValidationMode.cs:19-22`), which is registered only by `AddValidationMode` with its flag on (`:130-158`). `:135` calls `BuildServiceProvider()` during registration.
 - **Repro:** `CompositionReproTests.cs::EF_AddCompiledQueriesPersistence_DefaultFlags_PassesValidateOnBuild`.
@@ -252,11 +271,13 @@ Seed findings verified FIXED (EXECUTED):
 - **Covering:** FS-REL-02-COMPOSITION.
 
 ### REL-011: EF canary path returns a projected list of at most one element
+- **Evidence:** test. `tests/Dsr.Architecture.Persistence.Conformance.Tests/EntityFramework/EfAlternatePathTests.cs`
 - **Severity:** MEDIUM. **Status:** STATIC (CANNOT RUN: masked by REL-002 on the projection path)
 - **Code:** `Observability/CanarySpecificationExecutor.cs:51-52` (`return result != null ? [result] : [];`).
 - **Repro:** `EfAlternatePathTests.cs::EF_CanaryPath_ProjectedList_ReturnsAllRows`. **Covering:** FS-REL-03-EF-QUERY.
 
 ### REL-012: Dapper `AddAsync` inserts the row, then reports failure
+- **Evidence:** test. `tests/Dsr.Architecture.Persistence.Conformance.Tests/Dapper/DapperReproTests.cs`, `tests/Dsr.Architecture.Persistence.Conformance.Tests/Dapper/DapperSqliteTests.cs`
 - **Severity:** CRITICAL. **Status:** REPRODUCES (EXECUTED: SQL Server, PostgreSQL/Npgsql 9.0.0, SQLite; + STATIC)
 - **Code:** `Dapper/DapperWriteRepository.cs:51-73`. The INSERT runs at `:57`, then `typeof(TAggregate).GetProperty("Id")` at `:60` throws
   `AmbiguousMatchException` (`Entity.Id` object vs `Entity<TId>.Id` new TId, `Domain/Entities/Entity.cs:25,82`).
@@ -265,6 +286,7 @@ Seed findings verified FIXED (EXECUTED):
 - **Expected:** success with the generated id. **Root cause:** reflection over the hidden `Id` property (R8 in RootCauses.md). **Covering:** FS-QGS-B (tests only). New: FS-REL-07-DAPPER-WRITES.
 
 ### REL-013: Dapper discards client-assigned identifiers
+- **Evidence:** test. `tests/Dsr.Architecture.Persistence.Conformance.Tests/Dapper/DapperReproTests.cs`
 - **Severity:** HIGH. **Status:** REPRODUCES (EXECUTED + STATIC)
 - **Code:**
   - `Specifications/SqlStatementBuilder.cs:131` excludes `Id` from every INSERT ("assume auto-increment").
@@ -274,14 +296,17 @@ Seed findings verified FIXED (EXECUTED):
 - **Observed:** the stored id is the DB default (`NEWID()`/`gen_random_uuid()`), not the aggregate's id, and the call returns failure (REL-012). **Covering:** FS-REL-07-DAPPER-WRITES.
 
 ### REL-014: Dapper `UpdateAsync` never succeeds
+- **Evidence:** test. `tests/Dsr.Architecture.Persistence.Conformance.Tests/Dapper/DapperReproTests.cs`
 - **Severity:** CRITICAL. **Status:** REPRODUCES (EXECUTED + STATIC)
 - **Code:** `SqlStatementBuilder.BuildUpdateParameters:105` (the same ambiguous `GetProperty("Id")`). Once fixed, `:132-136` would report success for 0 affected rows.
 - **Repro:** `Dapper_UpdateAsync_ChangesRow(*)`. **Observed:** failure; the row is unchanged (qty 10). **Covering:** FS-REL-07-DAPPER-WRITES.
 
 ### REL-015: Dapper criteria translation returns wrong rows or errors
+- **Evidence:** test. `tests/Dsr.Architecture.Persistence.Conformance.Tests/Dapper/DapperReproTests.cs`, `tests/Dsr.Architecture.Persistence.Conformance.Tests/Dapper/DapperSqliteTests.cs`; Contract siblings for the 8 passing cases: `tests/Dsr.Architecture.Persistence.Conformance.Tests/Dapper/DapperReproTests.cs` (`Dapper_Criteria_ReturnCorrectRows_Contract`)
 - **Severity:** CRITICAL (silently wrong results). **Status:** REPRODUCES (EXECUTED + STATIC)
 - **Code:** `Specifications/SqlExpressionVisitor.cs`. There is no `VisitUnary` override, so the NOT is dropped. A bare `x.Flag` emits `[Flag]`. `x.Discount != null` emits `<> @p0` with NULL.
 - **Repro:** `Dapper_Criteria_ReturnCorrectRows(*)`, `DapperSqliteTests.cs::Dapper_Sqlite_NotFlag_*`.
+- **Contract siblings:** the 8 cases that pass today (PostgreSql `Cust==A`, `Qty<6||Flag`, `Qty>15`, `Flag==true`, `Flag`; SqlServer `Cust==A`, `Qty>15`, `Flag==true`) run as `Dapper_Criteria_ReturnCorrectRows_Contract` (`Category=Contract`, no `KnownDefect`, identical bodies and assertions). The quarantined `Dapper_Criteria_ReturnCorrectRows` keeps the 8 reproducing cases. Maintainer-authorized deviation from "traits unchanged" (remediation 1, decision 2); the siblings verify criteria translation only, not composition.
 - **Observed:**
   - `!x.Flag` returns the **true** rows (inverted, Success) on PostgreSQL and SQLite.
   - SQL Server rejects `!x.Flag`, `x.Flag` and `x.Qty < 6 || x.Flag` (`non-boolean type in a context where a condition is expected`).
@@ -290,10 +315,12 @@ Seed findings verified FIXED (EXECUTED):
 - **Covering:** FS-QGS-B (ExpressionToSqlConverter tests only). New: FS-REL-04-DAPPER-TRANSLATION, ADR-REL-006.
 
 ### REL-016: Dapper `CountAsync` rejects ordinary specifications
+- **Evidence:** test. `tests/Dsr.Architecture.Persistence.Conformance.Tests/Dapper/DapperReproTests.cs`
 - **Severity:** MEDIUM. **Status:** REPRODUCES (EXECUTED). **Code:** `DapperReadRepository.cs:222-227`.
 - **Observed:** `Validation: Specification must be IAnalyticsSpecification for CountAsync`. EF counts any spec. **Covering:** FS-REL-04-DAPPER-TRANSLATION.
 
 ### REL-017: Mongo `SaveChangesAsync` reports success but never commits
+- **Evidence:** test. `tests/Dsr.Architecture.Persistence.Conformance.Tests/Mongo/MongoReproTests.cs`
 - **Severity:** CRITICAL (lost writes). **Status:** REPRODUCES (EXECUTED + STATIC; = UNIFICATION-001)
 - **Code:** `Mongo/UnitOfWork/UnitOfWork.cs:103` (`Task.FromResult(HasActiveSession ? 1 : 0)`).
 - **Repro:** `MongoReproTests.cs::Mongo_SaveChangesAsync_InTransaction_Commits`.
@@ -302,6 +329,7 @@ Seed findings verified FIXED (EXECUTED):
 - **Covering:** UNIFICATION-001 (backlog). New: FS-REL-08-MONGO-UOW. A contract change (L3) if `IUnitOfWork` semantics are redefined; see ADR-REL-007/012.
 
 ### REL-018: Mongo supports only ObjectId-keyed aggregates
+- **Evidence:** test. `tests/Dsr.Architecture.Persistence.Conformance.Tests/Mongo/MongoReproTests.cs`
 - **Severity:** HIGH. **Status:** REPRODUCES (EXECUTED + STATIC)
 - **Code:** `Mongo/Core/MongoDbConfigurator.cs:72-103` registers base class maps only for `Entity<ObjectId>`/`AggregateRoot<ObjectId>`. The aggregate must also implement provider-specific `IMongoEntity<TId>` (`Abstractions/IMongoEntity.cs`).
 - **Repro:** `Mongo_GuidKeyedAggregate_AddAsync_Persists`.
@@ -309,6 +337,7 @@ Seed findings verified FIXED (EXECUTED):
 - **Covering:** FS-REL-08-MONGO-UOW.
 
 ### REL-019: Cache keys ignore criteria values (cross-query data leak)
+- **Evidence:** test. `tests/Dsr.Architecture.Infrastructure.Caching.Tests/Conformance/CachingReproTests.cs`
 - **Component:** Infrastructure.Caching. **Severity:** CRITICAL. **Status:** REPRODUCES (EXECUTED + STATIC)
 - **Code:** `Caching/Core/CacheKeyStrategy.cs:148-165`. The hash input is `"{Aggregate}:{SpecType.FullName}"` (`:155`): criteria, closure values, paging and order are ignored. `CacheKeyPrefix` is not in the key (`:343`).
 - **Repro:** `H/Harness.Caching/CachingReproTests.cs::Cache_DistinctCustomers_DoNotShareEntries`.
@@ -317,15 +346,18 @@ Seed findings verified FIXED (EXECUTED):
 - **Covering:** New: FS-REL-12-CACHING, ADR-REL-004.
 
 ### REL-020: Cached Count/Any/Scalar answered without consulting the source
+- **Evidence:** test. `tests/Dsr.Architecture.Infrastructure.Caching.Tests/Conformance/CachingReproTests.cs`
 - **Severity:** CRITICAL. **Status:** REPRODUCES (EXECUTED + STATIC)
 - **Code:** `Services/RedisCacheService.cs:46-73`. `if (cachedValue != null)` on value-type `default` treats a miss as a hit (`:56,81-84`). Decorator `:200-260`.
 - **Repro:** `Cache_CountAndAny_QuerySourceOnMiss`. **Observed:** `Count = Success 0`, `Any = Success false`, 0 source calls (3 rows exist). **Covering:** FS-REL-12-CACHING.
 
 ### REL-021: No miss coalescing
+- **Evidence:** test. `tests/Dsr.Architecture.Infrastructure.Caching.Tests/Conformance/CachingReproTests.cs`
 - **Severity:** MEDIUM. **Status:** REPRODUCES (EXECUTED). **Code:** `RedisCacheService.cs:55-72`; the coordinator's semaphore (`MultiLayerCacheCoordinator.cs:122-154`) is unreachable (REL-044).
 - **Repro:** `Cache_50ConcurrentMisses_HitSourceOnce`. **Observed:** 50 concurrent reads → 50 source calls. **Covering:** FS-REL-12-CACHING. Policy: ADR-REL-005.
 
 ### REL-022: AggregateRoot types cannot be cached; one serialization error disables every cached read
+- **Evidence:** test. `tests/Dsr.Architecture.Infrastructure.Caching.Tests/Conformance/CachingReproTests.cs`
 - **Severity:** CRITICAL. **Status:** REPRODUCES (EXECUTED + STATIC)
 - **Code:**
   - `Domain/Aggregates/AggregateRoot.cs` exposes the public `Validator`.
@@ -340,6 +372,7 @@ Seed findings verified FIXED (EXECUTED):
 - **Covering:** FS-REL-12-CACHING; ADR-REL-004 (serialization boundary; §R.6 rule under review), ADR-REL-005.
 
 ### REL-023: Redis unavailable: reads fail closed and stay failed after recovery
+- **Evidence:** test. `tests/Dsr.Architecture.Infrastructure.Caching.Tests/Conformance/CachingReproTests.cs`
 - **Severity:** HIGH. **Status:** REPRODUCES (EXECUTED + STATIC)
 - **Code:**
   - `RedisCacheService.cs:79` (no try).
@@ -353,6 +386,7 @@ Seed findings verified FIXED (EXECUTED):
 - **Covering:** FS-REL-12-CACHING, ADR-REL-005.
 
 ### REL-024: Pattern invalidation does not reach other instances
+- **Evidence:** test. `tests/Dsr.Architecture.Infrastructure.Caching.Tests/Conformance/CachingReproTests.cs`
 - **Severity:** HIGH. **Status:** REPRODUCES (EXECUTED + STATIC)
 - **Code:**
   - `RedisCacheService.cs:161-180` (local version bump only).
@@ -364,6 +398,7 @@ Seed findings verified FIXED (EXECUTED):
 - **Covering:** FS-REL-12-CACHING.
 
 ### REL-025: Kafka consume loop dies on every framework-produced message, silently
+- **Evidence:** test. `tests/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka.Tests/KafkaReproTests.cs`
 - **Component:** EDA.Providers.Kafka. **Severity:** CRITICAL. **Status:** REPRODUCES (EXECUTED + STATIC)
 - **Code:**
   - `Serialization/KafkaMessageMapper.cs:260-268`: `DateTimeStyles.RoundtripKind | DateTimeStyles.AssumeUniversal` throws `ArgumentException`.
@@ -378,12 +413,14 @@ Seed findings verified FIXED (EXECUTED):
 - **Covering:** FS-QGS-B (unit tests only). New: FS-REL-10-KAFKA, ADR-REL-003.
 
 ### REL-026: Kafka pins keyless messages to one partition
+- **Evidence:** test. `tests/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka.Tests/KafkaReproTests.cs`
 - **Severity:** MEDIUM. **Status:** REPRODUCES (EXECUTED + STATIC)
 - **Code:** `KafkaMessageMapper.cs:33` (`?? Array.Empty<byte>()` turns a null key into an empty key); `KafkaPartitionStrategy.cs:23-34`.
 - **Repro:** `Kafka_KeylessEvents_SpreadAcrossPartitions`. **Observed:** 1,000 events over 6 partitions → `[0,0,0,1000,0,0]`. **Covering:** FS-REL-10-KAFKA.
 
 ### REL-027: EF outbox has no claiming; concurrent dispatchers double-publish on PostgreSQL
-- **Component:** EDA.Outbox.EntityFramework. **Severity:** HIGH. **Status:** REPRODUCES on PostgreSQL (EXECUTED + STATIC). SQL Server: no duplicates under the tested load (EXECUTED).
+- **Evidence:** test. `tests/Dsr.Architecture.Conformance.Eda.Tests/Outbox/OutboxInboxReproTests.cs`
+- **Component:** EDA.Outbox.EntityFramework. **Severity:** HIGH. **Status:** REPRODUCES on PostgreSQL (EXECUTED + STATIC). SQL Server: not reproduced under the tested load; not asserted (no test).
 - **Code:**
   - `EfOutboxStore.cs:92-159`: plain SELECT (`:108-119`), no `FOR UPDATE SKIP LOCKED`, no owner column, per-row SaveChanges (`:131`).
   - The `RowVersion` `byte[]` with `IsRowVersion` (`OutboxMessageConfiguration.cs:32`) is not generated by Npgsql.
@@ -391,9 +428,11 @@ Seed findings verified FIXED (EXECUTED):
 - **Repro:** `H/Harness.Eda/OutboxInboxReproTests.cs::Outbox_TwoDispatchers_NoMessageOwnedByBoth(*)`.
 - **Observed:** PostgreSQL: 1,000 distinct messages, **all 1,000 published twice** (2,000 publish calls). SQL Server: 1,000/0 duplicates.
 - **Residual (STATIC):** SQL Server can still duplicate after lease expiry (30 s, sequential batch) or after a failed MarkSent (`OutboxDispatcher.cs:136-141`).
+- **SQL Server:** not reproduced under the tested load; not asserted (no test). The quarantined repro keeps the PostgreSQL case only (maintainer decision, remediation 1). See ResidualRisks.md.
 - **Covering:** New: FS-REL-09-OUTBOX, ADR-REL-001.
 
 ### REL-028: Outbox retry budget is sized for consumers, not outages
+- **Evidence:** test. `tests/Dsr.Architecture.Conformance.Eda.Tests/Outbox/OutboxInboxReproTests.cs`
 - **Severity:** HIGH. **Status:** REPRODUCES (EXECUTED + STATIC)
 - **Code:**
   - `Dispatch/OutboxDispatcher.cs:63,147` uses `IConsumerRetryPolicy`.
@@ -402,6 +441,7 @@ Seed findings verified FIXED (EXECUTED):
 - **Repro:** `Outbox_BrokerOutage_DoesNotDeadLetterWithinSeconds`. **Observed:** DeadLetter after 5 attempts within **8.1 s** (default PollInterval 2 s). **Covering:** FS-REL-09-OUTBOX, ADR-REL-001.
 
 ### REL-029: Inbox records a message as processed before the handler succeeds
+- **Evidence:** test. `tests/Dsr.Architecture.Conformance.Eda.Tests/Outbox/OutboxInboxReproTests.cs`
 - **Component:** Infrastructure.EDA (pipeline). **Severity:** CRITICAL (message loss on retry). **Status:** REPRODUCES (EXECUTED + STATIC)
 - **Code:** `Pipeline/Middleware/InboxIdempotencyMiddleware.cs:32-34`: `TryRecordProcessedAsync` runs before `next` (`:54`), with no compensation. `IInboxStore` (`EDA.Abstractions/Inbox/IInboxStore.cs:10-20`) has no release member.
 - **Repro:** `Inbox_FailedHandler_IsNotRecordedAsProcessed` (InMemory transport, consumer-supplied store, handler fails with `Unavailable`).
@@ -409,10 +449,12 @@ Seed findings verified FIXED (EXECUTED):
 - **Covering:** New: FS-REL-11-INBOX, ADR-REL-002 (contract change).
 
 ### REL-030: InMemory transport does not honor Retry/DeadLetter dispositions
+- **Evidence:** test. `tests/Dsr.Architecture.Conformance.Eda.Tests/Outbox/OutboxInboxReproTests.cs`
 - **Severity:** MEDIUM. **Status:** REPRODUCES (EXECUTED + STATIC). **Code:** `EDA.InMemory/InMemoryConsumerHost.cs:149-161,169-172`.
 - **Repro:** `InMemory_RetryDisposition_Redelivers`. **Observed:** a Warning log, 1 invocation in 15 s, then the message is dropped. **Covering:** FS-REL-11-INBOX.
 
 ### REL-031: NATS transport host cannot start
+- **Evidence:** test. `tests/Dsr.Architecture.Conformance.Eda.Tests/Nats/NatsReproTests.cs`
 - **Component:** EDA.Providers.NATS. **Severity:** CRITICAL. **Status:** REPRODUCES (EXECUTED + STATIC)
 - **Code:**
   - `Configuration/NatsTransportBuilder.cs:90-97,244-254,282-296`: the factories require `ConsumerDelegate`, which is never registered.
@@ -426,6 +468,7 @@ Seed findings verified FIXED (EXECUTED):
 - **Covering:** FS-NATS-CLOSE (fixtures only; does not cover). New: FS-REL-13-NATS.
 
 ### REL-032: Kafka commits past a failed message when the DLQ is unreachable
+- **Evidence:** non-test. CANNOT RUN: REL-025 kills the consume loop first; the repro is planned in FS-REL-10-KAFKA, so no repo test exists yet.
 - **Severity:** HIGH. **Status:** CANNOT RUN (REL-025 kills the loop before any disposition); STATIC
 - **Code:**
   - `KafkaConsumerHost.cs:364-380`: no `Seek` after a DLQ failure; later offsets are stored and committed (`:386-403`, periodic `:215`).
@@ -434,6 +477,7 @@ Seed findings verified FIXED (EXECUTED):
 - **Covering:** FS-REL-10-KAFKA, ADR-REL-003.
 
 ### REL-033: Kafka retry is unbounded; pre-disposition failures skip messages
+- **Evidence:** non-test. STATIC: code reading only; no executed repro exists in the repo.
 - **Severity:** HIGH. **Status:** STATIC
 - **Code:**
   - `KafkaConsumerHost.cs:301-306,344-362`: Critical → Retry → Seek with no attempt cap.
@@ -442,6 +486,7 @@ Seed findings verified FIXED (EXECUTED):
 - **Covering:** FS-REL-10-KAFKA.
 
 ### REL-034: Hosted EDA loops fail unobservably
+- **Evidence:** non-test. STATIC: code reading only; no executed repro exists in the repo.
 - **Severity:** HIGH. **Status:** STATIC
 - **Code:**
   - NATS init-only `NullLogger` properties never set (`NatsStartupHostedService.cs:69-70`, `NatsStartupOrchestrator.cs:44-45`, `NatsInfrastructureDiscoverer.cs:42-43`, `NatsConnectionManager.cs:45`, `JetStreamSubscriptionHost.cs:79`, `NatsCoreSubscriptionHost.cs:72`).
@@ -450,6 +495,7 @@ Seed findings verified FIXED (EXECUTED):
 - **Covering:** FS-REL-13-NATS, FS-REL-14-OPERATIONAL.
 
 ### REL-035: Outbox dispatcher swallows and loops; poisoned rows re-leased forever
+- **Evidence:** non-test. STATIC: code reading only; no executed repro exists in the repo.
 - **Severity:** MEDIUM. **Status:** STATIC
 - **Code:**
   - `Dispatch/OutboxDispatcher.cs:39-42` (catch-all, no backoff, no health), `:69-74`, `:136-141`, and `:152-154,164-166` (discarded outcomes).
@@ -458,20 +504,24 @@ Seed findings verified FIXED (EXECUTED):
 - **Covering:** FS-REL-09-OUTBOX.
 
 ### REL-036: EDA composition traps
-- **Severity:** MEDIUM. **Status:** REPRODUCES (EXECUTED, partial) + STATIC
+- **Evidence:** test. `tests/Dsr.Architecture.Conformance.Eda.Tests/Composition/EdaCompositionReproTests.cs`
+- **Severity:** MEDIUM. **Status:** REPRODUCES (EXECUTED)
 - **Findings:**
   - No `IEventContextAccessor` implementation ships (EXECUTED: the harness must supply one). `IEventBus` requires it (`EdaServiceCollectionExtensions.cs:106`).
   - R1 runs inside `AddEda`, so `AddEfOutboxStore<T>()` must precede it. The error text names a nonexistent `b.AddEfOutboxStore` (EXECUTED; `EdaCompositionValidator.cs:55-60`). `EfOutboxStore` is internal.
   - The Kafka options validator discards its message (`KafkaTransportBuilder.cs:33`, `out _`), so the only text is "Kafka options invalid" (EXECUTED).
   - Two `OutboxDispatcherOptions` types (EDA and Mongo, STATIC).
+- **Repo repro scope:** `Eda_AddEda_WithoutConsumerContextAccessor_ResolvesEventBus` (real container, ValidateOnBuild and ValidateScopes, no consumer mapped) fails with the missing `IEventContextAccessor` named. The other findings above were EXECUTED in the Phase A harness or are STATIC; the repo has no test for them.
 - **Covering:** FS-REL-02-COMPOSITION.
 
 ### REL-037: Application pipeline cannot be composed from framework registrations
-- **Severity:** HIGH. **Status:** STATIC
+- **Evidence:** test. `tests/Dsr.Architecture.Persistence.Conformance.Tests/Composition/ApplicationPipelineCompositionReproTests.cs`
+- **Severity:** HIGH. **Status:** REPRODUCES (EXECUTED, registration-level; container level masked by REL-001)
 - **Code:**
   - `TransactionBehavior.cs:20-24` needs `ITransactionalUnitOfWork`, which no provider registers.
   - `DomainEventDispatchBehavior.cs:15-19` and `IdempotencyBehavior.cs:22-26` need services with no implementation in `src/`.
   - `TransactionBehavior.cs:86-97` maps every non-conflict persistence error to `CriticalUnknown`, losing the translated category.
+- **Repo repro (registration-level):** `Application_AddDsrApplication_WithProvider_RegistersTransactionalUnitOfWork` (EF, Mongo, Dapper) inspects the `IServiceCollection` produced by the public extensions without building it, and fails with `ITransactionalUnitOfWork` missing. Every validated container build fails first on REL-001, so the container-level repro is an FS-REL-02 Expected Interim Failure. Maintainer-accepted deviation (2026-11-30). The `DomainEventDispatchBehavior`/`IdempotencyBehavior` and `CriticalUnknown` findings above remain STATIC.
 - **Published Application 1.0.5 (EXECUTED 2026-11-30, `H/Harness.PublishedApplication/PublishedApplicationTests.cs`, nuget.org-only cache):**
   - Entry point is `AddApplicationServices(IServiceCollection[, Action<ApplicationPipelineOptions>])`, not `AddDsrApplication`.
     `ApplicationPipelineOptions.UseTransaction`/`UseIdempotency` (and the other `Use*` flags) default to `true`.
@@ -487,12 +537,17 @@ Seed findings verified FIXED (EXECUTED):
 - **Covering:** FS-REL-02-COMPOSITION (registration); FS-REL-05-ERROR-TRANSLATION (category loss).
 
 ### REL-038: `AddCachedReadRepository` cannot decorate any provider registration
-- **Severity:** HIGH. **Status:** STATIC. **Code:** `Caching/DependencyInjection.cs:174` looks for a **closed** descriptor, while providers register open generics, so it throws at registration. **Covering:** FS-REL-02-COMPOSITION, FS-REL-12-CACHING.
+- **Evidence:** test. `tests/Dsr.Architecture.Persistence.Conformance.Tests/Composition/CachedRepositoryCompositionReproTests.cs`
+- **Severity:** HIGH. **Status:** REPRODUCES (EXECUTED). **Code:** `Caching/DependencyInjection.cs:174` looks for a **closed** descriptor, while providers register open generics, so it throws at registration.
+- **Repro:** `Caching_AddCachedReadRepository_OverProviderRegistration_Registers` (EF, Mongo, Dapper) fails at registration with "No IReadRepository<Guid, Order> is registered". `WithCaching` does not exist in `src/`, so only `AddCachedReadRepository` is exercised.
+- **Covering:** FS-REL-02-COMPOSITION, FS-REL-12-CACHING.
 
 ### REL-039: Cache decorator caches inner failures as successful values
+- **Evidence:** non-test. STATIC: code reading only; no executed repro exists in the repo.
 - **Severity:** HIGH. **Status:** STATIC. **Code:** `CachedReadRepositoryDecorator.cs:205,230,255` (`innerResult.IsSuccess ? Value : 0/default/false`, then cached as Success). **Covering:** FS-REL-12-CACHING.
 
 ### REL-040: Synchronous I/O in async paths
+- **Evidence:** non-test. STATIC: code reading only; the EF read case is executed under REL-002.
 - **Severity:** MEDIUM. **Status:** STATIC (the EF read case is EXECUTED as REL-002)
 - **Code:**
   - Dapper `DapperWriteRepository.cs:55` (`Connection.Open()`), `DapperDbContext.cs:44,55` (sync Open/BeginTransaction/Commit/Rollback), `UnitOfWork.cs:41-44,70-76`.
@@ -501,22 +556,29 @@ Seed findings verified FIXED (EXECUTED):
 - **Covering:** FS-REL-14-OPERATIONAL, ADR-REL-011.
 
 ### REL-041: EF multi-context composition is unusable
-- **Severity:** HIGH. **Status:** STATIC
+- **Evidence:** test. `tests/Dsr.Architecture.Persistence.Conformance.Tests/Composition/EfMultiContextCompositionReproTests.cs`; executed part is registration-level only
+- **Severity:** HIGH. **Status:** REPRODUCES (EXECUTED, registration-level; container level masked by REL-001)
 - **Code:**
   - `IDbContextAccessor` is never registered (`ScopedDbContextAccessor.cs:10` exists).
   - `AddTrackedDbContext` (`:234`) and `MultiContextUnitOfWork` (`MultiContextUnitOfWork.cs:13`) depend on it.
   - EF repositories have two equal-length constructors (`EFRepository.cs:20,30`; `ReadEFRepository.cs:25,35`; `WriteEFRepository.cs:21,28`), which is ambiguous when both UoW kinds are registered.
+- **Repro:** `EF_AddTrackedDbContext_AddMultiContextUnitOfWork_RegistersDbContextAccessor` is registration-level (descriptors only; container level masked by REL-001) and fails with `IDbContextAccessor` missing. Maintainer-accepted deviation (2026-11-30).
+- **STATIC (not written):** the ambiguous EF repository constructors. FS-REL-02 adds executed repros in its Expected Interim Failures once REL-001 is fixed.
 - README claims atomicity across contexts (`EF/README.md:33`). **Covering:** FS-REL-02-COMPOSITION.
 
 ### REL-042: Mongo outbox composition is broken
-- **Severity:** HIGH. **Status:** STATIC
+- **Evidence:** test. `tests/Dsr.Architecture.Persistence.Conformance.Tests/Composition/MongoOutboxCompositionReproTests.cs`
+- **Severity:** HIGH. **Status:** REPRODUCES (EXECUTED, registration-level; container level masked by REL-001)
 - **Code:**
   - `AddMongoPersistenceWithOutbox` (`Mongo/DependencyInjection.cs:141`) registers the singleton hosted `IndexInitializer<TContext>`, which takes the scoped `TContext` (`Indexing/IndexInitializer.cs:40`).
   - `IOutboxMessageHandler` has no implementation (`Outbox/OutboxDispatcher.cs:59,156`).
   - Index creation failure is log-only (`IndexInitializer.cs:122-127`).
+- **Repro:** `Mongo_AddMongoPersistenceWithOutbox_RegistersOutboxMessageHandler` is registration-level (descriptors only; container level masked by REL-001) and fails with `IOutboxMessageHandler` missing. Maintainer-accepted deviation (2026-11-30).
+- **STATIC (not written):** the captive `IndexInitializer` under ValidateScopes and the log-only index failure. FS-REL-02 adds executed repros in its Expected Interim Failures once REL-001 is fixed.
 - **Covering:** FS-REL-02-COMPOSITION (registration parts, ADR-REL-013); ADR-REL-011 (index-creation failure visibility). Was FS-REL-08-MONGO-UOW; reassigned 2026-11-30 to match WorkPackages.md WP-02.
 
 ### REL-043: Packaging integrity
+- **Evidence:** non-test. Packaging defect executed in the external Phase A harness against nuget.org packages; it cannot run as a repo test, so no `KnownDefect` test exists.
 - **Component:** release. **Severity:** HIGH. **Status:** REPRODUCES (EXECUTED)
 - **Observed:**
   - (a) `~/.nuget/packages` holds a locally packed `Persistence.EntityFramework 1.0.5` that depends on `Dsr.Architecture.Result 1.0.0`, which is absent from nuget.org. The nuget.org 1.0.5 does not depend on it. This is the preflight CONFLICT class (7 packages).
@@ -524,6 +586,7 @@ Seed findings verified FIXED (EXECUTED):
 - **Published impact:** YES. **Covering:** FS-RELEASE-SAFETY (preflight detects CONFLICT). New: FS-REL-16-RELEASE-2-0, ADR-REL-012.
 
 ### REL-044: Caching provider selection and L1 are not wired
+- **Evidence:** non-test. STATIC: code reading only; no executed repro exists in the repo.
 - **Severity:** HIGH (advertised capability inert). **Status:** STATIC
 - **Code:**
   - `Caching/DependencyInjection.cs:61` always registers Redis.
@@ -532,6 +595,7 @@ Seed findings verified FIXED (EXECUTED):
 - README claims multi-layer L1+L2 (`Caching/README.md:9`, `README.md:115,144`). **Covering:** FS-REL-12-CACHING.
 
 ### REL-045: Resilience is inert or divergent across providers
+- **Evidence:** non-test. STATIC: code reading only; no executed repro exists in the repo.
 - **Severity:** MEDIUM. **Status:** STATIC (= UNIFICATION-002)
 - **Code:**
   - `AddQueryResiliency` decorates `ISpecificationEvaluator` (`EF DependencyInjection.cs:275-290`), which the default `AutoCompiledSpecificationExecutor` never calls.
@@ -539,6 +603,7 @@ Seed findings verified FIXED (EXECUTED):
 - **Covering:** FS-REL-14-OPERATIONAL.
 
 ### REL-046: `default(Outcome<T>)` is a failure without errors
+- **Evidence:** non-test. Observed only as `Failure(Errors=null)` inside the REL-022/023 repros; there is no dedicated `KnownDefect=REL-046` test.
 - **Component:** Result (+ every caller that returns `default`). **Severity:** HIGH. **Status:** REPRODUCES (EXECUTED as the observable `Failure(Errors=null)` in REL-022/023) + STATIC
 - **Code:**
   - `Result/Outcome.cs:13-29`: a `readonly record struct`; `default` has `Errors == null`.
@@ -547,6 +612,7 @@ Seed findings verified FIXED (EXECUTED):
 - **Covering:** FS-CONF-D (OutcomeV2InvariantsTests I1, never written; that part is re-homed). New: FS-REL-15-FAILURE-VISIBILITY (WorkPackages.md).
 
 ### REL-047: Shared `HttpClient` overloads leak per-call headers into later calls
+- **Evidence:** non-test. STATIC: code and metadata reading only; the planned repro is not written.
 - **Component:** Utilities (`WebUtilities`). **Severity:** HIGH (security: cross-call credential/header leakage). **Status:** STATIC
 - **Source:** finding of open PR #4 (`devin/*`, 2026-04-20), not fixed on `main`.
 - **Code:** `Utilities/WebUtilities.cs:96` and `:132` (`ConectAsync<T>` / `ConectAsync` taking `HttpClient client`) call
@@ -566,6 +632,7 @@ Seed findings verified FIXED (EXECUTED):
 - **Covering:** none today. Proposed: **WP-18 FS-REL-18-UTILITIES-HTTP** (WorkPackages.md §2).
 
 ### REL-048: Base-address `ConectAsync` overloads create an `HttpClient` per call
+- **Evidence:** non-test. STATIC: code and metadata reading only; the planned repro is not written.
 - **Component:** Utilities (`WebUtilities`). **Severity:** MEDIUM (availability under load). **Status:** STATIC
 - **Source:** finding of open PR #1 (2026-04-16), not on `main` (PR #1 marked the overloads `[Obsolete]`; `main` has no attribute on them).
 - **Code:** `Utilities/WebUtilities.cs:22` and `:59` do `using var client = new HttpClient { BaseAddress = … }` per call (`:25`, `:61`);
@@ -580,6 +647,7 @@ Seed findings verified FIXED (EXECUTED):
 - **Covering:** proposed WP-18.
 
 ### REL-049: Exceptions written to `Console` or swallowed through `Debug.WriteLine`
+- **Evidence:** non-test. STATIC: code and metadata reading only; no repro is written.
 - **Component:** TryCatch, Utilities. **Severity:** MEDIUM (diagnosability, possible sensitive-data exposure, silent partial results).
   **Status:** STATIC
 - **Source:** finding of open PR #1, not fixed on `main`. ResidualRisks.md §7 listed the TryCatch part as hygiene residue; it is now
@@ -600,6 +668,7 @@ Seed findings verified FIXED (EXECUTED):
 - **Covering:** proposed WP-18 (TryCatch and Utilities parts). Note: EF and Dapper reference TryCatch 1.0.0 from NuGet (ResidualRisks.md §7).
 
 ### REL-050: EF grouped analytics binds the wrong `Enumerable` aggregation overloads
+- **Evidence:** non-test. STATIC plus an executed reflection check in a scratch app outside the repo; no repo test exists.
 - **Component:** EF provider, analytics (`IAnalyticsSpecification`, obsolete, removal V15). **Severity:** HIGH (grouped Max/Min cannot
   work; grouped Sum/Avg only work for `int` selectors; fails loudly, not silently). **Status:** STATIC, plus an EXECUTED reflection
   check outside the harness.
@@ -623,6 +692,22 @@ Seed findings verified FIXED (EXECUTED):
 - **Existing tests:** none for this builder; PR #2/#3 tests are not on `main`.
 - **Covering:** none today. FS-REL-03-EF-QUERY lists analytics specifications as out of scope, so this is not WP-03. Proposed:
   **WP-19 FS-REL-19-EF-ANALYTICS** (WorkPackages.md §2), after WP-02 so the repro runs through real composition.
+
+### REL-051: `MapConsumer` requires `IInboxStore` even when `UseInboxIdempotency` is false
+- **Component:** Infrastructure.EDA (composition). **Severity:** HIGH. **Status:** REPRODUCES (EXECUTED)
+- **Evidence:** test. `tests/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka.Tests/Composition/EdaInboxCompositionReproTests.cs`
+- **Severity reason:** a documented switch (`UseInboxIdempotency=false`) is ignored and a validated build of an ordinary bus with a mapped consumer
+  fails (a wrong outcome on a primary composition path, not data loss; a consumer-supplied `IInboxStore` is a workaround). It does not reach CRITICAL
+  because the validated build fails loudly and no data is lost.
+- **Source:** found while writing the Kafka Contract control in FS-REL-01a-QUARANTINE (remediation 1, 2026-11-30).
+- **Code:** `EdaBuilder.cs:139` always registers `InboxIdempotencyMiddleware` (scoped) for every mapped consumer. Its constructor requires `IInboxStore`,
+  and the framework ships none.
+- **Repro:** `Eda_MapConsumer_WithInboxIdempotencyDisabled_BuildsUnderValidation` (`KnownDefect=REL-051`): `AddEfOutboxStore`, `AddEda` with
+  `MapConsumer` and `UseInboxIdempotency=false`, Kafka transport, public extensions only, `ValidateOnBuild=true` and `ValidateScopes=true`.
+- **Expected:** the container builds; with `UseInboxIdempotency=false` no inbox store is required.
+- **Observed:** `BuildServiceProvider` throws "Unable to resolve service for type '…IInboxStore' while attempting to activate
+  '…InboxIdempotencyMiddleware'" although `UseInboxIdempotency=false`.
+- **Covering:** TBD (WP-02 registration or WP-11 inbox), to be classified.
 
 ### REL-F01: EF.Tests did not compile (`Ignore<DomainError>` vs `Ignore<Error>`)
 - **Status:** FIXED (EXECUTED: the project builds; 108/108 pass). Fixed in the PR #5 follow-up (dead line removed).

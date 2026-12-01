@@ -53,6 +53,7 @@ jobs:
         run: |
           dotnet test \
             tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests.csproj \
+            --filter "KnownDefect!~REL-" \
             --logger "console;verbosity=normal" \
             --logger "trx;LogFileName=ef.trx" \
             --results-directory test-results/
@@ -63,6 +64,7 @@ jobs:
           dotnet test \
             tests/Dsr.Architecture.Infrastructure.Caching.Tests/Dsr.Architecture.Infrastructure.Caching.Tests.csproj \
             --no-restore \
+            --filter "Category!=Conformance&KnownDefect!~REL-" \
             --logger "console;verbosity=normal" \
             --logger "trx;LogFileName=caching.trx" \
             --results-directory test-results/
@@ -73,6 +75,7 @@ jobs:
           dotnet test \
             tests/Dsr.Architecture.Eda.Tests/Dsr.Architecture.Eda.Tests.csproj \
             --no-restore \
+            --filter "KnownDefect!~REL-" \
             --logger "console;verbosity=normal" \
             --logger "trx;LogFileName=eda.trx" \
             --results-directory test-results/
@@ -83,6 +86,7 @@ jobs:
           dotnet test \
             tests/Dsr.Architecture.Application.Tests/Dsr.Architecture.Application.Tests.csproj \
             --no-restore \
+            --filter "KnownDefect!~REL-" \
             --logger "console;verbosity=normal" \
             --logger "trx;LogFileName=application.trx" \
             --results-directory test-results/
@@ -93,6 +97,7 @@ jobs:
           dotnet test \
             tests/Dsr.Architecture.Api.Tests/Dsr.Architecture.Api.Tests.csproj \
             --no-restore \
+            --filter "KnownDefect!~REL-" \
             --logger "console;verbosity=normal" \
             --logger "trx;LogFileName=api.trx" \
             --results-directory test-results/
@@ -103,6 +108,7 @@ jobs:
           dotnet test \
             tests/Dsr.Architecture.Observability.Tests/Dsr.Architecture.Observability.Tests.csproj \
             --no-restore \
+            --filter "KnownDefect!~REL-" \
             --logger "console;verbosity=normal" \
             --logger "trx;LogFileName=observability.trx" \
             --results-directory test-results/
@@ -113,6 +119,7 @@ jobs:
           dotnet test \
             tests/Dsr.Architecture.Analyzers.Tests/Dsr.Architecture.Analyzers.Tests.csproj \
             --no-restore \
+            --filter "KnownDefect!~REL-" \
             --logger "console;verbosity=normal" \
             --logger "trx;LogFileName=analyzers.trx" \
             --results-directory test-results/
@@ -123,6 +130,7 @@ jobs:
           dotnet test \
             tests/Dsr.Architecture.Samples.Greenfield.Tests/Dsr.Architecture.Samples.Greenfield.Tests.csproj \
             --no-restore \
+            --filter "KnownDefect!~REL-" \
             --logger "console;verbosity=normal" \
             --logger "trx;LogFileName=greenfield.trx" \
             --results-directory test-results/
@@ -133,6 +141,7 @@ jobs:
         run: |
           dotnet test \
             tests/Dsr.Qgs.Tests/Dsr.Qgs.Tests.csproj \
+            --filter "KnownDefect!~REL-" \
             --logger "console;verbosity=normal" \
             --logger "trx;LogFileName=qgs.trx" \
             --results-directory test-results/
@@ -178,6 +187,7 @@ jobs:
           dotnet test \
             tests/Dsr.Architecture.Infrastructure.Persistence.Mongo.Tests/Dsr.Architecture.Infrastructure.Persistence.Mongo.Tests.csproj \
             --no-restore \
+            --filter "KnownDefect!~REL-" \
             --logger "console;verbosity=normal" \
             --logger "trx;LogFileName=mongo.trx" \
             --results-directory test-results/
@@ -195,10 +205,59 @@ jobs:
           dotnet test \
             tests/Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests/Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests.csproj \
             --no-restore \
+            --filter "KnownDefect!~REL-" \
             --logger "console;verbosity=normal" \
             --logger "trx;LogFileName=nats.trx" \
             --results-directory test-results/
           .github/scripts/assert-tests-ran.sh test-results/nats.trx --fail-on-skipped
+
+      # Needs Docker: SQL Server, PostgreSQL and Mongo via Testcontainers. Quarantined repros are excluded.
+      - name: Run Persistence Conformance Tests
+        run: |
+          dotnet test \
+            tests/Dsr.Architecture.Persistence.Conformance.Tests/Dsr.Architecture.Persistence.Conformance.Tests.csproj \
+            --no-restore \
+            --filter "KnownDefect!~REL-" \
+            --logger "console;verbosity=normal" \
+            --logger "trx;LogFileName=persistence-conformance.trx" \
+            --results-directory test-results/
+          .github/scripts/assert-tests-ran.sh test-results/persistence-conformance.trx
+
+      # Needs Docker: PostgreSQL, SQL Server and NATS via Testcontainers.
+      - name: Run EDA Conformance Tests
+        run: |
+          dotnet test \
+            tests/Dsr.Architecture.Conformance.Eda.Tests/Dsr.Architecture.Conformance.Eda.Tests.csproj \
+            --no-restore \
+            --filter "KnownDefect!~REL-" \
+            --logger "console;verbosity=normal" \
+            --logger "trx;LogFileName=eda-conformance.trx" \
+            --results-directory test-results/
+          .github/scripts/assert-tests-ran.sh test-results/eda-conformance.trx
+
+      # Needs Docker: Kafka and PostgreSQL via Testcontainers.
+      - name: Run Kafka Tests
+        run: |
+          dotnet test \
+            tests/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka.Tests/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka.Tests.csproj \
+            --no-restore \
+            --filter "KnownDefect!~REL-" \
+            --logger "console;verbosity=normal" \
+            --logger "trx;LogFileName=kafka.trx" \
+            --results-directory test-results/
+          .github/scripts/assert-tests-ran.sh test-results/kafka.trx
+
+      # Needs Docker: Redis via Testcontainers. Conformance tests are excluded from the Unit Tests step.
+      - name: Run Caching Conformance Tests
+        run: |
+          dotnet test \
+            tests/Dsr.Architecture.Infrastructure.Caching.Tests/Dsr.Architecture.Infrastructure.Caching.Tests.csproj \
+            --no-restore \
+            --filter "Category=Conformance&KnownDefect!~REL-" \
+            --logger "console;verbosity=normal" \
+            --logger "trx;LogFileName=caching-conformance.trx" \
+            --results-directory test-results/
+          .github/scripts/assert-tests-ran.sh test-results/caching-conformance.trx
 
   dependency-direction:
     name: Dependency Direction (Cardinal Rule 1)
@@ -441,3 +500,12 @@ jobs:
 
       - name: Governance docs check (real tree)
         run: python3 .github/scripts/check-governance-docs.py
+
+      - name: Test filter guard self-test
+        run: python3 .github/scripts/check-test-filters.py --self-test
+
+      - name: Test filter guard (real tree)
+        run: python3 .github/scripts/check-test-filters.py
+
+      - name: Known-defects assert script self-test
+        run: .github/scripts/test-assert-known-defects.sh

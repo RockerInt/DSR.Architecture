@@ -1,0 +1,70 @@
+{
+  "cases": [
+    {
+      "name": "single-line step without a filter fails",
+      "file": "ci.yml",
+      "content": "jobs:\n  unit:\n    steps:\n      - name: Test\n        run: dotnet test src/Dsr.Architecture.sln -c Release --no-build\n",
+      "expect": { "exit": 1, "findings": ["has no --filter"] }
+    },
+    {
+      "name": "single-line step with a filter lacking the exclusion fails",
+      "file": "ci.yml",
+      "content": "jobs:\n  unit:\n    steps:\n      - name: Test\n        run: dotnet test src/Dsr.Architecture.sln --filter \"Category=Unit\"\n",
+      "expect": { "exit": 1, "findings": ["lacks KnownDefect!~REL-"] }
+    },
+    {
+      "name": "single-line step with the exclusion passes",
+      "file": "ci.yml",
+      "content": "jobs:\n  unit:\n    steps:\n      - name: Test\n        run: dotnet test src/Dsr.Architecture.sln --filter \"KnownDefect!~REL-\"\n",
+      "expect": { "exit": 0 }
+    },
+    {
+      "name": "multi-line step with a combined filter passes",
+      "file": "ci.yml",
+      "content": "jobs:\n  unit:\n    steps:\n      - name: Test\n        run: |\n          dotnet test tests/A/A.csproj \\\n            --no-build \\\n            --filter \"Category=Conformance&KnownDefect!~REL-\"\n",
+      "expect": { "exit": 0 }
+    },
+    {
+      "name": "multi-line step missing the exclusion fails",
+      "file": "ci.yml",
+      "content": "jobs:\n  unit:\n    steps:\n      - name: Test\n        run: |\n          dotnet test tests/A/A.csproj \\\n            --no-build \\\n            --filter \"Category=Conformance\"\n",
+      "expect": { "exit": 1, "findings": ["lacks KnownDefect!~REL-"] }
+    },
+    {
+      "name": "multi-line step without any filter fails",
+      "file": "ci.yml",
+      "content": "jobs:\n  unit:\n    steps:\n      - name: Test\n        run: |\n          dotnet test tests/A/A.csproj \\\n            --no-build \\\n            --logger trx\n",
+      "expect": { "exit": 1, "findings": ["has no --filter"] }
+    },
+    {
+      "name": "known-defects.yml is exempt",
+      "file": "known-defects.yml",
+      "content": "jobs:\n  quarantined:\n    steps:\n      - name: Run quarantined\n        run: dotnet test tests/A/A.csproj --filter \"KnownDefect~REL-\" --logger trx\n      - name: Run unfiltered\n        run: dotnet test tests/A/A.csproj\n",
+      "expect": { "exit": 0 }
+    },
+    {
+      "name": "non-exempt file selecting KnownDefect~REL- without the bang fails",
+      "file": "ci.yml",
+      "content": "jobs:\n  quarantined:\n    steps:\n      - name: Run quarantined\n        run: dotnet test tests/A/A.csproj --filter \"KnownDefect~REL-\"\n",
+      "expect": { "exit": 1, "findings": ["lacks KnownDefect!~REL-"] }
+    },
+    {
+      "name": "assert-tests-ran probe and echo lines are not test invocations",
+      "file": "ci.yml",
+      "content": "jobs:\n  integration:\n    steps:\n      - name: Test\n        run: |\n          dotnet test tests/A/A.csproj --filter \"KnownDefect!~REL-\"\n          bash .github/scripts/assert-tests-ran.sh tests/A/A.csproj \"dotnet test tests/A/A.csproj\"\n          echo \"dotnet test finished\"\n",
+      "expect": { "exit": 0 }
+    },
+    {
+      "name": "commented dotnet test line is ignored",
+      "file": "ci.yml",
+      "content": "jobs:\n  unit:\n    steps:\n      - name: Test\n        run: |\n          # dotnet test tests/A/A.csproj --filter \"Category=Unit\"\n          dotnet test tests/A/A.csproj --filter \"KnownDefect!~REL-\"\n",
+      "expect": { "exit": 0 }
+    },
+    {
+      "name": "two invocations chained with && are both checked",
+      "file": "ci.yml",
+      "content": "jobs:\n  unit:\n    steps:\n      - name: Test\n        run: dotnet build && dotnet test tests/A/A.csproj --filter \"Category=Unit\"\n",
+      "expect": { "exit": 1, "findings": ["lacks KnownDefect!~REL-"] }
+    }
+  ]
+}
