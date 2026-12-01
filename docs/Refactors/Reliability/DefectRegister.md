@@ -707,7 +707,18 @@ Seed findings verified FIXED (EXECUTED):
 - **Expected:** the container builds; with `UseInboxIdempotency=false` no inbox store is required.
 - **Observed:** `BuildServiceProvider` throws "Unable to resolve service for type '…IInboxStore' while attempting to activate
   '…InboxIdempotencyMiddleware'" although `UseInboxIdempotency=false`.
-- **Covering:** TBD (WP-02 registration or WP-11 inbox), to be classified.
+- **Covering:** WP-02 (FS-REL-02-COMPOSITION), L1 defect fix under CLAUDE.md §R.2 (classified 2026-12-01). Code evidence: the
+  middleware is `internal sealed class InboxIdempotencyMiddleware(IInboxStore)` (`Pipeline/Middleware/InboxIdempotencyMiddleware.cs:17`),
+  registered by `Services.TryAddScoped<InboxIdempotencyMiddleware>()` (`EdaBuilder.cs:139`) and resolved only when
+  `UseInboxIdempotency` is on (`ConsumerPipelineFactory.cs:88-91`, shape at `:118`). The documented contract already says the store
+  is required only when the option is on: `EdaCompositionValidator` R3 (`EdaCompositionValidator.cs:35`, check at `:85`) and its error
+  text tells consumers to "disable the middleware via b.ConfigureConsumerPipeline(o => o.UseInboxIdempotency = false)" (`:91`).
+  The fix (make the internal registration not require `IInboxStore` when the option is off, e.g. a factory registration or
+  registration after the options are final, since `ConfigureConsumerPipeline` may run after `MapConsumer`) changes no public
+  signature, no public registration extension and no documented behavior: the only observable change is wrong (validated build
+  fails with the option off) to correct (it builds). With the option on and no store, the build still fails. Not WP-11: ADR-REL-002
+  changes the `IInboxStore` contract (state machine, reference store), which this defect does not need; waiting for WP-11 (after
+  WP-09) would leave every validated consumer build blocked. Not ADR-covered: no contract change. Not in a published package.
 
 ### REL-F01: EF.Tests did not compile (`Ignore<DomainError>` vs `Ignore<Error>`)
 - **Status:** FIXED (EXECUTED: the project builds; 108/108 pass). Fixed in the PR #5 follow-up (dead line removed).

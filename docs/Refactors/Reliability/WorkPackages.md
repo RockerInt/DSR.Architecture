@@ -86,7 +86,7 @@ Legend:
 |---|---|---|---|---|---|---|
 | WP-01a | FS-REL-01a-QUARANTINE | Quarantine mechanism, known-defects job and assert script, CI filters and guard, import of the 50 non-published harness repros and 4 controls, new repros for REL-036/037/038/041/042 (ADR-REL-013 prerequisites), register Evidence column, test projects (Persistence.Conformance, Conformance.Eda, Kafka, Caching/Conformance), Dapper test traceability | H4 | none (quarantines all); resolves the QGS `NO_TEST_PROJECT` suppressions (2027-02-28) | none (ctx.py filter committed, `a350a29`) | no |
 | WP-01b | FS-REL-01b-CONTRACTS | Abstract contract suites and fixtures per provider × dialect (§1.1), FF-REL-01, restored provider-parity job (from FS-CONF-D) | H4 | none | WP-01a | no |
-| WP-02 | FS-REL-02-COMPOSITION | Registration extensions EF/Mongo/Dapper/Caching/EDA/NATS; `ValidationMode`; `IDbContextAccessor`; `ITransactionalUnitOfWork` registration; Mongo outbox composition | H3 | REL-001, 010, 031 (DI part), 036, 037 (registration), 038, 041, 042 | WP-01a (open); **ADR-REL-013** (accepted 2026-11-30: satisfied) | **yes (breaking)** |
+| WP-02 | FS-REL-02-COMPOSITION | Registration extensions EF/Mongo/Dapper/Caching/EDA/NATS; `ValidationMode`; `IDbContextAccessor`; `ITransactionalUnitOfWork` registration; Mongo outbox composition | H3 | REL-001, 010, 031 (DI part), 036, 037 (registration), 038, 041, 042, 051 | WP-01a (merged at `ee19917`); **ADR-REL-013** (accepted 2026-11-30: satisfied) | **yes (breaking)** |
 | WP-03 | FS-REL-03-EF-QUERY | EF compiled-query factory, fingerprint visitor, key generator, canary executor | H1 (EF), async purity | REL-002, 003, 004 (EF), 005, 011 | WP-01a, WP-01b, WP-02 | no (defect fix) |
 | WP-04 | FS-REL-04-DAPPER-TRANSLATION | `SqlExpressionVisitor`, `SqlBuilder`, Dapper Count/Any | H1 (Dapper) | REL-004 (Dapper), 015, 016 | WP-01a, WP-01b, WP-02; **ADR-REL-006** | behavior only |
 | WP-15 | FS-REL-15-FAILURE-VISIBILITY | `Outcome` default-instance invariant; policies never return `default`; Outcome invariant tests I1/I2/I9 (from FS-CONF-D) | H6 | REL-046 | WP-01a, WP-01b | behavior only |
@@ -106,7 +106,8 @@ Legend:
 | WP-16 | FS-REL-16-RELEASE-2-0 | 2.0 version plan, preflight CONFLICT bumps, deprecation messages, release notes; no publishing | — | REL-043 | all; **ADR-REL-012**; §R.7 satisfied | n/a |
 
 **WP-02 classification (2026-11-30, ADR-REL-013 revision):** L1 defect fixes inside WP-02 (no public-surface change):
-REL-010, REL-031 (DI part), REL-036 (R1 error text, Kafka validation message). Contract changes decided by ADR-REL-013:
+REL-010, REL-031 (DI part), REL-036 (R1 error text, Kafka validation message), REL-051 (`InboxIdempotencyMiddleware`
+registration with `UseInboxIdempotency=false`; added 2026-12-01, evidence in DefectRegister.md). Contract changes decided by ADR-REL-013:
 REL-001, 038, 041 (registration), 036 (default `IEventContextAccessor`, Mongo `OutboxDispatcherOptions` rename), 037
 (registration), 042 (captive `IndexInitializer`, `IOutboxMessageHandler`). Outside WP-02's ADR: REL-041 atomicity claim
 (ADR-REL-007), REL-042 index-failure visibility (ADR-REL-011), REL-037 category loss (ADR-REL-008).
