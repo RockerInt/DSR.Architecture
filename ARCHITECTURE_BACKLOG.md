@@ -259,6 +259,18 @@ target version, and status.
   version, then remove the direct SSH.NET 2026.0.0 references added by FS-QGS-A.
 - **Status:** Open
 
+### TESTING-DEPS-002: Unify Npgsql across Dapper and EF PostgreSQL
+- **Priority:** High
+- **Category:** Test dependencies / provider packages
+- **Finding:** `src/Dsr.Architecture.Infrastructure.Persistence.Dapper` pins Npgsql 9.0.0, while
+  `Npgsql.EntityFrameworkCore.PostgreSQL` 10.0.0 (EF PostgreSQL) brings Npgsql 10. One test project cannot run
+  both providers on PostgreSQL. FS-REL-01a-QUARANTINE therefore puts the 2 EF-PostgreSQL translation repros
+  (REL-008/009) in `Conformance.Eda.Tests` instead of `Persistence.Conformance.Tests` (its `constraints.npgsql`).
+- **Next step:** a src change in its own FeatureSpec that unifies the Npgsql version (package-version change in
+  a provider; ApiCompat and release notes as required). Once unified, the 2 EF-PostgreSQL repros move back to
+  `Persistence.Conformance.Tests`, keeping their traits. Prerequisite of FS-REL-01b-CONTRACTS.
+- **Status:** Open
+
 ### TESTING-GOVERNANCE-003: FF-T01 scans by folder path, not by type role
 - **Priority:** Low
 - **Category:** Test governance (K.2.3)
