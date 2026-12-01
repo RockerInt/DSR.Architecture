@@ -569,3 +569,49 @@ None.
 14. Gate 5: PASS — READY — PASS: no regressions vs baseline
 15. [done] stage_changed — advance
 <!-- /run:exec-76e0c467-15b7-4da2-ad24-0a7f67364bf1 -->
+
+---
+
+<!-- run:exec-13f2faa8-2f0b-489f-aac3-002e4147f20a -->
+## Run feat-8b46a81fa82a — QGS baseline ratchet compares like-for-like: files entering the scored set do not block the refresh
+
+- feature: QGS baseline ratchet compares like-for-like: files entering the scored set do not block the refresh (feat-8b46a81fa82a)
+- executionId: exec-13f2faa8-2f0b-489f-aac3-002e4147f20a
+- final stage: done
+
+### Events
+
+1. [macro] context_initialized
+2. [macro_refinement] stage_changed — macro plan v1 recorded
+3. [macro_refinement] macro_plan_recorded
+4. [macro_refinement] gate1_delegated — max 3 reviewer iterations
+5. Gate 1: HALT — delegated macro-approver ESCALATE: change level L2 (anti-drift semantics + sidecar contract), self-grading under pipeline exception; 4 open points
+6. [macro_refinement] gate1_delegation_revoked
+7. [macro_refinement] macro_plan_recorded
+8. Gate 1: HALT — Macro Plan v2 (maintainer feedback applied); awaiting maintainer's manual APPROVED MACRO PLAN
+9. Gate 1: PASS — literal APPROVED MACRO PLAN received
+10. [micro] stage_changed — Gate 1 passed
+11. [micro] micro_plan_recorded
+12. Gate 2: PASS — 9 rows sorted, 8 columns, test_file per §3, modules Dsr.Qgs/Dsr.Qgs.Tests within Macro §2, single step
+13. Gate 3: PASS — all rows NONE with justification bullet (IEG scores src/ only)
+14. [implementation] stage_changed — advance
+15. [micro] stage_changed — advance
+16. [micro] micro_plan_recorded
+17. Gate 2: PASS — remediation 1: 10 rows sorted, 8 columns, test_file per §3, every remediation item mapped, single step, modules within Macro §2
+18. Gate 3: PASS — all rows NONE with justification bullet
+19. [implementation] stage_changed — advance
+20. [implementation] step_completed
+21. [governance] stage_changed — advance
+22. Gate 4: PASS — APPROVE
+23. Gate 5: HALT — NEEDS_REMEDIATION — test tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests.csproj failed (exit 1)
+24. [micro] stage_changed — advance
+25. [micro] micro_plan_recorded
+26. Gate 2: PASS — remediation 2: 10 rows, FF-T01 item mapped to TestData.cs row, single step
+27. Gate 3: PASS — all rows NONE with justification bullet
+28. [implementation] stage_changed — advance
+29. [implementation] step_completed
+30. [governance] stage_changed — advance
+31. Gate 4: PASS — APPROVE
+32. Gate 5: PASS — READY — PASS: no regressions vs baseline
+33. [done] stage_changed — advance
+<!-- /run:exec-13f2faa8-2f0b-489f-aac3-002e4147f20a -->

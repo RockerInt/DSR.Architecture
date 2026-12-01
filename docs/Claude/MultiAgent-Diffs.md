@@ -534,3 +534,14 @@ Run `feat-4035c34fc41e` (Micro Plan v1, single step).
 - `.github/workflows/ci.yml` (modify): step 'Pre-pull Testcontainers images' in 'Integration Tests (Testcontainers)' after 'Restore & Build', before the unchanged 'Pre-pull NATS test image'; steps 'Container image guard self-test' and 'Container image guard (real tree)' in 'Governance docs check'. No job added, renamed or removed; no filter changed.
 - `.github/workflows/known-defects.yml` (modify): 'Pre-pull Testcontainers images' step; per project: expected-controls listing, controls run, `--controls-gate`; on gate failure `::error::environment broken: quarantined failures are not evidence (<project>)`, repros skipped, step exits 1 at the end; otherwise per-REL repros. 'Assert known-defects verdict' runs with `if: ${{ !cancelled() }}`. Job name unchanged.
 <!-- /run:exec-76e0c467-15b7-4da2-ad24-0a7f67364bf1 -->
+
+<!-- run:exec-13f2faa8-2f0b-489f-aac3-002e4147f20a -->
+## Run FS-QGS-RATCHET — Implementer Summaries
+
+Run `feat-8b46a81fa82a` (Micro Plan v3 after two remediation loops; written under the maintainer's pipeline exception for `tools/Dsr.Qgs`). Final state, single step.
+
+### Step 1 — like-for-like ratchet (v1), invariant culture (remediation 1), FF-T01 visibility (remediation 2)
+- `tools/Dsr.Qgs/Core/BaselineMeta.cs` (modify): `BaselineMeta` gains optional `LikeForLikeScore`, `EnteringCount`, `LeavingCount` at schemaVersion 1 (absent or null reads as null; always written). `BaselineScore.TenthsOf` is the single weight definition (10/6/3/0); `SelfScore` derives from it with bit-identical output; `DisplayScore` and `HasDropped` (`long` cross-multiplication, no tolerance, no floating point) added. `BaselineDriftRule.Evaluate` order: comparability ("no comparable files" unless bootstrap), downgrades, new NONE, new genuine failures, like-for-like (documented defence-in-depth invariant); the `prior.LastScore` comparison is removed. Reason strings and `lastUpdated` formatted with the invariant culture.
+- `tools/Dsr.Qgs/Core/ScoredSetMembership.cs` (new): pure partition of the prior baseline's per-file map against the proposed report into intersection, entering, leaving (ordinal, sorted); leaving cause Deleted / Suppressed / BecameFailure; counts, net growth, bootstrap flag. Never refuses.
+- `tools/Dsr.Qgs/Program.cs` (modify): `baseline update` computes membership and integer sums from the prior baseline, prints global, like-for-like, scored-set and per-leaving-file lines before the verdict, and writes the new sidecar fields. Explicit invariant culture at the listed format/parse sites. Strict gate, `qgs pr`, `baseline diff` logic, `--force` and `create` unchanged.
+<!-- /run:exec-13f2faa8-2f0b-489f-aac3-002e4147f20a -->

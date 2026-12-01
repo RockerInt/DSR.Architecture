@@ -237,3 +237,14 @@ Run `feat-4035c34fc41e`, Micro Plan v1 rows with change_type `new`:
 - `.github/scripts/container-images.py`
 - `.github/scripts/fixtures/container-images/cases.json` (44 self-test cases)
 <!-- /run:exec-76e0c467-15b7-4da2-ad24-0a7f67364bf1 -->
+
+<!-- run:exec-13f2faa8-2f0b-489f-aac3-002e4147f20a -->
+## Run FS-QGS-RATCHET — Generated Files
+
+Run `feat-8b46a81fa82a`, Micro Plan v3 rows with change_type `new`:
+
+- `tools/Dsr.Qgs/Core/ScoredSetMembership.cs`
+- `tests/Dsr.Qgs.Tests/Core/BaselineDriftRuleCultureTests.cs`
+- `tests/Dsr.Qgs.Tests/Core/BaselineMetaIoTests.cs`
+- `tests/Dsr.Qgs.Tests/Core/ScoredSetMembershipTests.cs`
+<!-- /run:exec-13f2faa8-2f0b-489f-aac3-002e4147f20a -->
