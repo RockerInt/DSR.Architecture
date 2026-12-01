@@ -581,12 +581,16 @@ target version, and status.
   `Genuine`. So the FS-QGS-RATCHET leaving-cause "suppressed" means "covered by an active suppression rule". The remaining escape is the
   rule itself: a PR that adds a broad suppression (`qgs suppress add`, or an edit of `.qgs/suppressions.json`) together with a change that
   makes a scored file fail removes that file from the scored set. The ratchet reports it as "leaving: … (suppressed)" and accepts it; the
-  strict gate only WARNs on new environmental failures (`Gate/GateEvaluator.cs:34-35, :42-43`). Nothing requires review of suppression
-  changes (no CODEOWNERS entry for `.qgs/`).
-- **Next step (proposal):** refuse, in `baseline update`, a leaving file whose matching suppression was created after the prior baseline's
-  `capturedAt` (rules already carry `createdAt`), so a suppression has to land and be refreshed into the baseline before it can hide a
-  scored file; and add `.qgs/suppressions.json` to CODEOWNERS (maintainer review). Both are L2 changes to the ratchet and need a
-  FeatureSpec with manual Gate 1.
+  strict gate only WARNs on new environmental failures (`Gate/GateEvaluator.cs:34-35, :42-43`). Nothing reviews suppression
+  changes, and CODEOWNERS cannot close this: the repository has a single maintainer, GitHub does not let an author approve their own
+  PR, and agents act under the maintainer's credentials, so a CODEOWNERS entry for `.qgs/` would either block every PR or be bypassed.
+- **Next step (proposal):** two parts, an L2 change to the ratchet that needs a FeatureSpec with manual Gate 1.
+  - **QGS (`tools/Dsr.Qgs`):** report files that leave the scored set through a suppression created after the prior baseline's
+    `capturedAt` (rules already carry `createdAt`) as a separate regression category in the `--json` output of `gate`/`pr` and
+    `baseline update`, distinct from ordinary environmental failures.
+  - **Pipeline (`.claude/orchestration/scripts/ctx.py`, Gate 5):** map that category to `NEEDS_REMEDIATION` unless the FeatureSpec
+    declares the suppression explicitly (rule id, kind, path pattern and reason), so it is visible to the approver at Gate 1.
+    Owner: the ctx.py maintainer. This proposal does not edit ctx.py.
 - **Status:** Open
 
 ---

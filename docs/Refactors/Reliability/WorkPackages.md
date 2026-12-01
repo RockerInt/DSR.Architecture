@@ -95,7 +95,7 @@ Legend:
 | WP-15 | FS-REL-15-FAILURE-VISIBILITY | `Outcome` default-instance invariant; policies never return `default`; Outcome invariant tests I1/I2/I9 (from FS-CONF-D) | H6 | REL-046 | WP-01a, WP-01b | behavior only |
 | WP-05 | FS-REL-05-ERROR-TRANSLATION | Per-dialect classifiers for EF and Dapper; transient set; `TransactionBehavior` category; removes the EfErrorTranslator reflection (FS-ARCH-C-02) | H7 | REL-008, 009, 037 (category loss) | WP-01a, WP-01b; **ADR-REL-008** | no |
 | WP-06 | FS-REL-06-DESTRUCTIVE-PARITY | Destructive-operation semantics and write parity across EF/Mongo/Dapper; ordering ambiguity | — | REL-006, 007 | WP-02a; **ADR-REL-007** | **yes (semantic, major)** |
-| WP-07 | FS-REL-07-DAPPER-WRITES | Dapper Add/AddRange/Update/Remove, identity, UoW enlistment, sync I/O in Dapper | R8 | REL-012, 013, 014, 040 (Dapper part) | WP-02a, WP-06 | no |
+| WP-07 | FS-REL-07-DAPPER-WRITES | Dapper Add/AddRange/Update/Remove, identity, UoW enlistment, sync I/O in Dapper | R8 | REL-012, 013, 014, 040 (Dapper part) | WP-02a, WP-02c, WP-06 | no |
 | WP-08 | FS-REL-08-MONGO-UOW | Mongo SaveChanges commit, TId class maps, exception containment | R8, R9 | REL-017, 018 | WP-02a, WP-02c; **ADR-REL-007** (SaveChanges semantics) | **yes (semantic)** |
 | WP-09 | FS-REL-09-OUTBOX | EF outbox claiming per dialect, lease token, retry budget, dispatcher backoff, Mongo outbox | R9, H6 | REL-027, 028, 035 | WP-02d, WP-05; **ADR-REL-001** | additive + schema |
 | WP-11 | FS-REL-11-INBOX | Inbox state machine, reference EF inbox store, InMemory dispositions | R9 | REL-029, 030 | WP-09; **ADR-REL-002** | **yes (breaking, unpublished)** |
@@ -111,8 +111,11 @@ Legend:
 **WP-02 split (2026-12-01):** WP-02 (FS-REL-02-COMPOSITION, now deleted) is split into **WP-02a** (persistence, first), **WP-02b**
 (caching), **WP-02c** (application) and **WP-02d** (EDA); 02b, 02c and 02d depend on 02a only. Each part declares
 `public_surface_delta: "breaking"` (manual Gate 1), updates its own packages' READMEs and release-notes section, and reuses the
-README-snippet mechanism that WP-02a delivers. Later WPs that listed WP-02 now name the part they need (WP-03/04/06/07/19: WP-02a;
-WP-08: WP-02a and WP-02c; WP-09/13: WP-02d; WP-12: WP-02b).
+README-snippet mechanism that WP-02a delivers. Later WPs that listed WP-02 now name the part they need (WP-03/04/06/19: WP-02a;
+WP-07 and WP-08: WP-02a and WP-02c; WP-09/13: WP-02d; WP-12: WP-02b). WP-07 needs WP-02c because its REL-040 Dapper part rewrites
+`UnitOfWork<TContext>.SaveChangesAsync` and `ExecuteInTransactionAsync` (`Dapper/UnitOfWork.cs:41-44, 70-76`), the
+`ITransactionalUnitOfWork` members that WP-02c forwards to `TransactionBehavior` (ADR-REL-013, Dapper forwarding), and its
+UoW-enlistment behavior is verified through the public registration path (§5.2), which exists only after WP-02c (added 2026-12-01).
 
 **WP-02 classification (2026-11-30, ADR-REL-013 revision):** L1 defect fixes inside WP-02 (no public-surface change):
 REL-010, REL-031 (DI part), REL-036 (R1 error text, Kafka validation message), REL-051 (`InboxIdempotencyMiddleware`
