@@ -86,24 +86,33 @@ Legend:
 |---|---|---|---|---|---|---|
 | WP-01a | FS-REL-01a-QUARANTINE | Quarantine mechanism, known-defects job and assert script, CI filters and guard, import of the 50 non-published harness repros and 4 controls, new repros for REL-036/037/038/041/042 (ADR-REL-013 prerequisites), register Evidence column, test projects (Persistence.Conformance, Conformance.Eda, Kafka, Caching/Conformance), Dapper test traceability | H4 | none (quarantines all); resolves the QGS `NO_TEST_PROJECT` suppressions (2027-02-28) | none (ctx.py filter committed, `a350a29`) | no |
 | WP-01b | FS-REL-01b-CONTRACTS | Abstract contract suites and fixtures per provider × dialect (§1.1), FF-REL-01, restored provider-parity job (from FS-CONF-D) | H4 | none | WP-01a | no |
-| WP-02 | FS-REL-02-COMPOSITION | Registration extensions EF/Mongo/Dapper/Caching/EDA/NATS; `ValidationMode`; `IDbContextAccessor`; `ITransactionalUnitOfWork` registration; Mongo outbox composition | H3 | REL-001, 010, 031 (DI part), 036, 037 (registration), 038, 041, 042, 051 | WP-01a (merged at `ee19917`); **ADR-REL-013** (accepted 2026-11-30: satisfied) | **yes (breaking)** |
-| WP-03 | FS-REL-03-EF-QUERY | EF compiled-query factory, fingerprint visitor, key generator, canary executor | H1 (EF), async purity | REL-002, 003, 004 (EF), 005, 011 | WP-01a, WP-01b, WP-02 | no (defect fix) |
-| WP-04 | FS-REL-04-DAPPER-TRANSLATION | `SqlExpressionVisitor`, `SqlBuilder`, Dapper Count/Any | H1 (Dapper) | REL-004 (Dapper), 015, 016 | WP-01a, WP-01b, WP-02; **ADR-REL-006** | behavior only |
+| WP-02a | FS-REL-02a-PERSISTENCE | `RepositoryRegistration` (one-owner rule); EF/Mongo/Dapper per-context builders; EF factory registration and `.EnlistInMultiContextUnitOfWork()` (`IDbContextAccessor`); `ValidationMode`/compiled-queries registration; old EF methods `[Obsolete(error: true)]`, old Mongo/Dapper removed; README-snippet extraction mechanism | H3 | REL-001, 010, 041 (registration) | WP-01a (merged at `ee19917`); **ADR-REL-013** (accepted 2026-11-30: satisfied) | **yes (breaking)** |
+| WP-02b | FS-REL-02b-CACHING | `.WithCaching()` registration/decoration only (serialization behavior unchanged; the ADR-REL-004 policy is WP-12); old Caching registration removed | H3 | REL-038 | WP-02a; **ADR-REL-013** | **yes (breaking)** |
+| WP-02c | FS-REL-02c-APPLICATION | `AddApplicationPipeline` builder, opt-ins and probes, strict `Application:Pipeline` binding, `AddApplicationServices` `[Obsolete(error: true)]` stubs, `ITransactionalUnitOfWork` forwarding | H3 | REL-037 (registration) | WP-02a; **ADR-REL-013** | **yes (breaking)** |
+| WP-02d | FS-REL-02d-EDA | EDA composition (default `IEventContextAccessor`, R1 text, Kafka validation message), NATS DI, Mongo outbox composition (`MongoOutboxDispatcherOptions`, `IndexInitializer`, `IOutboxMessageHandler`), inbox middleware registration | H3 | REL-031 (DI part), 036, 042 (registration), 051 | WP-02a; **ADR-REL-013** | **yes (breaking)** |
+| WP-03 | FS-REL-03-EF-QUERY | EF compiled-query factory, fingerprint visitor, key generator, canary executor | H1 (EF), async purity | REL-002, 003, 004 (EF), 005, 011 | WP-01a, WP-01b, WP-02a | no (defect fix) |
+| WP-04 | FS-REL-04-DAPPER-TRANSLATION | `SqlExpressionVisitor`, `SqlBuilder`, Dapper Count/Any | H1 (Dapper) | REL-004 (Dapper), 015, 016 | WP-01a, WP-01b, WP-02a; **ADR-REL-006** | behavior only |
 | WP-15 | FS-REL-15-FAILURE-VISIBILITY | `Outcome` default-instance invariant; policies never return `default`; Outcome invariant tests I1/I2/I9 (from FS-CONF-D) | H6 | REL-046 | WP-01a, WP-01b | behavior only |
 | WP-05 | FS-REL-05-ERROR-TRANSLATION | Per-dialect classifiers for EF and Dapper; transient set; `TransactionBehavior` category; removes the EfErrorTranslator reflection (FS-ARCH-C-02) | H7 | REL-008, 009, 037 (category loss) | WP-01a, WP-01b; **ADR-REL-008** | no |
-| WP-06 | FS-REL-06-DESTRUCTIVE-PARITY | Destructive-operation semantics and write parity across EF/Mongo/Dapper; ordering ambiguity | — | REL-006, 007 | WP-02; **ADR-REL-007** | **yes (semantic, major)** |
-| WP-07 | FS-REL-07-DAPPER-WRITES | Dapper Add/AddRange/Update/Remove, identity, UoW enlistment, sync I/O in Dapper | R8 | REL-012, 013, 014, 040 (Dapper part) | WP-02, WP-06 | no |
-| WP-08 | FS-REL-08-MONGO-UOW | Mongo SaveChanges commit, TId class maps, exception containment | R8, R9 | REL-017, 018 | WP-02; **ADR-REL-007** (SaveChanges semantics) | **yes (semantic)** |
-| WP-09 | FS-REL-09-OUTBOX | EF outbox claiming per dialect, lease token, retry budget, dispatcher backoff, Mongo outbox | R9, H6 | REL-027, 028, 035 | WP-02, WP-05; **ADR-REL-001** | additive + schema |
+| WP-06 | FS-REL-06-DESTRUCTIVE-PARITY | Destructive-operation semantics and write parity across EF/Mongo/Dapper; ordering ambiguity | — | REL-006, 007 | WP-02a; **ADR-REL-007** | **yes (semantic, major)** |
+| WP-07 | FS-REL-07-DAPPER-WRITES | Dapper Add/AddRange/Update/Remove, identity, UoW enlistment, sync I/O in Dapper | R8 | REL-012, 013, 014, 040 (Dapper part) | WP-02a, WP-06 | no |
+| WP-08 | FS-REL-08-MONGO-UOW | Mongo SaveChanges commit, TId class maps, exception containment | R8, R9 | REL-017, 018 | WP-02a, WP-02c; **ADR-REL-007** (SaveChanges semantics) | **yes (semantic)** |
+| WP-09 | FS-REL-09-OUTBOX | EF outbox claiming per dialect, lease token, retry budget, dispatcher backoff, Mongo outbox | R9, H6 | REL-027, 028, 035 | WP-02d, WP-05; **ADR-REL-001** | additive + schema |
 | WP-11 | FS-REL-11-INBOX | Inbox state machine, reference EF inbox store, InMemory dispositions | R9 | REL-029, 030 | WP-09; **ADR-REL-002** | **yes (breaking, unpublished)** |
 | WP-10 | FS-REL-10-KAFKA | Mapper, consume loop supervision, commit policy, retry cap, partitioning, rebalance, bus name | H6, R9 | REL-025, 026, 032, 033, 034 (Kafka part) | WP-09; **ADR-REL-003** | additive |
-| WP-13 | FS-REL-13-NATS | NATS startup composition, connect, subscribe, publish registration, loggers, health | H3, H6 | REL-031, 034 (NATS part) | WP-02, WP-09 | additive (likely) |
-| WP-12 | FS-REL-12-CACHING | Key derivation, serialization boundary, fail-open, breaker scope, single-flight, invalidation, provider wiring | H1 (cache), H6 | REL-019, 020, 021, 022, 023, 024, 039, 044 | WP-02, WP-15; **ADR-REL-004, ADR-REL-005** | additive + behavior |
+| WP-13 | FS-REL-13-NATS | NATS startup composition, connect, subscribe, publish registration, loggers, health | H3, H6 | REL-031, 034 (NATS part) | WP-02d, WP-09 | additive (likely) |
+| WP-12 | FS-REL-12-CACHING | Key derivation, serialization boundary, fail-open, breaker scope, single-flight, invalidation, provider wiring | H1 (cache), H6 | REL-019, 020, 021, 022, 023, 024, 039, 044 | WP-02b, WP-15; **ADR-REL-004, ADR-REL-005** | additive + behavior |
 | WP-14 | FS-REL-14-OPERATIONAL | Cancellation, async purity guard, health checks, bounded retries, resilience parity, FF-004 extension | H6 | REL-040 (rest), 045, 034 (shared parts) | WP-03 … WP-13; **ADR-REL-011** | additive |
 | WP-18 | FS-REL-18-UTILITIES-HTTP *(proposed after Phase A, no draft yet)* | `WebUtilities` per-request headers and a shared handler; no console output in TryCatch; `CloneParseId` failure reporting | H6 (REL-049) | REL-047, 048, 049 | WP-01a (quarantine); an ADR only if the `[Obsolete]`/removal route or the `CloneParseId` behavior change is chosen | defect fix; deprecation = contract change |
-| WP-19 | FS-REL-19-EF-ANALYTICS *(proposed after Phase A, no draft yet)* | `AnalyticsQueryBuilder` overload binding for grouped Sum/Avg/Max/Min (obsolete API, kept under §R.3) | — | REL-050 | WP-01a, WP-01b, WP-02 | no (defect fix) |
+| WP-19 | FS-REL-19-EF-ANALYTICS *(proposed after Phase A, no draft yet)* | `AnalyticsQueryBuilder` overload binding for grouped Sum/Avg/Max/Min (obsolete API, kept under §R.3) | — | REL-050 | WP-01a, WP-01b, WP-02a | no (defect fix) |
 | WP-17 | FS-REL-17-CLAIMS | README and package descriptions aligned with ContractMatrix.md; tiers; stale V1 docs | — | (claims) | all functional WPs; **ADR-REL-010** | no |
 | WP-16 | FS-REL-16-RELEASE-2-0 | 2.0 version plan, preflight CONFLICT bumps, deprecation messages, release notes; no publishing | — | REL-043 | all; **ADR-REL-012**; §R.7 satisfied | n/a |
+
+**WP-02 split (2026-12-01):** WP-02 (FS-REL-02-COMPOSITION, now deleted) is split into **WP-02a** (persistence, first), **WP-02b**
+(caching), **WP-02c** (application) and **WP-02d** (EDA); 02b, 02c and 02d depend on 02a only. Each part declares
+`public_surface_delta: "breaking"` (manual Gate 1), updates its own packages' READMEs and release-notes section, and reuses the
+README-snippet mechanism that WP-02a delivers. Later WPs that listed WP-02 now name the part they need (WP-03/04/06/07/19: WP-02a;
+WP-08: WP-02a and WP-02c; WP-09/13: WP-02d; WP-12: WP-02b).
 
 **WP-02 classification (2026-11-30, ADR-REL-013 revision):** L1 defect fixes inside WP-02 (no public-surface change):
 REL-010, REL-031 (DI part), REL-036 (R1 error text, Kafka validation message), REL-051 (`InboxIdempotencyMiddleware`
@@ -113,7 +122,8 @@ REL-001, 038, 041 (registration), 036 (default `IEventContextAccessor`, Mongo `O
 (ADR-REL-007), REL-042 index-failure visibility (ADR-REL-011), REL-037 category loss (ADR-REL-008).
 
 **WP-02 prerequisites (2026-11-30):** ADR-REL-013 was accepted by the maintainer (as merged at `6ec853c`), so the ADR
-prerequisite is satisfied. WP-01 (since the split: WP-01a) is still a prerequisite. FS-REL-02-COMPOSITION stays a draft.
+prerequisite is satisfied. WP-01a, the remaining prerequisite, is delivered (merged at `ee19917`;
+registration-level repros for REL-037/041/042). The four FS-REL-02 parts are drafts.
 
 ADR-REL-013 (3i) prerequisite satisfied with a maintainer-accepted deviation (2026-11-30): REL-037, 041 and 042 reproduce at registration level because REL-001 masks container-level builds; the remaining parts are FS-REL-02 Expected Interim Failures.
 
@@ -127,9 +137,11 @@ Default order (§A9), with deviations justified:
 
 1. **WP-01a** Quarantine (imported repros, controls, CI filters, known-defects job). This also resolves the two QGS suppressions that
    expire 2027-02-28, because WP-01a creates the Kafka test project and maps the Dapper sources.
-2. **WP-02** Composition root. **WP-01b** (contract suites) can run in parallel and must merge before WP-03.
+2. **WP-02a** Composition root, persistence (first), then **WP-02b** caching, **WP-02c** application and **WP-02d** EDA, which depend only on WP-02a
+   and can run in any order or in parallel. **WP-01b** (contract suites) can run in parallel and must merge before WP-03.
 3. **FS-ARCH-C (remainder: C-01, C-03, C-04)**. *Deviation:* this is pulled forward, because its exceptions expire on **2027-02-28**
-   (about 13 weeks from 2026-11-29). C-02 is absorbed by WP-05.
+   (about 13 weeks from 2026-11-29). C-02 is absorbed by WP-05. **FS-ARCH-C must start (pipeline `init`) by 2027-01-15** to meet the
+   2027-02-28 expiry; it does not wait for WP-02b..d.
 4. **WP-03** EF query (H1), then **WP-04** Dapper translation (H1), **WP-15** failure visibility (H6) and **WP-05** error translation (H7,
    which removes the FS-ARCH-C-02 reflection). WP-05 must merge before 2027-02-28, or FS-ARCH-C-02 needs the renewal decision in §5.
 5. **WP-06** Destructive semantics and parity, then **WP-07** Dapper writes and **WP-08** Mongo UoW.
@@ -137,7 +149,7 @@ Default order (§A9), with deviations justified:
    (ADR-REL-002) changes the consumer pipeline that Kafka's commit policy depends on.
 7. **WP-12** Caching and resilience.
 8. **WP-14** Operational semantics. **WP-18** (Utilities HTTP, REL-047 is a security HIGH) and **WP-19** (EF grouped analytics) are
-   independent of the provider chain and can run any time after WP-01a (WP-19 also after WP-01b and WP-02); WP-18 should not wait for step 8.
+   independent of the provider chain and can run any time after WP-01a (WP-19 also after WP-01b and WP-02a); WP-18 should not wait for step 8.
 9. **WP-17** Align advertised claims.
 10. **WP-16** Release 2.0 version plan and release, once §R.7 allows it (no open CRITICAL in released packages).
 

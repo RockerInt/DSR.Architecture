@@ -1,0 +1,55 @@
+{
+  "id": "FS-REL-02d-EDA",
+  "title": "Composition root, part d: EDA, Kafka, NATS and Mongo outbox composition (WP-02d)",
+  "summary": "DRAFT (Reliability Recovery; split from FS-REL-02-COMPOSITION on 2026-12-01). ADR-REL-013 (composition registration model) is Accepted (maintainer, merged at 6ec853c). Prerequisite WP-01a (FS-REL-01a-QUARANTINE, merged at ee19917) is delivered: executed, quarantined repros exist for every REL closed here; REL-037, REL-041 and REL-042 reproduce at registration level only, because REL-001 masked container-level builds (maintainer-accepted deviation, 2026-11-30); their container-level parts are declared in this spec's Micro Plan '## Expected Interim Failures' where in scope. Implements the EDA part of ADR-REL-013 and the EDA composition L1 fixes. Contract changes (ADR-REL-013): REL-036 (default IEventContextAccessor; Mongo OutboxDispatcherOptions rename to MongoOutboxDispatcherOptions), REL-042 registration parts (captive IndexInitializer, IOutboxMessageHandler). L1 defect fixes (no public-surface change): REL-036 (R1 error text, Kafka validation message), REL-031 (DI part), REL-051 (InboxIdempotencyMiddleware registration with UseInboxIdempotency=false). Not in scope: REL-042 index-failure visibility (ADR-REL-011); NATS connection behavior (FS-REL-13-NATS). Change level L3; public_surface_delta breaking; Gate 1 manual. Depends on FS-REL-02a-PERSISTENCE (Mongo persistence builder used by the Mongo outbox).",
+  "acceptance_criteria": [
+    "AddEda resolves IEventBus without a consumer-supplied IEventContextAccessor (TryAdd default; a consumer registration wins) (REL-036)",
+    "Mongo .WithOutbox<THandler>() builds under ValidateScopes, its hosted services start and stop, IndexInitializer takes IServiceScopeFactory, and the options type is MongoOutboxDispatcherOptions (REL-042 registration parts)",
+    "L1 inside this spec: the R1 message names services.AddEfOutboxStore<TContext>() and the Kafka validation failure carries the validator's message (REL-036); NATS host StartAsync no longer fails on ConsumerDelegate resolution (REL-031 DI part; connection behavior is FS-REL-13-NATS)",
+    "L1 inside this spec (REL-051): with UseInboxIdempotency=false, AddEda + MapConsumer builds under ValidateOnBuild=true and ValidateScopes=true without any IInboxStore registration; with UseInboxIdempotency on and no IInboxStore registered, the build still fails. The registration must not depend on option order: the outcome is the same whether ConfigureConsumerPipeline runs before or after MapConsumer (both orders are tested)",
+    "Composition tests: AddEda with the Kafka and NATS transports and the EF and Mongo outbox stores each build with ValidateOnBuild=true and ValidateScopes=true, resolve every service the builder registered, start and stop every registered IHostedService through a real IHost, and dispose",
+    "Missing configuration (bootstrap servers, NATS URL, outbox store) fails at host start with a message naming the option",
+    "The FS-REL-01a harness workaround for REL-036 (HarnessEventContextAccessor in Conformance.Eda.Tests/Infrastructure/EdaHarness.cs and Kafka.Tests/Infrastructure/KafkaHarness.cs) is removed from the quarantined tests and Controls in this PR, and its ResidualRisks.md §5.1 entries are closed (FS-REL-01a criterion a2)",
+    "Quarantined composition repros for REL-036, REL-042 and REL-051 that call registration APIs removed or renamed here are replaced in this PR by failing-first tests against the new API (L1 repros that keep working flip green and lose their trait), and the DefectRegister.md links are updated; removing the KnownDefect trait alone is not enough",
+    "§5.1 L1 defects closed here (REL-031 (DI part), REL-036 (R1 error text, Kafka validation message), REL-051): the same quarantined repro test (DefectRegister.md) is shown FAILING on the unfixed code, flips to PASSING after the fix, and loses its [Trait(\"KnownDefect\",\"REL-NNN\")] in this PR; it is declared in the Micro Plan's '## Expected Interim Failures' (contracts.md §3). Contract-change defects closed here (REL-036 (default IEventContextAccessor, MongoOutboxDispatcherOptions rename), REL-042 (registration parts)): the quarantined repro is the failing-first evidence; it is replaced in this PR by a test against the new API, and the old->new test mapping is recorded in DefectRegister.md under each REL",
+    "The quarantined repros of the RELs closed here (or their replacements) and the Persistence.Conformance.Tests Contract controls pass, in the required CI jobs and in ctx.py qgs-gate",
+    "§5.2 Behavior is verified through the real Microsoft.Extensions.DependencyInjection container (public registration extensions only, ValidateOnBuild=true, ValidateScopes=true) and against real infrastructure via Testcontainers; direct instantiation and mocks do not count as verification (CLAUDE.md §R.5)",
+    "Composition tests register framework services only through public framework entry points; no hand-written AddScoped/AddSingleton of framework types (consumer-owned types only)",
+    "PublicAPI and ApiCompat deltas are recorded for every registration member this spec changes, with release-notes migration snippets matching the [Obsolete] messages",
+    "This spec updates the READMEs of the packages it changes and their section of the 2.0 release notes; every registration snippet in those READMEs is extracted by marker, compiled and executed verbatim as a test through the mechanism delivered by FS-REL-02a-PERSISTENCE",
+    "§5.5 No assertion is weakened, no test is skipped without a tracked ID and reason, and every new test runs in a required CI job (quarantined repros excepted, §R.5)",
+    "§5.6 docs/Refactors/Reliability/DefectRegister.md (status -> FIXED with commit) and ContractMatrix.md are updated in the same PR; residual risks are added to ResidualRisks.md"
+  ],
+  "out_of_scope": [
+    "Inbox state machine and IInboxStore contract (ADR-REL-002, WP-11)",
+    "Outbox claiming, lease and retry semantics (ADR-REL-001, WP-09)",
+    "NATS connect/subscribe behavior (FS-REL-13-NATS)",
+    "Kafka commit policy (WP-10)",
+    "Persistence, caching and application composition (FS-REL-02a, 02b, 02c)",
+    "Package or capability removal (§R.3)",
+    "Model-scanning registration (ADR-REL-013 Option 3, deferred to a possible additive minor after 2.0)",
+    "Cross-context atomicity semantics (ADR-REL-007), index-failure visibility (ADR-REL-011), error-category loss (ADR-REL-008)"
+  ],
+  "constraints": {
+    "public_surface_delta": "breaking",
+    "providers": [
+      "mongo",
+      "ef"
+    ],
+    "performance": null,
+    "gate1": "Manual (maintainer), never delegated (CLAUDE.md §R.2: implements ADR-REL-013)",
+    "depends_on": [
+      "FS-REL-02a-PERSISTENCE"
+    ]
+  },
+  "references": [
+    "docs/Refactors/Reliability/WorkPackages.md",
+    "docs/Refactors/Reliability/DefectRegister.md",
+    "CLAUDE.md §R",
+    "docs/Refactors/Reliability/ADR/ADR-REL-013-composition-registration-model.md",
+    "docs/Refactors/Reliability/ADR/ADR-REL-012-recovery-vs-release-2-0.md",
+    "docs/Refactors/Reliability/RootCauses.md#h3",
+    "docs/Refactors/Reliability/ResidualRisks.md §5.1, §5.2",
+    "docs/Claude/featurespecs/FS-REL-01a-QUARANTINE.json (criterion a2)"
+  ]
+}
