@@ -6,7 +6,7 @@ These 13 entries rest on code reading alone: REL-005, 011, 033, 034, 035, 039, 0
 (REL-050 also has an executed reflection check outside the harness; REL-011 has a quarantined repro that cannot run past REL-002).
 REL-037, 038, 041 and 042 are now REPRODUCES: REL-038 at registration, and REL-037, 041 and 042 at registration level only, because REL-001
 masks every container-level build (maintainer-accepted deviation, 2026-11-30). Two parts stay STATIC until REL-001 is fixed: the REL-041
-ambiguous EF repository constructors and the REL-042 captive `IndexInitializer`. FS-REL-02 adds their executed repros in its Expected
+ambiguous EF repository constructors and the REL-042 captive `IndexInitializer`. FS-REL-02a-PERSISTENCE (REL-041) and FS-REL-02d-EDA (REL-042) add their executed repros in its Expected
 Interim Failures. Each is assigned
 to a WP whose first step is an executed repro. If a repro does not reproduce, the entry is downgraded (§A4). REL-032 is CANNOT RUN
 until REL-025 is fixed.
@@ -52,28 +52,28 @@ Behaviors behind a workaround could differ once the real composition works.
 
 | Test path | REL | Workaround | Removed by |
 |---|---|---|---|
-| `tests/Dsr.Architecture.Persistence.Conformance.Tests/Infrastructure/EfHarness.cs:25` | REL-001 | closed-generic repository registration | FS-REL-02-COMPOSITION |
-| `tests/Dsr.Architecture.Persistence.Conformance.Tests/Infrastructure/EfHarness.cs:27` | REL-010 | `ValidateOnBuild=false` | FS-REL-02-COMPOSITION |
-| `tests/Dsr.Architecture.Persistence.Conformance.Tests/Infrastructure/DapperHarness.cs:25,30,35` | REL-001 | `ReplaceOpenGenerics` (closed-generic repositories). Also used by the 9 REL-008/REL-015 Contract sibling cases (`Dapper_UniqueViolation_TranslatesToUniqueViolation_Contract` SqlServer ×1, `Dapper_Criteria_ReturnCorrectRows_Contract` ×8) under the maintainer-authorized a2 extension; they verify translation only, not composition | FS-REL-02-COMPOSITION |
-| `tests/Dsr.Architecture.Persistence.Conformance.Tests/Mongo/MongoReproTests.cs:29` | REL-001 | closed-generic read/write repositories | FS-REL-02-COMPOSITION |
-| `tests/Dsr.Architecture.Persistence.Conformance.Tests/Dapper/DapperSqliteTests.cs:45` | REL-001 | closed-generic registration | FS-REL-02-COMPOSITION |
-| `tests/Dsr.Architecture.Persistence.Conformance.Tests/EntityFramework/EfReproTests.cs:193` | REL-001 | inline closed-generic repository (`EF_ConnectionFailure_TranslatesToTransient`) | FS-REL-02-COMPOSITION |
-| `tests/Dsr.Architecture.Conformance.Eda.Tests/Infrastructure/EdaHarness.cs:31` (used by `Outbox/OutboxInboxReproTests.cs:28`, `Nats/NatsReproTests.cs:30`) | REL-036 | `HarnessEventContextAccessor` (the framework ships no `IEventContextAccessor`) | FS-REL-02-COMPOSITION |
+| `tests/Dsr.Architecture.Persistence.Conformance.Tests/Infrastructure/EfHarness.cs:25` | REL-001 | closed-generic repository registration | FS-REL-02a-PERSISTENCE |
+| `tests/Dsr.Architecture.Persistence.Conformance.Tests/Infrastructure/EfHarness.cs:27` | REL-010 | `ValidateOnBuild=false` | FS-REL-02a-PERSISTENCE |
+| `tests/Dsr.Architecture.Persistence.Conformance.Tests/Infrastructure/DapperHarness.cs:25,30,35` | REL-001 | `ReplaceOpenGenerics` (closed-generic repositories). Also used by the 9 REL-008/REL-015 Contract sibling cases (`Dapper_UniqueViolation_TranslatesToUniqueViolation_Contract` SqlServer ×1, `Dapper_Criteria_ReturnCorrectRows_Contract` ×8) under the maintainer-authorized a2 extension; they verify translation only, not composition | FS-REL-02a-PERSISTENCE |
+| `tests/Dsr.Architecture.Persistence.Conformance.Tests/Mongo/MongoReproTests.cs:29` | REL-001 | closed-generic read/write repositories | FS-REL-02a-PERSISTENCE |
+| `tests/Dsr.Architecture.Persistence.Conformance.Tests/Dapper/DapperSqliteTests.cs:45` | REL-001 | closed-generic registration | FS-REL-02a-PERSISTENCE |
+| `tests/Dsr.Architecture.Persistence.Conformance.Tests/EntityFramework/EfReproTests.cs:193` | REL-001 | inline closed-generic repository (`EF_ConnectionFailure_TranslatesToTransient`) | FS-REL-02a-PERSISTENCE |
+| `tests/Dsr.Architecture.Conformance.Eda.Tests/Infrastructure/EdaHarness.cs:31` (used by `Outbox/OutboxInboxReproTests.cs:28`, `Nats/NatsReproTests.cs:30`) | REL-036 | `HarnessEventContextAccessor` (the framework ships no `IEventContextAccessor`) | FS-REL-02d-EDA |
 | `tests/Dsr.Architecture.Conformance.Eda.Tests/Infrastructure/EdaHarness.cs:60` (used by `Outbox/OutboxInboxReproTests.cs:35`) | REL-029 | `RecordingInboxStore` (the framework ships no inbox store) | the FeatureSpec fixing REL-029 (FS-REL-11-INBOX) |
 | `tests/Dsr.Architecture.Conformance.Eda.Tests/Infrastructure/EdaHarness.cs:73` (used by `Outbox/OutboxInboxReproTests.cs:38`) | REL-027/REL-028 | `RecordingPublisher` replaces the broker publisher | the FeatureSpecs fixing REL-027/028 (FS-REL-09-OUTBOX) |
-| `tests/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka.Tests/Infrastructure/KafkaHarness.cs:30` (used by `KafkaReproTests.cs:33`) | REL-036 | `HarnessEventContextAccessor` | FS-REL-02-COMPOSITION |
+| `tests/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka.Tests/Infrastructure/KafkaHarness.cs:30` (used by `KafkaReproTests.cs:33`) | REL-036 | `HarnessEventContextAccessor` | FS-REL-02d-EDA |
 | `tests/Dsr.Architecture.Infrastructure.Caching.Tests/Infrastructure/CachingConformanceHarness.cs:62,108` | REL-019..REL-024 | `CountingSource`, an in-process closed `IReadRepository` the cache decorator wraps | the FeatureSpecs fixing those REL IDs (FS-REL-12-CACHING) |
 
 The Kafka Contract control uses no workaround: it builds nothing with `ValidateOnBuild=false` (that site was removed) and reads the broker
-through an admin client. The composition repros (REL-036/037/038/041/042/051) use no harness workaround. FS-REL-02-COMPOSITION also
-replaces the repros that call registration APIs removed by ADR-REL-013 (its criterion from decision b).
+through an admin client. The composition repros (REL-036/037/038/041/042/051) use no harness workaround. Each FS-REL-02 part
+(02a..02d) also replaces the repros of the RELs it closes that call registration APIs removed by ADR-REL-013 (its criterion from decision b).
 
 ### 5.2 Test-infrastructure adaptations
 
 #### Accepted testing-invariant deviations
 
 Every row below is accepted by the maintainer in writing: "maintainer written acceptance 2026-12-01 (CLAUDE.md §I.5, tests/CLAUDE.md K.1; Gate 4 remediation 3)".
-Only FS-REL-02-COMPOSITION and FS-REL-01b-CONTRACTS may remove a deviation. Site lists are the output of `grep` over `tests/` at that date.
+Only the FS-REL-02 parts (FS-REL-02a..02d, split from FS-REL-02-COMPOSITION on 2026-12-01) and FS-REL-01b-CONTRACTS may remove a deviation. Site lists are the output of `grep` over `tests/` at that date.
 
 | Rule | Site(s) | Confinement | Removed by |
 |---|---|---|---|
@@ -88,7 +88,7 @@ Only FS-REL-02-COMPOSITION and FS-REL-01b-CONTRACTS may remove a deviation. Site
 | K.2.4/K.2.6 static `EfHarness.CanaryFlags`, `CompositionReproTests.Strict` | `Persistence.Conformance.Tests/Infrastructure/EfHarness.cs:35` (read-only use in `EfAlternatePathTests`), `Persistence.Conformance.Tests/Composition/CompositionReproTests.cs:25` (immutable options) | Not mutated at run time - accepted | FS-REL-01b-CONTRACTS |
 | K.2.8 `catch (InvalidOperationException) { }` | `Conformance.Eda.Tests/Infrastructure/XunitLoggerProvider.cs:19` (comment at lines 16-17), `Kafka.Tests/Infrastructure/KafkaHarness.cs:137` (comment at lines 132-134) | Logger sink only, no assertions. The comment states that `ITestOutputHelper` throws `InvalidOperationException` after its test finished; only that type is ignored and any other exception propagates | FS-REL-01b-CONTRACTS |
 | FF-T01 public surface of test types | `Conformance.Eda.Tests`, `Kafka.Tests`, `Caching.Tests` and `Persistence.Conformance.Tests` `Infrastructure/` harness types | Compliant: harness types are `internal` (fixtures implementing `IAsyncLifetime` stay public, exempt). Public Theory parameters are primitive strings (`nameof(Db.X)`, `nameof(Dialect.X)`), mapped with `Enum.Parse` inside the test | - |
-| K.5.4 sentinel `127.0.0.1:1` connection strings (composition repros; never connected, no server contacted) | `Persistence.Conformance.Tests/Composition/ApplicationPipelineCompositionReproTests.cs`, `CachedRepositoryCompositionReproTests.cs`, `CompositionReproTests.cs`, `EfMultiContextCompositionReproTests.cs`, `MongoOutboxCompositionReproTests.cs`; `Conformance.Eda.Tests/Composition/EdaCompositionReproTests.cs` | Quarantined composition repros (REL-036/037/038/041/042); each file carries a "K.5.4 note" comment | FS-REL-02-COMPOSITION (its builder-API replacement criterion) |
+| K.5.4 sentinel `127.0.0.1:1` connection strings (composition repros; never connected, no server contacted) | `Persistence.Conformance.Tests/Composition/ApplicationPipelineCompositionReproTests.cs`, `CachedRepositoryCompositionReproTests.cs`, `CompositionReproTests.cs`, `EfMultiContextCompositionReproTests.cs`, `MongoOutboxCompositionReproTests.cs`; `Conformance.Eda.Tests/Composition/EdaCompositionReproTests.cs` | Quarantined composition repros (REL-036/037/038/041/042); each file carries a "K.5.4 note" comment | FS-REL-02a/02b/02c/02d (each part's repro-replacement criterion for the RELs it closes) |
 | K.5.4 sentinel `127.0.0.1:1` connection strings (REL-009 connection-failure repros; the unreachable port is the test input) | `Conformance.Eda.Tests/Persistence/EfPostgreSql/EfPostgresTranslationTests.cs:39` (`Host=127.0.0.1;Port=1`), `Persistence.Conformance.Tests/Dapper/DapperReproTests.cs` (`bad` strings in `Dapper_ConnectionFailure_TranslatesToTransient`, SQL Server `127.0.0.1,1` and PostgreSQL `Port=1`) | Quarantined (`KnownDefect=REL-009`) | FS-REL-01b-CONTRACTS (contract fixtures replace these repros) |
 
 #### Fixed, not accepted

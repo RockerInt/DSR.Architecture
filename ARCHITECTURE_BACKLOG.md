@@ -551,6 +551,44 @@ target version, and status.
   when it does not).
 - **Status:** Open
 
+
+### QGS-002: Culture-sensitive formatting and parsing in untouched Dsr.Qgs files
+- **Priority:** Low
+- **Category:** Quality gate tooling
+- **Finding:** FS-QGS-RATCHET fixed the culture-sensitive sites in the files it changed (`Core/BaselineMeta.cs`, `Program.cs`) and pinned
+  the drift-rule messages under es-ES (`BaselineDriftRuleCultureTests`). A grep on 2026-12-01 found these sites in files it did not change,
+  all formatting or parsing without an explicit provider:
+  - `tools/Dsr.Qgs/Core/BaselineStore.cs:84`: `capturedAt` `ToString("yyyy-MM-ddTHH:mm:ssZ")`
+  - `tools/Dsr.Qgs/Core/Suppression.cs:198, :199`: `createdAt`/`expiresAt` `ToString("yyyy-MM-ddTHH:mm:ssZ")`
+  - `tools/Dsr.Qgs/Core/IegReportReader.cs:136`: `DateTimeOffset.TryParse` of `generatedAt`
+  - `tools/Dsr.Qgs/Trend/TrendWriter.cs:46`: `timestamp` `ToString(...)`
+  - `tools/Dsr.Qgs/Trend/DashboardBuilder.cs:52, :56` (date `ToString`), `:76` (`:u`), `:83-:86` (`:F1` percentages), `:110` (`:yyyy-MM-dd`)
+  - `tools/Dsr.Qgs/Diff/DiffSizeProvider.cs:37, :38`: `int.TryParse` of `git --numstat` columns
+  - `tools/Dsr.Qgs/Diff/PrScoringEngine.cs:188`: `:P0` in a warning
+  - `tools/Dsr.Qgs/Cli/ReportRenderer.cs:25` (date `ToString`), `:108` (`:F2` x3 in the PR markdown table)
+  CI runs with an invariant locale, so CI output is unaffected; a developer on a non-invariant locale (e.g. es_ES) gets `,` decimals and
+  locale-specific dates in reports and sidecar files, and `:` in custom date formats is the culture time separator.
+- **Next step:** pass `CultureInfo.InvariantCulture` at each site (a small FeatureSpec under the same `tools/Dsr.Qgs` pipeline exception or a
+  direct maintainer change), with one culture-pinned test per output file type.
+- **Status:** Open
+
+### QGS-003: A new suppression can silently remove a scored file from the ratchet
+- **Priority:** Medium
+- **Category:** Quality gate tooling (ratchet integrity)
+- **Finding:** QGS classifies a failure as environmental only when an active suppression backs it, not by heuristic:
+  `SuppressionRegistry.Classify` (`tools/Dsr.Qgs/Core/Suppression.cs:81-82`) returns `Environmental` only when `Match` finds a rule that is
+  unexpired (`ExpiresAt > now`), has the same `Kind`, matches the source path and matches the detail regex (`:68-79`); everything else is
+  `Genuine`. So the FS-QGS-RATCHET leaving-cause "suppressed" means "covered by an active suppression rule". The remaining escape is the
+  rule itself: a PR that adds a broad suppression (`qgs suppress add`, or an edit of `.qgs/suppressions.json`) together with a change that
+  makes a scored file fail removes that file from the scored set. The ratchet reports it as "leaving: … (suppressed)" and accepts it; the
+  strict gate only WARNs on new environmental failures (`Gate/GateEvaluator.cs:34-35, :42-43`). Nothing requires review of suppression
+  changes (no CODEOWNERS entry for `.qgs/`).
+- **Next step (proposal):** refuse, in `baseline update`, a leaving file whose matching suppression was created after the prior baseline's
+  `capturedAt` (rules already carry `createdAt`), so a suppression has to land and be refreshed into the baseline before it can hide a
+  scored file; and add `.qgs/suppressions.json` to CODEOWNERS (maintainer review). Both are L2 changes to the ratchet and need a
+  FeatureSpec with manual Gate 1.
+- **Status:** Open
+
 ---
 
 ## Future-Regret Flags

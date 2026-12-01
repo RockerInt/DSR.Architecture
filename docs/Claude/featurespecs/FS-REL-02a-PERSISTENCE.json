@@ -1,0 +1,59 @@
+{
+  "id": "FS-REL-02a-PERSISTENCE",
+  "title": "Composition root, part a: persistence registration builders for EF, Mongo and Dapper (WP-02a)",
+  "summary": "DRAFT (Reliability Recovery; split from FS-REL-02-COMPOSITION on 2026-12-01). ADR-REL-013 (composition registration model) is Accepted (maintainer, merged at 6ec853c). Prerequisite WP-01a (FS-REL-01a-QUARANTINE, merged at ee19917) is delivered: executed, quarantined repros exist for every REL closed here; REL-037, REL-041 and REL-042 reproduce at registration level only, because REL-001 masked container-level builds (maintainer-accepted deviation, 2026-11-30); their container-level parts are declared in this spec's Micro Plan '## Expected Interim Failures' where in scope. Implements the persistence part of ADR-REL-013: RepositoryRegistration<TId,TAggregate> in Persistence.Abstractions with the one-owner rule; per-context builders AddEfPersistence/AddMongoPersistence/AddDapperPersistence<TContext>() with closed per-aggregate AddRepository/AddReadRepository/AddWriteRepository<TId,TAggregate>(); EF factory registration and .EnlistInMultiContextUnitOfWork(); old EF registration methods [Obsolete(error: true)], old Mongo/Dapper ones removed (never published). Also delivers the README-snippet extraction mechanism used by parts b, c and d. Contract changes (ADR-REL-013): REL-001, REL-041 (registration parts). L1 defect fix (no public-surface change): REL-010. Not in scope: REL-041 atomicity claim (ADR-REL-007). Change level L3; public_surface_delta breaking; Gate 1 manual. FS-REL-02b-CACHING, FS-REL-02c-APPLICATION and FS-REL-02d-EDA depend on this spec.",
+  "acceptance_criteria": [
+    "For EF, Mongo and Dapper: the ADR-REL-013 builder registration followed by BuildServiceProvider(ValidateOnBuild=true, ValidateScopes=true) succeeds and resolves exactly the closed services of each mode: unified = IRepository + IReadRepository + IWriteRepository (same scoped instance); read = IReadRepository; write = IWriteRepository (REL-001)",
+    "Registering the same (TId, TAggregate) twice (other context, other provider or other mode) throws InvalidOperationException at registration naming both contexts",
+    "Requesting an unregistered repository yields the standard container InvalidOperationException; a composition test asserts it",
+    "RepositoryRegistration<TId,TAggregate> (Persistence.Abstractions) exposes exactly: static Add(IServiceCollection, Type contextType, IReadOnlyList<ServiceDescriptor>), Services, ReadRepositoryDescriptor; no public constructor; Add enforces the one-owner rule; no InternalsVisibleTo is added between src packages (verified on the csproj diff)",
+    "EF repositories are registered through a factory calling exactly one constructor; .EnlistInMultiContextUnitOfWork() registers IDbContextAccessor (ScopedDbContextAccessor) and ITransactionalEFUnitOfWork, and a two-context composition builds and resolves (REL-041 registration parts)",
+    "L1 inside this spec: AddCompiledQueriesPersistence with default flags passes ValidateOnBuild, and AddValidationMode no longer calls BuildServiceProvider (REL-010)",
+    "EF old registration methods (published 1.0.5: AddUnifiedPersistence, AddReadOnlyPersistence, AddWritePersistence, AddTrackedDbContext, AddMultiContextUnitOfWork) are [Obsolete(error: true)] with the migration snippet in the message and a DEPRECATIONS.md entry (removal 3.0), bodies unchanged; Mongo and Dapper old registration methods (never published) are removed at 2.0 and listed in the release notes",
+    "Composition tests: EF, Mongo and Dapper each build with ValidateOnBuild=true and ValidateScopes=true, resolve every service the builder registered, start and stop every registered IHostedService through a real IHost, and dispose",
+    "Missing configuration (connection string, database) fails at host start with a message naming the option, for EF, Mongo and Dapper",
+    "README-snippet mechanism: registration snippets in package READMEs are delimited by a documented marker, extracted, compiled and executed verbatim as tests in a required CI job; this spec applies it to the EF, Mongo and Dapper READMEs, and parts b, c and d reuse it for their packages",
+    "The FS-REL-01a harness workarounds for REL-001 (closed-generic registrations: EfHarness, DapperHarness, MongoReproTests, DapperSqliteTests, EfReproTests) and REL-010 (ValidateOnBuild=false in EfHarness) are removed from the quarantined tests and Controls in this PR, and their ResidualRisks.md §5.1 entries are closed (FS-REL-01a criterion a2). This covers the DapperHarness REL-001 closed-generic use by the 9 REL-008/REL-015 Contract sibling cases (Dapper_UniqueViolation_TranslatesToUniqueViolation_Contract SqlServer x1, Dapper_Criteria_ReturnCorrectRows_Contract x8)",
+    "Quarantined composition repros for REL-001 and REL-041 that call registration APIs removed or made [Obsolete(error: true)] here are replaced in this PR by failing-first tests against the new builder API, and the DefectRegister.md links are updated; removing the KnownDefect trait alone is not enough",
+    "§5.1 L1 defects closed here (REL-010): the same quarantined repro test (DefectRegister.md) is shown FAILING on the unfixed code, flips to PASSING after the fix, and loses its [Trait(\"KnownDefect\",\"REL-NNN\")] in this PR; it is declared in the Micro Plan's '## Expected Interim Failures' (contracts.md §3). Contract-change defects closed here (REL-001, REL-041 (registration parts)): the quarantined repro is the failing-first evidence; it is replaced in this PR by a test against the new API, and the old->new test mapping is recorded in DefectRegister.md under each REL",
+    "The quarantined repros of the RELs closed here (or their replacements) and the Persistence.Conformance.Tests Contract controls pass, in the required CI jobs and in ctx.py qgs-gate",
+    "§5.2 Behavior is verified through the real Microsoft.Extensions.DependencyInjection container (public registration extensions only, ValidateOnBuild=true, ValidateScopes=true) and against real infrastructure via Testcontainers; direct instantiation and mocks do not count as verification (CLAUDE.md §R.5)",
+    "Composition tests register framework services only through public framework entry points; no hand-written AddScoped/AddSingleton of framework types (consumer-owned types only)",
+    "PublicAPI and ApiCompat deltas are recorded for every registration member this spec changes, with release-notes migration snippets matching the [Obsolete] messages",
+    "This spec updates the READMEs of the packages it changes and their section of the 2.0 release notes; every registration snippet in those READMEs is extracted by marker, compiled and executed verbatim as a test through the mechanism delivered by FS-REL-02a-PERSISTENCE",
+    "§5.5 No assertion is weakened, no test is skipped without a tracked ID and reason, and every new test runs in a required CI job (quarantined repros excepted, §R.5)",
+    "§5.6 docs/Refactors/Reliability/DefectRegister.md (status -> FIXED with commit) and ContractMatrix.md are updated in the same PR; residual risks are added to ResidualRisks.md"
+  ],
+  "out_of_scope": [
+    "Caching decoration (FS-REL-02b-CACHING)",
+    "Application pipeline and ITransactionalUnitOfWork forwarding (FS-REL-02c-APPLICATION)",
+    "EDA, NATS, Kafka and Mongo outbox composition (FS-REL-02d-EDA)",
+    "Repository behavior beyond resolution (other FS-REL specs)",
+    "Package or capability removal (§R.3)",
+    "Model-scanning registration (ADR-REL-013 Option 3, deferred to a possible additive minor after 2.0)",
+    "Cross-context atomicity semantics (ADR-REL-007), index-failure visibility (ADR-REL-011), error-category loss (ADR-REL-008)"
+  ],
+  "constraints": {
+    "public_surface_delta": "breaking",
+    "providers": [
+      "ef",
+      "mongo",
+      "dapper"
+    ],
+    "performance": null,
+    "gate1": "Manual (maintainer), never delegated (CLAUDE.md §R.2: implements ADR-REL-013)",
+    "depends_on": [
+      "FS-REL-01a-QUARANTINE (merged)"
+    ]
+  },
+  "references": [
+    "docs/Refactors/Reliability/WorkPackages.md",
+    "docs/Refactors/Reliability/DefectRegister.md",
+    "CLAUDE.md §R",
+    "docs/Refactors/Reliability/ADR/ADR-REL-013-composition-registration-model.md",
+    "docs/Refactors/Reliability/ADR/ADR-REL-012-recovery-vs-release-2-0.md",
+    "docs/Refactors/Reliability/RootCauses.md#h3",
+    "docs/Refactors/Reliability/ResidualRisks.md §5.1, §5.2",
+    "docs/Claude/featurespecs/FS-REL-01a-QUARANTINE.json (criterion a2)"
+  ]
+}

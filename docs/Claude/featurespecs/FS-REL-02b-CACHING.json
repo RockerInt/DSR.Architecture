@@ -1,0 +1,53 @@
+{
+  "id": "FS-REL-02b-CACHING",
+  "title": "Composition root, part b: cached read-repository registration and decoration (WP-02b)",
+  "summary": "DRAFT (Reliability Recovery; split from FS-REL-02-COMPOSITION on 2026-12-01). ADR-REL-013 (composition registration model) is Accepted (maintainer, merged at 6ec853c). Prerequisite WP-01a (FS-REL-01a-QUARANTINE, merged at ee19917) is delivered: executed, quarantined repros exist for every REL closed here; REL-037, REL-041 and REL-042 reproduce at registration level only, because REL-001 masked container-level builds (maintainer-accepted deviation, 2026-11-30); their container-level parts are declared in this spec's Micro Plan '## Expected Interim Failures' where in scope. Implements the caching part of ADR-REL-013: .AddRepository<TId,T>().WithCaching() decorates exactly that registration's IReadRepository descriptor. Registration and decoration only: cache serialization behavior is unchanged here, and the ADR-REL-004 serialization policy (aggregates without ICacheSerializer<T>) is implemented by WP-12 (FS-REL-12-CACHING). Old Caching registration methods (never published) are removed. Contract change (ADR-REL-013): REL-038. Change level L3; public_surface_delta breaking; Gate 1 manual. Depends on FS-REL-02a-PERSISTENCE.",
+  "acceptance_criteria": [
+    ".AddRepository<TId,T>().WithCaching() replaces exactly that registration's IReadRepository descriptor regardless of registration order, returns IServiceCollection, and throws InvalidOperationException in write mode or on a second call (REL-038)",
+    "Cache serialization behavior is unchanged by this spec (no ADR-REL-004 policy change); a test pins today's serialization outcome for a decorated repository so that WP-12 changes it deliberately",
+    "Caching old registration methods (never published, e.g. AddCachedReadRepository) are removed at 2.0 and listed in the release notes",
+    "Composition tests: the cached registration builds with ValidateOnBuild=true and ValidateScopes=true for EF, Mongo and Dapper read registrations, resolves the decorated IReadRepository, starts and stops every registered IHostedService through a real IHost, and disposes",
+    "Missing configuration of the distributed cache (e.g. the Redis connection) fails at host start with a message naming the option",
+    "Quarantined composition repros for REL-038 that call registration APIs removed here are replaced in this PR by failing-first tests against the new builder API, and the DefectRegister.md links are updated; removing the KnownDefect trait alone is not enough",
+    "§5.1 L1 defects closed here (none): the same quarantined repro test (DefectRegister.md) is shown FAILING on the unfixed code, flips to PASSING after the fix, and loses its [Trait(\"KnownDefect\",\"REL-NNN\")] in this PR; it is declared in the Micro Plan's '## Expected Interim Failures' (contracts.md §3). Contract-change defects closed here (REL-038): the quarantined repro is the failing-first evidence; it is replaced in this PR by a test against the new API, and the old->new test mapping is recorded in DefectRegister.md under each REL",
+    "The quarantined repros of the RELs closed here (or their replacements) and the Persistence.Conformance.Tests Contract controls pass, in the required CI jobs and in ctx.py qgs-gate",
+    "§5.2 Behavior is verified through the real Microsoft.Extensions.DependencyInjection container (public registration extensions only, ValidateOnBuild=true, ValidateScopes=true) and against real infrastructure via Testcontainers; direct instantiation and mocks do not count as verification (CLAUDE.md §R.5)",
+    "Composition tests register framework services only through public framework entry points; no hand-written AddScoped/AddSingleton of framework types (consumer-owned types only)",
+    "PublicAPI and ApiCompat deltas are recorded for every registration member this spec changes, with release-notes migration snippets matching the [Obsolete] messages",
+    "This spec updates the READMEs of the packages it changes and their section of the 2.0 release notes; every registration snippet in those READMEs is extracted by marker, compiled and executed verbatim as a test through the mechanism delivered by FS-REL-02a-PERSISTENCE",
+    "§5.5 No assertion is weakened, no test is skipped without a tracked ID and reason, and every new test runs in a required CI job (quarantined repros excepted, §R.5)",
+    "§5.6 docs/Refactors/Reliability/DefectRegister.md (status -> FIXED with commit) and ContractMatrix.md are updated in the same PR; residual risks are added to ResidualRisks.md"
+  ],
+  "out_of_scope": [
+    "Cache serialization policy and key, fail-open, breaker and single-flight behavior (ADR-REL-004/005, WP-12 FS-REL-12-CACHING)",
+    "Persistence builders (FS-REL-02a-PERSISTENCE)",
+    "Application and EDA composition (FS-REL-02c, FS-REL-02d)",
+    "Package or capability removal (§R.3)",
+    "Model-scanning registration (ADR-REL-013 Option 3, deferred to a possible additive minor after 2.0)",
+    "Cross-context atomicity semantics (ADR-REL-007), index-failure visibility (ADR-REL-011), error-category loss (ADR-REL-008)"
+  ],
+  "constraints": {
+    "public_surface_delta": "breaking",
+    "providers": [
+      "ef",
+      "mongo",
+      "dapper"
+    ],
+    "performance": null,
+    "gate1": "Manual (maintainer), never delegated (CLAUDE.md §R.2: implements ADR-REL-013)",
+    "depends_on": [
+      "FS-REL-02a-PERSISTENCE"
+    ]
+  },
+  "references": [
+    "docs/Refactors/Reliability/WorkPackages.md",
+    "docs/Refactors/Reliability/DefectRegister.md",
+    "CLAUDE.md §R",
+    "docs/Refactors/Reliability/ADR/ADR-REL-013-composition-registration-model.md",
+    "docs/Refactors/Reliability/ADR/ADR-REL-012-recovery-vs-release-2-0.md",
+    "docs/Refactors/Reliability/RootCauses.md#h3",
+    "docs/Refactors/Reliability/ResidualRisks.md §5.1, §5.2",
+    "docs/Claude/featurespecs/FS-REL-01a-QUARANTINE.json (criterion a2)",
+    "docs/Refactors/Reliability/ADR/ADR-REL-004-cache-serialization-and-keys.md (policy owned by WP-12)"
+  ]
+}

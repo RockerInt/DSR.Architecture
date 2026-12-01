@@ -147,7 +147,7 @@ Seed findings verified FIXED (EXECUTED):
 - **Masking:**
   - `Mongo.Tests/DependencyInjection/ServiceRegistrationTests.cs:11-14,104-129` documents the arity rejection and registers by hand.
   - The EF tests construct repositories directly (`RepositoryFactory.cs:82-89`).
-- **Covering FeatureSpec:** none. New: FS-REL-02-COMPOSITION.
+- **Covering FeatureSpec:** none. New: FS-REL-02a-PERSISTENCE.
 
 ### REL-002: EF default read path runs a synchronous query, discards it and returns failure
 - **Evidence:** test. `tests/Dsr.Architecture.Persistence.Conformance.Tests/EntityFramework/EfAlternatePathTests.cs`, `tests/Dsr.Architecture.Persistence.Conformance.Tests/EntityFramework/EfReproTests.cs`
@@ -268,7 +268,7 @@ Seed findings verified FIXED (EXECUTED):
 - **Code:** `EntityFramework/DependencyInjection.cs:118` registers singleton `ValidationMode`. Its constructor needs `IValidationStrategy` (`Validation/ValidationMode.cs:19-22`), which is registered only by `AddValidationMode` with its flag on (`:130-158`). `:135` calls `BuildServiceProvider()` during registration.
 - **Repro:** `CompositionReproTests.cs::EF_AddCompiledQueriesPersistence_DefaultFlags_PassesValidateOnBuild`.
 - **Observed:** `AggregateException … Unable to resolve service for type 'IValidationStrategy' while attempting to activate 'ValidationMode'`.
-- **Covering:** FS-REL-02-COMPOSITION.
+- **Covering:** FS-REL-02a-PERSISTENCE.
 
 ### REL-011: EF canary path returns a projected list of at most one element
 - **Evidence:** test. `tests/Dsr.Architecture.Persistence.Conformance.Tests/EntityFramework/EfAlternatePathTests.cs`
@@ -512,7 +512,7 @@ Seed findings verified FIXED (EXECUTED):
   - The Kafka options validator discards its message (`KafkaTransportBuilder.cs:33`, `out _`), so the only text is "Kafka options invalid" (EXECUTED).
   - Two `OutboxDispatcherOptions` types (EDA and Mongo, STATIC).
 - **Repo repro scope:** `Eda_AddEda_WithoutConsumerContextAccessor_ResolvesEventBus` (real container, ValidateOnBuild and ValidateScopes, no consumer mapped) fails with the missing `IEventContextAccessor` named. The other findings above were EXECUTED in the Phase A harness or are STATIC; the repo has no test for them.
-- **Covering:** FS-REL-02-COMPOSITION.
+- **Covering:** FS-REL-02d-EDA.
 
 ### REL-037: Application pipeline cannot be composed from framework registrations
 - **Evidence:** test. `tests/Dsr.Architecture.Persistence.Conformance.Tests/Composition/ApplicationPipelineCompositionReproTests.cs`
@@ -534,13 +534,13 @@ Seed findings verified FIXED (EXECUTED):
   - Without it: the build succeeds (open behaviors are not validated), and `Send` throws `InvalidOperationException: Unable to
     resolve service for type 'Dsr.Architecture.Domain.Abstractions.Repositories.IUnitOfWork' while attempting to activate
     'TransactionBehavior`2[…]'`; the handler does not run.
-- **Covering:** FS-REL-02-COMPOSITION (registration); FS-REL-05-ERROR-TRANSLATION (category loss).
+- **Covering:** FS-REL-02c-APPLICATION (registration); FS-REL-05-ERROR-TRANSLATION (category loss).
 
 ### REL-038: `AddCachedReadRepository` cannot decorate any provider registration
 - **Evidence:** test. `tests/Dsr.Architecture.Persistence.Conformance.Tests/Composition/CachedRepositoryCompositionReproTests.cs`
 - **Severity:** HIGH. **Status:** REPRODUCES (EXECUTED). **Code:** `Caching/DependencyInjection.cs:174` looks for a **closed** descriptor, while providers register open generics, so it throws at registration.
 - **Repro:** `Caching_AddCachedReadRepository_OverProviderRegistration_Registers` (EF, Mongo, Dapper) fails at registration with "No IReadRepository<Guid, Order> is registered". `WithCaching` does not exist in `src/`, so only `AddCachedReadRepository` is exercised.
-- **Covering:** FS-REL-02-COMPOSITION, FS-REL-12-CACHING.
+- **Covering:** FS-REL-02b-CACHING (registration/decoration), FS-REL-12-CACHING (serialization policy, ADR-REL-004).
 
 ### REL-039: Cache decorator caches inner failures as successful values
 - **Evidence:** non-test. STATIC: code reading only; no executed repro exists in the repo.
@@ -563,8 +563,8 @@ Seed findings verified FIXED (EXECUTED):
   - `AddTrackedDbContext` (`:234`) and `MultiContextUnitOfWork` (`MultiContextUnitOfWork.cs:13`) depend on it.
   - EF repositories have two equal-length constructors (`EFRepository.cs:20,30`; `ReadEFRepository.cs:25,35`; `WriteEFRepository.cs:21,28`), which is ambiguous when both UoW kinds are registered.
 - **Repro:** `EF_AddTrackedDbContext_AddMultiContextUnitOfWork_RegistersDbContextAccessor` is registration-level (descriptors only; container level masked by REL-001) and fails with `IDbContextAccessor` missing. Maintainer-accepted deviation (2026-11-30).
-- **STATIC (not written):** the ambiguous EF repository constructors. FS-REL-02 adds executed repros in its Expected Interim Failures once REL-001 is fixed.
-- README claims atomicity across contexts (`EF/README.md:33`). **Covering:** FS-REL-02-COMPOSITION.
+- **STATIC (not written):** the ambiguous EF repository constructors. FS-REL-02a-PERSISTENCE adds executed repros in its Expected Interim Failures once REL-001 is fixed.
+- README claims atomicity across contexts (`EF/README.md:33`). **Covering:** FS-REL-02a-PERSISTENCE.
 
 ### REL-042: Mongo outbox composition is broken
 - **Evidence:** test. `tests/Dsr.Architecture.Persistence.Conformance.Tests/Composition/MongoOutboxCompositionReproTests.cs`
@@ -574,8 +574,8 @@ Seed findings verified FIXED (EXECUTED):
   - `IOutboxMessageHandler` has no implementation (`Outbox/OutboxDispatcher.cs:59,156`).
   - Index creation failure is log-only (`IndexInitializer.cs:122-127`).
 - **Repro:** `Mongo_AddMongoPersistenceWithOutbox_RegistersOutboxMessageHandler` is registration-level (descriptors only; container level masked by REL-001) and fails with `IOutboxMessageHandler` missing. Maintainer-accepted deviation (2026-11-30).
-- **STATIC (not written):** the captive `IndexInitializer` under ValidateScopes and the log-only index failure. FS-REL-02 adds executed repros in its Expected Interim Failures once REL-001 is fixed.
-- **Covering:** FS-REL-02-COMPOSITION (registration parts, ADR-REL-013); ADR-REL-011 (index-creation failure visibility). Was FS-REL-08-MONGO-UOW; reassigned 2026-11-30 to match WorkPackages.md WP-02.
+- **STATIC (not written):** the captive `IndexInitializer` under ValidateScopes and the log-only index failure. FS-REL-02d-EDA adds executed repros in its Expected Interim Failures once REL-001 is fixed.
+- **Covering:** FS-REL-02d-EDA (registration parts, ADR-REL-013); ADR-REL-011 (index-creation failure visibility). Was FS-REL-08-MONGO-UOW; reassigned 2026-11-30 to match WorkPackages.md WP-02.
 
 ### REL-043: Packaging integrity
 - **Evidence:** non-test. Packaging defect executed in the external Phase A harness against nuget.org packages; it cannot run as a repo test, so no `KnownDefect` test exists.
@@ -707,7 +707,7 @@ Seed findings verified FIXED (EXECUTED):
 - **Expected:** the container builds; with `UseInboxIdempotency=false` no inbox store is required.
 - **Observed:** `BuildServiceProvider` throws "Unable to resolve service for type '…IInboxStore' while attempting to activate
   '…InboxIdempotencyMiddleware'" although `UseInboxIdempotency=false`.
-- **Covering:** WP-02 (FS-REL-02-COMPOSITION), L1 defect fix under CLAUDE.md §R.2 (classified 2026-12-01). Code evidence: the
+- **Covering:** WP-02d (FS-REL-02d-EDA; split from WP-02 on 2026-12-01), L1 defect fix under CLAUDE.md §R.2 (classified 2026-12-01). Code evidence: the
   middleware is `internal sealed class InboxIdempotencyMiddleware(IInboxStore)` (`Pipeline/Middleware/InboxIdempotencyMiddleware.cs:17`),
   registered by `Services.TryAddScoped<InboxIdempotencyMiddleware>()` (`EdaBuilder.cs:139`) and resolved only when
   `UseInboxIdempotency` is on (`ConsumerPipelineFactory.cs:88-91`, shape at `:118`). The documented contract already says the store
