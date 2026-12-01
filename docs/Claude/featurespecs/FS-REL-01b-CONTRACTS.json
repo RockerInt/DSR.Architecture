@@ -4,6 +4,7 @@
   "summary": "DRAFT (Reliability Recovery; split from FS-REL-01-HARNESS on 2026-11-30). Adds the abstract contract suites of WorkPackages.md §1.1 to Persistence.Conformance.Tests and Conformance.Eda.Tests with concrete fixtures per provider and dialect, the FF-REL-01 fitness test, and the restored provider-parity job (absorbed from FS-CONF-D). Prerequisite: FS-REL-01a-QUARANTINE. Required before WP-03 (FS-REL-03-EF-QUERY); not a prerequisite of WP-02.",
   "acceptance_criteria": [
     "Persistence.Conformance.Tests contains abstract contract suites (Repository, UnitOfWork, ErrorTranslation, ExpressionCorpus, DestructiveOperation, Composition) with concrete fixtures for EF·SQL Server, EF·PostgreSQL, Mongo, Dapper·SQL Server, Dapper·PostgreSQL, Dapper·SQLite",
+    "Once Npgsql is unified (TESTING-DEPS-002), the 2 EF-PostgreSQL translation repros (REL-008/009) move from Conformance.Eda.Tests back to Persistence.Conformance.Tests, keeping their traits",
     "Conformance.Eda.Tests contains OutboxContract (per store × dialect), InboxContract and TransportContract (Kafka, NATS core, NATS JetStream, InMemory) with fixtures",
     "Fixtures build containers only through public registration extensions (ValidateOnBuild=true, ValidateScopes=true), start and stop hosted services, and dispose; a fitness test (FF-REL-01) fails if a conformance test constructs a provider type with 'new'",
     "Contract cases that fail on current code for a registered defect carry [Trait(\"KnownDefect\",\"REL-NNN\")]; a failing case without a register entry gets a new REL entry first (§R.5)",
@@ -25,7 +26,8 @@
     ],
     "performance": null,
     "prerequisites": [
-      "FS-REL-01a-QUARANTINE"
+      "FS-REL-01a-QUARANTINE",
+      "Npgsql unified across Dapper and EF PostgreSQL (src change, own spec; ARCHITECTURE_BACKLOG.md TESTING-DEPS-002)"
     ],
     "required_before": [
       "WP-03 (FS-REL-03-EF-QUERY)"
