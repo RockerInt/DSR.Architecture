@@ -12,6 +12,12 @@
 # Release tooling lives in directories named "release"; re-include only these two
 !/.github/scripts/release/
 !/.github/scripts/fixtures/release/
+# Release notes are documentation, not build output
+!docs/Releases/
+
+# Gate 5 step logs (ctx.py qgs-gate); summary.md and gate.json are committed
+.claude/orchestration/runs/*/gate-5-run-*/*.log
+
 x64/
 x86/
 bld/
