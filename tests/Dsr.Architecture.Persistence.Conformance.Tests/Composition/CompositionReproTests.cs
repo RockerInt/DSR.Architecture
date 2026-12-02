@@ -1,10 +1,8 @@
-using Dsr.Architecture.Infrastructure.Persistence.Dapper;
 using Dsr.Architecture.Infrastructure.Persistence.EntityFramework;
 using Dsr.Architecture.Infrastructure.Persistence.Mongo;
 using Dsr.Architecture.Persistence.Abstractions;
 using FluentAssertions;
 using Dsr.Architecture.Persistence.Conformance.Tests.Infrastructure;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 using Xunit.Abstractions;
@@ -27,43 +25,10 @@ public sealed class CompositionReproTests(ITestOutputHelper output)
     public static TheoryData<bool> Modes => new() { false, true };
 
     [Theory, MemberData(nameof(Modes)), Trait("KnownDefect", "REL-001")]
-    public void EF_AddUnifiedPersistence_BuildsAndResolvesRepository(bool strict)
+    public void Mongo_AddMongoPersistenceWithOutbox_BuildsAndResolvesRepository(bool strict)
     {
         var services = new ServiceCollection().AddLogging();
-        services.AddCompiledQueriesPersistence();
-        services.AddUnifiedPersistence<HarnessEfContext>(o => o.UseSqlServer("Server=127.0.0.1,1;Database=x;User Id=sa;Password=x;TrustServerCertificate=true"));
-
-        AssertBuildsAndResolves(services, strict, typeof(IRepository<Guid, Order>));
-    }
-
-    [Theory, MemberData(nameof(Modes)), Trait("KnownDefect", "REL-001")]
-    public void EF_AddReadOnlyPersistence_BuildsAndResolvesRepository(bool strict)
-    {
-        var services = new ServiceCollection().AddLogging();
-        services.AddCompiledQueriesPersistence();
-        services.AddReadOnlyPersistence<HarnessEfContext>(o => o.UseSqlServer("Server=127.0.0.1,1;Database=x;User Id=sa;Password=x;TrustServerCertificate=true"));
-
-        AssertBuildsAndResolves(services, strict, typeof(IReadRepository<Guid, Order>));
-    }
-
-    [Theory, MemberData(nameof(Modes)), Trait("KnownDefect", "REL-001")]
-    public void Dapper_AddUnifiedDapperPersistence_BuildsAndResolvesRepository(bool strict)
-    {
-        var services = new ServiceCollection().AddLogging();
-        services.AddUnifiedDapperPersistence<HarnessSqlServerDapperContext>(o =>
-        {
-            o.ConnectionString = "Server=127.0.0.1,1;Database=x;User Id=sa;Password=x;TrustServerCertificate=true";
-            o.Provider = DatabaseProvider.SqlServer;
-        });
-
-        AssertBuildsAndResolves(services, strict, typeof(IRepository<Guid, Order>));
-    }
-
-    [Theory, MemberData(nameof(Modes)), Trait("KnownDefect", "REL-001")]
-    public void Mongo_AddUnifiedMongoPersistence_BuildsAndResolvesRepository(bool strict)
-    {
-        var services = new ServiceCollection().AddLogging();
-        services.AddUnifiedMongoPersistence<HarnessMongoContext>(o =>
+        services.AddMongoPersistenceWithOutbox<HarnessMongoContext>(o =>
         {
             o.ConnectionString = "mongodb://127.0.0.1:1";
             o.Database = "x";
@@ -73,7 +38,7 @@ public sealed class CompositionReproTests(ITestOutputHelper output)
     }
 
     /// <summary>REL-010: the EF query infrastructure extension alone must pass ValidateOnBuild.</summary>
-    [Fact, Trait("KnownDefect", "REL-010")]
+    [Fact]
     public void EF_AddCompiledQueriesPersistence_DefaultFlags_PassesValidateOnBuild()
     {
         var services = new ServiceCollection().AddLogging();

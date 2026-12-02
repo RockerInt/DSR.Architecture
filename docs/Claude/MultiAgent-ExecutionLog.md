@@ -615,3 +615,51 @@ None.
 32. Gate 5: PASS — READY — PASS: no regressions vs baseline
 33. [done] stage_changed — advance
 <!-- /run:exec-13f2faa8-2f0b-489f-aac3-002e4147f20a -->
+
+---
+
+<!-- run:exec-9efca27c-251f-4038-9a84-dd99c90c4685 -->
+## Run feat-49461e3c8321 — Composition root, part a: persistence registration builders for EF, Mongo and Dapper (WP-02a)
+
+- feature: Composition root, part a: persistence registration builders for EF, Mongo and Dapper (WP-02a) (feat-49461e3c8321)
+- executionId: exec-9efca27c-251f-4038-9a84-dd99c90c4685
+- final stage: done
+
+### Events
+
+1. [macro] context_initialized
+2. [macro_refinement] stage_changed — macro plan v1 recorded
+3. [macro_refinement] macro_plan_recorded
+4. Gate 1: HALT — Awaiting maintainer approval (manual Gate 1, never delegated)
+5. Gate 1: HALT — Maintainer feedback on v1; revising with macro-reviewer
+6. [macro_refinement] macro_plan_recorded
+7. Gate 1: HALT — Macro Plan v2 awaiting maintainer approval
+8. Gate 1: PASS — literal APPROVED MACRO PLAN received
+9. [micro] stage_changed — Gate 1 passed
+10. [micro] micro_plan_recorded
+11. Gate 2: PASS — 44 rows x 8 columns; every file_path/test_file in exactly one of contiguous steps 1-5; EIF rows valid (resolved_by_step > step, existing steps); modules within Macro §2
+12. Gate 3: PASS — every LOW/NONE row carries a justification bullet
+13. [micro] micro_plan_recorded
+14. Gate 2: PASS — v2: 44 rows x 8 columns; every file_path/test_file in exactly one of contiguous steps 1-5; EIF rows valid; modules within Macro §2; REL-038 maintainer decision recorded
+15. Gate 3: PASS — v2: every LOW/NONE row carries a justification bullet
+16. [implementation] stage_changed — advance
+17. [implementation] step_completed
+18. [implementation] step_completed
+19. [micro] stage_changed — Step 3 TESTS: FAILED (validation-mode-on composition); maintainer chose remediation within 02a (REL-052)
+20. [micro] micro_plan_recorded
+21. Gate 2: PASS — v3 (REL-052 remediation): 44 rows x 8 columns; every file_path/test_file in exactly one of contiguous steps 1-5; EIF rows valid; modules within Macro §2; maintainer decisions recorded
+22. Gate 3: PASS — v3: every LOW/NONE row carries a justification bullet
+23. [implementation] stage_changed — advance
+24. [implementation] step_completed — v3 re-verify: file unchanged; only failures are the quarantined KnownDefect=REL-001 outbox repros (expected per §R.5, not a required-scope check)
+25. [implementation] step_completed — v3 re-verify: unchanged; 19/19 pass
+26. [implementation] step_completed — v3: REL-052 fix; required Conformance 124/124, KnownDefect 62/62 fail on own defects, Mongo.Tests 78/78
+27. [implementation] step_completed — README snippets 16/16; Conformance required 140/140. Deviation (maintainer-authorized): implementer re-dispatched within step 4 to fix EF README Scenario 4 call order
+28. [implementation] step_completed — Conformance required 145/145; KnownDefect 62/62 fail on own defects; known-defects verdict OK (4 projects); Mongo.Tests 78/78; EF fitness 32/32 after maintainer-authorized re-dispatch (FF-T01: ReadmeSampleSources samples internal sealed); governance docs OK
+29. [governance] stage_changed — advance
+30. Gate 4: PASS — APPROVE
+31. Gate 5: HALT — NEEDS_REMEDIATION — QGS gate failed (exit 2)
+32. Gate 4: PASS — APPROVE
+33. Gate 5: HALT — NEEDS_REMEDIATION — test failed (exit 1)
+34. Gate 5: PASS — READY — PASS: no regressions vs baseline
+35. [done] stage_changed — advance
+<!-- /run:exec-9efca27c-251f-4038-9a84-dd99c90c4685 -->

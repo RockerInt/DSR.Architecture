@@ -1,7 +1,8 @@
 using Dsr.Architecture.Infrastructure.Persistence.Dapper.Specifications;
 using Dsr.Architecture.Persistence.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
-using System.Data;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 
 namespace Dsr.Architecture.Infrastructure.Persistence.Dapper;
 
@@ -11,102 +12,47 @@ namespace Dsr.Architecture.Infrastructure.Persistence.Dapper;
 public static class DependencyInjection
 {
     /// <summary>
-    /// Adds Dapper persistence services with unified repository pattern.
+    /// Registers the Dapper context, its unit of work and the shared infrastructure, and returns the
+    /// builder that registers the repositories of this context.
     /// </summary>
-    public static IServiceCollection AddUnifiedDapperPersistence<TContext>(
+    /// <typeparam name="TContext">The Dapper context type; it needs a public constructor taking the connection string.</typeparam>
+    /// <param name="services">The service collection.</param>
+    /// <param name="options">Configures the connection settings; validated when the host starts.</param>
+    /// <returns>The builder for the repositories of <typeparamref name="TContext"/>.</returns>
+    public static DapperPersistenceBuilder<TContext> AddDapperPersistence<TContext>(
         this IServiceCollection services,
         Action<DapperDbContextOptions> options)
         where TContext : DapperDbContext
     {
-        var dapperOptions = new DapperDbContextOptions();
-        options(dapperOptions);
-        services.AddSingleton(dapperOptions);
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(options);
 
-        // Register context
-        services.AddScoped<TContext>(sp =>
-        {
-            var options = sp.GetRequiredService<DapperDbContextOptions>();
-            return (TContext)Activator.CreateInstance(typeof(TContext), options.ConnectionString)!;
-        });
+        services.AddOptions<DapperContextOptions<TContext>>()
+            .Configure(holder => options(holder.Options))
+            .Validate(
+                holder => !string.IsNullOrWhiteSpace(holder.Options.ConnectionString),
+                "DapperDbContextOptions.ConnectionString is required; set it in the AddDapperPersistence options callback.")
+            .ValidateOnStart();
 
-        // Register specification evaluator
-        services.AddSingleton<IDapperSpecificationEvaluator, DapperSpecificationEvaluator>();
-        services.AddSingleton<ISqlBuilder>(_ => new SqlBuilder(dapperOptions.Provider));
-        services.AddSingleton<ISqlStatementBuilder>(_ => new SqlStatementBuilder(dapperOptions.Provider));
-        services.AddSingleton(_ => new DapperAnalyticsBuilder(dapperOptions.Provider));
-
-        // Register unit of work
-        services.AddScoped<IUnitOfWork<TContext>, UnitOfWork<TContext>>();
-        services.AddScoped<Dsr.Architecture.Persistence.Abstractions.IUnitOfWork>(sp => sp.GetRequiredService<IUnitOfWork<TContext>>());
-
-        // Register repositories
-        services.AddScoped(typeof(IRepository<,>), typeof(DapperRepository<,,>));
-        services.AddScoped(typeof(IReadRepository<,>), typeof(DapperReadRepository<,,>));
-        services.AddScoped(typeof(IWriteRepository<,>), typeof(DapperWriteRepository<,,>));
-
-        return services;
-    }
-
-    /// <summary>
-    /// Adds Dapper read-only persistence services.
-    /// </summary>
-    public static IServiceCollection AddReadOnlyDapperPersistence<TContext>(
-        this IServiceCollection services,
-        Action<DapperDbContextOptions> options)
-        where TContext : DapperDbContext
-    {
-        var dapperOptions = new DapperDbContextOptions();
-        options(dapperOptions);
-        services.AddSingleton(dapperOptions);
+        // Shared by the singleton infrastructure below: the first Dapper context registered wins.
+        services.TryAddSingleton(sp =>
+            sp.GetRequiredService<IOptions<DapperContextOptions<TContext>>>().Value.Options);
 
         services.AddScoped<TContext>(sp =>
         {
-            var opt = sp.GetRequiredService<DapperDbContextOptions>();
-            return (TContext)Activator.CreateInstance(typeof(TContext), opt.ConnectionString)!;
+            var contextOptions = sp.GetRequiredService<IOptions<DapperContextOptions<TContext>>>().Value.Options;
+            return (TContext)Activator.CreateInstance(typeof(TContext), contextOptions.ConnectionString)!;
         });
 
-        services.AddSingleton<IDapperSpecificationEvaluator, DapperSpecificationEvaluator>();
-        services.AddSingleton<ISqlBuilder>(_ => new SqlBuilder(dapperOptions.Provider));
-        services.AddSingleton(_ => new DapperAnalyticsBuilder(dapperOptions.Provider));
-        
+        services.TryAddSingleton<IDapperSpecificationEvaluator, DapperSpecificationEvaluator>();
+        services.TryAddSingleton<ISqlBuilder>(sp => new SqlBuilder(sp.GetRequiredService<DapperDbContextOptions>().Provider));
+        services.TryAddSingleton<ISqlStatementBuilder>(sp => new SqlStatementBuilder(sp.GetRequiredService<DapperDbContextOptions>().Provider));
+        services.TryAddSingleton(sp => new DapperAnalyticsBuilder(sp.GetRequiredService<DapperDbContextOptions>().Provider));
+
         services.AddScoped<IUnitOfWork<TContext>, UnitOfWork<TContext>>();
-        services.AddScoped(typeof(IReadRepository<,>), typeof(DapperReadRepository<,,>));
+        services.TryAddScoped<Dsr.Architecture.Persistence.Abstractions.IUnitOfWork>(
+            sp => sp.GetRequiredService<IUnitOfWork<TContext>>());
 
-        return services;
-    }
-
-    /// <summary>
-    /// Adds Dapper write-only persistence services.
-    /// </summary>
-    public static IServiceCollection AddWriteDapperPersistence<TContext>(
-        this IServiceCollection services,
-        Action<DapperDbContextOptions> options)
-        where TContext : DapperDbContext
-    {
-        var dapperOptions = new DapperDbContextOptions();
-        options(dapperOptions);
-        services.AddSingleton(dapperOptions);
-
-        services.AddScoped<TContext>(sp =>
-        {
-            var opt = sp.GetRequiredService<DapperDbContextOptions>();
-            return (TContext)Activator.CreateInstance(typeof(TContext), opt.ConnectionString)!;
-        });
-
-        services.AddSingleton<ISqlBuilder>(_ => new SqlBuilder(dapperOptions.Provider));
-        services.AddSingleton<ISqlStatementBuilder>(_ => new SqlStatementBuilder(dapperOptions.Provider));
-        services.AddScoped<IUnitOfWork<TContext>, UnitOfWork<TContext>>();
-        services.AddScoped(typeof(IWriteRepository<,>), typeof(DapperWriteRepository<,,>));
-
-        return services;
-    }
-
-    /// <summary>
-    /// Adds transactional unit of work for multi-context scenarios.
-    /// </summary>
-    public static IServiceCollection AddTransactionalDapperUnitOfWork(this IServiceCollection services)
-    {
-        services.AddScoped<ITransactionalDapperUnitOfWork, TransactionalDapperUnitOfWork>();
-        return services;
+        return new DapperPersistenceBuilder<TContext>(services);
     }
 }

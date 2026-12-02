@@ -12,15 +12,20 @@ Commit `267a56b`. Status values:
 Rule (§A6): no capability stays advertised as supported without an integration test that demonstrates it. Every
 BROKEN / PARTIAL / UNVERIFIED cell maps to a work package (WP-xx, see WorkPackages.md) or to a proposed NSC decision.
 
-**Global caveat.** No persistence provider is composable through its public registration extension (REL-001). Every
-persistence cell below is therefore at best PARTIAL *through the documented composition*. The status shown is for the
-operation itself, observed with the harness's closed-generic workaround.
+**Global caveat.** Since FS-REL-02a-PERSISTENCE (PR #35 (abde87c)), the EF, Mongo and Dapper builders
+(`AddEfPersistence`, `AddMongoPersistence`, `AddDapperPersistence`) compose through the real container
+(composition tests under ValidateOnBuild + ValidateScopes, real host start/stop). The 1.0.5 EF methods are
+obsolete-as-error and the never-published Mongo/Dapper methods are removed. REL-001 stays open on the
+`AddMongoPersistenceWithOutbox` path until FS-REL-02d. Composition VERIFIED proves registration, not behavior: the
+operation cells below remain at their own status (for example Dapper is alpha and REL-012 to REL-016 are untouched).
+The status shown for each operation is as observed with the harness, which now uses the builders (the closed-generic
+workaround is removed).
 
 ## 1. Persistence operations
 
 | Capability | EF · SQL Server | EF · PostgreSQL | Mongo | Dapper · SQL Server | Dapper · PostgreSQL | Dapper · SQLite | Dapper · MySQL |
 |---|---|---|---|---|---|---|---|
-| Composition via `Add*Persistence` | BROKEN (REL-001, 010) | BROKEN (REL-001) | BROKEN (REL-001) | BROKEN (REL-001) | BROKEN (REL-001) | BROKEN (REL-001) | NSC: no implementation exists (README claims it) |
+| Composition via `Add*Persistence` | VERIFIED via `AddEfPersistence` (composition tests, REL-001/010/052 fixed) | UNVERIFIED on this dialect (the registration is provider-neutral, but the composition tests run on SQL Server only) | VERIFIED via `AddMongoPersistence`; BROKEN via `AddMongoPersistenceWithOutbox` (REL-001 open until FS-REL-02d, REL-042) | VERIFIED via `AddDapperPersistence` (registration parity only, not behavioral parity) | UNVERIFIED on this dialect (composition tests run on SQL Server only) | PARTIAL: the harness builds through `AddDapperPersistence` (no dedicated composition test) | NSC: no implementation exists (README claims it) |
 | Add / AddRange | UNVERIFIED (add + SaveChanges worked in harness seeding via DbContext only) | UNVERIFIED | PARTIAL: ObjectId only (REL-018) | BROKEN: persists then fails (REL-012) | BROKEN (REL-012) | BROKEN (REL-012) | NSC |
 | GetById | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | NSC |
 | List / Get by specification | **BROKEN: every spec fails** (REL-002, 003) | BROKEN (same code path) | VERIFIED-in-harness (criteria corpus passes; not in CI) | PARTIAL (REL-015, 004) | PARTIAL: `!x.Flag` inverted (REL-015) | PARTIAL: `!x.Flag` inverted | NSC |
@@ -40,7 +45,7 @@ operation itself, observed with the harness's closed-generic workaround.
 |---|---|---|---|
 | SaveChanges commits | UNVERIFIED through the framework (`UnitOfWork.cs:26-27` delegates to EF, STATIC) | **BROKEN: never commits** (REL-017) | UNVERIFIED (sync Commit, REL-040) |
 | Rollback / disposal | UNVERIFIED | UNVERIFIED (existing tests, direct construction) | UNVERIFIED |
-| Multi-context atomicity (README claim) | BROKEN: unregistrable (REL-041) | N/A | N/A |
+| Multi-context atomicity (README claim) | UNVERIFIED: the registration is fixed (REL-041, `.EnlistInMultiContextUnitOfWork()`); the README atomicity claim is removed until ADR-REL-007 | N/A | N/A |
 | `ITransactionalUnitOfWork` for the Application pipeline | BROKEN: not registered (REL-037) | BROKEN (registered on a separate UoW instance only, STATIC) | BROKEN |
 | Cancellation honored | PARTIAL (the compiled delegate ignores the token, REL-002 STATIC) | UNVERIFIED | UNVERIFIED |
 | Connection ownership | UNVERIFIED | UNVERIFIED | UNVERIFIED (sync Open in write path) |
@@ -111,9 +116,9 @@ operation itself, observed with the harness's closed-generic workaround.
 
 | Area | Unit | Integration (real infra) | Composition (real container) | Concurrency | Fault injection | Runs in CI |
 |---|---|---|---|---|---|---|
-| EF | `EF.Tests/Unit/*`, `SpecificationEvaluatorTests.cs` (InMemory) | `EF.Tests` SQL Server via `SqlServerTestFixture` (direct construction, non-compiled path forced) | none (`QueryPlanFitnessTests.cs:88` calls `AddCompiledQueriesPersistence` only) | `EF.Tests` ConcurrencySafety (2) | `EF.Tests/FailureInjection` (2) | yes (ci.yml Unit Tests; not via `.sln`/Gate 5) |
-| Mongo | some | `Mongo.Tests` replica set (direct construction) | descriptor-only + hand registration (`ServiceRegistrationTests.cs`) | `Mongo.Tests/Concurrency` | `Mongo.Tests/Resilience` | yes |
-| Dapper | none | none | none | none | none | no |
+| EF | `EF.Tests/Unit/*`, `SpecificationEvaluatorTests.cs` (InMemory) | `EF.Tests` SQL Server via `SqlServerTestFixture` (direct construction, non-compiled path forced) `EfPersistenceCompositionTests.cs`, `EfMultiContextCompositionReproTests.cs` (builders, ValidateOnBuild + ValidateScopes, real host; SQL Server) | `EF.Tests` ConcurrencySafety (2) | `EF.Tests/FailureInjection` (2) | yes (ci.yml Unit Tests; not via `.sln`/Gate 5) |
+| Mongo | some | `Mongo.Tests` replica set (direct construction) `MongoPersistenceCompositionTests.cs` (builder, replica set); outbox path still descriptor-only + hand registration (`ServiceRegistrationTests.cs`) | `Mongo.Tests/Concurrency` | `Mongo.Tests/Resilience` | yes |
+| Dapper | none | none | `DapperPersistenceCompositionTests.cs` (builder, SQL Server) | none | none | yes (Conformance step) |
 | Conformance | **0 tests** | none | none | none | none | no |
 | Caching | `Caching.Tests` (mocked `ICacheService`, fake clocks) | none (no Redis) | fake closed repo (`CachedReadRepositoryTests.cs:301-333`) | none | breaker units (`ResilienceTests.cs`) | yes |
 | EDA core | `Eda.Tests` (in-process doubles) | none | none (`AddEda` never called) | none | retry-policy units | yes |
@@ -121,7 +126,7 @@ operation itself, observed with the harness's closed-generic workaround.
 | Kafka | none | none | none | none | none | no |
 | NATS | `NATS.Tests` units | `NATS.Tests` real broker (direct `ConnectAsync`) | builder via reflection + hand-registered `ConsumerDelegate` | some JetStream settlement scenarios | some | yes (`--fail-on-skipped`) |
 | InMemory | none | none | none | none | none | no |
-| Harness (this program) | — | `../dsr-reliability-harness` (100 tests, 82 reproduce) | 9 composition tests | outbox dispatchers, 50-reader stampede | Redis pause, broker outage, connection refused | not in CI (WP-01 imports them, quarantined) |
+| Harness (this program) | — | `../dsr-reliability-harness` (100 tests, 82 reproduce) | 9 composition tests (Phase A) | outbox dispatchers, 50-reader stampede | Redis pause, broker outage, connection refused | not in CI (WP-01 imports them, quarantined) |
 
 "VERIFIED-in-harness" means that the behavior was demonstrated against real infrastructure in Phase A, but **no CI test exists yet**.
 Under the §A6 rule, such a cell is not VERIFIED until WP-01 moves the test into a required job.

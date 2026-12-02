@@ -28,35 +28,34 @@ IRepository<TId, TAggregate> (Combined)
 
 ### 1. Configuration
 
-Register Dapper persistence in your `DependencyInjection.cs`:
+Register the Dapper context and its repositories. `AddDapperPersistence` returns a builder; each `AddRepository` call registers the unified `IRepository`, `IReadRepository` and `IWriteRepository` for one aggregate (`AddReadRepository` and `AddWriteRepository` register one side only). An aggregate belongs to exactly one context; claiming it from a second context throws `InvalidOperationException` naming both contexts.
 
+<!-- dsr:registration-snippet -->
 ```csharp
-public void ConfigureServices(IServiceCollection services)
+services.AddDapperPersistence<AppDbContext>(options =>
 {
-    services.AddUnifiedDapperPersistence<MyDbContext>(options =>
-    {
-        options.ConnectionString = Configuration.GetConnectionString("DefaultConnection");
-        options.Provider = DatabaseProvider.SqlServer;
-    });
-}
+    options.ConnectionString = connectionString;
+    options.Provider = DatabaseProvider.SqlServer;
+}).AddRepository<Guid, Order>();
 ```
+
+A missing `ConnectionString` fails when the host starts.
 
 ### 2. Define Entities
 
 Entities should inherit from `DapperEntity<TId>`, which now inherits from `AggregateRoot<TId>` to ensure full DDD compliance:
 
 ```csharp
-[Table("Users", Schema = "dbo")]
-public class User : DapperEntity<int>
+[Table("Orders", Schema = "dbo")]
+public class Order : DapperEntity<Guid>
 {
     // Use the constructor to pass the ID if needed
-    public User(int id) : base(id) { }
-    
-    // Parameterless constructor for Dapper mapping
-    protected User() { }
+    public Order(Guid id) : base(id) { }
 
-    public string Name { get; set; } = string.Empty;
-    public string Email { get; set; } = string.Empty;
+    // Parameterless constructor for Dapper mapping
+    protected Order() { }
+
+    public string Number { get; set; } = string.Empty;
 }
 ```
 
@@ -65,7 +64,7 @@ public class User : DapperEntity<int>
 Create a context class inheriting from `DapperDbContext` (or use one of the provider-specific base classes):
 
 ```csharp
-public class MyDbContext(string connectionString) : SqlServerDapperDbContext(connectionString)
+public class AppDbContext(string connectionString) : SqlServerDapperDbContext(connectionString)
 {
 }
 ```
@@ -75,17 +74,17 @@ public class MyDbContext(string connectionString) : SqlServerDapperDbContext(con
 Inject `IRepository<TId, TAggregate>` into your services:
 
 ```csharp
-public class UserService(IRepository<int, User> repository)
+public class OrderService(IRepository<Guid, Order> repository)
 {
-    public async Task<User?> GetUserAsync(int id)
+    public async Task<Order?> GetOrderAsync(Guid id)
     {
         var result = await repository.GetByIdAsync(id);
         return result.Value;
     }
 
-    public async Task CreateUserAsync(User user)
+    public async Task CreateOrderAsync(Order order)
     {
-        await repository.AddAsync(user);
+        await repository.AddAsync(order);
     }
 }
 ```
@@ -94,10 +93,10 @@ public class UserService(IRepository<int, User> repository)
 
 ```csharp
 // Define a specification
-var spec = new MyUserSearchSpecification(searchTerm);
+var spec = new OrderSearchSpecification(searchTerm);
 
 // Execute the specification
-var users = await repository.ListAsync(spec);
+var orders = await repository.ListAsync(spec);
 ```
 
 ### 6. Analytics Queries

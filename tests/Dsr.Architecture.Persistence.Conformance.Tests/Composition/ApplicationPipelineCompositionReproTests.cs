@@ -9,6 +9,7 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using MongoDB.Bson;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -16,10 +17,10 @@ namespace Dsr.Architecture.Persistence.Conformance.Tests.Composition;
 
 /// <summary>
 /// REL-037 registration repro, descriptor level. Public registration extensions only (AddDsrApplication plus one provider
-/// registration). A container-level repro is masked by REL-001: with ValidateOnBuild=true every provider registration fails the
-/// build on open-generic arity before any pipeline behavior is resolved, and relaxing validation or adding closed-generic
-/// registrations is forbidden here (a2). So the test inspects the registrations the public extensions produced: TransactionBehavior
-/// needs ITransactionalUnitOfWork, so the composed collection must contain a registration for it. Nothing is built or contacted.
+/// builder registration). The builders (FS-REL-02a) close the repository descriptors, so REL-001 no longer masks the container
+/// level here (it still does on the Mongo outbox path); the repro stays descriptor level because the missing registration is
+/// the defect: TransactionBehavior needs ITransactionalUnitOfWork, so the composed collection must contain a registration for it.
+/// No builder forwards it before FS-REL-02c. Nothing is built or contacted.
 /// </summary>
 // K.5.4 note: connection strings target the unreachable 127.0.0.1:1 and are never connected; no secrets.
 public sealed class ApplicationPipelineCompositionReproTests(ITestOutputHelper output)
@@ -35,17 +36,19 @@ public sealed class ApplicationPipelineCompositionReproTests(ITestOutputHelper o
         switch (provider)
         {
             case "EF":
-                services.AddUnifiedPersistence<HarnessEfContext>(o => o.UseSqlServer("Server=127.0.0.1,1;Database=x;User Id=sa;Password=x;TrustServerCertificate=true"));
+                services.AddEfPersistence<HarnessEfContext>(o => o.UseSqlServer("Server=127.0.0.1,1;Database=x;User Id=sa;Password=x;TrustServerCertificate=true"))
+                    .AddRepository<Guid, Order>();
                 break;
             case "Mongo":
-                services.AddUnifiedMongoPersistence<HarnessMongoContext>(o => { o.ConnectionString = "mongodb://127.0.0.1:1"; o.Database = "x"; });
+                services.AddMongoPersistence<HarnessMongoContext>(o => { o.ConnectionString = "mongodb://127.0.0.1:1"; o.Database = "x"; })
+                    .AddRepository<ObjectId, MongoOrder>();
                 break;
             default:
-                services.AddUnifiedDapperPersistence<HarnessSqlServerDapperContext>(o =>
+                services.AddDapperPersistence<HarnessSqlServerDapperContext>(o =>
                 {
                     o.ConnectionString = "Server=127.0.0.1,1;Database=x;User Id=sa;Password=x;TrustServerCertificate=true";
                     o.Provider = DatabaseProvider.SqlServer;
-                });
+                }).AddRepository<Guid, Order>();
                 break;
         }
 

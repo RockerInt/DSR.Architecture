@@ -248,3 +248,28 @@ Run `feat-8b46a81fa82a`, Micro Plan v3 rows with change_type `new`:
 - `tests/Dsr.Qgs.Tests/Core/BaselineMetaIoTests.cs`
 - `tests/Dsr.Qgs.Tests/Core/ScoredSetMembershipTests.cs`
 <!-- /run:exec-13f2faa8-2f0b-489f-aac3-002e4147f20a -->
+
+<!-- run:exec-9efca27c-251f-4038-9a84-dd99c90c4685 -->
+## Run FS-REL-02a-PERSISTENCE — Generated Files
+
+Run `feat-49461e3c8321`, Micro Plan v3 rows with change_type `new`:
+
+- `src/Dsr.Architecture.Persistence.Abstractions/RepositoryRegistration.cs`
+- `src/Dsr.Architecture.Infrastructure.Persistence.EntityFramework/EfPersistenceBuilder.cs`
+- `src/Dsr.Architecture.Infrastructure.Persistence.Mongo/MongoPersistenceBuilder.cs`
+- `src/Dsr.Architecture.Infrastructure.Persistence.Mongo/Repositories/MongoRepository.cs`
+- `src/Dsr.Architecture.Infrastructure.Persistence.Dapper/DapperPersistenceBuilder.cs`
+- `tests/Dsr.Architecture.Persistence.Conformance.Tests/Composition/RepositoryRegistrationTests.cs`
+- `tests/Dsr.Architecture.Persistence.Conformance.Tests/Composition/EfPersistenceCompositionTests.cs`
+- `tests/Dsr.Architecture.Persistence.Conformance.Tests/Composition/MongoPersistenceCompositionTests.cs`
+- `tests/Dsr.Architecture.Persistence.Conformance.Tests/Composition/DapperPersistenceCompositionTests.cs`
+- `tests/Dsr.Architecture.Persistence.Conformance.Tests/Composition/ObsoleteMessageReleaseNotesTests.cs`
+- `tests/Dsr.Architecture.Persistence.Conformance.Tests/Infrastructure/CompositionAssertions.cs`
+- `tests/Dsr.Architecture.Persistence.Conformance.Tests/Infrastructure/ReadmeSnippets/ReadmeSampleSources.cs`
+- `tests/Dsr.Architecture.Persistence.Conformance.Tests/Infrastructure/ReadmeSnippets/ReadmeSnippetCompiler.cs`
+- `tests/Dsr.Architecture.Persistence.Conformance.Tests/Infrastructure/ReadmeSnippets/ReadmeSnippetExtractor.cs`
+- `tests/Dsr.Architecture.Persistence.Conformance.Tests/ReadmeSnippets/README.md`
+- `tests/Dsr.Architecture.Persistence.Conformance.Tests/ReadmeSnippets/ReadmeSnippetTests.cs`
+
+Also new on disk, under a `modify` row: `docs/Releases/2.0/RELEASE-NOTES.md` (the file did not exist yet; gitignored path, force-added).
+<!-- /run:exec-9efca27c-251f-4038-9a84-dd99c90c4685 -->

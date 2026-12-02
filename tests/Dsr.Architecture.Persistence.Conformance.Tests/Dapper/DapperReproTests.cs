@@ -127,8 +127,8 @@ public sealed class DapperReproTests(SqlServerFixture sqlServer, PostgresFixture
     }
 
     // Contract sibling of REL-015 (maintainer-authorized a2 extension): verifies Dapper criteria translation only, not composition.
-    // The repository is resolved through DapperHarness.Build, which uses the labelled REL-001 closed-generic workaround; the
-    // workaround and this use of it are removed by FS-REL-02-COMPOSITION. No KnownDefect: these cases pass today.
+    // The repository is resolved through DapperHarness.Build, which registers it through AddDapperPersistence.
+    // No KnownDefect: these cases pass.
     [Theory, MemberData(nameof(CriteriaContractCases)), Trait("Category", "Contract")]
     public async Task Dapper_Criteria_ReturnCorrectRows_Contract(string dialect, string c)
     {
@@ -220,8 +220,8 @@ public sealed class DapperReproTests(SqlServerFixture sqlServer, PostgresFixture
     }
 
     // Contract sibling of REL-008 (SqlServer, maintainer-authorized deviation from criterion a): verifies Dapper error translation
-    // only, not composition. ArrangeAsync/DapperHarness use the labelled REL-001 workaround (a2 extension), removed by
-    // FS-REL-02-COMPOSITION. Verbatim body of the quarantined case; no KnownDefect: it passes today.
+    // only, not composition. ArrangeAsync/DapperHarness register the repository through AddDapperPersistence.
+    // Verbatim body of the quarantined case; no KnownDefect: it passes.
     [Theory, InlineData(nameof(Dialect.SqlServer)), Trait("Category", "Contract")]
     public async Task Dapper_UniqueViolation_TranslatesToUniqueViolation_Contract(string dialect)
     {

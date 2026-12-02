@@ -31,19 +31,18 @@ IRepository<TId, TAggregate> (Combined)
 
 ### 1. Configuration
 
-Register the MongoDB persistence layer in your `Program.cs` or `Startup.cs`:
+Register the MongoDB context and its repositories. `AddMongoPersistence` returns a builder; each `AddRepository` call registers the unified `IRepository`, `IReadRepository` and `IWriteRepository` for one aggregate (`AddReadRepository` and `AddWriteRepository` register one side only). An aggregate belongs to exactly one context; claiming it from a second context throws `InvalidOperationException` naming both contexts.
 
+<!-- dsr:registration-snippet -->
 ```csharp
-public void ConfigureServices(IServiceCollection services)
+services.AddMongoPersistence<AppDbContext>(options =>
 {
-    // Register unified persistence (Read + Write)
-    services.AddUnifiedMongoPersistence<MyDbContext>(options =>
-    {
-        options.ConnectionString = "mongodb://localhost:27017";
-        options.Database = "SalesDb";
-    });
-}
+    options.ConnectionString = connectionString;
+    options.Database = "SalesDb";
+}).AddRepository<ObjectId, Order>();
 ```
+
+A missing `ConnectionString` or `Database` fails when the host starts.
 
 ### 2. Define Entities
 
@@ -68,9 +67,14 @@ public class Order : MongoEntity
 Inherit from `MongoDbContext` to define your database context:
 
 ```csharp
-public class MyDbContext : MongoDbContext
+public class AppDbContext : MongoDbContext
 {
-    public MyDbContext(Action<MongoDbContextOptions> options) : base(options)
+    public AppDbContext(IOptions<MongoDbContextOptions> options)
+        : base(o =>
+        {
+            o.ConnectionString = options.Value.ConnectionString;
+            o.Database = options.Value.Database;
+        })
     {
     }
 }
@@ -86,9 +90,9 @@ Inject `IRepository<TId, TAggregate>` into your application services:
 public class CreateOrderService
 {
     private readonly IRepository<ObjectId, Order> _repository;
-    private readonly IUnitOfWork<MyDbContext> _uow;
+    private readonly IUnitOfWork<AppDbContext> _uow;
 
-    public CreateOrderService(IRepository<ObjectId, Order> repository, IUnitOfWork<MyDbContext> uow)
+    public CreateOrderService(IRepository<ObjectId, Order> repository, IUnitOfWork<AppDbContext> uow)
     {
         _repository = repository;
         _uow = uow;

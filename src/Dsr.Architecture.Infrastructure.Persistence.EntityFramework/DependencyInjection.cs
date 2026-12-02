@@ -19,6 +19,21 @@ namespace Dsr.Architecture.Infrastructure.Persistence.EntityFramework;
 /// </summary>
 public static class DependencyInjection
 {
+    private const string AddUnifiedPersistenceMigration =
+        "Use services.AddEfPersistence<TContext>(o => …).AddRepository<TId, TAggregate>(); see the 2.0 release notes.";
+
+    private const string AddReadOnlyPersistenceMigration =
+        "Use services.AddEfPersistence<TContext>(o => …).AddReadRepository<TId, TAggregate>(); see the 2.0 release notes.";
+
+    private const string AddWritePersistenceMigration =
+        "Use services.AddEfPersistence<TContext>(o => …).AddWriteRepository<TId, TAggregate>(); see the 2.0 release notes.";
+
+    private const string AddTrackedDbContextMigration =
+        "Use services.AddEfPersistence<TContext>(o => …).EnlistInMultiContextUnitOfWork(); see the 2.0 release notes.";
+
+    private const string AddMultiContextUnitOfWorkMigration =
+        "Use .EnlistInMultiContextUnitOfWork() on each context: services.AddEfPersistence<TContext>(o => …).EnlistInMultiContextUnitOfWork(); see the 2.0 release notes.";
+
     /// <summary>
     /// Adds compiled query services to the specified IServiceCollection.
     /// Registers CompiledQueryCache, SpecificationAnalysisCache, SpecificationComplexityAnalyzer,
@@ -115,7 +130,12 @@ public static class DependencyInjection
 
         // V14.4.3: Register result comparison and validation infrastructure
         services.AddSingleton<IResultComparerFactory, ResultComparerFactory>();
-        services.AddSingleton<ValidationMode>();
+        // REL-010: ValidationMode takes an optional IValidationStrategy, which the container cannot
+        // satisfy by constructor selection; the factory passes it explicitly.
+        services.AddSingleton<ValidationMode>(sp => new ValidationMode(
+            sp.GetRequiredService<PersistenceFeatureFlags>(),
+            sp.GetService<IValidationStrategy>(),
+            sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<ValidationMode>>()));
 
         return services;
     }
@@ -132,7 +152,12 @@ public static class DependencyInjection
         IConfiguration? configuration = null)
         where TContext : DbContext
     {
-        var flags = services.BuildServiceProvider().GetRequiredService<PersistenceFeatureFlags>();
+        // REL-010: read the flags from the registered instance; never build a provider at registration time.
+        var flags = services
+            .LastOrDefault(d => d.ServiceType == typeof(PersistenceFeatureFlags))
+            ?.ImplementationInstance as PersistenceFeatureFlags
+            ?? throw new InvalidOperationException(
+                "PersistenceFeatureFlags is not registered. Call AddCompiledQueriesPersistence() before AddValidationMode<TContext>().");
 
         if (!flags.EnableValidationMode)
             return services;
@@ -157,6 +182,40 @@ public static class DependencyInjection
     }
 
     /// <summary>
+    /// Registers the EF Core context and its unit of work, and returns the builder that registers the
+    /// repositories of this context. Query infrastructure stays a separate
+    /// <see cref="AddCompiledQueriesPersistence"/> call.
+    /// </summary>
+    /// <typeparam name="TContext">The type of the database context.</typeparam>
+    /// <param name="services">The service collection to add services to.</param>
+    /// <param name="options">Configures the context; the connection string is checked when the host starts.</param>
+    /// <returns>The builder for the repositories of <typeparamref name="TContext"/>.</returns>
+    public static EfPersistenceBuilder<TContext> AddEfPersistence<TContext>(
+        this IServiceCollection services,
+        Action<DbContextOptionsBuilder> options)
+        where TContext : DbContext
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(options);
+
+        // REL-052: singleton options so that AddValidationMode's singleton IDbContextFactory<TContext>
+        // composes in either registration order; the options action runs once and must not use scoped services.
+        services.AddDbContext<TContext>(
+            options,
+            contextLifetime: ServiceLifetime.Scoped,
+            optionsLifetime: ServiceLifetime.Singleton);
+        services.TryAddScoped<IUnitOfWork<TContext>, UnitOfWork<TContext>>();
+
+        services.AddOptions<EfContextStartupCheck<TContext>>().ValidateOnStart();
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<
+                Microsoft.Extensions.Options.IValidateOptions<EfContextStartupCheck<TContext>>,
+                EfContextStartupValidator<TContext>>());
+
+        return new EfPersistenceBuilder<TContext>(services);
+    }
+
+    /// <summary>
     /// Adds EntityFramework persistence services to the specified IServiceCollection.
     /// This method registers the UnitOfWork and repository implementations for the specified DbContext type.
     /// </summary>
@@ -164,6 +223,7 @@ public static class DependencyInjection
     /// <param name="services">The service collection to add services to.</param>
     /// <param name="options">Optional configuration for the database context.</param>
     /// <returns>The modified service collection.</returns>
+    [Obsolete(AddUnifiedPersistenceMigration, error: true)]
     public static IServiceCollection AddUnifiedPersistence<TContext>(
         this IServiceCollection services,
         Action<DbContextOptionsBuilder>? options = null)
@@ -186,6 +246,7 @@ public static class DependencyInjection
     /// <param name="services">The IServiceCollection to add the services to.</param>
     /// <param name="options">Optional configuration for the DbContext.</param>
     /// <returns>The modified IServiceCollection.</returns>
+    [Obsolete(AddReadOnlyPersistenceMigration, error: true)]
     public static IServiceCollection AddReadOnlyPersistence<TContext>(
         this IServiceCollection services,
         Action<DbContextOptionsBuilder>? options = null)
@@ -208,6 +269,7 @@ public static class DependencyInjection
     /// <param name="services">The IServiceCollection to add the services to.</param>
     /// <param name="options">Optional configuration for the DbContext.</param>
     /// <returns>The modified IServiceCollection.</returns>
+    [Obsolete(AddWritePersistenceMigration, error: true)]
     public static IServiceCollection AddWritePersistence<TContext>(
         this IServiceCollection services,
         Action<DbContextOptionsBuilder>? options = null)
@@ -231,6 +293,7 @@ public static class DependencyInjection
     /// <param name="services">The service collection to add services to.</param>
     /// <param name="options">Configuration for the database context.</param>
     /// <returns>The modified service collection.</returns>
+    [Obsolete(AddTrackedDbContextMigration, error: true)]
     public static IServiceCollection AddTrackedDbContext<TContext>(
         this IServiceCollection services,
         Action<DbContextOptionsBuilder> options)
@@ -249,6 +312,7 @@ public static class DependencyInjection
     /// </summary>
     /// <param name="services">The service collection to add services to.</param>
     /// <returns>The modified service collection.</returns>
+    [Obsolete(AddMultiContextUnitOfWorkMigration, error: true)]
     public static IServiceCollection AddMultiContextUnitOfWork(this IServiceCollection services)
         => services.AddScoped<ITransactionalEFUnitOfWork, MultiContextUnitOfWork>()
                    .AddScoped(typeof(IRepository<,>), typeof(EFRepository<,,>))

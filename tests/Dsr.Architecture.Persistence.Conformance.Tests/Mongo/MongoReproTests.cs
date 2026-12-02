@@ -16,8 +16,7 @@ using MongoUow = Dsr.Architecture.Infrastructure.Persistence.Mongo.UnitOfWork.IM
 namespace Dsr.Architecture.Persistence.Conformance.Tests.Mongo;
 
 /// <summary>
-/// Uses AddUnifiedMongoPersistence for every registration; only the two open-generic repository
-/// descriptors (REL-001) are replaced by closed ones. Replica set (transactions available).
+/// Uses AddMongoPersistence for every registration. Replica set (transactions available).
 /// </summary>
 public sealed class MongoReproTests(MongoFixture mongo, ITestOutputHelper output) : IClassFixture<MongoFixture>
 {
@@ -25,13 +24,9 @@ public sealed class MongoReproTests(MongoFixture mongo, ITestOutputHelper output
     {
         var db = $"h_{Guid.NewGuid():N}";
         var services = new ServiceCollection().AddLogging();
-        services.AddUnifiedMongoPersistence<HarnessMongoContext>(o => { o.ConnectionString = mongo.ConnectionString; o.Database = db; });
-        // WORKAROUND REL-001 (removed by FS-REL-02-COMPOSITION): open-generic repository descriptors replaced by closed ones.
-        // Used by the quarantined Mongo repros and the Mongo Control (Mongo_Criteria_ReturnCorrectRows) only.
-        services.RemoveAll(typeof(IReadRepository<,>)); services.RemoveAll(typeof(IWriteRepository<,>));
-        services.AddScoped<IWriteRepository<Guid, GuidMongoOrder>, MongoWriteRepository<HarnessMongoContext, Guid, GuidMongoOrder>>();
-        services.AddScoped<IReadRepository<ObjectId, MongoOrder>, MongoReadRepository<HarnessMongoContext, ObjectId, MongoOrder>>();
-        services.AddScoped<IWriteRepository<ObjectId, MongoOrder>, MongoWriteRepository<HarnessMongoContext, ObjectId, MongoOrder>>();
+        var builder = services.AddMongoPersistence<HarnessMongoContext>(o => { o.ConnectionString = mongo.ConnectionString; o.Database = db; });
+        builder.AddWriteRepository<Guid, GuidMongoOrder>();
+        builder.AddRepository<ObjectId, MongoOrder>();
         return (services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true }), db);
     }
 

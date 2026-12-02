@@ -521,3 +521,21 @@ Run `feat-8b46a81fa82a`. public_surface_delta: none (Dsr.Qgs is not packable). S
 ### Pending (hosted CI)
 - Criterion e: the first QGS run on main after merge must refresh the baseline by itself (expected: like-for-like 36.52 -> 38.94 over 359, entering 52, leaving 0, global 34.82).
 <!-- /run:exec-13f2faa8-2f0b-489f-aac3-002e4147f20a -->
+
+<!-- run:exec-9efca27c-251f-4038-9a84-dd99c90c4685 -->
+## Run FS-REL-02a-PERSISTENCE — Safety Summary
+
+Run `feat-49461e3c8321`. Recovery work (CLAUDE.md §R) implementing accepted ADR-REL-013: public surface grows by `RepositoryRegistration<TId,TAggregate>` (Persistence.Abstractions), `EfPersistenceBuilder<TContext>`, `MongoPersistenceBuilder<TContext>`, `MongoRepository<TContext,TId,TAggregate>`, `DapperPersistenceBuilder<TContext>` and the three `Add*Persistence<TContext>` entry points. 2.0 breaks (listed in `docs/Releases/2.0/RELEASE-NOTES.md`): five EF methods obsolete-as-error (removal 3.0, `DEPRECATIONS.md`), Mongo read-only/write methods removed and unified made internal, four Dapper methods removed. Defects: REL-010, REL-041, REL-052 FIXED; REL-001 and REL-038 partial (outbox path until FS-REL-02d).
+
+### Gates
+- Gate 1: manual. Maintainer feedback on Macro Plan v1 applied in v2; maintainer `APPROVED MACRO PLAN` for v2 (`2724233d…`).
+- Micro Plans v1 -> v3 (Gates 2–3 PASS each). Remediation: Stage 3 step 3 `TESTS: FAILED` (validation-mode-on composition, scoped options vs singleton factory) -> maintainer chose remediation within 02a as REL-052 -> v3 (singleton `DbContextOptions<TContext>`, scoped context). Maintainer-authorized in-step re-dispatches: step 4 (EF README Scenario 4 call order), step 5 (FF-T01: README sample types internal sealed), and step 5 docs after the first Gate 4 CONDITIONAL_APPROVE.
+- Gate 4 PASS (gate-4-report-32): auditor APPROVE, Required Actions none (both earlier items DONE: `AddMultiContextUnitOfWork` naming; REL-010 precondition documentation). Tier Mapping: T0 none; T1 public surface growth justified by accepted ADR-REL-013 (Gate 1); T2 PROPOSE: per-test database instead of `master` for the transactional tests, `ExecuteAsync` over sync `Execute`, TESTING-OBSOLETE-001, TESTING-TRAITS-001, TryAdd vs AddScoped provider parity (not in backlog yet), FS-REL-02a-EF-PROBE (a), optional CRLF restore in the Abstractions csproj.
+- Gate 5 history: run 31 NEEDS_REMEDIATION (QGS exit 2); run 33 NEEDS_REMEDIATION (test exit 1, the run hung; ctx.py then hardened with step timeouts, `--blame-hang` and step logs in `0a2708a`); run 34 PASS.
+- Gate 5 PASS (gate-5-run-34): READY — PASS: no regressions vs baseline (strict). Counts HIGH 42 / MEDIUM 131 / LOW 100 / NONE 143, failures 7; newNone 0, downgrades 0, newGenuineFailures 0, newEnvironmentalFailures 0. Tests (filter `KnownDefect!~REL-`): solution all green incl. Persistence.Conformance 148/148, Mongo.Tests 78/78, NATS 395/395, Caching 110/110; EF.Tests 108/108; Dsr.Qgs.Tests 99/99.
+
+### Open after this run
+- REL-001 / REL-038 still reproduce on `AddMongoPersistenceWithOutbox` (FS-REL-02d); REL-037 open (FS-REL-02c).
+- FS-REL-02a-EF-PROBE must land before 2.0 (release-notes known issue).
+- "PR pending" placeholders in the reliability docs await the PR reference.
+<!-- /run:exec-9efca27c-251f-4038-9a84-dd99c90c4685 -->

@@ -38,7 +38,7 @@ requires every `Category=Contract` test listed by `--list-tests` to pass, otherw
 
 | ID | Component | Severity | Status | Evidence | Published impact |
 |---|---|---|---|---|---|
-| REL-001 | Composition: open-generic arity (EF/Mongo/Dapper) | CRITICAL | REPRODUCES | test | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 NO (EXECUTED 2026-11-30: API absent, see entry); Dapper NO (unpublished) |
+| REL-001 | Composition: open-generic arity (EF/Mongo/Dapper) | CRITICAL | PARTIAL: FIXED for the EF/Mongo/Dapper builders (FS-REL-02a-PERSISTENCE, PR #35 (abde87c)); still REPRODUCES on `AddMongoPersistenceWithOutbox` until FS-REL-02d | test | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 NO (EXECUTED 2026-11-30: API absent, see entry); Dapper NO (unpublished) |
 | REL-002 | EF default read path: sync query, result discarded, failure | CRITICAL | REPRODUCES | test | YES (EF 1.0.5: failure with 0 errors) |
 | REL-003 | EF non-string literals fail at any complexity | CRITICAL | REPRODUCES | test | YES (masked: 1.0.5 fails every spec) |
 | REL-004 | Captured variables (EF value baking; Dapper closures) | HIGH | REPRODUCES (Dapper) / CANNOT RUN (EF) | test | EF UNKNOWN; Dapper NO (unpublished) |
@@ -47,7 +47,7 @@ requires every `Category=Contract` test listed by `--list-tests` to pass, otherw
 | REL-007 | Null criteria → unrestricted delete (Dapper, Mongo) | CRITICAL | REPRODUCES | test | Dapper NO (unpublished); Mongo 1.0.7 NO (EXECUTED 2026-11-30, see entry) |
 | REL-008 | Unique violation on PostgreSQL → unknown/Critical (EF, Dapper) | HIGH | REPRODUCES | test | EF UNKNOWN; Dapper NO |
 | REL-009 | Connection failures never transient (EF, Dapper; SQL Server, PostgreSQL) | HIGH | REPRODUCES | test | EF UNKNOWN; Dapper NO |
-| REL-010 | `AddCompiledQueriesPersistence` fails ValidateOnBuild | HIGH | REPRODUCES | test | UNKNOWN |
+| REL-010 | `AddCompiledQueriesPersistence` fails ValidateOnBuild | HIGH | FIXED (FS-REL-02a-PERSISTENCE, PR #35 (abde87c)) | test | UNKNOWN |
 | REL-011 | EF canary projected list returns ≤ 1 element | MEDIUM | STATIC (CANNOT RUN, masked by REL-002) | test | UNKNOWN |
 | REL-012 | Dapper `AddAsync` persists then returns failure | CRITICAL | REPRODUCES | test | NO (unpublished) |
 | REL-013 | Dapper discards client-assigned ids; identity read-back broken | HIGH | REPRODUCES | test | NO |
@@ -74,11 +74,11 @@ requires every `Category=Contract` test listed by `--list-tests` to pass, otherw
 | REL-034 | NATS/Kafka hosted loops: unobserved tasks, null loggers, no health signal | HIGH | STATIC | non-test | NO |
 | REL-035 | OutboxDispatcher: swallow-and-loop, discarded mark outcomes, poisoned rows re-leased forever | MEDIUM | STATIC | non-test | NO |
 | REL-036 | EDA composition traps (`IEventContextAccessor` missing, outbox order, opaque Kafka validation, bus name) | MEDIUM | REPRODUCES (EXECUTED) | test | NO |
-| REL-037 | Application pipeline unresolvable through framework registrations | HIGH | REPRODUCES (EXECUTED, registration-level; container level masked by REL-001) | test | UNKNOWN (Application 1.0.5 EXECUTED 2026-11-30: different contract, `TransactionBehavior` runs and commits with a consumer `IUnitOfWork`; whether a published provider registers it was not checked; see entry) |
-| REL-038 | `AddCachedReadRepository` incompatible with provider registrations | HIGH | REPRODUCES (EXECUTED) | test | NO |
+| REL-037 | Application pipeline unresolvable through framework registrations | HIGH | REPRODUCES (EXECUTED, registration-level; evidence now through the 02a builders, still failing: no builder forwards `ITransactionalUnitOfWork`) | test | UNKNOWN (Application 1.0.5 EXECUTED 2026-11-30: different contract, `TransactionBehavior` runs and commits with a consumer `IUnitOfWork`; whether a published provider registers it was not checked; see entry) |
+| REL-038 | `AddCachedReadRepository` incompatible with provider registrations | HIGH | REPRODUCES over `AddMongoPersistenceWithOutbox` (quarantined) until FS-REL-02d; no longer reproduces over the 02a builders (partial close, not FIXED) | test | NO |
 | REL-039 | Cache decorator caches inner failures as successes | HIGH | STATIC | non-test | NO |
 | REL-040 | Synchronous I/O in async paths (Dapper, EF analytics, validation) | MEDIUM | STATIC (EF read: see REL-002, EXECUTED) | non-test | UNKNOWN |
-| REL-041 | EF `IDbContextAccessor` never registered; ambiguous repository ctors | HIGH | REPRODUCES (EXECUTED, registration-level; container level masked by REL-001) | test | UNKNOWN |
+| REL-041 | EF `IDbContextAccessor` never registered; ambiguous repository ctors | HIGH | FIXED (FS-REL-02a-PERSISTENCE, PR #35 (abde87c)): registration parts fixed, constructor part FIXED by construction; the atomicity claim moves to ADR-REL-007 | test | UNKNOWN |
 | REL-042 | Mongo outbox composition: captive `IndexInitializer`, missing `IOutboxMessageHandler`, silent index failure | HIGH | REPRODUCES (EXECUTED, registration-level; container level masked by REL-001) | test | UNKNOWN |
 | REL-043 | Packaging: same-version/different-content packages; Domain 1.0.6 binary break | HIGH | REPRODUCES | non-test | YES |
 | REL-044 | Caching provider options ignored (Memory/MultiLayer always Redis; L1 unwired) | HIGH | STATIC | non-test | NO |
@@ -89,15 +89,17 @@ requires every `Category=Contract` test listed by `--list-tests` to pass, otherw
 | REL-049 | Exceptions written to `Console` (TryCatch) or swallowed via `Debug.WriteLine` (Utilities `CloneParseId`) | MEDIUM | STATIC | non-test | TryCatch 1.0.0 LIKELY YES; Utilities UNKNOWN |
 | REL-050 | EF grouped analytics picks the `Enumerable` Sum/Average/Max/Min overload by parameter count | HIGH | STATIC (+ EXECUTED reflection check, outside the harness) | non-test | UNKNOWN (EF 1.0.5 has a different implementation) |
 | REL-051 | EDA composition: `InboxIdempotencyMiddleware` requires `IInboxStore` even with `UseInboxIdempotency=false` | HIGH | REPRODUCES (EXECUTED) | test | NO (unpublished) |
+| REL-052 | `AddValidationMode` with the flag on cannot compose with `AddDbContext`-based registration (scoped options vs singleton factory); pre-existing in 1.0.5 | HIGH | FIXED by construction in `AddEfPersistence` (FS-REL-02a-PERSISTENCE, PR #35 (abde87c)) | test | LIKELY YES (EF 1.0.5, not executed against the package; that registration path is now obsolete-as-error) |
 
-Totals: 51 defects (REL-001 to REL-051) plus one FIXED seed (REL-F01). REL-047 … REL-050 were added after Phase A from the
-open external PRs #1, #3 and #4 (findings not yet on `main`; see their entries). REL-051 was found in FS-REL-01a-QUARANTINE (Stage 3, 2026-11-30).
+Totals: 52 defects (REL-001 to REL-052) plus one FIXED seed (REL-F01). REL-047 … REL-050 were added after Phase A from the
+open external PRs #1, #3 and #4 (findings not yet on `main`; see their entries). REL-051 was found in FS-REL-01a-QUARANTINE (Stage 3, 2026-11-30). REL-052 was found in FS-REL-02a-PERSISTENCE (Stage 3 step 3, EXECUTED 2026-12-01).
 
-- By severity: 14 CRITICAL, 26 HIGH, 11 MEDIUM, 0 LOW.
-- REPRODUCES (fully or partly): 37.
+- By severity: 14 CRITICAL, 27 HIGH, 11 MEDIUM, 0 LOW.
+- REPRODUCES (fully or partly): 35 (37 before FS-REL-02a-PERSISTENCE: REL-010 and REL-041 are now FIXED; REL-001 and REL-038 are partial closes and still count, on the Mongo outbox path).
+- FIXED: 3 (REL-010, REL-041, REL-052), plus the seed REL-F01.
 - STATIC only: 13 (REL-050 also has an executed reflection check, not a harness repro). REL-041 and REL-042 also have STATIC parts, counted under REPRODUCES.
 - CANNOT RUN: 1 (REL-032).
-- By evidence: 36 test (a `KnownDefect` repro in the repo), 15 non-test.
+- By evidence: 37 test (36 before REL-052; REL-010, REL-041 and REL-052 now have required, non-quarantined tests), 15 non-test.
 
 Final consolidated harness run, `../dsr-reliability-harness/results/final/*.trx` (EXECUTED):
 
@@ -125,8 +127,16 @@ Seed findings verified FIXED (EXECUTED):
 ### REL-001: Provider registration extensions build an invalid container
 - **Evidence:** test. `tests/Dsr.Architecture.Persistence.Conformance.Tests/Composition/CompositionReproTests.cs`
 - **Component:** Persistence.EntityFramework, Persistence.Mongo, Persistence.Dapper (composition)
-- **Severity:** CRITICAL. **Status:** REPRODUCES (EXECUTED + STATIC cross-check)
-- **Code:**
+- **Severity:** CRITICAL. **Status:** PARTIAL (maintainer-accepted split, FS-REL-02a-PERSISTENCE, PR #35 (abde87c)). FIXED for the EF, Mongo and Dapper builders. Still REPRODUCES on the `AddMongoPersistenceWithOutbox` path until FS-REL-02d; not fully FIXED.
+- **FS-REL-02a-PERSISTENCE (FS-REL-02a-PERSISTENCE, PR #35 (abde87c)):**
+  - `AddEfPersistence<TContext>`, `AddMongoPersistence<TContext>` and `AddDapperPersistence<TContext>` register closed scoped descriptors per aggregate (`RepositoryRegistration<TId,TAggregate>`). Composition tests build the real container (ValidateOnBuild + ValidateScopes) and start/stop a real host.
+  - The EF 1.0.5 registration methods are `[Obsolete(error: true)]` (see `DEPRECATIONS.md`); the never-published Mongo/Dapper methods are removed; `AddUnifiedMongoPersistence` is internalized (its body is the outbox path's).
+  - Remaining repro (quarantined, `KnownDefect=REL-001`): `Mongo_AddMongoPersistenceWithOutbox_BuildsAndResolvesRepository` in `CompositionReproTests.cs` (same internal body as the old `AddUnifiedMongoPersistence`). FS-REL-02d removes `AddMongoPersistenceWithOutbox` and its trait.
+  - Old to new test mapping (the deleted repros relied on the known-defects REL-001 TRX on `main` at `daeea2c` as failing-first evidence):
+    - `EF_AddUnifiedPersistence_*`, `EF_AddReadOnlyPersistence_*` (deleted) -> `EfPersistenceCompositionTests.cs` (unified/read/write modes, plus the REL-010 combination tests)
+    - `Dapper_AddUnifiedDapperPersistence_*` (deleted) -> `DapperPersistenceCompositionTests.cs`
+    - `Mongo_AddUnifiedMongoPersistence_*` (re-pointed, renamed) -> `Mongo_AddMongoPersistenceWithOutbox_BuildsAndResolvesRepository` (quarantined); the builder path is covered by `MongoPersistenceCompositionTests.cs`
+- **Code (1.0.5 and `daeea2c`, before the fix):**
   - EF: `src/Dsr.Architecture.Infrastructure.Persistence.EntityFramework/DependencyInjection.cs:176,198,220,254-256`
   - Mongo: `src/Dsr.Architecture.Infrastructure.Persistence.Mongo/DependencyInjection.cs:57-58,93,127`
   - Dapper: `src/Dsr.Architecture.Infrastructure.Persistence.Dapper/DependencyInjection.cs:43-45,73,99`
@@ -264,8 +274,8 @@ Seed findings verified FIXED (EXECUTED):
 
 ### REL-010: EF query infrastructure fails ValidateOnBuild with default flags
 - **Evidence:** test. `tests/Dsr.Architecture.Persistence.Conformance.Tests/Composition/CompositionReproTests.cs`
-- **Severity:** HIGH. **Status:** REPRODUCES (EXECUTED + STATIC)
-- **Code:** `EntityFramework/DependencyInjection.cs:118` registers singleton `ValidationMode`. Its constructor needs `IValidationStrategy` (`Validation/ValidationMode.cs:19-22`), which is registered only by `AddValidationMode` with its flag on (`:130-158`). `:135` calls `BuildServiceProvider()` during registration.
+- **Severity:** HIGH. **Status:** FIXED (FS-REL-02a-PERSISTENCE, PR #35 (abde87c)), L1 fix. Design constraint on unpublished API (`AddValidationMode` did not exist in EF 1.0.5, verified 2026-12-01 against the nuget.org package): `PersistenceFeatureFlags` must be registered as an instance before `AddValidationMode`, because the registration-time decision cannot be made without building a provider (the REL-010 defect itself). Known gap: the exception message is misleading for factory/type registrations; fixed by FS-REL-02a-EF-PROBE before 2.0. The `KnownDefect=REL-010` trait is removed; the same test now runs in the required job and passes (`EF_AddCompiledQueriesPersistence_DefaultFlags_PassesValidateOnBuild`). `ValidationMode` is registered by an internal factory that passes the optional `IValidationStrategy?`, and `AddValidationMode` reads `PersistenceFeatureFlags` from the existing instance descriptor instead of calling `BuildServiceProvider()`. Both public signatures are unchanged. Combination tests: `EfPersistenceCompositionTests.cs`.
+- **Code (before the fix):** `EntityFramework/DependencyInjection.cs:118` registers singleton `ValidationMode`. Its constructor needs `IValidationStrategy` (`Validation/ValidationMode.cs:19-22`), which is registered only by `AddValidationMode` with its flag on (`:130-158`). `:135` calls `BuildServiceProvider()` during registration.
 - **Repro:** `CompositionReproTests.cs::EF_AddCompiledQueriesPersistence_DefaultFlags_PassesValidateOnBuild`.
 - **Observed:** `AggregateException … Unable to resolve service for type 'IValidationStrategy' while attempting to activate 'ValidationMode'`.
 - **Covering:** FS-REL-02a-PERSISTENCE.
@@ -521,7 +531,7 @@ Seed findings verified FIXED (EXECUTED):
   - `TransactionBehavior.cs:20-24` needs `ITransactionalUnitOfWork`, which no provider registers.
   - `DomainEventDispatchBehavior.cs:15-19` and `IdempotencyBehavior.cs:22-26` need services with no implementation in `src/`.
   - `TransactionBehavior.cs:86-97` maps every non-conflict persistence error to `CriticalUnknown`, losing the translated category.
-- **Repo repro (registration-level):** `Application_AddDsrApplication_WithProvider_RegistersTransactionalUnitOfWork` (EF, Mongo, Dapper) inspects the `IServiceCollection` produced by the public extensions without building it, and fails with `ITransactionalUnitOfWork` missing. Every validated container build fails first on REL-001, so the container-level repro is an FS-REL-02 Expected Interim Failure. Maintainer-accepted deviation (2026-11-30). The `DomainEventDispatchBehavior`/`IdempotencyBehavior` and `CriticalUnknown` findings above remain STATIC.
+- **Repo repro (registration-level):** `Application_AddDsrApplication_WithProvider_RegistersTransactionalUnitOfWork` (EF, Mongo, Dapper) inspects the `IServiceCollection` produced by the public extensions without building it, and fails with `ITransactionalUnitOfWork` missing. Since FS-REL-02a-PERSISTENCE, PR #35 (abde87c) the repro builds each provider through its 02a builder (`AddEfPersistence`, `AddMongoPersistence`, `AddDapperPersistence`) instead of the removed/obsolete methods; assertion, name and trait unchanged, and it still fails because no 02a builder forwards `ITransactionalUnitOfWork` (FS-REL-02c). The container-level repro is still an FS-REL-02c item. Maintainer-accepted deviation (2026-11-30). The `DomainEventDispatchBehavior`/`IdempotencyBehavior` and `CriticalUnknown` findings above remain STATIC.
 - **Published Application 1.0.5 (EXECUTED 2026-11-30, `H/Harness.PublishedApplication/PublishedApplicationTests.cs`, nuget.org-only cache):**
   - Entry point is `AddApplicationServices(IServiceCollection[, Action<ApplicationPipelineOptions>])`, not `AddDsrApplication`.
     `ApplicationPipelineOptions.UseTransaction`/`UseIdempotency` (and the other `Use*` flags) default to `true`.
@@ -538,8 +548,12 @@ Seed findings verified FIXED (EXECUTED):
 
 ### REL-038: `AddCachedReadRepository` cannot decorate any provider registration
 - **Evidence:** test. `tests/Dsr.Architecture.Persistence.Conformance.Tests/Composition/CachedRepositoryCompositionReproTests.cs`
-- **Severity:** HIGH. **Status:** REPRODUCES (EXECUTED). **Code:** `Caching/DependencyInjection.cs:174` looks for a **closed** descriptor, while providers register open generics, so it throws at registration.
-- **Repro:** `Caching_AddCachedReadRepository_OverProviderRegistration_Registers` (EF, Mongo, Dapper) fails at registration with "No IReadRepository<Guid, Order> is registered". `WithCaching` does not exist in `src/`, so only `AddCachedReadRepository` is exercised.
+- **Severity:** HIGH. **Status:** PARTIAL close, not FIXED (maintainer decision 2026-12-01, same pattern as REL-001). **Code:** `Caching/DependencyInjection.cs:174` looks for a **closed** descriptor, while the 1.0.5-style registrations (and `AddMongoPersistenceWithOutbox`) use open generics, so it throws at registration.
+- **FS-REL-02a-PERSISTENCE, PR #35 (abde87c):** no longer reproduces over the 02a builders (it was a REL-001 symptom: closed descriptors now exist); still REPRODUCES over `AddMongoPersistenceWithOutbox` (quarantined fact) until 02d; the contract change (replace the service-type descriptor search, which depends on registration order, with `.WithCaching()` chained on `RepositoryRegistration`) remains FS-REL-02b's.
+- **Repro (old):** `Caching_AddCachedReadRepository_OverProviderRegistration_Registers` (EF, Mongo, Dapper) failed at registration with "No IReadRepository<Guid, Order> is registered". `WithCaching` does not exist in `src/`, so only `AddCachedReadRepository` is exercised.
+- **Old to new mapping:**
+  - Required theory `Caching_AddCachedReadRepository_OverBuilderRegistration_PinsPre20Behavior` (EF read, Mongo unified, Dapper unified builders; no `KnownDefect`): pins the pre-2.0 `AddCachedReadRepository` behavior over builder registrations. FS-REL-02b replaces it when `.WithCaching()` replaces `AddCachedReadRepository`.
+  - Quarantined fact `Caching_AddCachedReadRepository_OverMongoOutboxRegistration_Registers` (`KnownDefect=REL-038`, over `AddMongoPersistenceWithOutbox`): still fails (open generics). FS-REL-02b's failing-first evidence is this fact plus the order-dependence rationale in ADR-REL-013.
 - **Covering:** FS-REL-02b-CACHING (registration/decoration), FS-REL-12-CACHING (serialization policy, ADR-REL-004).
 
 ### REL-039: Cache decorator caches inner failures as successful values
@@ -557,8 +571,13 @@ Seed findings verified FIXED (EXECUTED):
 
 ### REL-041: EF multi-context composition is unusable
 - **Evidence:** test. `tests/Dsr.Architecture.Persistence.Conformance.Tests/Composition/EfMultiContextCompositionReproTests.cs`; executed part is registration-level only
-- **Severity:** HIGH. **Status:** REPRODUCES (EXECUTED, registration-level; container level masked by REL-001)
-- **Code:**
+- **Severity:** HIGH. **Status:** FIXED (FS-REL-02a-PERSISTENCE, PR #35 (abde87c)): the registration parts are FIXED; the constructor part is "FIXED by construction". The cross-context atomicity claim is not fixed here: the README claim is removed and the semantics move to ADR-REL-007.
+- **FS-REL-02a-PERSISTENCE, PR #35 (abde87c):**
+  - `.EnlistInMultiContextUnitOfWork()` on `EfPersistenceBuilder<TContext>` registers `IDbContextAccessor` and `ITransactionalEFUnitOfWork`; the removed 1.0.5 path (`AddTrackedDbContext`, `AddMultiContextUnitOfWork`) is obsolete-as-error.
+  - Old to new test mapping: `EF_AddTrackedDbContext_AddMultiContextUnitOfWork_RegistersDbContextAccessor` (registration-level, `KnownDefect=REL-041`) -> `EF_EnlistInMultiContextUnitOfWork_TwoContexts_BuildsAndResolves` (container-level, no trait). The file path `EfMultiContextCompositionReproTests.cs` is kept.
+  - Constructor part, "FIXED by construction": `EF_Repository_ConstructorSelection_IsDeterministic_PerMode` registers a default context and an enlisted context with both unit-of-work kinds and asserts per mode (unified/read/write, both Enlist call orders) that the enlisted repository tracks its context in `IDbContextAccessor.DbContexts` and the default one does not. Each builder descriptor calls exactly one constructor.
+  - Note: the unchanged obsolete `AddTrackedDbContext` body re-registers `TContext` through `IDbContextAccessor.GetOrAdd<TContext>()`, which resolves `TContext` itself (likely recursion). It is unreachable (CS0619) and was not copied into the builder.
+- **Code (before the fix):**
   - `IDbContextAccessor` is never registered (`ScopedDbContextAccessor.cs:10` exists).
   - `AddTrackedDbContext` (`:234`) and `MultiContextUnitOfWork` (`MultiContextUnitOfWork.cs:13`) depend on it.
   - EF repositories have two equal-length constructors (`EFRepository.cs:20,30`; `ReadEFRepository.cs:25,35`; `WriteEFRepository.cs:21,28`), which is ambiguous when both UoW kinds are registered.
@@ -567,7 +586,7 @@ Seed findings verified FIXED (EXECUTED):
   "FIXED by construction" with a positive test that registers a context with both unit-of-work kinds and asserts the repository
   is built deterministically through the intended constructor in each mode (default and `.EnlistInMultiContextUnitOfWork()`).
   This register records it that way when that spec merges.
-- README claims atomicity across contexts (`EF/README.md:33`). **Covering:** FS-REL-02a-PERSISTENCE.
+- README claimed atomicity across contexts (`EF/README.md:33`); the claim and the "Orchestrate transactions" bullet are removed until ADR-REL-007. **Covering:** FS-REL-02a-PERSISTENCE.
 
 ### REL-042: Mongo outbox composition is broken
 - **Evidence:** test. `tests/Dsr.Architecture.Persistence.Conformance.Tests/Composition/MongoOutboxCompositionReproTests.cs`
@@ -722,6 +741,18 @@ Seed findings verified FIXED (EXECUTED):
   fails with the option off) to correct (it builds). With the option on and no store, the build still fails. Not WP-11: ADR-REL-002
   changes the `IInboxStore` contract (state machine, reference store), which this defect does not need; waiting for WP-11 (after
   WP-09) would leave every validated consumer build blocked. Not ADR-covered: no contract change. Not in a published package.
+
+### REL-052: `AddValidationMode` with the flag on cannot compose with `AddDbContext`-based registration
+- **Component:** Persistence.EntityFramework (composition). **Severity:** HIGH. **Status:** FIXED by construction in `AddEfPersistence` (FS-REL-02a-PERSISTENCE, PR #35 (abde87c)). The 1.0.5 path is obsolete-as-error.
+- **Evidence:** test. `tests/Dsr.Architecture.Persistence.Conformance.Tests/Composition/EfPersistenceCompositionTests.cs` (required, no `KnownDefect`).
+- **Title:** `AddValidationMode` with the flag on cannot compose with `AddDbContext`-based registration (scoped options vs singleton factory); pre-existing in 1.0.5.
+- **Source:** found in FS-REL-02a-PERSISTENCE (Stage 3 step 3). Maintainer decision 2026-12-01 (fix in 02a, `AddValidationMode` unchanged).
+- **Code:** `AddValidationMode` -> `AddDbContextFactory<TContext>()` (singleton factory) versus the scoped `DbContextOptions<TContext>` that `AddDbContext` registers by default.
+- **Evidence (EXECUTED 2026-12-01):** in this run, `EF_AuxiliaryExtension_WithAddEfPersistence_HostStartsStopsAndDisposes(validation-mode-on, auxiliaryFirst: True/False)` failed with "Cannot resolve scoped service IEnumerable<IDbContextOptionsConfiguration<...>> from root provider", and `EF_AuxiliaryExtension_WithAddEfPersistence_PassesValidateOnBuildAndValidateScopes(validation-mode-on, auxiliaryFirst: False)` failed with "Cannot consume scoped service DbContextOptions<...> from singleton IDbContextFactory<...>".
+- **Fix:** `AddEfPersistence` registers the context with `AddDbContext<TContext>(options, contextLifetime: Scoped, optionsLifetime: Singleton)`, so `DbContextOptions<TContext>` is singleton whichever of `AddEfPersistence` / `AddValidationMode` (flag on) registers first. `AddValidationMode` is unchanged (a scoped `IDbContextFactory` would be a contract change for consumers that inject the factory into singletons). The options action runs once and must not depend on scoped services (EF README and release notes).
+- **Tests:** the three validation-mode-on tests above (both orders where applicable, ValidateOnBuild + ValidateScopes, real host start/stop; no assertion change), and `EF_AddEfPersistence_RegistersSingletonOptionsAndScopedContext` (singleton options descriptor, scoped context).
+- **Published impact:** LIKELY YES for EF 1.0.5 (`AddValidationMode` with the flag on plus `AddDbContext`); not executed against the published package.
+- **Covering:** FS-REL-02a-PERSISTENCE.
 
 ### REL-F01: EF.Tests did not compile (`Ignore<DomainError>` vs `Ignore<Error>`)
 - **Status:** FIXED (EXECUTED: the project builds; 108/108 pass). Fixed in the PR #5 follow-up (dead line removed).
