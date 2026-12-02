@@ -1,0 +1,200 @@
+{
+  "id": "FS-REL-01c-QUARANTINE-REVIEW",
+  "title": "Quarantine import, part c: executed repros for the deep review 2026-12 defects (REL-053 … REL-073, REL-047, REL-049)",
+  "summary": "DRAFT (2026-12-02, maintainer task 4 in docs/Reviews/2026-12-DeepReview/DECISIONS.md; not initialized, no pipeline run). Same pattern as FS-REL-01a-QUARANTINE: imports into the repo, as quarantined xUnit tests with [Trait(\"KnownDefect\",\"REL-NNN\")], the repros that the deep review 2026-12 executed outside the repo for the entries registered by decision D1 (REL-053 … REL-073), plus REL-047 and REL-049 (TryCatch part), which the review moved to EXECUTED. The source repros are console programs in ../dsr-deep-review-scratch/verify/ that consume packages packed from commit 7ae88d4; this spec ports them to tests against the repo's projects through the real Microsoft.Extensions.DependencyInjection container and real infrastructure (Testcontainers), keeping each repro's observation as the assertion of correct behavior (so the test fails today). It flips each ported entry's Evidence from non-test to test. It fixes no defect and changes no src/ file. Change level L1 (tests and docs only); public_surface_delta none; Gate 1 may be delegated (DELEGATE GATE 1), because it implements no ADR (CLAUDE.md §R.2). Prerequisite of FS-REL-02c-APPLICATION (REL-058, REL-062) and of every FeatureSpec that classifies one of these entries as an L1 defect fix.",
+  "acceptance_criteria": [
+    "a. Snapshot first: before porting, the maintainer (or this spec's first step) copies ../dsr-deep-review-scratch/verify/ into a local git repository (e.g. ../dsr-deep-review-harness/, like ../dsr-reliability-harness/) and records its commit in DefectRegister.md; the ported tests cite that commit. The scratch folder is not a git repository today, so the evidence is not yet stable",
+    "b. Port: for every entry in harness_inventory, at least one xUnit test in the listed target project reproduces the recorded observation against repo code (ProjectReference, not packed packages) and asserts the expected (correct) behavior from the register entry, so it FAILS on the current commit. Each carries [Trait(\"KnownDefect\",\"REL-NNN\")]; assertions are not weakened relative to the register's Expected line",
+    "c. Composition: repros that involve registration (REL-054, 056, 057, 058, 059, 061, 062, 063, 064, 070, 071, 072) use public registration extensions only, ValidateOnBuild=true and ValidateScopes=true; any workaround for another open defect (e.g. a consumer IEventContextAccessor for REL-036) is commented with that REL ID, as in FS-REL-01a criterion a2",
+    "d. Real infrastructure: repros that need a database or broker use Testcontainers (PostgreSQL 16 for REL-056/057/058; MongoDB replica set for REL-070/071; SQLite in-memory for the Dapper part of REL-071); no DbContext mocking (CLAUDE.md §F.9)",
+    "e. Controls: each target project that gains quarantined tests has at least one [Trait(\"Category\",\"Contract\")] control that passes and proves the environment works (e.g. a single-context EF command with a repository resolved before Send; a Provider Client call with PascalCase JSON; an Outcome success round-trip), as known-defects.yml requires",
+    "f. New project: tests/Dsr.Architecture.Conformance.Core.Tests (Result, Domain.Specifications, TryCatch, Utilities, Provider; no Docker) is created, added to the required 'Unit Tests' job with --filter \"KnownDefect!~REL-\" and assert-tests-ran.sh, added to the known-defects.yml project list, and covered by the check-test-filters guard (FS-REL-01a criterion e). Whether it joins src/Dsr.Architecture.sln follows the existing Conformance project convention",
+    "g. Analyzer repro (REL-066): the consumer dispatcher is compiled against metadata references of the built Application assembly, not stubs in the same compilation (the masking cause recorded in REL-066)",
+    "h. Not ported, stated in DefectRegister.md: REL-068 (STATIC, no implementation exists to run) and REL-073 (packaging; like REL-043 it cannot run as a repo unit test). For REL-073 the spec records whether FS-RELEASE-SAFETY's preflight or a new pack-and-restore CI check should cover it; it does not build that check",
+    "i. DefectRegister.md: every ported entry gets Evidence=test and links its test path(s); the summary totals are updated; assert-known-defects.sh passes in known-defects.yml (every quarantined test fails, every control passes, every REPRODUCES Evidence=test row has a quarantined test)",
+    "j. Required jobs stay green: every new test is excluded from required jobs by KnownDefect!~REL- (quarantined) or passes (controls); the number of tests executed per required job on the PR is >= the latest green main run",
+    "§5.5 No assertion is weakened, no test is skipped without a tracked ID and reason, and every new test runs in a required CI job (quarantined repros excepted, §R.5)"
+  ],
+  "harness_inventory": [
+    {
+      "rel": "REL-053",
+      "source": "CAND-101",
+      "harness": "../dsr-deep-review-scratch/verify/XCHK-A/Xchk (a1); ../dsr-deep-review-scratch/verify/R2-app/AppRepro",
+      "target": "new tests/Dsr.Architecture.Conformance.Core.Tests",
+      "infrastructure": "none"
+    },
+    {
+      "rel": "REL-054",
+      "source": "CAND-107",
+      "harness": "../dsr-deep-review-scratch/verify/XCHK-A/Xchk (a4)",
+      "target": "tests/Dsr.Architecture.Persistence.Conformance.Tests (Application pipeline through the real container)",
+      "infrastructure": "none (in-process store) or PostgreSQL if composed over EF"
+    },
+    {
+      "rel": "REL-055",
+      "source": "CAND-201",
+      "harness": "../dsr-deep-review-scratch/verify/XCHK-B/core (B1); ../dsr-deep-review-scratch/verify/R3-arch/provider-client",
+      "target": "new tests/Dsr.Architecture.Conformance.Core.Tests",
+      "infrastructure": "local HttpListener or stub HttpMessageHandler"
+    },
+    {
+      "rel": "REL-056",
+      "source": "CAND-301",
+      "harness": "../dsr-deep-review-scratch/verify/XCHK-A/Xchk (a10 b,c); ../dsr-deep-review-scratch/verify/R4-range/s1s3",
+      "target": "tests/Dsr.Architecture.Persistence.Conformance.Tests",
+      "infrastructure": "PostgreSQL 16 (Testcontainers)"
+    },
+    {
+      "rel": "REL-057",
+      "source": "CAND-303",
+      "harness": "../dsr-deep-review-scratch/verify/XCHK-A/Xchk (a11); ../dsr-deep-review-scratch/verify/R4-range/s1s3",
+      "target": "tests/Dsr.Architecture.Conformance.Eda.Tests",
+      "infrastructure": "PostgreSQL 16 (Testcontainers)"
+    },
+    {
+      "rel": "REL-058",
+      "source": "CAND-302",
+      "harness": "../dsr-deep-review-scratch/verify/XCHK-A/Xchk (a10 a); ../dsr-deep-review-scratch/verify/R4-range/s1s3",
+      "target": "tests/Dsr.Architecture.Persistence.Conformance.Tests",
+      "infrastructure": "PostgreSQL 16 (Testcontainers)"
+    },
+    {
+      "rel": "REL-059",
+      "source": "CAND-102",
+      "harness": "../dsr-deep-review-scratch/verify/XCHK-A/Xchk (a3)",
+      "target": "tests/Dsr.Architecture.Persistence.Conformance.Tests",
+      "infrastructure": "none"
+    },
+    {
+      "rel": "REL-060",
+      "source": "CAND-103",
+      "harness": "../dsr-deep-review-scratch/verify/XCHK-A/Xchk (a6)",
+      "target": "tests/Dsr.Architecture.Api.Tests (or Persistence.Conformance.Tests if it needs the full pipeline)",
+      "infrastructure": "none"
+    },
+    {
+      "rel": "REL-061",
+      "source": "CAND-104",
+      "harness": "../dsr-deep-review-scratch/verify/XCHK-A/Xchk (a7)",
+      "target": "tests/Dsr.Architecture.Persistence.Conformance.Tests",
+      "infrastructure": "none"
+    },
+    {
+      "rel": "REL-062",
+      "source": "CAND-105",
+      "harness": "../dsr-deep-review-scratch/verify/XCHK-A/Xchk (a8, a8b)",
+      "target": "tests/Dsr.Architecture.Persistence.Conformance.Tests",
+      "infrastructure": "none"
+    },
+    {
+      "rel": "REL-063",
+      "source": "CAND-106",
+      "harness": "../dsr-deep-review-scratch/verify/XCHK-A/Xchk (a5)",
+      "target": "tests/Dsr.Architecture.Conformance.Eda.Tests",
+      "infrastructure": "none"
+    },
+    {
+      "rel": "REL-064",
+      "source": "CAND-108",
+      "harness": "../dsr-deep-review-scratch/verify/XCHK-A/Xchk (a9)",
+      "target": "tests/Dsr.Architecture.Persistence.Conformance.Tests",
+      "infrastructure": "none or PostgreSQL"
+    },
+    {
+      "rel": "REL-065",
+      "source": "CAND-202",
+      "harness": "../dsr-deep-review-scratch/verify/XCHK-B/core (B2); ../dsr-deep-review-scratch/verify/R2-infra/core",
+      "target": "new tests/Dsr.Architecture.Conformance.Core.Tests",
+      "infrastructure": "none"
+    },
+    {
+      "rel": "REL-066",
+      "source": "CAND-203",
+      "harness": "../dsr-deep-review-scratch/verify/XCHK-B/b3; ../dsr-deep-review-scratch/verify/R4-range/dsr0007",
+      "target": "tests/Dsr.Architecture.Analyzers.Tests (compile the consumer dispatcher against metadata references of the built Application assembly, not same-assembly stubs)",
+      "infrastructure": "none"
+    },
+    {
+      "rel": "REL-067",
+      "source": "CAND-204",
+      "harness": "../dsr-deep-review-scratch/verify/XCHK-B/core (B4); ../dsr-deep-review-scratch/verify/R2-infra/core",
+      "target": "new tests/Dsr.Architecture.Conformance.Core.Tests",
+      "infrastructure": "none"
+    },
+    {
+      "rel": "REL-069",
+      "source": "CAND-209",
+      "harness": "../dsr-deep-review-scratch/verify/XCHK-B/core (B7)",
+      "target": "tests/Dsr.Architecture.Persistence.Conformance.Tests (key-level: shape keys of two specs differing in one dimension must differ)",
+      "infrastructure": "none"
+    },
+    {
+      "rel": "REL-070",
+      "source": "CAND-304",
+      "harness": "../dsr-deep-review-scratch/verify/XCHK-B/mongo (B10)",
+      "target": "tests/Dsr.Architecture.Persistence.Conformance.Tests",
+      "infrastructure": "MongoDB replica set (Testcontainers)"
+    },
+    {
+      "rel": "REL-071",
+      "source": "CAND-305",
+      "harness": "../dsr-deep-review-scratch/verify/XCHK-B/dapper, ../dsr-deep-review-scratch/verify/XCHK-B/mongo (B11)",
+      "target": "tests/Dsr.Architecture.Persistence.Conformance.Tests",
+      "infrastructure": "SQLite in-memory; MongoDB replica set"
+    },
+    {
+      "rel": "REL-072",
+      "source": "CAND-306",
+      "harness": "../dsr-deep-review-scratch/verify/XCHK-B/b12",
+      "target": "tests/Dsr.Architecture.Conformance.Eda.Tests",
+      "infrastructure": "none (InMemory transport + recording outbox)"
+    },
+    {
+      "rel": "REL-047",
+      "source": "(register update)",
+      "harness": "../dsr-deep-review-scratch/verify/R2-infra/core",
+      "target": "new tests/Dsr.Architecture.Conformance.Core.Tests",
+      "infrastructure": "local HttpListener or stub handler"
+    },
+    {
+      "rel": "REL-049",
+      "source": "(register update, TryCatch part)",
+      "harness": "../dsr-deep-review-scratch/verify/R2-infra/core",
+      "target": "new tests/Dsr.Architecture.Conformance.Core.Tests",
+      "infrastructure": "none (capture Console.Out)"
+    }
+  ],
+  "out_of_scope": [
+    "Any src/ change",
+    "Fixing any REL defect",
+    "The MEDIUM and LOW candidates of the deep review (not registered; D1 covers CRITICAL and HIGH only)",
+    "REL-068 and REL-073 repros (criterion h)",
+    "A pack-and-restore CI check for REL-073",
+    "Published-package (nuget.org) comparisons; they stay in the harness"
+  ],
+  "constraints": {
+    "public_surface_delta": "none",
+    "providers": [
+      "ef",
+      "mongo",
+      "dapper"
+    ],
+    "performance": null,
+    "gate1": "Delegable (DELEGATE GATE 1): L1, tests and docs only, implements no ADR",
+    "slot": "Takes the single pipeline slot (adds tests; not docs/tooling-only under D8)",
+    "ci_job_names": "No existing workflow job is renamed or removed; the 11 required check names keep matching; known-defects is never added to the ruleset",
+    "depends_on": []
+  },
+  "references": [
+    "docs/Reviews/2026-12-DeepReview/DECISIONS.md (D1, task 4)",
+    "docs/Reviews/2026-12-DeepReview/02-Defect-Candidates.md",
+    "docs/Reviews/2026-12-DeepReview/annex/area-reports/XCHK-A.md",
+    "docs/Reviews/2026-12-DeepReview/annex/area-reports/XCHK-B.md",
+    "docs/Refactors/Reliability/DefectRegister.md (REL-047, REL-049, REL-053 … REL-073)",
+    "docs/Claude/featurespecs/FS-REL-01a-QUARANTINE.json (pattern, criteria a2, e, f)",
+    ".github/workflows/known-defects.yml",
+    ".github/scripts/assert-known-defects.sh",
+    "CLAUDE.md §R.2, §R.5",
+    "tests/CLAUDE.md"
+  ]
+}

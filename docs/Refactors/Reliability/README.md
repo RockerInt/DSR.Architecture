@@ -9,10 +9,10 @@
 | File | Content |
 |---|---|
 | [Baseline.md](Baseline.md) | Commit, environment, build, per-project test results, CI status, dated exceptions, release state |
-| [DefectRegister.md](DefectRegister.md) | REL-001 … REL-050 (+ REL-F01) with evidence status, file:line, repro path, published impact |
+| [DefectRegister.md](DefectRegister.md) | REL-001 … REL-073 (+ REL-F01) with evidence status, file:line, repro path, published impact. REL-053 … REL-073 come from the deep review 2026-12 (decision D1) |
 | [RootCauses.md](RootCauses.md) | H1–H7 verdicts plus two new root causes (R8, R9), with defect mapping |
 | [ContractMatrix.md](ContractMatrix.md) | Capability × provider/dialect status, with a mapping to the tests that exist today |
-| [ADR/](ADR/) | ADR-REL-001 … ADR-REL-013 (ADR-REL-013 *Accepted* 2026-11-30 by the maintainer; the others are *Proposed* drafts; ADR-REL-009 is a record, not proposed) |
+| [ADR/](ADR/) | ADR-REL-001 … ADR-REL-023 (ADR-REL-013 *Accepted* 2026-11-30 by the maintainer; the others are *Proposed* drafts; ADR-REL-009 is a record, not proposed). ADR-REL-014 … 023 were drafted 2026-12-02 from the deep review decisions D2–D4, D6, D7 and D10 (`docs/Reviews/2026-12-DeepReview/DECISIONS.md`) |
 | [WorkPackages.md](WorkPackages.md) | Conformance architecture (§A8), WP-01 … WP-17, order, queue reconciliation, deadline plan, backlog proposal |
 | [ResidualRisks.md](ResidualRisks.md) | STATIC-only defects, masked behavior, unverified items, harness and governance limitations |
 | `docs/Claude/featurespecs/FS-REL-*.json` | 18 FeatureSpec drafts, one per WP (WP-01 split into 01a/01b on 2026-11-30) |

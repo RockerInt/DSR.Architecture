@@ -512,6 +512,14 @@ target version, and status.
   - (a) One closed scoped internal validation probe per EF repository registration, whose constructor takes the repository's dependencies, so
     `ValidateOnBuild` checks them again (same pattern as the ADR-REL-013 Application probes); then tighten the EF missing-executor test to build time.
   - (b) Change the `AddValidationMode` exception message to exactly: "AddValidationMode<TContext>() requires PersistenceFeatureFlags registered as an instance before it is called; call AddCompiledQueriesPersistence() first. A factory or type registration cannot be read at registration time." with a test per case (none registered; factory registered; type registered).
+  - (c) Amended 2026-12-02 (maintainer, deep review 2026-12, `docs/Reviews/2026-12-DeepReview/DECISIONS.md` task 3; GAP-413, EXECUTED):
+    `AddEfPersistence(...).AddRepository<,>()` without `AddCompiledQueriesPersistence()` builds under `ValidateOnBuild` and fails on
+    first resolve with `InvalidOperationException: No service for type ICompiledSpecificationExecutor` (factory lambdas at
+    `EfPersistenceBuilder.cs:111,129`). Required: the omission fails at startup (build time or host start, before the first request) with
+    an actionable message that names `AddCompiledQueriesPersistence()`. Either the part (a) probe does it, with the message, or the builder
+    registers the default executor with `TryAdd` so the call is no longer mandatory; the spec chooses one and records it. Tests: the
+    omission case (fails at startup with that message) and the positive control (`AddCompiledQueriesPersistence()` present: builds,
+    resolves, starts). Evidence: `docs/Reviews/2026-12-DeepReview/annex/area-reports/R4-range.md` (GAP-413).
 - **Status:** Open
 
 ## Governance Docs Items

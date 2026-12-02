@@ -138,6 +138,10 @@ ADR-REL-013 (3i) prerequisite satisfied with a maintainer-accepted deviation (20
 
 Default order (§A9), with deviations justified:
 
+> **Maintainer decision D8 (2026-12-02, `docs/Reviews/2026-12-DeepReview/DECISIONS.md`):** docs/tooling-only work (no `src/`
+> changes) may run outside the single pipeline slot. The order below governs work that changes `src/`. FS-REL-01c-QUARANTINE-REVIEW
+> (test-only quarantine import, drafted 2026-12-02) is not docs/tooling-only: it adds tests and so takes the slot, like WP-01a.
+
 1. **WP-01a** Quarantine (imported repros, controls, CI filters, known-defects job). This also resolves the two QGS suppressions that
    expire 2027-02-28, because WP-01a creates the Kafka test project and maps the Dapper sources.
 2. **WP-02a** Composition root, persistence (first), then **WP-02b** caching, **WP-02c** application and **WP-02d** EDA, which depend only on WP-02a
