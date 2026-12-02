@@ -599,6 +599,20 @@ target version, and status.
 - **Next step:** amend ADR-REL-012 (stays Proposed) with the inputs above for maintainer review.
 - **Status:** Open
 
+### DEPRECATE-1X-001: Deprecate the 1.x-only packages on nuget.org
+- **Priority:** Medium (before or at the 2.0 release)
+- **Category:** Release planning (recovery, ADR-REL-023)
+- **Source:** maintainer resolution C7, 2026-12-02 (`docs/Reviews/2026-12-DeepReview/DECISIONS.md` §3 item 8, §4).
+- **Finding:** these packages do not join the 2.0 release train. They stay on 1.x and get **no new versions**:
+  - `Dsr.Architecture.TryCatch` (published 1.0.0; REL-049, REL-067; same-version/different-content vs the repo, REL-043).
+  - `Dsr.Architecture.Utilities` (published 1.0.5; REL-047, REL-048, REL-049; REL-043).
+  - `Dsr.Architecture.Infrastructure.Provider` (published 1.0.4; the repo's 1.0.4 carries the REL-055 regression; REL-043).
+  - `Dsr.Architecture.Infrastructure.Persistence` 1.0.10 (DEBT-112): live on nuget.org, no source in the repo, not deprecated.
+- **Next step:** a nuget.org deprecation (with the reason and, where one exists, the replacement package) for each, applied at the
+  2.0 release, with a release-notes entry. Until FS-REL-RELEASE-GATE merges, no version bump of Provider or Utilities (C1).
+  Removing their source from the repo is a §R.3 question (no capability removal during recovery) and is not part of this item.
+- **Status:** Open
+
 ---
 
 ## Quality Gate & Pipeline Items

@@ -110,6 +110,7 @@ They apply to the 2.0 surface from the moment 2.0 is published.
 - Under `DELEGATE GATE 1`, `macro-approver` may approve defect fixes (L1). It may not
   accept an ADR: a FeatureSpec that implements a recovery ADR escalates Gate 1 to the
   maintainer.
+- An ADR is accepted only in the same PR that applies the CLAUDE.md edits it requires.
 
 ### R.3 Removal and simplification
 

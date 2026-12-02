@@ -142,6 +142,19 @@ Default order (§A9), with deviations justified:
 > changes) may run outside the single pipeline slot. The order below governs work that changes `src/`. FS-REL-01c-QUARANTINE-REVIEW
 > (test-only quarantine import, drafted 2026-12-02) is not docs/tooling-only: it adds tests and so takes the slot, like WP-01a.
 
+> **Near-term order (maintainer, 2026-12-02, `docs/Reviews/2026-12-DeepReview/DECISIONS.md` §4).** This replaces the order of the
+> pending items below wherever they conflict:
+> 1. FS-REL-01c-QUARANTINE-REVIEW (quarantine import of REL-047, 049, 053 … 073)
+> 2. FS-REL-RELEASE-GATE (register "Affected packages" column; preflight blocks CRITICAL REPRODUCES). Until it merges: no version
+>    bump of Provider or Utilities.
+> 3. FS-DR-04 (dependency hygiene, central package management; `docs/Reviews/2026-12-DeepReview/08-Roadmap.md`)
+> 4. FS-DR-MEDIATR (ADR-REL-020 internal dispatcher; L3, manual Gate 1; needs ADR-REL-020 accepted)
+> 5. FS-REL-02c-APPLICATION (depends on FS-REL-01c and FS-DR-MEDIATR)
+> 6. FS-REL-02a-EF-PROBE (backlog item, with GAP-413)
+>
+> Unchanged deadline: **FS-ARCH-C `init` by 2027-01-15** (needs ADR-REL-021 accepted). Items not listed keep their relative order
+> below. Every ADR stays Proposed.
+
 1. **WP-01a** Quarantine (imported repros, controls, CI filters, known-defects job). This also resolves the two QGS suppressions that
    expire 2027-02-28, because WP-01a creates the Kafka test project and maps the Dapper sources.
 2. **WP-02a** Composition root, persistence (first), then **WP-02b** caching, **WP-02c** application and **WP-02d** EDA, which depend only on WP-02a
