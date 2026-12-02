@@ -220,6 +220,54 @@
           "has no floor file"
         ]
       }
+    },
+    {
+      "name": "unresolvable base ref fails",
+      "base_ref": "origin/does-not-exist",
+      "base_resolves": false,
+      "base_floor": null,
+      "base_inventory": null,
+      "head_floor": "113\n",
+      "head_inventory": "Fitness-function test total: 113\n",
+      "expect": {
+        "exit": 1,
+        "messages": [
+          ".github/scripts/fitness-function-floor.txt",
+          "origin/does-not-exist"
+        ]
+      }
+    },
+    {
+      "name": "resolvable base without floor file skips",
+      "base_ref": "origin/main",
+      "base_resolves": true,
+      "base_floor": null,
+      "base_inventory": null,
+      "head_floor": "113\n",
+      "head_inventory": "Fitness-function test total: 113\n",
+      "expect": {
+        "exit": 0,
+        "messages": [
+          ".github/scripts/fitness-function-floor.txt",
+          "has no floor file"
+        ]
+      }
+    },
+    {
+      "name": "base floor not a positive integer fails",
+      "base_ref": "origin/main",
+      "base_floor": "abc\n",
+      "base_inventory": "Fitness-function test total: 113\n",
+      "head_floor": "113\n",
+      "head_inventory": "Fitness-function test total: 113\n",
+      "expect": {
+        "exit": 1,
+        "messages": [
+          ".github/scripts/fitness-function-floor.txt",
+          "origin/main",
+          "positive integer"
+        ]
+      }
     }
   ]
 }

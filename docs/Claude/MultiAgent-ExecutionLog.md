@@ -749,3 +749,40 @@ None.
 14. Gate 5: PASS — READY — PASS: no regressions vs baseline
 15. [done] stage_changed — advance
 <!-- /run:exec-0c4f6ce7-a7f2-4a4b-af0f-4281efe8d526 -->
+
+---
+
+<!-- run:exec-5c3f8788-e2a4-42ee-b26f-1b44712b4c91 -->
+## Run feat-6a0a712b4777 — Release gate: the preflight blocks packages with open CRITICAL defects (CLAUDE.md §R.7 made mechanical)
+
+- feature: Release gate: the preflight blocks packages with open CRITICAL defects (CLAUDE.md §R.7 made mechanical) (feat-6a0a712b4777)
+- executionId: exec-5c3f8788-e2a4-42ee-b26f-1b44712b4c91
+- final stage: done
+
+### Events
+
+1. [macro] context_initialized
+2. [macro_refinement] stage_changed — macro plan v1 recorded
+3. [macro_refinement] macro_plan_recorded
+4. [macro_refinement] gate1_delegated — max 3 reviewer iterations
+5. Gate 1: PASS — delegated: macro-approver APPROVE (L1, iteration 0 of 3)
+6. [micro] stage_changed — Gate 1 passed
+7. [micro] micro_plan_recorded
+8. Gate 2: PASS — 14 rows, 8 columns, sorted; steps 1-6 contiguous, each file once; interim rows valid; modules within Macro §2
+9. Gate 3: PASS — all rows NONE (non-.cs) with justification bullets
+10. [implementation] stage_changed — advance
+11. [implementation] step_completed
+12. [implementation] step_completed
+13. [implementation] step_completed
+14. [implementation] step_completed
+15. [implementation] step_completed
+16. [implementation] step_completed
+17. [governance] stage_changed — advance
+18. Gate 4: HALT — auditor CONDITIONAL_APPROVE with 2 OPEN maintainer-owned Required Actions: CLAUDE.md §R.7 commit (criterion g); written confirmation that main's ruleset requires code-owner review
+19. [governance] maintainer-approval — Maintainer approved the exact CLAUDE.md §R.7 text and diff (criterion g), applied by the orchestrator on the maintainer's written authorization and committed alone as 857cd5c: replacement sentence (release preflight enforces the register gate) plus the interim sentence 'Until RELEASE-GATE-002 is merged, the maintainer also checks the register before creating any release/* tag.' Maintainer also accepted CODEOWNERS on .github/release-exceptions.json as advisory protection (ruleset require_code_owner_review=false), recorded in docs/Reviews/2026-12-DeepReview/DECISIONS.md §5.
+20. Gate 4: PASS — APPROVE
+21. Gate 5: HALT — NEEDS_REMEDIATION — test failed (exit 1)
+22. [governance] gate5-failure-evidence — gate-5-run-21: dotnet test (solution, KnownDefect!~REL-) exited 1 with all 13 assemblies reporting 0 failures; grep for aborted/Test Run Aborted/crash/exited with code/error MSB/error NU/Data collector/timeout matched only 13 normal Blame collector lines ('all tests finished; no Sequence file'). Manual re-run of the same command: exit 0, 13 assemblies, 0 failures. Logs preserved at .claude/orchestration/runs/feat-6a0a712b4777/gate-5-run-21-evidence/ (01-restore, 02-build, 03-test, manual-rerun-03-test, .log.txt). Maintainer authorized one Gate 5 re-run.
+23. Gate 5: PASS — READY — PASS: no regressions vs baseline
+24. [done] stage_changed — advance
+<!-- /run:exec-5c3f8788-e2a4-42ee-b26f-1b44712b4c91 -->

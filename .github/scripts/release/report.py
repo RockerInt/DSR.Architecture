@@ -15,7 +15,7 @@ MEMBER_PREFIXES = (REMOVED_MEMBER_PREFIX, ADDED_MEMBER_PREFIX, CHANGED_MEMBER_PR
 
 
 def build(classified: Sequence[Classified], closure_result: Closure, order: Sequence[str], dry_run: bool,
-          discovered: int) -> Dict[str, Any]:
+          discovered: int, register_blocks: Optional[Sequence[Dict[str, str]]] = None) -> Dict[str, Any]:
     """The report document. Packages are ordered by push order (all ids, then id)."""
     position_of = {pid: i for i, pid in enumerate(order)}
     new_ids = [pid for pid in order if any(c.package.id == pid and c.classification == NEW for c in classified)]
@@ -38,7 +38,8 @@ def build(classified: Sequence[Classified], closure_result: Closure, order: Sequ
             "push_position": push_position.get(item.package.id),
         })
     all_failures = [m for p in packages for m in p["closure_failures"]]
-    blocked = any(p["classification"] == CONFLICT for p in packages) or bool(all_failures)
+    blocks = [dict(b) for b in (register_blocks or ())]
+    blocked = any(p["classification"] == CONFLICT for p in packages) or bool(all_failures) or bool(blocks)
     return {
         "schema": REPORT_SCHEMA,
         "dry_run": dry_run,
@@ -52,6 +53,7 @@ def build(classified: Sequence[Classified], closure_result: Closure, order: Sequ
         "push_order": new_ids,
         "already_published": [p["id"] for p in packages if p["classification"] == IDENTICAL],
         "closure_failures": all_failures,
+        "register_blocks": blocks,
         "packages": packages,
     }
 
@@ -131,5 +133,8 @@ def _render(report: Dict[str, Any], summary: bool) -> str:
     if report["closure_failures"]:
         lines += ["", "### Dependency closure failures"]
         lines.extend("- %s" % m for m in report["closure_failures"])
+    if report.get("register_blocks"):
+        lines += ["", "### Register blocks (CLAUDE.md \u00a7R.7)"]
+        lines.extend("- %s %s: %s %s" % (b["package"], b["version"], b["rel"], b["title"]) for b in report["register_blocks"])
     lines += ["", "Push order: " + (" -> ".join(report["push_order"]) if report["push_order"] else "(nothing to push)"), ""]
     return "\n".join(lines)

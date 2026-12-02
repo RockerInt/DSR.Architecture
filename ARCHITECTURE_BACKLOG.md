@@ -322,6 +322,43 @@ target version, and status.
   run the fitness functions whenever a step adds or changes test files, not only at Gate 5.
 - **Status:** Done (PR #40)
 
+### TESTING-GOVERNANCE-006: The fitness-function floor check skips when the base branch cannot be resolved
+- **Priority:** High (land before FS-REL-RELEASE-GATE merges; maintainer, 2026-12-02)
+- **Category:** Test governance / CI
+- **Finding:** Gate 4 audit of FS-TESTING-GOVERNANCE-005 (PR #40, failure-mode-validator PROPOSE).
+  `.github/scripts/check-fitness-floor.py` `read_base` returns None on any `git show` failure, so a base ref that cannot
+  be resolved is treated like a base without the floor file: the non-decreasing check prints a skip and exits 0 (fail open).
+  On pull requests the preceding `git fetch` limits the exposure, but the script itself does not distinguish the two cases.
+- **Next step:** fail closed. Verify the base ref first (e.g. `git rev-parse --verify <ref>^{commit}`) and exit non-zero
+  when it does not resolve. Skipping stays allowed only when the ref resolves and the floor file is absent there (bootstrap).
+  Add self-test cases for both: unresolvable ref fails, resolvable ref without the floor file skips.
+- **Status:** Done (FS-REL-RELEASE-GATE, PR pending). `check-fitness-floor.py` now fails closed on an unresolvable base ref
+  and on an invalid base floor; skipping remains only when the ref resolves and the floor file is absent there. Fixture
+  cases: `.github/scripts/fixtures/fitness-floor/cases.json`.
+
+### TESTING-GOVERNANCE-007: Fitness functions run twice in the 'Unit Tests' job
+- **Priority:** Low (CI time only)
+- **Category:** CI efficiency
+- **Finding:** Gate 4 audit of FS-TESTING-GOVERNANCE-005 (PR #40, system-simplifier PROPOSE). The EF and Application
+  fitness functions run in the full-project steps of 'Unit Tests' and again in the "Fitness function count guard (floor)"
+  step, and a third time in the non-required 'Architectural Fitness Functions' job. Accepted in that run's Macro Plan
+  (Option A) for simplicity; the cost is CI time, not correctness.
+- **Next step:** optionally count from the TRX files of the existing full-run steps instead of re-running. Trade-off: the
+  guard then depends on those steps' filters staying a superset of `Category=FitnessFunction&KnownDefect!~REL-`.
+- **Status:** Open
+
+### TESTING-GOVERNANCE-008: FF-T07's `using static` exclusion is anchored at the start of the line only
+- **Priority:** Low
+- **Category:** Test governance (K.2.6)
+- **Finding:** Gate 4 audit of FS-TESTING-GOVERNANCE-005 (PR #40, advisory). `IsStaticMutableFieldLine` in
+  `tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests/FitnessFunctions/TestingGovernancePhase4Tests.cs`
+  excludes a trimmed line matching `^(global\s+)?using\s+static\s+[^;]+;`. A contrived line that puts a static mutable field
+  after a `using static` directive on the same line (`using static X; static int _y;`) would be excluded. No such line
+  exists in the repository.
+- **Next step:** exclude only lines that consist entirely of the directive (anchor the pattern at the end as well), and add
+  a self-test case for the combined line.
+- **Status:** Open
+
 ### TESTING-HARNESS-001: Dsr.Qgs Program writes straight to Console
 - **Priority:** Low
 - **Category:** Test harness
@@ -626,6 +663,29 @@ target version, and status.
 
 ## Release Tooling Items
 
+### RELEASE-GATE-002: The release preflight must fail on any unknown Severity or Status value
+- **Priority:** High (before any `release/*` tag; maintainer, 2026-12-02)
+- **Category:** Release safety (CLAUDE.md §R.7)
+- **Finding:** FS-REL-RELEASE-GATE Gate 4 audit (failure-mode-validator PROPOSE). `.github/scripts/release/register.py` blocks
+  a package only when Severity is exactly `CRITICAL` and Status contains the token `REPRODUCES`. A typo or a new free-text
+  value in either cell of `docs/Refactors/Reliability/DefectRegister.md` (for example `CRITCAL`, or `CRITICAL (data loss)`)
+  silently does not block, so the gate fails open. All 73 current Severity cells are exact values.
+- **Next step:** validate Severity against a fixed set (CRITICAL, HIGH, MEDIUM, LOW) and Status against a fixed set of
+  tokens and documented combinations; any other value is a tool error (exit 1, never releasable). Add self-test cases for
+  a misspelled Severity and an unknown Status token. When this merges, remove the interim manual-check sentence from
+  CLAUDE.md §R.7 in the same PR.
+- **Status:** Open
+
+### RELEASE-GATE-003: One parser for the Defect Register summary table
+- **Priority:** Low
+- **Category:** Simplification (§H)
+- **Finding:** FS-REL-RELEASE-GATE Gate 4 audit (system-simplifier PROPOSE). The summary table is read by two independent
+  parsers, `.github/scripts/assert-known-defects.sh` (bash) and `.github/scripts/release/register.py` (Python). Both locate
+  columns by header name and fail closed, but a format change has to be made twice.
+- **Next step:** after recovery, have the known-defects assertion use the Python parser (or a shared one), keeping its
+  self-test cases.
+- **Status:** Open
+
 ### RELEASE-001: ApiDump does not compare nullability of base types and interface implementations
 - **Priority:** Medium
 - **Category:** Release preflight (public surface comparison)
@@ -737,6 +797,25 @@ target version, and status.
 ## Completed Items
 
 *(Move items here when resolved, with the PR/version that closed them)*
+
+### PIPELINE-QGS-002: dotnet test exited 1 with 0 failures in gate-5-run-21; cause unconfirmed
+- **Priority:** Medium
+- **Owner:** `ctx.py` maintainer
+- **Category:** Governed pipeline (Gate 5)
+- **Finding:** in run feat-6a0a712b4777 (FS-REL-RELEASE-GATE, 2026-12-02), Gate 5 run 21 halted NEEDS_REMEDIATION because
+  the solution-level `dotnet test src/Dsr.Architecture.sln -c Release --no-build --filter KnownDefect!~REL- --blame-hang
+  --blame-hang-timeout 10m --blame-hang-dump-type none` exited 1. All 13 test assemblies in its log reported 0 failures,
+  the same 13 as the last green Gate 5 run. A search of the log for "aborted", "Test Run Aborted", "crash", "exited with
+  code", "error MSB", "error NU", "Data collector" and "timeout" matched only 13 normal Blame collector lines ("all tests
+  finished; no Sequence file will be generated"). A manual re-run of the same command exited 0, and the maintainer-authorized
+  Gate 5 re-run (run 23) passed READY on the same code. The change contained no C# code.
+- **Evidence:** `.claude/orchestration/runs/feat-6a0a712b4777/gate-5-run-21-evidence/` (`01-restore.log.txt`,
+  `02-build.log.txt`, `03-test.log.txt`, `manual-rerun-03-test.log.txt`), and `gate-5-run-21/summary.md`. `qgs-gate`
+  already merges stderr into the step log (`ctx.py` `stderr=subprocess.STDOUT`), so the failed run printed no error text at all.
+- **Next step:** when `dotnet test` exits non-zero while every assembly reports 0 failures, have `qgs-gate` record that
+  explicitly in `summary.md` and re-run that step once with detailed verbosity (`-v n` or `--diag`) so the cause is captured
+  the next time it happens.
+- **Status:** Open
 
 ### PIPELINE-001: Gate 5 does not run out-of-solution test projects the Micro Plan does not touch
 - **Priority:** High

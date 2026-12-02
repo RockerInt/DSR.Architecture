@@ -608,3 +608,36 @@ Run `feat-1a4436207939` (Micro Plan v1, single step). The block condenses the im
 - `ARCHITECTURE_BACKLOG.md` (modify): TESTING-GOVERNANCE-005 Finding corrected (EF.Tests already ran in the required 'Unit Tests' job; the gaps were inventory and count guard), Resolution links the inventory; TESTING-GOVERNANCE-004 and -005 Done.
 - `docs/Claude/FitnessFunctionInventory.md` (new): every `Category=FitnessFunction` test per project and file (EF.Tests 35 in 6 files, NATS.Tests 72 in 17 classes, Application.Tests 6 in 3 classes), the CI job/step mapping with required status against the 11 contexts, the script/grep fitness checks (FF-002, FF-004, Dependency Direction, Provider Leakage, Forbidden Patterns, Internal Dependency Drift), the counting method (`dotnet test --list-tests` with the filter, cross-checked by trait grep), and `Fitness-function test total: 113`.
 <!-- /run:exec-0c4f6ce7-a7f2-4a4b-af0f-4281efe8d526 -->
+
+<!-- run:exec-5c3f8788-e2a4-42ee-b26f-1b44712b4c91 -->
+## Run FS-REL-RELEASE-GATE — Implementer Summaries
+
+Run `feat-6a0a712b4777` (Micro Plan v1, six steps). The blocks condense the implementer's own `## Implementer Summary` per step; the tester's rows (fixtures and self-tests) are listed in the Generated Files section and the Safety Summary. No `src/` or `tests/` file changed.
+
+### Step 1
+- No production file (the only row, `.github/scripts/fixtures/fitness-floor/cases.json`, is tester-owned). BUILD: OK, empty step.
+
+### Step 2
+- `.github/scripts/check-fitness-floor.py` (modify): `evaluate()` takes `base_resolves` (default true). Empty base ref skips; a non-empty ref that does not resolve (`git rev-parse --verify --quiet <ref>^{commit}`) is exit 1 naming the ref; a resolved base without the floor file skips; a base floor that is not a positive integer is exit 1 (was a skip). `read_base` uses `git ls-tree` to tell a path absent at a resolved ref from other git failures (`GitError`, exit 2). Pass line: `floor N -> N, not decreasing (non-decreasing check enforced against <ref>)`.
+
+### Step 3
+- `docs/Refactors/Reliability/DefectRegister.md` (modify): Summary table gains a last column "Affected packages" for all 73 REL rows (exact PackageIds from `dotnet msbuild -getProperty:IsPackable,PackageId` on the 22 `src/` projects, comma-separated, conservative attribution); Component lines of REL-029, REL-043 and REL-046 aligned; a "Machine-read headers" note. No Severity or Status value changed.
+
+### Step 4
+- No production file (both rows tester-owned).
+
+### Step 5
+- `.github/scripts/release/register.py` (new): stdlib; `RegisterError`, `parse_register`, `parse_exceptions`, `load_exceptions`, `compute_blocks`. Reads the `## Summary` table by header name; tool error on a missing column, unknown package id, malformed or duplicate row, or empty cell; blocks on Severity `CRITICAL` with the whole-word token `REPRODUCES` in Status; an exception applies only on an exact (package, version, REL) match plus one `## Known issues` bullet in `docs/Releases/<major>.0/RELEASE-NOTES.md` holding all three as whole tokens.
+- `.github/scripts/release/release.py` (modify): `run` (dry and real) computes register blocks for NEW packages in the push set and passes them to the report; blocks give the existing exit 2; `RegisterError` ends in exit 1 ("release tool failure"). Self-test-only flags `--register`, `--exceptions`, `--release-notes-root`; defaults anchored at the script's repo root. Deviation: the unknown-id check is skipped (`known_ids=None`) only when `--packages-dir` is given without `--register` (self-test path; the workflows never pass `--packages-dir`).
+- `.github/scripts/release/report.py` (modify): `build(..., register_blocks=None)` forces the blocked verdict when non-empty; JSON field `register_blocks`; markdown and summary render `### Register blocks (CLAUDE.md §R.7)`.
+- `.github/scripts/release/discovery.py` (modify): `evaluate()` returns `(IsPackable, PackageId)`; `discover_package_ids(repo_root)`.
+- `.github/release-exceptions.json` (new): `{"schema": 1, "exceptions": []}`.
+- `.github/CODEOWNERS` (new): `@RockerInt` owns `/.github/release-exceptions.json` and `/.github/CODEOWNERS`.
+
+### Step 6
+- `.github/workflows/ci.yml` (modify): "Release register gate self-test" (`python3 .github/scripts/release/self_test.py --group register`) in the required job 'Unit Tests', after "Restore & Build". No job added, renamed or removed.
+- `ARCHITECTURE_BACKLOG.md` (modify): TESTING-GOVERNANCE-006 Done (FS-REL-RELEASE-GATE).
+
+### Maintainer-owned (outside the agents)
+- `CLAUDE.md` §R.7 (commit 857cd5c, criterion g): maintainer-written text applied on the maintainer's written authorization, plus the interim sentence "Until RELEASE-GATE-002 is merged, the maintainer also checks the register before creating any `release/*` tag."
+<!-- /run:exec-5c3f8788-e2a4-42ee-b26f-1b44712b4c91 -->

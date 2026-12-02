@@ -3,6 +3,7 @@
 
     release.py guard [--event E] [--ref R] [--sha S] [--dry-run true|false] [--main-ref origin/main] [--repo-root DIR]
     release.py run   [--dry-run] [--repo-root DIR] [--out-dir DIR] [--feed STUB_DIR] [--packages-dir DIR] [--apidump FILE]
+                      [--register FILE] [--exceptions FILE] [--release-notes-root DIR]
     release.py push  --plan FILE [--source SOURCE]
 
 Exit codes
@@ -35,6 +36,14 @@ to 5 "  - <line>" and "  + <line>" signature lines each followed, when capped, b
 "(<k> more ... lines not shown)". Informational lines (preflight.is_informational) can also appear on an
 IDENTICAL package; they never change the verdict or the counts, and the Markdown report and job summary list
 them under "### Informational".
+register_blocks[{package, version, rel, title}] (always present, empty when none): every NEW package of
+the push set that a CRITICAL REPRODUCES entry of the defect register names (CLAUDE.md section R.7) and that has no
+exception. A non-empty list forces verdict blocked (exit 2). Inputs: --register (default
+docs/Refactors/Reliability/DefectRegister.md), --exceptions (default .github/release-exceptions.json) and
+--release-notes-root (default docs/Releases), all under --repo-root; they exist for the self-test only. A
+malformed register or exceptions file is a tool failure (exit 1). Unknown package ids are checked against
+the packed set (the nupkgs under --packages-dir, else the discovered projects), except when --packages-dir is
+given without --register (self-test fixtures against the real register).
 Packages are listed in dependency order. release-plan.json repeats verdict and dry_run and
 lists packages[{id, version, file, sha256}] in push order; push refuses a plan that is not
 releasable or came from a dry run.
@@ -56,6 +65,7 @@ import discovery
 import graph
 import preflight
 import push
+import register
 import report
 from feed import Feed
 
@@ -66,6 +76,10 @@ TAG_PATTERN = re.compile(r"^release/[0-9]{4}\.[0-9]{2}\.[0-9]{2}(\.[0-9]+)?$")
 TAG_REF_PREFIX = "refs/tags/"
 MAIN_REF = "refs/heads/main"
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+REPO_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, "..", "..", ".."))
+DEFAULT_REGISTER = os.path.join("docs", "Refactors", "Reliability", "DefectRegister.md")
+DEFAULT_EXCEPTIONS = os.path.join(".github", "release-exceptions.json")
+DEFAULT_NOTES_ROOT = os.path.join("docs", "Releases")
 
 
 class _Parser(argparse.ArgumentParser):
@@ -132,7 +146,8 @@ def run(args: argparse.Namespace) -> int:
     with tempfile.TemporaryDirectory() as scratch:
         classified = preflight.classify(packages, feed, os.path.abspath(args.apidump), scratch)
     closure = preflight.closure(classified, feed)
-    document = report.build(classified, closure, order, args.dry_run, discovered)
+    blocks = _register_blocks(args, repo_root, packages, classified)
+    document = report.build(classified, closure, order, args.dry_run, discovered, register_blocks=blocks)
     markdown = report.to_markdown(document)
     _write(os.path.join(out_dir, "release-report.json"), report.to_json(document))
     _write(os.path.join(out_dir, "release-report.md"), markdown)
@@ -143,6 +158,34 @@ def run(args: argparse.Namespace) -> int:
         with open(summary, "a", encoding="utf-8") as handle:
             handle.write(report.to_summary(document) + "\n")
     return EXIT_OK if document["verdict"] == report.VERDICT_RELEASABLE else EXIT_BLOCKED
+
+
+def _register_blocks(args: argparse.Namespace, repo_root: str, packages: List[graph.PackageInfo],
+                     classified: List[preflight.Classified]) -> List[dict]:
+    register_path = args.register or os.path.join(REPO_ROOT, DEFAULT_REGISTER)
+    exceptions_path = args.exceptions or os.path.join(REPO_ROOT, DEFAULT_EXCEPTIONS)
+    notes_root = args.release_notes_root or os.path.join(REPO_ROOT, DEFAULT_NOTES_ROOT)
+    # The default register names the repo's real packages. With the self-test-only --packages-dir and no
+    # explicit --register the packed ids are fixtures, so the unknown-id check is skipped there; it is
+    # covered by the real-register self-test against the discovery ids.
+    known_ids = None if (args.packages_dir and not args.register) else {p.id for p in packages}
+    try:
+        with open(register_path, "r", encoding="utf-8") as handle:
+            entries = register.parse_register(handle.read(), known_ids)
+    except OSError as exc:
+        raise register.RegisterError("cannot read register %s: %s" % (register_path, exc))
+    exceptions = register.load_exceptions(exceptions_path, known_ids)
+    plan = [{"id": c.package.id, "version": c.package.version} for c in classified if c.classification == preflight.NEW]
+
+    def notes_for_major(major: int) -> Optional[str]:
+        path = os.path.join(notes_root, "%d.0" % major, "RELEASE-NOTES.md")
+        try:
+            with open(path, "r", encoding="utf-8") as handle:
+                return handle.read()
+        except FileNotFoundError:
+            return None
+
+    return register.compute_blocks(entries, plan, exceptions, notes_for_major)
 
 
 def _plan(document: dict, classified: List[preflight.Classified]) -> dict:
@@ -178,6 +221,9 @@ def _parser() -> argparse.ArgumentParser:
     r.add_argument("--out-dir", default="release-out")
     r.add_argument("--feed", default=None, help="local flat-container directory (self-test only)")
     r.add_argument("--packages-dir", default=None, help="pre-packed .nupkg directory (self-test only)")
+    r.add_argument("--register", default=None, help="defect register file (self-test only)")
+    r.add_argument("--exceptions", default=None, help="release exceptions file (self-test only)")
+    r.add_argument("--release-notes-root", default=None, help="directory holding <major>.0/RELEASE-NOTES.md (self-test only)")
     r.add_argument("--apidump", default=os.path.join(SCRIPT_DIR, "ApiDump.cs"))
     p = sub.add_parser("push")
     p.add_argument("--plan", required=True)

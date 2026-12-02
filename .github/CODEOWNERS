@@ -1,0 +1,7 @@
+# Code owners for the release register gate (CLAUDE.md section R.7).
+# A release exception is a sign-off, so changing the exceptions file, or this file, needs the maintainer.
+# @RockerInt is the only collaborator with write access; GitHub ignores owners without write access.
+# The maintainer must confirm that branch protection (the ruleset on main) requires code-owner review,
+# otherwise these rules are advisory. This cannot be verified from the repository.
+/.github/release-exceptions.json @RockerInt
+/.github/CODEOWNERS @RockerInt

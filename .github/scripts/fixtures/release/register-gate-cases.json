@@ -1,0 +1,2280 @@
+{
+ "schema": 1,
+ "description": "Register gate fixtures. register is a list of lines; exceptions is the JSON document (or exceptions_raw text); notes maps a major version to the RELEASE-NOTES.md text (absent = no file). expect.exit: 0 releasable, 1 tool error, 2 blocked; expect.blocked lists [package, REL]. integration cases also run through release.py run (known ids = the plan ids).",
+ "cases": [
+  {
+   "name": "critical_reproduces_planned",
+   "description": "CRITICAL REPRODUCES on a planned package blocks",
+   "known_ids": [
+    "Dsr.Architecture.Alpha",
+    "Dsr.Architecture.Beta",
+    "Dsr.Architecture.Gamma"
+   ],
+   "plan": [
+    {
+     "id": "Dsr.Architecture.Alpha",
+     "version": "2.0.0"
+    },
+    {
+     "id": "Dsr.Architecture.Beta",
+     "version": "2.0.0"
+    }
+   ],
+   "register": [
+    "# Defect Register: Reliability Recovery",
+    "",
+    "Commit for every entry: `267a56b`.",
+    "",
+    "**Status:**",
+    "- **REPRODUCES**: an executed repro fails on the current commit.",
+    "",
+    "## Summary",
+    "",
+    "| ID | Component | Severity | Status | Evidence | Published impact | Affected packages |",
+    "|---|---|---|---|---|---|---|",
+    "| REL-002 | EF default read path | CRITICAL | REPRODUCES | test | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 NO (EXECUTED 2026-11-30: API absent, see entry) | Dsr.Architecture.Alpha |",
+    "",
+    "## Entries",
+    "",
+    "### REL-099: decoy table outside the summary",
+    "",
+    "| ID | Severity | Status |",
+    "|---|---|---|",
+    "| REL-099 | CRITICAL | REPRODUCES |",
+    ""
+   ],
+   "notes": {},
+   "integration": true,
+   "expect": {
+    "exit": 2,
+    "blocked": [
+     [
+      "Dsr.Architecture.Alpha",
+      "REL-002"
+     ]
+    ]
+   },
+   "exceptions": {
+    "schema": 1,
+    "exceptions": []
+   }
+  },
+  {
+   "name": "critical_reproduces_not_in_plan",
+   "description": "package not in the plan is releasable",
+   "known_ids": [
+    "Dsr.Architecture.Alpha",
+    "Dsr.Architecture.Beta",
+    "Dsr.Architecture.Gamma"
+   ],
+   "plan": [
+    {
+     "id": "Dsr.Architecture.Alpha",
+     "version": "2.0.0"
+    },
+    {
+     "id": "Dsr.Architecture.Beta",
+     "version": "2.0.0"
+    }
+   ],
+   "register": [
+    "# Defect Register: Reliability Recovery",
+    "",
+    "Commit for every entry: `267a56b`.",
+    "",
+    "**Status:**",
+    "- **REPRODUCES**: an executed repro fails on the current commit.",
+    "",
+    "## Summary",
+    "",
+    "| ID | Component | Severity | Status | Evidence | Published impact | Affected packages |",
+    "|---|---|---|---|---|---|---|",
+    "| REL-002 | Gamma | CRITICAL | REPRODUCES | test | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 NO (EXECUTED 2026-11-30: API absent, see entry) | Dsr.Architecture.Gamma |",
+    "",
+    "## Entries",
+    "",
+    "### REL-099: decoy table outside the summary",
+    "",
+    "| ID | Severity | Status |",
+    "|---|---|---|",
+    "| REL-099 | CRITICAL | REPRODUCES |",
+    ""
+   ],
+   "notes": {},
+   "integration": false,
+   "expect": {
+    "exit": 0,
+    "blocked": []
+   },
+   "exceptions": {
+    "schema": 1,
+    "exceptions": []
+   }
+  },
+  {
+   "name": "high_reproduces_releasable",
+   "description": "",
+   "known_ids": [
+    "Dsr.Architecture.Alpha",
+    "Dsr.Architecture.Beta",
+    "Dsr.Architecture.Gamma"
+   ],
+   "plan": [
+    {
+     "id": "Dsr.Architecture.Alpha",
+     "version": "2.0.0"
+    },
+    {
+     "id": "Dsr.Architecture.Beta",
+     "version": "2.0.0"
+    }
+   ],
+   "register": [
+    "# Defect Register: Reliability Recovery",
+    "",
+    "Commit for every entry: `267a56b`.",
+    "",
+    "**Status:**",
+    "- **REPRODUCES**: an executed repro fails on the current commit.",
+    "",
+    "## Summary",
+    "",
+    "| ID | Component | Severity | Status | Evidence | Published impact | Affected packages |",
+    "|---|---|---|---|---|---|---|",
+    "| REL-004 | Composition: open-generic arity (EF/Mongo/Dapper) | HIGH | REPRODUCES | test | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 NO (EXECUTED 2026-11-30: API absent, see entry) | Dsr.Architecture.Alpha |",
+    "",
+    "## Entries",
+    "",
+    "### REL-099: decoy table outside the summary",
+    "",
+    "| ID | Severity | Status |",
+    "|---|---|---|",
+    "| REL-099 | CRITICAL | REPRODUCES |",
+    ""
+   ],
+   "notes": {},
+   "integration": true,
+   "expect": {
+    "exit": 0,
+    "blocked": []
+   },
+   "exceptions": {
+    "schema": 1,
+    "exceptions": []
+   }
+  },
+  {
+   "name": "critical_fixed_releasable",
+   "description": "",
+   "known_ids": [
+    "Dsr.Architecture.Alpha",
+    "Dsr.Architecture.Beta",
+    "Dsr.Architecture.Gamma"
+   ],
+   "plan": [
+    {
+     "id": "Dsr.Architecture.Alpha",
+     "version": "2.0.0"
+    },
+    {
+     "id": "Dsr.Architecture.Beta",
+     "version": "2.0.0"
+    }
+   ],
+   "register": [
+    "# Defect Register: Reliability Recovery",
+    "",
+    "Commit for every entry: `267a56b`.",
+    "",
+    "**Status:**",
+    "- **REPRODUCES**: an executed repro fails on the current commit.",
+    "",
+    "## Summary",
+    "",
+    "| ID | Component | Severity | Status | Evidence | Published impact | Affected packages |",
+    "|---|---|---|---|---|---|---|",
+    "| REL-002 | Composition: open-generic arity (EF/Mongo/Dapper) | CRITICAL | FIXED | test | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 NO (EXECUTED 2026-11-30: API absent, see entry) | Dsr.Architecture.Alpha |",
+    "",
+    "## Entries",
+    "",
+    "### REL-099: decoy table outside the summary",
+    "",
+    "| ID | Severity | Status |",
+    "|---|---|---|",
+    "| REL-099 | CRITICAL | REPRODUCES |",
+    ""
+   ],
+   "notes": {},
+   "integration": true,
+   "expect": {
+    "exit": 0,
+    "blocked": []
+   },
+   "exceptions": {
+    "schema": 1,
+    "exceptions": []
+   }
+  },
+  {
+   "name": "exception_with_known_issue",
+   "description": "",
+   "known_ids": [
+    "Dsr.Architecture.Alpha",
+    "Dsr.Architecture.Beta",
+    "Dsr.Architecture.Gamma"
+   ],
+   "plan": [
+    {
+     "id": "Dsr.Architecture.Alpha",
+     "version": "2.0.0"
+    },
+    {
+     "id": "Dsr.Architecture.Beta",
+     "version": "2.0.0"
+    }
+   ],
+   "register": [
+    "# Defect Register: Reliability Recovery",
+    "",
+    "Commit for every entry: `267a56b`.",
+    "",
+    "**Status:**",
+    "- **REPRODUCES**: an executed repro fails on the current commit.",
+    "",
+    "## Summary",
+    "",
+    "| ID | Component | Severity | Status | Evidence | Published impact | Affected packages |",
+    "|---|---|---|---|---|---|---|",
+    "| REL-002 | EF default read path | CRITICAL | REPRODUCES | test | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 NO (EXECUTED 2026-11-30: API absent, see entry) | Dsr.Architecture.Alpha |",
+    "",
+    "## Entries",
+    "",
+    "### REL-099: decoy table outside the summary",
+    "",
+    "| ID | Severity | Status |",
+    "|---|---|---|",
+    "| REL-099 | CRITICAL | REPRODUCES |",
+    ""
+   ],
+   "notes": {
+    "2": "# Dsr.Architecture 2.0 release notes\n\n## Persistence\n\nIntro text.\n\n## Known issues (CLAUDE.md \u00a7R.7)\n\n- **Known issue.** Dsr.Architecture.Alpha 2.0.0 is affected by REL-002 until the fix ships.\n  Continuation line of the same entry.\n\n## Migration\n\n- unrelated bullet"
+   },
+   "integration": true,
+   "expect": {
+    "exit": 0,
+    "blocked": []
+   },
+   "exceptions": {
+    "schema": 1,
+    "exceptions": [
+     {
+      "package": "Dsr.Architecture.Alpha",
+      "version": "2.0.0",
+      "rel": "REL-002",
+      "reason": "accepted for the 2.0 preview",
+      "signed_off_by": "maintainer",
+      "date": "2026-12-02"
+     }
+    ]
+   }
+  },
+  {
+   "name": "exception_other_version",
+   "description": "",
+   "known_ids": [
+    "Dsr.Architecture.Alpha",
+    "Dsr.Architecture.Beta",
+    "Dsr.Architecture.Gamma"
+   ],
+   "plan": [
+    {
+     "id": "Dsr.Architecture.Alpha",
+     "version": "2.0.0"
+    },
+    {
+     "id": "Dsr.Architecture.Beta",
+     "version": "2.0.0"
+    }
+   ],
+   "register": [
+    "# Defect Register: Reliability Recovery",
+    "",
+    "Commit for every entry: `267a56b`.",
+    "",
+    "**Status:**",
+    "- **REPRODUCES**: an executed repro fails on the current commit.",
+    "",
+    "## Summary",
+    "",
+    "| ID | Component | Severity | Status | Evidence | Published impact | Affected packages |",
+    "|---|---|---|---|---|---|---|",
+    "| REL-002 | EF default read path | CRITICAL | REPRODUCES | test | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 NO (EXECUTED 2026-11-30: API absent, see entry) | Dsr.Architecture.Alpha |",
+    "",
+    "## Entries",
+    "",
+    "### REL-099: decoy table outside the summary",
+    "",
+    "| ID | Severity | Status |",
+    "|---|---|---|",
+    "| REL-099 | CRITICAL | REPRODUCES |",
+    ""
+   ],
+   "notes": {
+    "2": "# Dsr.Architecture 2.0 release notes\n\n## Persistence\n\nIntro text.\n\n## Known issues (CLAUDE.md \u00a7R.7)\n\n- **Known issue.** Dsr.Architecture.Alpha 2.0.1 is affected by REL-002 until the fix ships.\n  Continuation line of the same entry.\n- **Known issue.** Dsr.Architecture.Alpha 2.0.0 is affected by REL-002 until the fix ships.\n  Continuation line of the same entry.\n\n## Migration\n\n- unrelated bullet"
+   },
+   "integration": false,
+   "expect": {
+    "exit": 2,
+    "blocked": [
+     [
+      "Dsr.Architecture.Alpha",
+      "REL-002"
+     ]
+    ]
+   },
+   "exceptions": {
+    "schema": 1,
+    "exceptions": [
+     {
+      "package": "Dsr.Architecture.Alpha",
+      "version": "2.0.1",
+      "rel": "REL-002",
+      "reason": "accepted for the 2.0 preview",
+      "signed_off_by": "maintainer",
+      "date": "2026-12-02"
+     }
+    ]
+   }
+  },
+  {
+   "name": "exception_without_release_notes_entry",
+   "description": "",
+   "known_ids": [
+    "Dsr.Architecture.Alpha",
+    "Dsr.Architecture.Beta",
+    "Dsr.Architecture.Gamma"
+   ],
+   "plan": [
+    {
+     "id": "Dsr.Architecture.Alpha",
+     "version": "2.0.0"
+    },
+    {
+     "id": "Dsr.Architecture.Beta",
+     "version": "2.0.0"
+    }
+   ],
+   "register": [
+    "# Defect Register: Reliability Recovery",
+    "",
+    "Commit for every entry: `267a56b`.",
+    "",
+    "**Status:**",
+    "- **REPRODUCES**: an executed repro fails on the current commit.",
+    "",
+    "## Summary",
+    "",
+    "| ID | Component | Severity | Status | Evidence | Published impact | Affected packages |",
+    "|---|---|---|---|---|---|---|",
+    "| REL-002 | EF default read path | CRITICAL | REPRODUCES | test | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 NO (EXECUTED 2026-11-30: API absent, see entry) | Dsr.Architecture.Alpha |",
+    "",
+    "## Entries",
+    "",
+    "### REL-099: decoy table outside the summary",
+    "",
+    "| ID | Severity | Status |",
+    "|---|---|---|",
+    "| REL-099 | CRITICAL | REPRODUCES |",
+    ""
+   ],
+   "notes": {
+    "2": "# Dsr.Architecture 2.0 release notes\n\n## Persistence\n\nIntro text.\n\n## Known issues (CLAUDE.md \u00a7R.7)\n\n- **Unrelated.** nothing here\n\n## Migration\n\n- unrelated bullet"
+   },
+   "integration": true,
+   "expect": {
+    "exit": 2,
+    "blocked": [
+     [
+      "Dsr.Architecture.Alpha",
+      "REL-002"
+     ]
+    ]
+   },
+   "exceptions": {
+    "schema": 1,
+    "exceptions": [
+     {
+      "package": "Dsr.Architecture.Alpha",
+      "version": "2.0.0",
+      "rel": "REL-002",
+      "reason": "accepted for the 2.0 preview",
+      "signed_off_by": "maintainer",
+      "date": "2026-12-02"
+     }
+    ]
+   }
+  },
+  {
+   "name": "malformed_register_no_summary",
+   "description": "",
+   "known_ids": [
+    "Dsr.Architecture.Alpha",
+    "Dsr.Architecture.Beta",
+    "Dsr.Architecture.Gamma"
+   ],
+   "plan": [
+    {
+     "id": "Dsr.Architecture.Alpha",
+     "version": "2.0.0"
+    },
+    {
+     "id": "Dsr.Architecture.Beta",
+     "version": "2.0.0"
+    }
+   ],
+   "register": [
+    "# Defect Register",
+    "",
+    "## Entries",
+    "",
+    "text only"
+   ],
+   "notes": {},
+   "integration": true,
+   "expect": {
+    "exit": 1,
+    "blocked": []
+   },
+   "exceptions": {
+    "schema": 1,
+    "exceptions": []
+   }
+  },
+  {
+   "name": "missing_affected_packages_column",
+   "description": "",
+   "known_ids": [
+    "Dsr.Architecture.Alpha",
+    "Dsr.Architecture.Beta",
+    "Dsr.Architecture.Gamma"
+   ],
+   "plan": [
+    {
+     "id": "Dsr.Architecture.Alpha",
+     "version": "2.0.0"
+    },
+    {
+     "id": "Dsr.Architecture.Beta",
+     "version": "2.0.0"
+    }
+   ],
+   "register": [
+    "# Defect Register: Reliability Recovery",
+    "",
+    "Commit for every entry: `267a56b`.",
+    "",
+    "**Status:**",
+    "- **REPRODUCES**: an executed repro fails on the current commit.",
+    "",
+    "## Summary",
+    "",
+    "| ID | Component | Severity | Status | Evidence | Published impact |",
+    "|---|---|---|---|---|---|",
+    "| REL-002 | EF | CRITICAL | REPRODUCES | test | YES |",
+    "",
+    "## Entries",
+    "",
+    "### REL-099: decoy table outside the summary",
+    "",
+    "| ID | Severity | Status |",
+    "|---|---|---|",
+    "| REL-099 | CRITICAL | REPRODUCES |",
+    ""
+   ],
+   "notes": {},
+   "integration": false,
+   "expect": {
+    "exit": 1,
+    "blocked": []
+   },
+   "exceptions": {
+    "schema": 1,
+    "exceptions": []
+   }
+  },
+  {
+   "name": "missing_severity_column",
+   "description": "",
+   "known_ids": [
+    "Dsr.Architecture.Alpha",
+    "Dsr.Architecture.Beta",
+    "Dsr.Architecture.Gamma"
+   ],
+   "plan": [
+    {
+     "id": "Dsr.Architecture.Alpha",
+     "version": "2.0.0"
+    },
+    {
+     "id": "Dsr.Architecture.Beta",
+     "version": "2.0.0"
+    }
+   ],
+   "register": [
+    "# Defect Register: Reliability Recovery",
+    "",
+    "Commit for every entry: `267a56b`.",
+    "",
+    "**Status:**",
+    "- **REPRODUCES**: an executed repro fails on the current commit.",
+    "",
+    "## Summary",
+    "",
+    "| ID | Component | Status | Evidence | Published impact | Affected packages |",
+    "|---|---|---|---|---|---|",
+    "| REL-002 | EF | REPRODUCES | test | YES | Dsr.Architecture.Alpha |",
+    "",
+    "## Entries",
+    "",
+    "### REL-099: decoy table outside the summary",
+    "",
+    "| ID | Severity | Status |",
+    "|---|---|---|",
+    "| REL-099 | CRITICAL | REPRODUCES |",
+    ""
+   ],
+   "notes": {},
+   "integration": false,
+   "expect": {
+    "exit": 1,
+    "blocked": []
+   },
+   "exceptions": {
+    "schema": 1,
+    "exceptions": []
+   }
+  },
+  {
+   "name": "unknown_package_id",
+   "description": "",
+   "known_ids": [
+    "Dsr.Architecture.Alpha",
+    "Dsr.Architecture.Beta",
+    "Dsr.Architecture.Gamma"
+   ],
+   "plan": [
+    {
+     "id": "Dsr.Architecture.Alpha",
+     "version": "2.0.0"
+    },
+    {
+     "id": "Dsr.Architecture.Beta",
+     "version": "2.0.0"
+    }
+   ],
+   "register": [
+    "# Defect Register: Reliability Recovery",
+    "",
+    "Commit for every entry: `267a56b`.",
+    "",
+    "**Status:**",
+    "- **REPRODUCES**: an executed repro fails on the current commit.",
+    "",
+    "## Summary",
+    "",
+    "| ID | Component | Severity | Status | Evidence | Published impact | Affected packages |",
+    "|---|---|---|---|---|---|---|",
+    "| REL-002 | Composition: open-generic arity (EF/Mongo/Dapper) | CRITICAL | FIXED | test | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 NO (EXECUTED 2026-11-30: API absent, see entry) | Dsr.Architecture.Nope |",
+    "",
+    "## Entries",
+    "",
+    "### REL-099: decoy table outside the summary",
+    "",
+    "| ID | Severity | Status |",
+    "|---|---|---|",
+    "| REL-099 | CRITICAL | REPRODUCES |",
+    ""
+   ],
+   "notes": {},
+   "integration": true,
+   "expect": {
+    "exit": 1,
+    "blocked": []
+   },
+   "exceptions": {
+    "schema": 1,
+    "exceptions": []
+   }
+  },
+  {
+   "name": "malformed_row_too_few_cells",
+   "description": "",
+   "known_ids": [
+    "Dsr.Architecture.Alpha",
+    "Dsr.Architecture.Beta",
+    "Dsr.Architecture.Gamma"
+   ],
+   "plan": [
+    {
+     "id": "Dsr.Architecture.Alpha",
+     "version": "2.0.0"
+    },
+    {
+     "id": "Dsr.Architecture.Beta",
+     "version": "2.0.0"
+    }
+   ],
+   "register": [
+    "# Defect Register: Reliability Recovery",
+    "",
+    "Commit for every entry: `267a56b`.",
+    "",
+    "**Status:**",
+    "- **REPRODUCES**: an executed repro fails on the current commit.",
+    "",
+    "## Summary",
+    "",
+    "| ID | Component | Severity | Status | Evidence | Published impact | Affected packages |",
+    "|---|---|---|---|---|---|---|",
+    "| REL-002 | Composition: open-generic arity (EF/Mongo/Dapper) | CRITICAL | REPRODUCES | test | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 NO (EXECUTED 2026-11-30: API absent, see entry) | Dsr.Architecture.Alpha |",
+    "| REL-003 | EF | CRITICAL | REPRODUCES | test |",
+    "",
+    "## Entries",
+    "",
+    "### REL-099: decoy table outside the summary",
+    "",
+    "| ID | Severity | Status |",
+    "|---|---|---|",
+    "| REL-099 | CRITICAL | REPRODUCES |",
+    ""
+   ],
+   "notes": {},
+   "integration": false,
+   "expect": {
+    "exit": 1,
+    "blocked": []
+   },
+   "exceptions": {
+    "schema": 1,
+    "exceptions": []
+   }
+  },
+  {
+   "name": "malformed_row_too_many_cells",
+   "description": "",
+   "known_ids": [
+    "Dsr.Architecture.Alpha",
+    "Dsr.Architecture.Beta",
+    "Dsr.Architecture.Gamma"
+   ],
+   "plan": [
+    {
+     "id": "Dsr.Architecture.Alpha",
+     "version": "2.0.0"
+    },
+    {
+     "id": "Dsr.Architecture.Beta",
+     "version": "2.0.0"
+    }
+   ],
+   "register": [
+    "# Defect Register: Reliability Recovery",
+    "",
+    "Commit for every entry: `267a56b`.",
+    "",
+    "**Status:**",
+    "- **REPRODUCES**: an executed repro fails on the current commit.",
+    "",
+    "## Summary",
+    "",
+    "| ID | Component | Severity | Status | Evidence | Published impact | Affected packages |",
+    "|---|---|---|---|---|---|---|",
+    "| REL-002 | Composition: open-generic arity (EF/Mongo/Dapper) | CRITICAL | REPRODUCES | test | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 NO (EXECUTED 2026-11-30: API absent, see entry) | Dsr.Architecture.Alpha | extra |",
+    "",
+    "## Entries",
+    "",
+    "### REL-099: decoy table outside the summary",
+    "",
+    "| ID | Severity | Status |",
+    "|---|---|---|",
+    "| REL-099 | CRITICAL | REPRODUCES |",
+    ""
+   ],
+   "notes": {},
+   "integration": false,
+   "expect": {
+    "exit": 1,
+    "blocked": []
+   },
+   "exceptions": {
+    "schema": 1,
+    "exceptions": []
+   }
+  },
+  {
+   "name": "empty_affected_cell",
+   "description": "",
+   "known_ids": [
+    "Dsr.Architecture.Alpha",
+    "Dsr.Architecture.Beta",
+    "Dsr.Architecture.Gamma"
+   ],
+   "plan": [
+    {
+     "id": "Dsr.Architecture.Alpha",
+     "version": "2.0.0"
+    },
+    {
+     "id": "Dsr.Architecture.Beta",
+     "version": "2.0.0"
+    }
+   ],
+   "register": [
+    "# Defect Register: Reliability Recovery",
+    "",
+    "Commit for every entry: `267a56b`.",
+    "",
+    "**Status:**",
+    "- **REPRODUCES**: an executed repro fails on the current commit.",
+    "",
+    "## Summary",
+    "",
+    "| ID | Component | Severity | Status | Evidence | Published impact | Affected packages |",
+    "|---|---|---|---|---|---|---|",
+    "| REL-002 | Composition: open-generic arity (EF/Mongo/Dapper) | CRITICAL | REPRODUCES | test | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 NO (EXECUTED 2026-11-30: API absent, see entry) |   |",
+    "",
+    "## Entries",
+    "",
+    "### REL-099: decoy table outside the summary",
+    "",
+    "| ID | Severity | Status |",
+    "|---|---|---|",
+    "| REL-099 | CRITICAL | REPRODUCES |",
+    ""
+   ],
+   "notes": {},
+   "integration": false,
+   "expect": {
+    "exit": 1,
+    "blocked": []
+   },
+   "exceptions": {
+    "schema": 1,
+    "exceptions": []
+   }
+  },
+  {
+   "name": "empty_severity_cell",
+   "description": "",
+   "known_ids": [
+    "Dsr.Architecture.Alpha",
+    "Dsr.Architecture.Beta",
+    "Dsr.Architecture.Gamma"
+   ],
+   "plan": [
+    {
+     "id": "Dsr.Architecture.Alpha",
+     "version": "2.0.0"
+    },
+    {
+     "id": "Dsr.Architecture.Beta",
+     "version": "2.0.0"
+    }
+   ],
+   "register": [
+    "# Defect Register: Reliability Recovery",
+    "",
+    "Commit for every entry: `267a56b`.",
+    "",
+    "**Status:**",
+    "- **REPRODUCES**: an executed repro fails on the current commit.",
+    "",
+    "## Summary",
+    "",
+    "| ID | Component | Severity | Status | Evidence | Published impact | Affected packages |",
+    "|---|---|---|---|---|---|---|",
+    "| REL-002 | Composition: open-generic arity (EF/Mongo/Dapper) |  | REPRODUCES | test | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 NO (EXECUTED 2026-11-30: API absent, see entry) | Dsr.Architecture.Alpha |",
+    "",
+    "## Entries",
+    "",
+    "### REL-099: decoy table outside the summary",
+    "",
+    "| ID | Severity | Status |",
+    "|---|---|---|",
+    "| REL-099 | CRITICAL | REPRODUCES |",
+    ""
+   ],
+   "notes": {},
+   "integration": false,
+   "expect": {
+    "exit": 1,
+    "blocked": []
+   },
+   "exceptions": {
+    "schema": 1,
+    "exceptions": []
+   }
+  },
+  {
+   "name": "affected_none_never_blocks",
+   "description": "",
+   "known_ids": [
+    "Dsr.Architecture.Alpha",
+    "Dsr.Architecture.Beta",
+    "Dsr.Architecture.Gamma"
+   ],
+   "plan": [
+    {
+     "id": "Dsr.Architecture.Alpha",
+     "version": "2.0.0"
+    },
+    {
+     "id": "Dsr.Architecture.Beta",
+     "version": "2.0.0"
+    }
+   ],
+   "register": [
+    "# Defect Register: Reliability Recovery",
+    "",
+    "Commit for every entry: `267a56b`.",
+    "",
+    "**Status:**",
+    "- **REPRODUCES**: an executed repro fails on the current commit.",
+    "",
+    "## Summary",
+    "",
+    "| ID | Component | Severity | Status | Evidence | Published impact | Affected packages |",
+    "|---|---|---|---|---|---|---|",
+    "| REL-002 | process entry | CRITICAL | REPRODUCES | test | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 NO (EXECUTED 2026-11-30: API absent, see entry) | none |",
+    "",
+    "## Entries",
+    "",
+    "### REL-099: decoy table outside the summary",
+    "",
+    "| ID | Severity | Status |",
+    "|---|---|---|",
+    "| REL-099 | CRITICAL | REPRODUCES |",
+    ""
+   ],
+   "notes": {},
+   "integration": false,
+   "expect": {
+    "exit": 0,
+    "blocked": []
+   },
+   "exceptions": {
+    "schema": 1,
+    "exceptions": []
+   }
+  },
+  {
+   "name": "affected_list_with_unknown_member",
+   "description": "",
+   "known_ids": [
+    "Dsr.Architecture.Alpha",
+    "Dsr.Architecture.Beta",
+    "Dsr.Architecture.Gamma"
+   ],
+   "plan": [
+    {
+     "id": "Dsr.Architecture.Alpha",
+     "version": "2.0.0"
+    },
+    {
+     "id": "Dsr.Architecture.Beta",
+     "version": "2.0.0"
+    }
+   ],
+   "register": [
+    "# Defect Register: Reliability Recovery",
+    "",
+    "Commit for every entry: `267a56b`.",
+    "",
+    "**Status:**",
+    "- **REPRODUCES**: an executed repro fails on the current commit.",
+    "",
+    "## Summary",
+    "",
+    "| ID | Component | Severity | Status | Evidence | Published impact | Affected packages |",
+    "|---|---|---|---|---|---|---|",
+    "| REL-002 | Composition: open-generic arity (EF/Mongo/Dapper) | CRITICAL | REPRODUCES | test | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 NO (EXECUTED 2026-11-30: API absent, see entry) | Dsr.Architecture.Alpha, Dsr.Architecture.Nope |",
+    "",
+    "## Entries",
+    "",
+    "### REL-099: decoy table outside the summary",
+    "",
+    "| ID | Severity | Status |",
+    "|---|---|---|",
+    "| REL-099 | CRITICAL | REPRODUCES |",
+    ""
+   ],
+   "notes": {},
+   "integration": false,
+   "expect": {
+    "exit": 1,
+    "blocked": []
+   },
+   "exceptions": {
+    "schema": 1,
+    "exceptions": []
+   }
+  },
+  {
+   "name": "partial_text_containing_reproduces",
+   "description": "real REL-001 formatting: free-text PARTIAL status naming REPRODUCES",
+   "known_ids": [
+    "Dsr.Architecture.Alpha",
+    "Dsr.Architecture.Beta",
+    "Dsr.Architecture.Gamma"
+   ],
+   "plan": [
+    {
+     "id": "Dsr.Architecture.Alpha",
+     "version": "2.0.0"
+    },
+    {
+     "id": "Dsr.Architecture.Beta",
+     "version": "2.0.0"
+    }
+   ],
+   "register": [
+    "# Defect Register: Reliability Recovery",
+    "",
+    "Commit for every entry: `267a56b`.",
+    "",
+    "**Status:**",
+    "- **REPRODUCES**: an executed repro fails on the current commit.",
+    "",
+    "## Summary",
+    "",
+    "| ID | Component | Severity | Status | Evidence | Published impact | Affected packages |",
+    "|---|---|---|---|---|---|---|",
+    "| REL-001 | Composition: open-generic arity (EF/Mongo/Dapper) | CRITICAL | PARTIAL: FIXED for the EF/Mongo/Dapper builders (FS-REL-02a-PERSISTENCE, PR #35 (abde87c)); still REPRODUCES on `AddMongoPersistenceWithOutbox` until FS-REL-02d | test | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 NO (EXECUTED 2026-11-30: API absent, see entry) | Dsr.Architecture.Alpha, Dsr.Architecture.Beta |",
+    "",
+    "## Entries",
+    "",
+    "### REL-099: decoy table outside the summary",
+    "",
+    "| ID | Severity | Status |",
+    "|---|---|---|",
+    "| REL-099 | CRITICAL | REPRODUCES |",
+    ""
+   ],
+   "notes": {},
+   "integration": true,
+   "expect": {
+    "exit": 2,
+    "blocked": [
+     [
+      "Dsr.Architecture.Alpha",
+      "REL-001"
+     ],
+     [
+      "Dsr.Architecture.Beta",
+      "REL-001"
+     ]
+    ]
+   },
+   "exceptions": {
+    "schema": 1,
+    "exceptions": []
+   }
+  },
+  {
+   "name": "cannot_run_alone",
+   "description": "",
+   "known_ids": [
+    "Dsr.Architecture.Alpha",
+    "Dsr.Architecture.Beta",
+    "Dsr.Architecture.Gamma"
+   ],
+   "plan": [
+    {
+     "id": "Dsr.Architecture.Alpha",
+     "version": "2.0.0"
+    },
+    {
+     "id": "Dsr.Architecture.Beta",
+     "version": "2.0.0"
+    }
+   ],
+   "register": [
+    "# Defect Register: Reliability Recovery",
+    "",
+    "Commit for every entry: `267a56b`.",
+    "",
+    "**Status:**",
+    "- **REPRODUCES**: an executed repro fails on the current commit.",
+    "",
+    "## Summary",
+    "",
+    "| ID | Component | Severity | Status | Evidence | Published impact | Affected packages |",
+    "|---|---|---|---|---|---|---|",
+    "| REL-010 | Composition: open-generic arity (EF/Mongo/Dapper) | CRITICAL | CANNOT RUN: needs a replica set that the harness cannot start | test | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 NO (EXECUTED 2026-11-30: API absent, see entry) | Dsr.Architecture.Alpha |",
+    "",
+    "## Entries",
+    "",
+    "### REL-099: decoy table outside the summary",
+    "",
+    "| ID | Severity | Status |",
+    "|---|---|---|",
+    "| REL-099 | CRITICAL | REPRODUCES |",
+    ""
+   ],
+   "notes": {},
+   "integration": true,
+   "expect": {
+    "exit": 0,
+    "blocked": []
+   },
+   "exceptions": {
+    "schema": 1,
+    "exceptions": []
+   }
+  },
+  {
+   "name": "static_alone",
+   "description": "",
+   "known_ids": [
+    "Dsr.Architecture.Alpha",
+    "Dsr.Architecture.Beta",
+    "Dsr.Architecture.Gamma"
+   ],
+   "plan": [
+    {
+     "id": "Dsr.Architecture.Alpha",
+     "version": "2.0.0"
+    },
+    {
+     "id": "Dsr.Architecture.Beta",
+     "version": "2.0.0"
+    }
+   ],
+   "register": [
+    "# Defect Register: Reliability Recovery",
+    "",
+    "Commit for every entry: `267a56b`.",
+    "",
+    "**Status:**",
+    "- **REPRODUCES**: an executed repro fails on the current commit.",
+    "",
+    "## Summary",
+    "",
+    "| ID | Component | Severity | Status | Evidence | Published impact | Affected packages |",
+    "|---|---|---|---|---|---|---|",
+    "| REL-011 | Composition: open-generic arity (EF/Mongo/Dapper) | CRITICAL | STATIC | test | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 NO (EXECUTED 2026-11-30: API absent, see entry) | Dsr.Architecture.Alpha |",
+    "",
+    "## Entries",
+    "",
+    "### REL-099: decoy table outside the summary",
+    "",
+    "| ID | Severity | Status |",
+    "|---|---|---|",
+    "| REL-099 | CRITICAL | REPRODUCES |",
+    ""
+   ],
+   "notes": {},
+   "integration": true,
+   "expect": {
+    "exit": 0,
+    "blocked": []
+   },
+   "exceptions": {
+    "schema": 1,
+    "exceptions": []
+   }
+  },
+  {
+   "name": "status_substring_is_not_a_token",
+   "description": "",
+   "known_ids": [
+    "Dsr.Architecture.Alpha",
+    "Dsr.Architecture.Beta",
+    "Dsr.Architecture.Gamma"
+   ],
+   "plan": [
+    {
+     "id": "Dsr.Architecture.Alpha",
+     "version": "2.0.0"
+    },
+    {
+     "id": "Dsr.Architecture.Beta",
+     "version": "2.0.0"
+    }
+   ],
+   "register": [
+    "# Defect Register: Reliability Recovery",
+    "",
+    "Commit for every entry: `267a56b`.",
+    "",
+    "**Status:**",
+    "- **REPRODUCES**: an executed repro fails on the current commit.",
+    "",
+    "## Summary",
+    "",
+    "| ID | Component | Severity | Status | Evidence | Published impact | Affected packages |",
+    "|---|---|---|---|---|---|---|",
+    "| REL-012 | Composition: open-generic arity (EF/Mongo/Dapper) | CRITICAL | REPRODUCESX (not a token) | test | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 NO (EXECUTED 2026-11-30: API absent, see entry) | Dsr.Architecture.Alpha |",
+    "",
+    "## Entries",
+    "",
+    "### REL-099: decoy table outside the summary",
+    "",
+    "| ID | Severity | Status |",
+    "|---|---|---|",
+    "| REL-099 | CRITICAL | REPRODUCES |",
+    ""
+   ],
+   "notes": {},
+   "integration": false,
+   "expect": {
+    "exit": 0,
+    "blocked": []
+   },
+   "exceptions": {
+    "schema": 1,
+    "exceptions": []
+   }
+  },
+  {
+   "name": "known_issue_rel_only",
+   "description": "",
+   "known_ids": [
+    "Dsr.Architecture.Alpha",
+    "Dsr.Architecture.Beta",
+    "Dsr.Architecture.Gamma"
+   ],
+   "plan": [
+    {
+     "id": "Dsr.Architecture.Alpha",
+     "version": "2.0.0"
+    },
+    {
+     "id": "Dsr.Architecture.Beta",
+     "version": "2.0.0"
+    }
+   ],
+   "register": [
+    "# Defect Register: Reliability Recovery",
+    "",
+    "Commit for every entry: `267a56b`.",
+    "",
+    "**Status:**",
+    "- **REPRODUCES**: an executed repro fails on the current commit.",
+    "",
+    "## Summary",
+    "",
+    "| ID | Component | Severity | Status | Evidence | Published impact | Affected packages |",
+    "|---|---|---|---|---|---|---|",
+    "| REL-002 | EF default read path | CRITICAL | REPRODUCES | test | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 NO (EXECUTED 2026-11-30: API absent, see entry) | Dsr.Architecture.Alpha |",
+    "",
+    "## Entries",
+    "",
+    "### REL-099: decoy table outside the summary",
+    "",
+    "| ID | Severity | Status |",
+    "|---|---|---|",
+    "| REL-099 | CRITICAL | REPRODUCES |",
+    ""
+   ],
+   "notes": {
+    "2": "# Dsr.Architecture 2.0 release notes\n\n## Persistence\n\nIntro text.\n\n## Known issues (CLAUDE.md \u00a7R.7)\n\n- **Persistence.** REL-002 is open, nothing else named.\n\n## Migration\n\n- unrelated bullet"
+   },
+   "integration": false,
+   "expect": {
+    "exit": 2,
+    "blocked": [
+     [
+      "Dsr.Architecture.Alpha",
+      "REL-002"
+     ]
+    ]
+   },
+   "exceptions": {
+    "schema": 1,
+    "exceptions": [
+     {
+      "package": "Dsr.Architecture.Alpha",
+      "version": "2.0.0",
+      "rel": "REL-002",
+      "reason": "accepted for the 2.0 preview",
+      "signed_off_by": "maintainer",
+      "date": "2026-12-02"
+     }
+    ]
+   }
+  },
+  {
+   "name": "known_issue_substring_rel",
+   "description": "",
+   "known_ids": [
+    "Dsr.Architecture.Alpha",
+    "Dsr.Architecture.Beta",
+    "Dsr.Architecture.Gamma"
+   ],
+   "plan": [
+    {
+     "id": "Dsr.Architecture.Alpha",
+     "version": "2.0.0"
+    },
+    {
+     "id": "Dsr.Architecture.Beta",
+     "version": "2.0.0"
+    }
+   ],
+   "register": [
+    "# Defect Register: Reliability Recovery",
+    "",
+    "Commit for every entry: `267a56b`.",
+    "",
+    "**Status:**",
+    "- **REPRODUCES**: an executed repro fails on the current commit.",
+    "",
+    "## Summary",
+    "",
+    "| ID | Component | Severity | Status | Evidence | Published impact | Affected packages |",
+    "|---|---|---|---|---|---|---|",
+    "| REL-002 | EF default read path | CRITICAL | REPRODUCES | test | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 NO (EXECUTED 2026-11-30: API absent, see entry) | Dsr.Architecture.Alpha |",
+    "",
+    "## Entries",
+    "",
+    "### REL-099: decoy table outside the summary",
+    "",
+    "| ID | Severity | Status |",
+    "|---|---|---|",
+    "| REL-099 | CRITICAL | REPRODUCES |",
+    ""
+   ],
+   "notes": {
+    "2": "# Dsr.Architecture 2.0 release notes\n\n## Persistence\n\nIntro text.\n\n## Known issues (CLAUDE.md \u00a7R.7)\n\n- **Known issue.** Dsr.Architecture.Alpha 2.0.0 is affected by REL-0021 until the fix ships.\n  Continuation line of the same entry.\n\n## Migration\n\n- unrelated bullet"
+   },
+   "integration": false,
+   "expect": {
+    "exit": 2,
+    "blocked": [
+     [
+      "Dsr.Architecture.Alpha",
+      "REL-002"
+     ]
+    ]
+   },
+   "exceptions": {
+    "schema": 1,
+    "exceptions": [
+     {
+      "package": "Dsr.Architecture.Alpha",
+      "version": "2.0.0",
+      "rel": "REL-002",
+      "reason": "accepted for the 2.0 preview",
+      "signed_off_by": "maintainer",
+      "date": "2026-12-02"
+     }
+    ]
+   }
+  },
+  {
+   "name": "known_issue_substring_version",
+   "description": "",
+   "known_ids": [
+    "Dsr.Architecture.Alpha",
+    "Dsr.Architecture.Beta",
+    "Dsr.Architecture.Gamma"
+   ],
+   "plan": [
+    {
+     "id": "Dsr.Architecture.Alpha",
+     "version": "2.0.0"
+    },
+    {
+     "id": "Dsr.Architecture.Beta",
+     "version": "2.0.0"
+    }
+   ],
+   "register": [
+    "# Defect Register: Reliability Recovery",
+    "",
+    "Commit for every entry: `267a56b`.",
+    "",
+    "**Status:**",
+    "- **REPRODUCES**: an executed repro fails on the current commit.",
+    "",
+    "## Summary",
+    "",
+    "| ID | Component | Severity | Status | Evidence | Published impact | Affected packages |",
+    "|---|---|---|---|---|---|---|",
+    "| REL-002 | EF default read path | CRITICAL | REPRODUCES | test | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 NO (EXECUTED 2026-11-30: API absent, see entry) | Dsr.Architecture.Alpha |",
+    "",
+    "## Entries",
+    "",
+    "### REL-099: decoy table outside the summary",
+    "",
+    "| ID | Severity | Status |",
+    "|---|---|---|",
+    "| REL-099 | CRITICAL | REPRODUCES |",
+    ""
+   ],
+   "notes": {
+    "2": "# Dsr.Architecture 2.0 release notes\n\n## Persistence\n\nIntro text.\n\n## Known issues (CLAUDE.md \u00a7R.7)\n\n- **Known issue.** Dsr.Architecture.Alpha 12.0.0 is affected by REL-002 until the fix ships.\n  Continuation line of the same entry.\n\n## Migration\n\n- unrelated bullet"
+   },
+   "integration": false,
+   "expect": {
+    "exit": 2,
+    "blocked": [
+     [
+      "Dsr.Architecture.Alpha",
+      "REL-002"
+     ]
+    ]
+   },
+   "exceptions": {
+    "schema": 1,
+    "exceptions": [
+     {
+      "package": "Dsr.Architecture.Alpha",
+      "version": "2.0.0",
+      "rel": "REL-002",
+      "reason": "accepted for the 2.0 preview",
+      "signed_off_by": "maintainer",
+      "date": "2026-12-02"
+     }
+    ]
+   }
+  },
+  {
+   "name": "known_issue_substring_package",
+   "description": "",
+   "known_ids": [
+    "Dsr.Architecture.Alpha",
+    "Dsr.Architecture.Beta",
+    "Dsr.Architecture.Gamma"
+   ],
+   "plan": [
+    {
+     "id": "Dsr.Architecture.Alpha",
+     "version": "2.0.0"
+    },
+    {
+     "id": "Dsr.Architecture.Beta",
+     "version": "2.0.0"
+    }
+   ],
+   "register": [
+    "# Defect Register: Reliability Recovery",
+    "",
+    "Commit for every entry: `267a56b`.",
+    "",
+    "**Status:**",
+    "- **REPRODUCES**: an executed repro fails on the current commit.",
+    "",
+    "## Summary",
+    "",
+    "| ID | Component | Severity | Status | Evidence | Published impact | Affected packages |",
+    "|---|---|---|---|---|---|---|",
+    "| REL-002 | EF default read path | CRITICAL | REPRODUCES | test | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 NO (EXECUTED 2026-11-30: API absent, see entry) | Dsr.Architecture.Alpha |",
+    "",
+    "## Entries",
+    "",
+    "### REL-099: decoy table outside the summary",
+    "",
+    "| ID | Severity | Status |",
+    "|---|---|---|",
+    "| REL-099 | CRITICAL | REPRODUCES |",
+    ""
+   ],
+   "notes": {
+    "2": "# Dsr.Architecture 2.0 release notes\n\n## Persistence\n\nIntro text.\n\n## Known issues (CLAUDE.md \u00a7R.7)\n\n- **Known issue.** Dsr.Architecture.AlphaExtra 2.0.0 is affected by REL-002 until the fix ships.\n  Continuation line of the same entry.\n\n## Migration\n\n- unrelated bullet"
+   },
+   "integration": false,
+   "expect": {
+    "exit": 2,
+    "blocked": [
+     [
+      "Dsr.Architecture.Alpha",
+      "REL-002"
+     ]
+    ]
+   },
+   "exceptions": {
+    "schema": 1,
+    "exceptions": [
+     {
+      "package": "Dsr.Architecture.Alpha",
+      "version": "2.0.0",
+      "rel": "REL-002",
+      "reason": "accepted for the 2.0 preview",
+      "signed_off_by": "maintainer",
+      "date": "2026-12-02"
+     }
+    ]
+   }
+  },
+  {
+   "name": "known_issue_tokens_spread_across_entries",
+   "description": "",
+   "known_ids": [
+    "Dsr.Architecture.Alpha",
+    "Dsr.Architecture.Beta",
+    "Dsr.Architecture.Gamma"
+   ],
+   "plan": [
+    {
+     "id": "Dsr.Architecture.Alpha",
+     "version": "2.0.0"
+    },
+    {
+     "id": "Dsr.Architecture.Beta",
+     "version": "2.0.0"
+    }
+   ],
+   "register": [
+    "# Defect Register: Reliability Recovery",
+    "",
+    "Commit for every entry: `267a56b`.",
+    "",
+    "**Status:**",
+    "- **REPRODUCES**: an executed repro fails on the current commit.",
+    "",
+    "## Summary",
+    "",
+    "| ID | Component | Severity | Status | Evidence | Published impact | Affected packages |",
+    "|---|---|---|---|---|---|---|",
+    "| REL-002 | EF default read path | CRITICAL | REPRODUCES | test | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 NO (EXECUTED 2026-11-30: API absent, see entry) | Dsr.Architecture.Alpha |",
+    "",
+    "## Entries",
+    "",
+    "### REL-099: decoy table outside the summary",
+    "",
+    "| ID | Severity | Status |",
+    "|---|---|---|",
+    "| REL-099 | CRITICAL | REPRODUCES |",
+    ""
+   ],
+   "notes": {
+    "2": "# Dsr.Architecture 2.0 release notes\n\n## Persistence\n\nIntro text.\n\n## Known issues (CLAUDE.md \u00a7R.7)\n\n- **One.** Dsr.Architecture.Alpha only.\n- **Two.** version 2.0.0 only.\n- **Three.** REL-002 only.\n\n## Migration\n\n- unrelated bullet"
+   },
+   "integration": false,
+   "expect": {
+    "exit": 2,
+    "blocked": [
+     [
+      "Dsr.Architecture.Alpha",
+      "REL-002"
+     ]
+    ]
+   },
+   "exceptions": {
+    "schema": 1,
+    "exceptions": [
+     {
+      "package": "Dsr.Architecture.Alpha",
+      "version": "2.0.0",
+      "rel": "REL-002",
+      "reason": "accepted for the 2.0 preview",
+      "signed_off_by": "maintainer",
+      "date": "2026-12-02"
+     }
+    ]
+   }
+  },
+  {
+   "name": "known_issue_outside_known_issues_section",
+   "description": "",
+   "known_ids": [
+    "Dsr.Architecture.Alpha",
+    "Dsr.Architecture.Beta",
+    "Dsr.Architecture.Gamma"
+   ],
+   "plan": [
+    {
+     "id": "Dsr.Architecture.Alpha",
+     "version": "2.0.0"
+    },
+    {
+     "id": "Dsr.Architecture.Beta",
+     "version": "2.0.0"
+    }
+   ],
+   "register": [
+    "# Defect Register: Reliability Recovery",
+    "",
+    "Commit for every entry: `267a56b`.",
+    "",
+    "**Status:**",
+    "- **REPRODUCES**: an executed repro fails on the current commit.",
+    "",
+    "## Summary",
+    "",
+    "| ID | Component | Severity | Status | Evidence | Published impact | Affected packages |",
+    "|---|---|---|---|---|---|---|",
+    "| REL-002 | EF default read path | CRITICAL | REPRODUCES | test | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 NO (EXECUTED 2026-11-30: API absent, see entry) | Dsr.Architecture.Alpha |",
+    "",
+    "## Entries",
+    "",
+    "### REL-099: decoy table outside the summary",
+    "",
+    "| ID | Severity | Status |",
+    "|---|---|---|",
+    "| REL-099 | CRITICAL | REPRODUCES |",
+    ""
+   ],
+   "notes": {
+    "2": "# Dsr.Architecture 2.0 release notes\n\n## Persistence\n\nIntro text.\n\n## Other section\n\n- **Other.** nothing\n\n## Migration\n\n- unrelated bullet\n\n## Misplaced\n\n- **Known issue.** Dsr.Architecture.Alpha 2.0.0 is affected by REL-002 until the fix ships.\n  Continuation line of the same entry."
+   },
+   "integration": false,
+   "expect": {
+    "exit": 2,
+    "blocked": [
+     [
+      "Dsr.Architecture.Alpha",
+      "REL-002"
+     ]
+    ]
+   },
+   "exceptions": {
+    "schema": 1,
+    "exceptions": [
+     {
+      "package": "Dsr.Architecture.Alpha",
+      "version": "2.0.0",
+      "rel": "REL-002",
+      "reason": "accepted for the 2.0 preview",
+      "signed_off_by": "maintainer",
+      "date": "2026-12-02"
+     }
+    ]
+   }
+  },
+  {
+   "name": "missing_release_notes_file",
+   "description": "",
+   "known_ids": [
+    "Dsr.Architecture.Alpha",
+    "Dsr.Architecture.Beta",
+    "Dsr.Architecture.Gamma"
+   ],
+   "plan": [
+    {
+     "id": "Dsr.Architecture.Alpha",
+     "version": "2.0.0"
+    },
+    {
+     "id": "Dsr.Architecture.Beta",
+     "version": "2.0.0"
+    }
+   ],
+   "register": [
+    "# Defect Register: Reliability Recovery",
+    "",
+    "Commit for every entry: `267a56b`.",
+    "",
+    "**Status:**",
+    "- **REPRODUCES**: an executed repro fails on the current commit.",
+    "",
+    "## Summary",
+    "",
+    "| ID | Component | Severity | Status | Evidence | Published impact | Affected packages |",
+    "|---|---|---|---|---|---|---|",
+    "| REL-002 | EF default read path | CRITICAL | REPRODUCES | test | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 NO (EXECUTED 2026-11-30: API absent, see entry) | Dsr.Architecture.Alpha |",
+    "",
+    "## Entries",
+    "",
+    "### REL-099: decoy table outside the summary",
+    "",
+    "| ID | Severity | Status |",
+    "|---|---|---|",
+    "| REL-099 | CRITICAL | REPRODUCES |",
+    ""
+   ],
+   "notes": {},
+   "integration": false,
+   "expect": {
+    "exit": 2,
+    "blocked": [
+     [
+      "Dsr.Architecture.Alpha",
+      "REL-002"
+     ]
+    ]
+   },
+   "exceptions": {
+    "schema": 1,
+    "exceptions": [
+     {
+      "package": "Dsr.Architecture.Alpha",
+      "version": "2.0.0",
+      "rel": "REL-002",
+      "reason": "accepted for the 2.0 preview",
+      "signed_off_by": "maintainer",
+      "date": "2026-12-02"
+     }
+    ]
+   }
+  },
+  {
+   "name": "exception_for_other_package",
+   "description": "",
+   "known_ids": [
+    "Dsr.Architecture.Alpha",
+    "Dsr.Architecture.Beta",
+    "Dsr.Architecture.Gamma"
+   ],
+   "plan": [
+    {
+     "id": "Dsr.Architecture.Alpha",
+     "version": "2.0.0"
+    },
+    {
+     "id": "Dsr.Architecture.Beta",
+     "version": "2.0.0"
+    }
+   ],
+   "register": [
+    "# Defect Register: Reliability Recovery",
+    "",
+    "Commit for every entry: `267a56b`.",
+    "",
+    "**Status:**",
+    "- **REPRODUCES**: an executed repro fails on the current commit.",
+    "",
+    "## Summary",
+    "",
+    "| ID | Component | Severity | Status | Evidence | Published impact | Affected packages |",
+    "|---|---|---|---|---|---|---|",
+    "| REL-002 | EF default read path | CRITICAL | REPRODUCES | test | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 NO (EXECUTED 2026-11-30: API absent, see entry) | Dsr.Architecture.Alpha |",
+    "",
+    "## Entries",
+    "",
+    "### REL-099: decoy table outside the summary",
+    "",
+    "| ID | Severity | Status |",
+    "|---|---|---|",
+    "| REL-099 | CRITICAL | REPRODUCES |",
+    ""
+   ],
+   "notes": {
+    "2": "# Dsr.Architecture 2.0 release notes\n\n## Persistence\n\nIntro text.\n\n## Known issues (CLAUDE.md \u00a7R.7)\n\n- **Known issue.** Dsr.Architecture.Beta 2.0.0 is affected by REL-002 until the fix ships.\n  Continuation line of the same entry.\n- **Known issue.** Dsr.Architecture.Alpha 2.0.0 is affected by REL-002 until the fix ships.\n  Continuation line of the same entry.\n\n## Migration\n\n- unrelated bullet"
+   },
+   "integration": false,
+   "expect": {
+    "exit": 2,
+    "blocked": [
+     [
+      "Dsr.Architecture.Alpha",
+      "REL-002"
+     ]
+    ]
+   },
+   "exceptions": {
+    "schema": 1,
+    "exceptions": [
+     {
+      "package": "Dsr.Architecture.Beta",
+      "version": "2.0.0",
+      "rel": "REL-002",
+      "reason": "accepted for the 2.0 preview",
+      "signed_off_by": "maintainer",
+      "date": "2026-12-02"
+     }
+    ]
+   }
+  },
+  {
+   "name": "exception_for_other_rel",
+   "description": "",
+   "known_ids": [
+    "Dsr.Architecture.Alpha",
+    "Dsr.Architecture.Beta",
+    "Dsr.Architecture.Gamma"
+   ],
+   "plan": [
+    {
+     "id": "Dsr.Architecture.Alpha",
+     "version": "2.0.0"
+    },
+    {
+     "id": "Dsr.Architecture.Beta",
+     "version": "2.0.0"
+    }
+   ],
+   "register": [
+    "# Defect Register: Reliability Recovery",
+    "",
+    "Commit for every entry: `267a56b`.",
+    "",
+    "**Status:**",
+    "- **REPRODUCES**: an executed repro fails on the current commit.",
+    "",
+    "## Summary",
+    "",
+    "| ID | Component | Severity | Status | Evidence | Published impact | Affected packages |",
+    "|---|---|---|---|---|---|---|",
+    "| REL-002 | EF default read path | CRITICAL | REPRODUCES | test | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 NO (EXECUTED 2026-11-30: API absent, see entry) | Dsr.Architecture.Alpha |",
+    "",
+    "## Entries",
+    "",
+    "### REL-099: decoy table outside the summary",
+    "",
+    "| ID | Severity | Status |",
+    "|---|---|---|",
+    "| REL-099 | CRITICAL | REPRODUCES |",
+    ""
+   ],
+   "notes": {
+    "2": "# Dsr.Architecture 2.0 release notes\n\n## Persistence\n\nIntro text.\n\n## Known issues (CLAUDE.md \u00a7R.7)\n\n- **Known issue.** Dsr.Architecture.Alpha 2.0.0 is affected by REL-003 until the fix ships.\n  Continuation line of the same entry.\n- **Known issue.** Dsr.Architecture.Alpha 2.0.0 is affected by REL-002 until the fix ships.\n  Continuation line of the same entry.\n\n## Migration\n\n- unrelated bullet"
+   },
+   "integration": false,
+   "expect": {
+    "exit": 2,
+    "blocked": [
+     [
+      "Dsr.Architecture.Alpha",
+      "REL-002"
+     ]
+    ]
+   },
+   "exceptions": {
+    "schema": 1,
+    "exceptions": [
+     {
+      "package": "Dsr.Architecture.Alpha",
+      "version": "2.0.0",
+      "rel": "REL-003",
+      "reason": "accepted for the 2.0 preview",
+      "signed_off_by": "maintainer",
+      "date": "2026-12-02"
+     }
+    ]
+   }
+  },
+  {
+   "name": "exception_covers_only_one_of_two",
+   "description": "",
+   "known_ids": [
+    "Dsr.Architecture.Alpha",
+    "Dsr.Architecture.Beta",
+    "Dsr.Architecture.Gamma"
+   ],
+   "plan": [
+    {
+     "id": "Dsr.Architecture.Alpha",
+     "version": "2.0.0"
+    },
+    {
+     "id": "Dsr.Architecture.Beta",
+     "version": "2.0.0"
+    }
+   ],
+   "register": [
+    "# Defect Register: Reliability Recovery",
+    "",
+    "Commit for every entry: `267a56b`.",
+    "",
+    "**Status:**",
+    "- **REPRODUCES**: an executed repro fails on the current commit.",
+    "",
+    "## Summary",
+    "",
+    "| ID | Component | Severity | Status | Evidence | Published impact | Affected packages |",
+    "|---|---|---|---|---|---|---|",
+    "| REL-002 | EF default read path | CRITICAL | REPRODUCES | test | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 NO (EXECUTED 2026-11-30: API absent, see entry) | Dsr.Architecture.Alpha |",
+    "| REL-003 | EF literals | CRITICAL | REPRODUCES | test | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 NO (EXECUTED 2026-11-30: API absent, see entry) | Dsr.Architecture.Alpha |",
+    "",
+    "## Entries",
+    "",
+    "### REL-099: decoy table outside the summary",
+    "",
+    "| ID | Severity | Status |",
+    "|---|---|---|",
+    "| REL-099 | CRITICAL | REPRODUCES |",
+    ""
+   ],
+   "notes": {
+    "2": "# Dsr.Architecture 2.0 release notes\n\n## Persistence\n\nIntro text.\n\n## Known issues (CLAUDE.md \u00a7R.7)\n\n- **Known issue.** Dsr.Architecture.Alpha 2.0.0 is affected by REL-002 until the fix ships.\n  Continuation line of the same entry.\n\n## Migration\n\n- unrelated bullet"
+   },
+   "integration": false,
+   "expect": {
+    "exit": 2,
+    "blocked": [
+     [
+      "Dsr.Architecture.Alpha",
+      "REL-003"
+     ]
+    ]
+   },
+   "exceptions": {
+    "schema": 1,
+    "exceptions": [
+     {
+      "package": "Dsr.Architecture.Alpha",
+      "version": "2.0.0",
+      "rel": "REL-002",
+      "reason": "accepted for the 2.0 preview",
+      "signed_off_by": "maintainer",
+      "date": "2026-12-02"
+     }
+    ]
+   }
+  },
+  {
+   "name": "several_blocks_reported",
+   "description": "",
+   "known_ids": [
+    "Dsr.Architecture.Alpha",
+    "Dsr.Architecture.Beta",
+    "Dsr.Architecture.Gamma"
+   ],
+   "plan": [
+    {
+     "id": "Dsr.Architecture.Alpha",
+     "version": "2.0.0"
+    },
+    {
+     "id": "Dsr.Architecture.Beta",
+     "version": "2.0.0"
+    }
+   ],
+   "register": [
+    "# Defect Register: Reliability Recovery",
+    "",
+    "Commit for every entry: `267a56b`.",
+    "",
+    "**Status:**",
+    "- **REPRODUCES**: an executed repro fails on the current commit.",
+    "",
+    "## Summary",
+    "",
+    "| ID | Component | Severity | Status | Evidence | Published impact | Affected packages |",
+    "|---|---|---|---|---|---|---|",
+    "| REL-002 | EF default read path | CRITICAL | REPRODUCES | test | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 NO (EXECUTED 2026-11-30: API absent, see entry) | Dsr.Architecture.Alpha |",
+    "| REL-003 | EF literals | CRITICAL | REPRODUCES | test | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 NO (EXECUTED 2026-11-30: API absent, see entry) | Dsr.Architecture.Alpha |",
+    "| REL-005 | Beta | CRITICAL | REPRODUCES | test | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 NO (EXECUTED 2026-11-30: API absent, see entry) | Dsr.Architecture.Beta |",
+    "",
+    "## Entries",
+    "",
+    "### REL-099: decoy table outside the summary",
+    "",
+    "| ID | Severity | Status |",
+    "|---|---|---|",
+    "| REL-099 | CRITICAL | REPRODUCES |",
+    ""
+   ],
+   "notes": {},
+   "integration": true,
+   "expect": {
+    "exit": 2,
+    "blocked": [
+     [
+      "Dsr.Architecture.Alpha",
+      "REL-002"
+     ],
+     [
+      "Dsr.Architecture.Alpha",
+      "REL-003"
+     ],
+     [
+      "Dsr.Architecture.Beta",
+      "REL-005"
+     ]
+    ]
+   },
+   "exceptions": {
+    "schema": 1,
+    "exceptions": []
+   }
+  },
+  {
+   "name": "malformed_exceptions_json",
+   "description": "",
+   "known_ids": [
+    "Dsr.Architecture.Alpha",
+    "Dsr.Architecture.Beta",
+    "Dsr.Architecture.Gamma"
+   ],
+   "plan": [
+    {
+     "id": "Dsr.Architecture.Alpha",
+     "version": "2.0.0"
+    },
+    {
+     "id": "Dsr.Architecture.Beta",
+     "version": "2.0.0"
+    }
+   ],
+   "register": [
+    "# Defect Register: Reliability Recovery",
+    "",
+    "Commit for every entry: `267a56b`.",
+    "",
+    "**Status:**",
+    "- **REPRODUCES**: an executed repro fails on the current commit.",
+    "",
+    "## Summary",
+    "",
+    "| ID | Component | Severity | Status | Evidence | Published impact | Affected packages |",
+    "|---|---|---|---|---|---|---|",
+    "| REL-002 | EF default read path | CRITICAL | REPRODUCES | test | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 NO (EXECUTED 2026-11-30: API absent, see entry) | Dsr.Architecture.Alpha |",
+    "",
+    "## Entries",
+    "",
+    "### REL-099: decoy table outside the summary",
+    "",
+    "| ID | Severity | Status |",
+    "|---|---|---|",
+    "| REL-099 | CRITICAL | REPRODUCES |",
+    ""
+   ],
+   "notes": {},
+   "integration": true,
+   "expect": {
+    "exit": 1,
+    "blocked": []
+   },
+   "exceptions_raw": "{ not json"
+  },
+  {
+   "name": "exceptions_missing_field",
+   "description": "",
+   "known_ids": [
+    "Dsr.Architecture.Alpha",
+    "Dsr.Architecture.Beta",
+    "Dsr.Architecture.Gamma"
+   ],
+   "plan": [
+    {
+     "id": "Dsr.Architecture.Alpha",
+     "version": "2.0.0"
+    },
+    {
+     "id": "Dsr.Architecture.Beta",
+     "version": "2.0.0"
+    }
+   ],
+   "register": [
+    "# Defect Register: Reliability Recovery",
+    "",
+    "Commit for every entry: `267a56b`.",
+    "",
+    "**Status:**",
+    "- **REPRODUCES**: an executed repro fails on the current commit.",
+    "",
+    "## Summary",
+    "",
+    "| ID | Component | Severity | Status | Evidence | Published impact | Affected packages |",
+    "|---|---|---|---|---|---|---|",
+    "| REL-002 | EF default read path | CRITICAL | REPRODUCES | test | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 NO (EXECUTED 2026-11-30: API absent, see entry) | Dsr.Architecture.Alpha |",
+    "",
+    "## Entries",
+    "",
+    "### REL-099: decoy table outside the summary",
+    "",
+    "| ID | Severity | Status |",
+    "|---|---|---|",
+    "| REL-099 | CRITICAL | REPRODUCES |",
+    ""
+   ],
+   "notes": {},
+   "integration": false,
+   "expect": {
+    "exit": 1,
+    "blocked": []
+   },
+   "exceptions": {
+    "schema": 1,
+    "exceptions": [
+     {
+      "package": "Dsr.Architecture.Alpha",
+      "version": "2.0.0",
+      "rel": "REL-002"
+     }
+    ]
+   }
+  },
+  {
+   "name": "exceptions_empty_reason",
+   "description": "",
+   "known_ids": [
+    "Dsr.Architecture.Alpha",
+    "Dsr.Architecture.Beta",
+    "Dsr.Architecture.Gamma"
+   ],
+   "plan": [
+    {
+     "id": "Dsr.Architecture.Alpha",
+     "version": "2.0.0"
+    },
+    {
+     "id": "Dsr.Architecture.Beta",
+     "version": "2.0.0"
+    }
+   ],
+   "register": [
+    "# Defect Register: Reliability Recovery",
+    "",
+    "Commit for every entry: `267a56b`.",
+    "",
+    "**Status:**",
+    "- **REPRODUCES**: an executed repro fails on the current commit.",
+    "",
+    "## Summary",
+    "",
+    "| ID | Component | Severity | Status | Evidence | Published impact | Affected packages |",
+    "|---|---|---|---|---|---|---|",
+    "| REL-002 | EF default read path | CRITICAL | REPRODUCES | test | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 NO (EXECUTED 2026-11-30: API absent, see entry) | Dsr.Architecture.Alpha |",
+    "",
+    "## Entries",
+    "",
+    "### REL-099: decoy table outside the summary",
+    "",
+    "| ID | Severity | Status |",
+    "|---|---|---|",
+    "| REL-099 | CRITICAL | REPRODUCES |",
+    ""
+   ],
+   "notes": {},
+   "integration": false,
+   "expect": {
+    "exit": 1,
+    "blocked": []
+   },
+   "exceptions": {
+    "schema": 1,
+    "exceptions": [
+     {
+      "package": "Dsr.Architecture.Alpha",
+      "version": "2.0.0",
+      "rel": "REL-002",
+      "reason": "",
+      "signed_off_by": "maintainer",
+      "date": "2026-12-02"
+     }
+    ]
+   }
+  },
+  {
+   "name": "exceptions_bad_rel",
+   "description": "",
+   "known_ids": [
+    "Dsr.Architecture.Alpha",
+    "Dsr.Architecture.Beta",
+    "Dsr.Architecture.Gamma"
+   ],
+   "plan": [
+    {
+     "id": "Dsr.Architecture.Alpha",
+     "version": "2.0.0"
+    },
+    {
+     "id": "Dsr.Architecture.Beta",
+     "version": "2.0.0"
+    }
+   ],
+   "register": [
+    "# Defect Register: Reliability Recovery",
+    "",
+    "Commit for every entry: `267a56b`.",
+    "",
+    "**Status:**",
+    "- **REPRODUCES**: an executed repro fails on the current commit.",
+    "",
+    "## Summary",
+    "",
+    "| ID | Component | Severity | Status | Evidence | Published impact | Affected packages |",
+    "|---|---|---|---|---|---|---|",
+    "| REL-002 | EF default read path | CRITICAL | REPRODUCES | test | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 NO (EXECUTED 2026-11-30: API absent, see entry) | Dsr.Architecture.Alpha |",
+    "",
+    "## Entries",
+    "",
+    "### REL-099: decoy table outside the summary",
+    "",
+    "| ID | Severity | Status |",
+    "|---|---|---|",
+    "| REL-099 | CRITICAL | REPRODUCES |",
+    ""
+   ],
+   "notes": {},
+   "integration": false,
+   "expect": {
+    "exit": 1,
+    "blocked": []
+   },
+   "exceptions": {
+    "schema": 1,
+    "exceptions": [
+     {
+      "package": "Dsr.Architecture.Alpha",
+      "version": "2.0.0",
+      "rel": "002",
+      "reason": "accepted for the 2.0 preview",
+      "signed_off_by": "maintainer",
+      "date": "2026-12-02"
+     }
+    ]
+   }
+  },
+  {
+   "name": "exceptions_wrong_schema",
+   "description": "",
+   "known_ids": [
+    "Dsr.Architecture.Alpha",
+    "Dsr.Architecture.Beta",
+    "Dsr.Architecture.Gamma"
+   ],
+   "plan": [
+    {
+     "id": "Dsr.Architecture.Alpha",
+     "version": "2.0.0"
+    },
+    {
+     "id": "Dsr.Architecture.Beta",
+     "version": "2.0.0"
+    }
+   ],
+   "register": [
+    "# Defect Register: Reliability Recovery",
+    "",
+    "Commit for every entry: `267a56b`.",
+    "",
+    "**Status:**",
+    "- **REPRODUCES**: an executed repro fails on the current commit.",
+    "",
+    "## Summary",
+    "",
+    "| ID | Component | Severity | Status | Evidence | Published impact | Affected packages |",
+    "|---|---|---|---|---|---|---|",
+    "| REL-002 | EF default read path | CRITICAL | REPRODUCES | test | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 NO (EXECUTED 2026-11-30: API absent, see entry) | Dsr.Architecture.Alpha |",
+    "",
+    "## Entries",
+    "",
+    "### REL-099: decoy table outside the summary",
+    "",
+    "| ID | Severity | Status |",
+    "|---|---|---|",
+    "| REL-099 | CRITICAL | REPRODUCES |",
+    ""
+   ],
+   "notes": {},
+   "integration": false,
+   "expect": {
+    "exit": 1,
+    "blocked": []
+   },
+   "exceptions": {
+    "schema": 2,
+    "exceptions": []
+   }
+  },
+  {
+   "name": "exceptions_not_a_list",
+   "description": "",
+   "known_ids": [
+    "Dsr.Architecture.Alpha",
+    "Dsr.Architecture.Beta",
+    "Dsr.Architecture.Gamma"
+   ],
+   "plan": [
+    {
+     "id": "Dsr.Architecture.Alpha",
+     "version": "2.0.0"
+    },
+    {
+     "id": "Dsr.Architecture.Beta",
+     "version": "2.0.0"
+    }
+   ],
+   "register": [
+    "# Defect Register: Reliability Recovery",
+    "",
+    "Commit for every entry: `267a56b`.",
+    "",
+    "**Status:**",
+    "- **REPRODUCES**: an executed repro fails on the current commit.",
+    "",
+    "## Summary",
+    "",
+    "| ID | Component | Severity | Status | Evidence | Published impact | Affected packages |",
+    "|---|---|---|---|---|---|---|",
+    "| REL-002 | EF default read path | CRITICAL | REPRODUCES | test | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 NO (EXECUTED 2026-11-30: API absent, see entry) | Dsr.Architecture.Alpha |",
+    "",
+    "## Entries",
+    "",
+    "### REL-099: decoy table outside the summary",
+    "",
+    "| ID | Severity | Status |",
+    "|---|---|---|",
+    "| REL-099 | CRITICAL | REPRODUCES |",
+    ""
+   ],
+   "notes": {},
+   "integration": false,
+   "expect": {
+    "exit": 1,
+    "blocked": []
+   },
+   "exceptions": {
+    "schema": 1,
+    "exceptions": {}
+   }
+  },
+  {
+   "name": "exceptions_unknown_package",
+   "description": "",
+   "known_ids": [
+    "Dsr.Architecture.Alpha",
+    "Dsr.Architecture.Beta",
+    "Dsr.Architecture.Gamma"
+   ],
+   "plan": [
+    {
+     "id": "Dsr.Architecture.Alpha",
+     "version": "2.0.0"
+    },
+    {
+     "id": "Dsr.Architecture.Beta",
+     "version": "2.0.0"
+    }
+   ],
+   "register": [
+    "# Defect Register: Reliability Recovery",
+    "",
+    "Commit for every entry: `267a56b`.",
+    "",
+    "**Status:**",
+    "- **REPRODUCES**: an executed repro fails on the current commit.",
+    "",
+    "## Summary",
+    "",
+    "| ID | Component | Severity | Status | Evidence | Published impact | Affected packages |",
+    "|---|---|---|---|---|---|---|",
+    "| REL-002 | EF default read path | CRITICAL | REPRODUCES | test | YES (EF 1.0.5 EXECUTED); Mongo 1.0.7 NO (EXECUTED 2026-11-30: API absent, see entry) | Dsr.Architecture.Alpha |",
+    "",
+    "## Entries",
+    "",
+    "### REL-099: decoy table outside the summary",
+    "",
+    "| ID | Severity | Status |",
+    "|---|---|---|",
+    "| REL-099 | CRITICAL | REPRODUCES |",
+    ""
+   ],
+   "notes": {},
+   "integration": false,
+   "expect": {
+    "exit": 1,
+    "blocked": []
+   },
+   "exceptions": {
+    "schema": 1,
+    "exceptions": [
+     {
+      "package": "Dsr.Architecture.Nope",
+      "version": "2.0.0",
+      "rel": "REL-002",
+      "reason": "accepted for the 2.0 preview",
+      "signed_off_by": "maintainer",
+      "date": "2026-12-02"
+     }
+    ]
+   }
+  }
+ ]
+}

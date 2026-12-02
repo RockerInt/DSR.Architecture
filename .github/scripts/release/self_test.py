@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Network-free self-test for the release tooling (stdlib only, Python 3.9+).
 
-    python3 .github/scripts/release/self_test.py
+    python3 .github/scripts/release/self_test.py [--group register]
 
 Builds the FixtureLib variants offline, assembles fixture .nupkg files from
 fixtures/release/cases.json, lays out a file-based flat-container stub and runs
@@ -40,6 +40,11 @@ import feed as feedmod  # noqa: E402
 import preflight  # noqa: E402
 import report  # noqa: E402
 
+try:  # a missing register.py is a recorded failure of the register groups, never an import crash
+    import register  # noqa: E402
+except ImportError:
+    register = None
+
 REQUIRED_CASES = {
     "identical_bytes_differ", "api_changed", "dependency_version_changed", "tfm_changed",
     "obsolete_added", "never_published", "missing_internal_dependency", "dependency_is_conflict",
@@ -50,6 +55,35 @@ REQUIRED_CASES = {
     "nullability_single_position_nullable_to_nonnull", "nullability_single_position_nonnull_to_nullable",
     "api_many_added", "api_many_removed",
     "tfm_moved_api_changed", "tfm_moved_same_api", "tfm_multi_dropped", "tfm_added_only", "assembly_one_sided",
+}
+REGISTER_FIXTURE_PATH = os.path.join(FIXTURES_DIR, "register-gate-cases.json")
+REPO_ROOT = os.path.dirname(os.path.dirname(SCRIPTS_ROOT))
+REGISTER_PATH = os.path.join(REPO_ROOT, "docs", "Refactors", "Reliability", "DefectRegister.md")
+EXCEPTIONS_PATH = os.path.join(REPO_ROOT, ".github", "release-exceptions.json")
+CODEOWNERS_PATH = os.path.join(REPO_ROOT, ".github", "CODEOWNERS")
+EXCEPTIONS_RULE_PATH = "/.github/release-exceptions.json"
+CODEOWNERS_RULE_PATH = "/.github/CODEOWNERS"
+OWNER_HANDLE = re.compile(r"^@[A-Za-z0-9][A-Za-z0-9._-]*(/[A-Za-z0-9._-]+)?$")
+REGISTER_FIXTURE_KEYS = {"name", "description", "known_ids", "plan", "register", "notes", "integration", "expect",
+                         "exceptions", "exceptions_raw"}
+REGISTER_HEADING = "### Register blocks (CLAUDE.md \u00a7R.7)"
+# Contract the register groups pin for register.py (implemented in a later step):
+#   register.RegisterError                                       tool error, always exit 1
+#   register.parse_register(text, known_ids) -> [entry]          entry: rel, title, severity, status, packages
+#   register.parse_exceptions(text, known_ids) -> [exception]    keys: package, version, rel, reason, signed_off_by, date
+#   register.load_exceptions(path, known_ids) -> [exception]
+#   register.compute_blocks(entries, plan, exceptions, notes_for_major) -> [{package, version, rel, title}]
+#       plan: [{id, version}]; notes_for_major(major:int) -> RELEASE-NOTES.md text or None
+# discovery.discover_package_ids(repo_root) -> sorted evaluated PackageIds of the packable projects
+# report.build(..., register_blocks=None); release.py run --register/--exceptions/--release-notes-root
+REQUIRED_REGISTER_CASES = {
+    "critical_reproduces_planned", "critical_reproduces_not_in_plan", "high_reproduces_releasable",
+    "critical_fixed_releasable", "exception_with_known_issue", "exception_other_version",
+    "exception_without_release_notes_entry", "malformed_register_no_summary",
+    "missing_affected_packages_column", "unknown_package_id", "malformed_row_too_few_cells",
+    "partial_text_containing_reproduces", "cannot_run_alone", "static_alone", "known_issue_rel_only",
+    "known_issue_substring_rel", "known_issue_substring_version", "known_issue_substring_package",
+    "missing_release_notes_file", "malformed_exceptions_json",
 }
 KNOWN_FEED_MODES = {"ok", "missing_root", "malformed_index", "missing_nupkg"}
 KNOWN_EXPECT_KEYS = {"exit_code", "verdict", "classifications", "closure_failures", "push_order", "already_published",
@@ -931,8 +965,310 @@ def test_push(case_by_name, dlls, tmp_root, results):
         shutil.rmtree(path, ignore_errors=True)
 
 
+# ------------------------------------------------------------------ register gate
+def register_available(results):
+    results.check(register is not None, "register.py is importable")
+    return register is not None
+
+
+def load_register_fixture(results):
+    with open(REGISTER_FIXTURE_PATH, "r", encoding="utf-8") as handle:
+        manifest = json.load(handle)
+    cases = manifest["cases"]
+    names = [c["name"] for c in cases]
+    results.check(len(names) == len(set(names)), "register fixture: case names are unique")
+    results.check(REQUIRED_REGISTER_CASES <= set(names), "register fixture: all required cases present",
+                  str(sorted(REQUIRED_REGISTER_CASES - set(names))))
+    for case in cases:
+        unknown = set(case) - REGISTER_FIXTURE_KEYS
+        results.check(not unknown, case["name"] + ": unknown register fixture keys", str(sorted(unknown)))
+        results.check(("exceptions" in case) != ("exceptions_raw" in case), case["name"] + ": exactly one of exceptions/exceptions_raw")
+        results.check(case["expect"]["exit"] in (EXIT_OK, EXIT_FAIL, EXIT_BLOCKED), case["name"] + ": expected exit is 0, 1 or 2")
+    return cases
+
+
+def exceptions_text(case):
+    return case["exceptions_raw"] if "exceptions_raw" in case else json.dumps(case["exceptions"])
+
+
+def evaluate_register_case(case, known_ids=None):
+    """Pure-function path. Returns (exit_code, [(package, rel)])."""
+    known = case["known_ids"] if known_ids is None else known_ids
+    try:
+        entries = register.parse_register("\n".join(case["register"]), known)
+        exceptions = register.parse_exceptions(exceptions_text(case), known)
+        blocks = register.compute_blocks(entries, case["plan"], exceptions, lambda major: case["notes"].get(str(major)))
+    except register.RegisterError:
+        return EXIT_FAIL, []
+    return (EXIT_BLOCKED if blocks else EXIT_OK), sorted((b["package"], b["rel"]) for b in blocks)
+
+
+def test_register_gate_units(results):
+    if not register_available(results):
+        return
+    cases = load_register_fixture(results)
+    executed = []
+    for case in cases:
+        name = case["name"]
+        print("== register case %s" % name, flush=True)
+        code, blocked = evaluate_register_case(case)
+        expect = case["expect"]
+        results.check(code == expect["exit"], "register case %s: exit code" % name, "expected %d got %d" % (expect["exit"], code))
+        results.check(blocked == sorted(tuple(b) for b in expect["blocked"]), "register case %s: blocked pairs" % name,
+                      "expected %s got %s" % (sorted(tuple(b) for b in expect["blocked"]), blocked))
+        executed.append(name)
+    results.check(sorted(executed) == sorted(c["name"] for c in cases), "every register case was executed")
+
+
+def test_register_parse_details(results):
+    """Parser facts that the pass/fail table cannot show: the entry contents."""
+    if not register_available(results):
+        return
+    cases = {c["name"]: c for c in load_register_fixture(results)}
+    case = cases["partial_text_containing_reproduces"]
+    entries = register.parse_register("\n".join(case["register"]), case["known_ids"])
+    results.check([e["rel"] for e in entries] == ["REL-001"], "register parse: the decoy table outside Summary is ignored",
+                  str([e["rel"] for e in entries]))
+    entry = entries[0]
+    results.check(entry["severity"] == "CRITICAL" and "REPRODUCES" in entry["status"] and "PARTIAL" in entry["status"],
+                  "register parse: free-text status is kept whole")
+    results.check(sorted(entry["packages"]) == ["Dsr.Architecture.Alpha", "Dsr.Architecture.Beta"],
+                  "register parse: Affected packages split on commas", str(entry["packages"]))
+    none = register.parse_register("\n".join(cases["affected_none_never_blocks"]["register"]), cases["affected_none_never_blocks"]["known_ids"])
+    results.check(none[0]["packages"] == [], "register parse: 'none' means no packages", str(none[0]["packages"]))
+
+
+def test_register_real_files(tmp_root, results):
+    """The real register parses against the real discovery ids; the real exceptions file and CODEOWNERS."""
+    if not register_available(results):
+        return
+    ids = discovery.discover_package_ids(REPO_ROOT)
+    results.check(len(ids) > 0 and len(ids) == len(set(ids)), "real register: discovery returns unique PackageIds", str(ids)[:300])
+    with open(REGISTER_PATH, "r", encoding="utf-8") as handle:
+        text = handle.read()
+    try:
+        entries = register.parse_register(text, ids)
+    except register.RegisterError as exc:
+        results.check(False, "real register: parses against discover() ids", str(exc)[:400])
+        entries = []
+    results.check(len(entries) > 0, "real register: has entries")
+    results.check(len({e["rel"] for e in entries}) == len(entries), "real register: REL ids are unique")
+    results.check(all(e["severity"] and e["status"] and e["packages"] is not None for e in entries), "real register: no empty severity/status")
+    critical = [e for e in entries if e["severity"] == "CRITICAL"]
+    results.check(len(critical) > 0, "real register: has CRITICAL entries")
+    try:
+        exceptions = register.load_exceptions(EXCEPTIONS_PATH, ids)
+        results.check(isinstance(exceptions, list), "real exceptions file: parses with the release.py loader")
+    except (register.RegisterError, OSError) as exc:
+        results.check(False, "real exceptions file: parses with the release.py loader", str(exc)[:400])
+    with open(EXCEPTIONS_PATH, "r", encoding="utf-8") as handle:
+        document = json.load(handle)
+    results.check(document.get("schema") == 1 and isinstance(document.get("exceptions"), list), "real exceptions file: schema 1 with a list")
+
+
+def covering_owners(rules, path):
+    """Owners of the last CODEOWNERS rule that covers an absolute repo path (simple directory/file/glob forms)."""
+    owners = None
+    for pattern, handles in rules:
+        directory = pattern.rstrip("*").rstrip("/") if pattern.endswith(("/", "/*", "/**")) else None
+        covers = pattern in ("*", path) or (directory is not None and path.startswith(directory + "/"))
+        if covers:
+            owners = handles
+    return owners
+
+
+def test_codeowners(results):
+    results.check(os.path.isfile(CODEOWNERS_PATH), "CODEOWNERS exists at .github/CODEOWNERS")
+    if not os.path.isfile(CODEOWNERS_PATH):
+        return
+    rules = []
+    with open(CODEOWNERS_PATH, "r", encoding="utf-8") as handle:
+        for line in handle:
+            line = line.split("#", 1)[0].strip()
+            if line:
+                parts = line.split()
+                rules.append((parts[0], parts[1:]))
+    for path in (EXCEPTIONS_RULE_PATH, CODEOWNERS_RULE_PATH):
+        owners = covering_owners(rules, path)
+        results.check(bool(owners) and all(OWNER_HANDLE.match(o) for o in owners),
+                      "CODEOWNERS: a rule covering %s names at least one owner handle" % path, str(owners))
+    # the check itself: it must reject ownerless and uncovered rules
+    results.check(covering_owners([(EXCEPTIONS_RULE_PATH, [])], EXCEPTIONS_RULE_PATH) == [], "CODEOWNERS check: an ownerless rule yields no owners")
+    results.check(covering_owners([("/docs/", ["@x"])], EXCEPTIONS_RULE_PATH) is None, "CODEOWNERS check: an uncovered path yields none")
+
+
+def test_discovery_package_ids(tmp_root, results):
+    root = tempfile.mkdtemp(prefix="disc-ids-", dir=tmp_root)
+    layout = {
+        "src/Explicit.Dir/Explicit.Dir.csproj": ("true", "<PackageId>Custom.Explicit.Id</PackageId>"),
+        "src/Default.Dir/Default.Dir.csproj": ("true", ""),
+        "src/Not.Packable/Not.Packable.csproj": ("false", "<PackageId>Custom.Hidden.Id</PackageId>"),
+    }
+    for relative, (packable, extra) in layout.items():
+        path = os.path.join(root, *relative.split("/"))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w") as handle:
+            handle.write('<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework>'
+                         "<IsPackable>%s</IsPackable>%s</PropertyGroup></Project>" % (packable, extra))
+    ids = discovery.discover_package_ids(root)
+    results.check(ids == ["Custom.Explicit.Id", "Default.Dir"], "discovery: explicit PackageId returned, default id from MSBuild, non-packable dropped", str(ids))
+
+
+def register_block(package, rel, title="Some defect"):
+    return {"package": package, "version": "2.0.0", "rel": rel, "title": title}
+
+
+def test_report_register(tmp_root, results):
+    work = tempfile.mkdtemp(prefix="report-reg-", dir=tmp_root)
+    package = graph.read_package(make_plain_nupkg(work, "Dsr.Architecture.Alpha", "2.0.0"))
+    classified = [preflight.Classified(package, preflight.NEW, (), None)]
+    order = graph.push_order([package])
+    blocks = [register_block("Dsr.Architecture.Alpha", "REL-002", "EF default read path"),
+              register_block("Dsr.Architecture.Alpha", "REL-003", "EF literals")]
+    clean = report.build(classified, preflight.Closure({}), order, True, 1)
+    results.check(clean["verdict"] == report.VERDICT_RELEASABLE and not clean.get("register_blocks"),
+                  "report.build: no register blocks -> releasable, no register_blocks field content")
+    results.check("Register blocks" not in report.to_markdown(clean) and "Register blocks" not in report.to_summary(clean),
+                  "report: no Register blocks section without blocks")
+    for label, call in (("None", None), ("empty", [])):
+        document = report.build(classified, preflight.Closure({}), order, True, 1, register_blocks=call)
+        results.check(document["verdict"] == report.VERDICT_RELEASABLE and not document.get("register_blocks"),
+                      "report.build: register_blocks=%s keeps the verdict" % label)
+    blocked = report.build(classified, preflight.Closure({}), order, True, 1, register_blocks=blocks)
+    results.check(blocked["verdict"] == report.VERDICT_BLOCKED, "report.build: register blocks force verdict blocked")
+    results.check(blocked["register_blocks"] == blocks, "report.build: register_blocks field carries package, version, rel, title")
+    results.check(blocked["counts"] == clean["counts"] and blocked["push_order"] == clean["push_order"],
+                  "report.build: existing counts and push order unchanged by register blocks")
+    results.check(json.loads(report.to_json(blocked))["register_blocks"] == blocks, "to_json: register_blocks round-trips")
+    for label, text in (("to_markdown", report.to_markdown(blocked)), ("to_summary", report.to_summary(blocked))):
+        results.check(REGISTER_HEADING in text, label + ": Register blocks section heading")
+        for block in blocks:
+            line = [l for l in text.splitlines() if block["package"] in l and block["rel"] in l and block["title"] in l]
+            results.check(len(line) == 1, "%s: one line for (%s, %s) with its title" % (label, block["package"], block["rel"]), str(line))
+
+
+def lay_out_register_run(case, work):
+    pkgs = os.path.join(work, "pkgs")
+    feed_dir = os.path.join(work, "feed")
+    for path in (pkgs, feed_dir):
+        os.makedirs(path)
+    for entry in case["plan"]:
+        make_plain_nupkg(pkgs, entry["id"], entry["version"])
+    register_path = os.path.join(work, "DefectRegister.md")
+    exceptions_path = os.path.join(work, "release-exceptions.json")
+    notes_root = os.path.join(work, "notes")
+    os.makedirs(notes_root)
+    with open(register_path, "w", encoding="utf-8") as handle:
+        handle.write("\n".join(case["register"]) + "\n")
+    with open(exceptions_path, "w", encoding="utf-8") as handle:
+        handle.write(exceptions_text(case))
+    for major, text in case["notes"].items():
+        os.makedirs(os.path.join(notes_root, "%s.0" % major))
+        with open(os.path.join(notes_root, "%s.0" % major, "RELEASE-NOTES.md"), "w", encoding="utf-8") as handle:
+            handle.write(text)
+    flags = ["--packages-dir", pkgs, "--feed", feed_dir, "--out-dir", os.path.join(work, "out"), "--register", register_path,
+             "--exceptions", exceptions_path, "--release-notes-root", notes_root]
+    return flags, os.path.join(work, "out")
+
+
+def test_register_release_runs(tmp_root, results):
+    cases = [c for c in load_register_fixture(results) if c["integration"]]
+    results.check(len(cases) >= 5, "register integration: at least five integration cases", str(len(cases)))
+    for case in cases:
+        name = case["name"]
+        print("== register run %s" % name, flush=True)
+        work = tempfile.mkdtemp(prefix="reg-run-", dir=tmp_root)
+        flags, out_dir = lay_out_register_run(case, work)
+        completed = release(["run", "--dry-run"] + flags, cwd=work)
+        expect = case["expect"]
+        results.check(completed.returncode == expect["exit"], "register run %s: real exit code" % name,
+                      "expected %d got %d: %s" % (expect["exit"], completed.returncode, completed.stderr[-300:]))
+        if expect["exit"] == EXIT_FAIL:
+            results.check("release tool failure" in completed.stderr, "register run %s: tool failure is reported on stderr" % name, completed.stderr[-300:])
+            continue
+        report_path = os.path.join(out_dir, "release-report.json")
+        if not os.path.isfile(report_path):
+            results.check(False, "register run %s: release-report.json is written" % name)
+            shutil.rmtree(work, ignore_errors=True)
+            continue
+        with open(report_path, "r", encoding="utf-8") as handle:
+            document = json.load(handle)
+        pairs = sorted((b["package"], b["rel"]) for b in document.get("register_blocks", []))
+        results.check(pairs == sorted(tuple(b) for b in expect["blocked"]), "register run %s: report names the blocked pairs" % name, str(pairs))
+        results.check(document["verdict"] == ("blocked" if expect["exit"] == EXIT_BLOCKED else "releasable"), "register run %s: report verdict" % name)
+        markdown = open(os.path.join(out_dir, "release-report.md"), encoding="utf-8").read()
+        results.check((REGISTER_HEADING in markdown) == (expect["exit"] == EXIT_BLOCKED), "register run %s: markdown section iff blocked" % name)
+        for package, rel in expect["blocked"]:
+            results.check(any(package in l and rel in l for l in markdown.splitlines() if not l.startswith("|")),
+                          "register run %s: markdown names (%s, %s)" % (name, package, rel))
+        shutil.rmtree(work, ignore_errors=True)
+
+    # real (non-dry) mode: a register-blocked plan is refused by push, nothing is pushed
+    case = next((c for c in cases if c["name"] == "critical_reproduces_planned"), None)
+    results.check(case is not None, "register run: critical_reproduces_planned is an integration case")
+    if case is None:
+        return
+    work = tempfile.mkdtemp(prefix="reg-real-", dir=tmp_root)
+    flags, out_dir = lay_out_register_run(case, work)
+    real = release(["run"] + flags, cwd=work)
+    results.check(real.returncode == EXIT_BLOCKED, "register real run: blocked register exits 2", "got %d: %s" % (real.returncode, real.stderr[-300:]))
+    plan_path = os.path.join(out_dir, "release-plan.json")
+    results.check(os.path.isfile(plan_path), "register real run: a plan is written")
+    if os.path.isfile(plan_path):
+        plan = json.load(open(plan_path, encoding="utf-8"))
+        results.check(plan["verdict"] == "blocked" and plan["dry_run"] is False, "register real run: plan is blocked and not a dry run")
+        target = os.path.join(work, "target")
+        os.makedirs(target)
+        refused = release(["push", "--plan", plan_path, "--source", target], cwd=work)
+        results.check(refused.returncode == EXIT_FAIL and not parse_pushed(refused.stdout) and not os.listdir(target),
+                      "register real run: push refuses the blocked plan (exit 1, nothing pushed)", "got %d" % refused.returncode)
+    shutil.rmtree(work, ignore_errors=True)
+
+
+REGISTER_GROUPS = (
+    ("register gate units", test_register_gate_units, False),
+    ("register parse details", test_register_parse_details, False),
+    ("codeowners", test_codeowners, False),
+    ("report register", test_report_register, True),
+    ("discovery package ids", test_discovery_package_ids, True),
+    ("register real files", test_register_real_files, True),
+    ("register release runs", test_register_release_runs, True),
+)
+
+
+def run_register_groups(tmp_root, results):
+    for label, function, needs_tmp in REGISTER_GROUPS:
+        if needs_tmp:
+            results.guarded(label, function, tmp_root, results)
+        else:
+            results.guarded(label, function, results)
+
+
 # ------------------------------------------------------------------ main
-def main():
+def main_register_only():
+    """--group register: only the network-free register and gate groups (no FixtureLib builds)."""
+    results = Results()
+    before = snapshot(SCRIPTS_ROOT)
+    tmp_root = tempfile.mkdtemp(prefix="release-selftest-register-")
+    try:
+        run_register_groups(tmp_root, results)
+    finally:
+        shutil.rmtree(tmp_root, ignore_errors=True)
+    after = snapshot(SCRIPTS_ROOT)
+    results.check(before == after, "self-test wrote nothing into the repo tree", str(sorted(set(after) ^ set(before)))[:400])
+    print("\n%d checks passed, %d failed (register group)" % (results.passed, len(results.failures)))
+    for failure in results.failures:
+        print("FAILED: %s" % failure)
+    return EXIT_OK if not results.failures else EXIT_FAIL
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if argv not in ([], ["--group", "register"]):
+        print("usage: self_test.py [--group register]", file=sys.stderr)
+        return EXIT_FAIL
+    if argv:
+        return main_register_only()
     results = Results()
     before = snapshot(SCRIPTS_ROOT)
     with open(CASES_PATH, "r", encoding="utf-8") as handle:
@@ -976,6 +1312,7 @@ def main():
         results.guarded("discovery", test_discovery, tmp_root, results)
         results.guarded("guard", test_guard, tmp_root, results)
         results.guarded("exit codes", test_exit_code_mapping, tmp_root, results)
+        run_register_groups(tmp_root, results)
     finally:
         shutil.rmtree(tmp_root, ignore_errors=True)
     after = snapshot(SCRIPTS_ROOT)

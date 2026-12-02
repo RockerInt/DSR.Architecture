@@ -47,6 +47,10 @@ jobs:
       - name: Restore & Build
         run: dotnet build src/Dsr.Architecture.sln -c Release
 
+      # Needs .NET 10 (installed above): discovery of the package set uses it.
+      - name: Release register gate self-test
+        run: python3 .github/scripts/release/self_test.py --group register
+
       # Not in the solution, so restore it here (the solution build does not).
       # Needs Docker: SQL Server via Testcontainers (GitHub ubuntu runners provide it).
       - name: Run EF Tests (Unit + FitnessFunction)

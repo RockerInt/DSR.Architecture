@@ -320,3 +320,16 @@ Run `feat-1a4436207939`, Micro Plan v1 rows with change_type `new`:
 
 New tests inside a `modify` row: the FF-T07 self-test in `tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests/FitnessFunctions/TestingGovernancePhase4Tests.cs` (one `[Theory]` with two `using static` rows that must not be flagged, one `[Fact]` for a static mutable field that must be flagged).
 <!-- /run:exec-0c4f6ce7-a7f2-4a4b-af0f-4281efe8d526 -->
+
+<!-- run:exec-5c3f8788-e2a4-42ee-b26f-1b44712b4c91 -->
+## Run FS-REL-RELEASE-GATE — Generated Files
+
+Run `feat-6a0a712b4777`, Micro Plan v1 rows with change_type `new`:
+
+- `.github/CODEOWNERS`
+- `.github/release-exceptions.json`
+- `.github/scripts/fixtures/release/register-gate-cases.json`
+- `.github/scripts/release/register.py`
+
+New tests inside `modify` rows: three cases in `.github/scripts/fixtures/fitness-floor/cases.json` (unresolvable base ref fails; resolvable base without floor file skips; base floor not a positive integer fails); cases c09c and c09d in `.github/scripts/test-assert-known-defects.sh` (wide header with "Affected packages" parses; column-count check still active); the `--group register` groups in `.github/scripts/release/self_test.py` (39 fixture cases, `REQUIRED_REGISTER_CASES`, real-register and real-exceptions parses, CODEOWNERS check, report renders, discovery PackageId, `release.py run` subprocess cases including one real-mode blocked plan refused by `push`).
+<!-- /run:exec-5c3f8788-e2a4-42ee-b26f-1b44712b4c91 -->

@@ -159,8 +159,12 @@ No `release/*` tag is created while any CRITICAL entry in
 `docs/Refactors/Reliability/DefectRegister.md` is open in a package being released, unless
 the maintainer accepts it in writing and the release notes list it as a known issue.
 Public-API changes required by accepted recovery ADRs land before the 2.0 release, so they
-do not force a 3.0. Until the release preflight (`.github/scripts/release/`) enforces this
-rule mechanically (it does not read the register today), the maintainer checks it before
+do not force a 3.0. The release preflight (`.github/scripts/release/release.py`) enforces this rule
+mechanically: it blocks a release when a package in the plan is listed in a CRITICAL
+`DefectRegister.md` entry whose Status contains REPRODUCES, unless
+`.github/release-exceptions.json` holds a maintainer-signed exception for that exact
+package version and REL and the release notes of that version list the REL as a known
+issue. Until RELEASE-GATE-002 is merged, the maintainer also checks the register before
 creating any `release/*` tag.
 
 ---
