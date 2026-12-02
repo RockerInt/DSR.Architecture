@@ -581,3 +581,21 @@ Run `feat-1a4436207939`. Test-governance work, L1: CI scripts, one workflow, one
 - Criteria b and g are confirmed from the PR's CI logs and recorded in the PR description.
 - Pipeline process note (step testers run the fitness functions whenever a step adds or changes test files) stays without a `.claude/` change.
 <!-- /run:exec-0c4f6ce7-a7f2-4a4b-af0f-4281efe8d526 -->
+
+<!-- run:exec-5c3f8788-e2a4-42ee-b26f-1b44712b4c91 -->
+## Run FS-REL-RELEASE-GATE — Safety Summary
+
+Run `feat-6a0a712b4777`. Release-safety tooling, L1: Python under `.github/scripts/release/`, the fitness-floor guard, one workflow step, the Defect Register, CODEOWNERS and an empty exceptions file; public_surface_delta none; no `src/` or `tests/` change; implements no ADR. Makes CLAUDE.md §R.7 mechanical and includes TESTING-GOVERNANCE-006 (criterion h).
+
+### Gates
+- Gate 1: delegated (`DELEGATE GATE 1`). macro-approver APPROVE on Macro Plan v1 (`e99dab12…`), L1, iteration 0 of 3. The approval covers criteria a–f, h and §5.5; criterion g (CLAUDE.md §R.7) is maintainer-owned.
+- Gates 2–3 PASS on Micro Plan v1 (`95c2e823…`), 14 rows, six steps, all IEG tiers NONE (no `.cs` file).
+- Stage 3: fail-first shown. Fitness-floor fixtures 15/17 on the unchanged script, 17/17 after step 2. Release self-tests: 29 failures on step-5 dependencies after step 4, then 2123 passed / 0 failed (`--group register` 526/0). test-assert-known-defects.sh 35/35, test-assert-tests-ran.sh 25/25, check-governance-docs.py and check-test-filters.py pass. `check-fitness-floor.py --base-ref origin/main`: floor 113 -> 113, enforced.
+- Gate 4: first audit CONDITIONAL_APPROVE with two maintainer-owned Required Actions (recorded HALT): the CLAUDE.md §R.7 commit, and code-owner review on `main`. Ruleset 28406048 has `require_code_owner_review: false`; the maintainer accepted CODEOWNERS as advisory in writing (DECISIONS.md §5) and approved the exact §R.7 text and diff (commit 857cd5c, run-log event `maintainer-approval`). Re-audit APPROVE, both actions DONE. T2: RELEASE-GATE-002 (fail closed on unknown Severity/Status, before any release tag) and RELEASE-GATE-003 (one register parser) added to the backlog; optional CODEOWNERS comment pointing to DECISIONS.md §5.
+- Gate 5: run 21 HALT (solution `dotnet test` exited 1 while all 13 assemblies reported 0 failures; manual re-run exit 0; evidence in `.claude/orchestration/runs/feat-6a0a712b4777/gate-5-run-21-evidence/`, backlog PIPELINE-QGS-002). Maintainer-authorized re-run 23 PASS: READY — no regressions vs baseline (strict). Counts HIGH 42 / MEDIUM 143 / LOW 95 / NONE 143, failures 0; regressions none. EF.Tests 111/111, Dsr.Qgs.Tests 99/99, solution all green.
+
+### Open after this run
+- RELEASE-GATE-002 must land before any `release/*` tag; until then §R.7 keeps the interim manual register check.
+- With every package treated as NEW, the gate blocks 15 packages (27 blocks), including Utilities through REL-055's Component line.
+- `check-release-wiring.sh` was not run locally (no yq); it runs in CI.
+<!-- /run:exec-5c3f8788-e2a4-42ee-b26f-1b44712b4c91 -->

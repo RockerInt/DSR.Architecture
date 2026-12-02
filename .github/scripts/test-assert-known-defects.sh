@@ -281,6 +281,32 @@ run_assert "$case_dir"
 expect "too few columns -> non-zero naming line 6" 1 \
   "DefectRegister line 6: expected 3 columns, found 2"
 
+# 9c. Extra columns in a different order, including "Affected packages": columns are found by
+# header name (exit 0), and the column-count check stays active against the wider header.
+baseline c09c
+write_register "$case_dir/register.md" <<'EOF'
+| ID | Affected packages | Severity | Component | Status | Notes | Evidence |
+|----|-------------------|----------|-----------|--------|-------|----------|
+| REL-001 | Dsr.Architecture.A, Dsr.Architecture.B | CRITICAL | A | REPRODUCES (EXECUTED) | n | test |
+| REL-002 | none | HIGH | B | REPRODUCES (EXECUTED) | n | test |
+| REL-003 | Dsr.Architecture.C | LOW | C | REPRODUCES (static) | n | non-test |
+| REL-004 | Dsr.Architecture.D | LOW | D | does not reproduce | n | test |
+EOF
+run_assert "$case_dir"
+expect "Affected packages and extra columns in another order parse by header name -> exit 0" 0 \
+  "Known-defects verdict: OK"
+
+baseline c09d
+write_register "$case_dir/register.md" <<'EOF'
+| ID | Affected packages | Severity | Component | Status | Notes | Evidence |
+|----|-------------------|----------|-----------|--------|-------|----------|
+| REL-001 | Dsr.Architecture.A | CRITICAL | A | REPRODUCES (EXECUTED) | n | test |
+| REL-002 | Dsr.Architecture.B | HIGH | B | REPRODUCES (EXECUTED) | test |
+EOF
+run_assert "$case_dir"
+expect "wide header keeps the column-count check active -> non-zero naming line 6" 1 \
+  "DefectRegister line 6: expected 7 columns, found 6"
+
 # 10. No summary table at all.
 baseline c10
 write_register "$case_dir/register.md" <<'EOF'

@@ -147,3 +147,15 @@ slot (searched 2026-12-02). It is the working practice described in [08 §1](08-
 Mapping of C1–C12 (PR #37 report) to the §3 items: C1 = 1, C2 = 3, C3 = 9, C4 = 2, C5 = 4, C6 = 5, C7 = 8, C8 = 10, C9 = 11,
 C10 = 12, C11 = 13, C12 = 6 and 7. Item 14 had no C number and stays open.
 
+## 5. Maintainer decision, release-gate code-owner protection (2026-12-02, verbatim)
+
+> Code-owner review: I accept CODEOWNERS on .github/release-exceptions.json as advisory
+> protection. Reason: I am the only collaborator and cannot approve my own PRs; the
+> exception must appear in a PR diff and in the version's release notes. Revisit when
+> a second maintainer joins.
+
+Context (FS-REL-RELEASE-GATE, Gate 4): ruleset 28406048 on `main` has `require_code_owner_review: false`, so
+`.github/CODEOWNERS` (owner `@RockerInt`, the only collaborator with write access) does not block a PR that edits
+`.github/release-exceptions.json`. The release preflight still applies an exception only for the exact package version
+and REL, and only if the release notes of that version list the REL as a known issue.
+

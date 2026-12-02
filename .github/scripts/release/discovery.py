@@ -10,7 +10,7 @@ import glob
 import json
 import os
 import subprocess
-from typing import List
+from typing import List, Tuple
 
 BUILD_ARGS = ["-c", "Release", "--no-restore", "-p:TreatWarningsAsErrors=true"]
 MSBUILD_TIMEOUT_SECONDS = 300
@@ -34,16 +34,34 @@ def _run(command: List[str], cwd: str, timeout: int) -> subprocess.CompletedProc
         raise DiscoveryError("cannot run %s: %s" % (" ".join(command[:3]), exc))
 
 
-def is_packable(project: str, repo_root: str) -> bool:
+def evaluate(project: str, repo_root: str) -> Tuple[bool, str]:
+    """(IsPackable, PackageId) as evaluated by MSBuild for one project."""
     result = _run(["dotnet", "msbuild", project, "-getProperty:IsPackable,PackageId"], repo_root, MSBUILD_TIMEOUT_SECONDS)
     if result.returncode != 0:
         raise DiscoveryError("cannot evaluate IsPackable for %s:\n%s" % (project, result.stdout))
     try:
         text = result.stdout[result.stdout.index("{"):]
-        value = json.loads(text)["Properties"]["IsPackable"]
+        properties = json.loads(text)["Properties"]
+        return properties["IsPackable"].strip().lower() == "true", properties["PackageId"].strip()
     except (ValueError, KeyError) as exc:
         raise DiscoveryError("unexpected msbuild output for %s: %s" % (project, exc))
-    return value.strip().lower() == "true"
+
+
+def is_packable(project: str, repo_root: str) -> bool:
+    return evaluate(project, repo_root)[0]
+
+
+def discover_package_ids(repo_root: str) -> List[str]:
+    """Sorted evaluated PackageIds of every packable src/*/*.csproj (the set discover() returns)."""
+    repo_root = os.path.abspath(repo_root)
+    ids = []
+    for project in list_candidates(repo_root):
+        packable, package_id = evaluate(project, repo_root)
+        if packable:
+            if not package_id:
+                raise DiscoveryError("packable project %s has an empty PackageId" % project)
+            ids.append(package_id)
+    return sorted(ids)
 
 
 def discover(repo_root: str) -> List[str]:
