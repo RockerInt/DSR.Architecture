@@ -70,7 +70,7 @@ workaround is removed).
 | Consume framework-produced messages | N/A | N/A | N/A | **BROKEN: loop dies** (REL-025) | BROKEN (REL-031) | BROKEN | VERIFIED-in-harness |
 | Concurrent dispatchers own disjoint messages | VERIFIED-in-harness (1,000/0 dup; lease expiry STATIC risk) | **BROKEN: all duplicated** (REL-027) | UNVERIFIED | N/A | N/A | N/A | N/A |
 | Retry/dead-letter budget survives outage | **BROKEN: ~8 s** (REL-028, same dispatcher) | BROKEN (REL-028) | UNVERIFIED | N/A | N/A | N/A | N/A |
-| Crash after claim → recovery after lease | UNVERIFIED | UNVERIFIED | UNVERIFIED | N/A | N/A | N/A | N/A |
+| Crash after claim → recovery after lease | UNVERIFIED | UNVERIFIED | **BROKEN**: no lease, stranded `InProgress` forever (REL-070, EXECUTED outside the repo, 2026-12-02) | N/A | N/A | N/A | N/A |
 | Ack-write failure → republish with the same MessageId | UNVERIFIED (STATIC: lease re-lease) | UNVERIFIED | UNVERIFIED | N/A | N/A | N/A | N/A |
 | Failed message not committed before policy completes (DLQ down) | N/A | N/A | N/A | CANNOT RUN (REL-032, masked) | N/A | UNVERIFIED | N/A |
 | Retry disposition redelivers | N/A | N/A | N/A | UNVERIFIED (STATIC: unbounded Seek, REL-033) | NSC? (core NATS has no redelivery; decision in ADR-REL-010) | UNVERIFIED | **BROKEN** (REL-030) |

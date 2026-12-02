@@ -149,6 +149,7 @@ Registration is verified, behavior is not. These entries are tied to FS-REL-02d-
 
 - `TryCatch.cs:39-50` writes to `Console` and swallows when no handler is set (the `Console` write is now registered as REL-049). EF and Dapper reference TryCatch 1.0.0 from NuGet,
   which pulls Newtonsoft.Json into the providers transitively (§F.3). TryCatch is unused in provider code (STATIC).
+  Update 2026-12-02 (deep review, XCHK-B B8): Mongo also references nuget.org TryCatch 1.0.0; no provider uses it in code.
 - `Utilities.cs:97,125-140,931` contains bare `catch { }` blocks (STATIC).
 - `EfErrorTranslator.cs:30-31` uses `throw exception;`, which resets the stack trace (STATIC).
 - `Dapper.Contrib` 2.0.78 is referenced but unused (STATIC).

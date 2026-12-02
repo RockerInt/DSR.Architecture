@@ -1,0 +1,82 @@
+# ADR-REL-020: MediatR dependency (license, version, or an internal dispatcher)
+
+- **Status:** Proposed (2026-12-02 draft, from deep review 2026-12 decision D4). Not accepted. Acceptance by the maintainer is required (CLAUDE.md §R.2).
+- **Date:** 2026-12-02
+- **Recovery program:** docs/Refactors/Reliability/
+- **Defects / candidates:** review DEBT-306, GAP-408, IMP-310 (no REL entry; licensing is not a defect).
+- **Affected packages:** Application (2.0.0, published line 1.0.5), Infrastructure.EDA (never published), Analyzers (DSR0005).
+- **Public-API impact:** Option a/b: none (dependency only). Option c: breaking for Application (`IUseCase<T> : IRequest<T>`,
+  `IIntegrationEventHandler<T> : IRequestHandler<…>`, behaviors' `IPipelineBehavior` shape).
+- **ApiCompat classification:** a/b: dependency change (release-notes line). c: breaking (Application major, inside the 2.0 window).
+- **Must land before 2.0:** The decision, yes. Option c is only possible before 2.0 (after it, a 3.0).
+
+This ADR states package-file facts. It is not a legal assessment.
+
+## Inventory: MediatR APIs used in `src/` (STATIC, grep on the working tree, 2026-12-02)
+
+Package references:
+
+| Project | Reference |
+|---|---|
+| `Dsr.Architecture.Application.csproj:48` | `MediatR` 14.0.0 |
+| `Dsr.Architecture.Infrastructure.EDA.csproj:29` | `MediatR` 14.0.0 |
+
+API uses (14 source files in 2 projects, plus one analyzer that matches the type by name):
+
+| API | Where |
+|---|---|
+| `AddMediatR(cfg => …)` | `Application/DependencyInjection.cs:55` |
+| `MediatRServiceConfiguration.RegisterServicesFromAssemblies` | `Application/DependencyInjection.cs:57` |
+| `MediatRServiceConfiguration.AddOpenBehavior` (×8) | `Application/DependencyInjection.cs:63-70` |
+| `IPipelineBehavior<TRequest,TResponse>` + `RequestHandlerDelegate<TResponse>` | `Application/Behaviors/`: `ValidationBehavior.cs:22,28`, `AuthorizationBehavior.cs:18,24`, `LoggingBehavior.cs:20,26`, `MetricsBehavior.cs:21,29`, `ExceptionHandlingBehavior.cs:22,28`, `IdempotencyBehavior.cs:27,40`, `TransactionBehavior.cs:26,32`, `DomainEventDispatchBehavior.cs:21,27` |
+| `IRequest<TResponse>` (public base of the use-case contract) | `Application/UseCases/IUseCase.cs:10` (`ICommand`, `IQuery`, `IIdempotentCommand` and `MessageEnvelope<T>` derive from it) |
+| `IRequestHandler<MessageEnvelope<T>, Outcome<MessageDispatchResult>>` (public) | `Application/Messaging/IIntegrationEventHandler.cs:13` |
+| `IMediator` (constructor) + `IMediator.Send` | `Infrastructure.EDA/Consumers/MediatorConsumerDispatcher.cs:18,39` |
+| Type name `"MediatR.IPipelineBehavior`2"` | `Analyzers/DSR0005_EventPublisherInPipelineBehaviorAnalyzer.cs:17` |
+
+Not used anywhere in `src/` (grep): `INotification`/`INotificationHandler`, `IPublisher`/`Publish`, `ISender`, `IStreamRequest`,
+`Unit`, `IRequestPreProcessor`/`PostProcessor`, exception handlers, `LicenseKey` configuration. (`IPublisherFactory` hits are a
+NATS-internal type, unrelated.) The review's "narrow use" assumption (IMP-310, UNVERIFIED there) is **confirmed**: requests,
+handlers, open pipeline behaviors, `Send`, assembly scanning.
+
+## Package facts (STATIC, local NuGet cache `~/.nuget/packages/mediatr/`)
+- **14.0.0:** nuspec `<requireLicenseAcceptance>true</requireLicenseAcceptance>`, `<license type="file">LICENSE.md</license>`.
+  `LICENSE.md` states the Reciprocal Public License 1.5, or a commercial license agreement from Lucky Penny Software as the
+  alternative. Dependencies include `Microsoft.IdentityModel.JsonWebTokens` 8.14.0 (license-key handling) and `MediatR.Contracts [2.0.1, 3.0.0)`.
+- **12.2.0:** nuspec `<license type="expression">Apache-2.0</license>`; dependencies `MediatR.Contracts [2.0.1, 3.0.0)` and
+  `Microsoft.Extensions.DependencyInjection.Abstractions` 8.0.0.
+- `Application/README.md:48`, `Infrastructure.EDA/README.md:36` and `README.md:274` say "licensed under the MIT License". That is
+  the framework's own license; nothing tells consumers that the 2.0 Application package pulls a dependency that requires license
+  acceptance (AIX finding in the review). Every consumer of Application or EDA inherits the dependency transitively.
+
+## Options
+- **(a) Keep 14.x and disclose.** README, package description and release notes state the dependency's license terms and the
+  license-acceptance requirement. Cost: S. Leaves every consumer with the obligation to evaluate RPL-1.5 or buy a license.
+- **(b) Pin MediatR 12.x (Apache-2.0).** The APIs above exist in 12.x with the same shapes (`AddMediatR`, `RegisterServicesFromAssemblies`,
+  `AddOpenBehavior`, `IPipelineBehavior`, `RequestHandlerDelegate<T>`, `IRequest`, `IRequestHandler`, `IMediator.Send`): to be
+  confirmed by building against 12.2.0 (UNVERIFIED). Known 14.x-only items are unused here (license-key setup). Security-fix
+  horizon for 12.x: UNVERIFIED. Cost: S, but it pins the framework to an unmaintained line and caps consumers who already use 14.x
+  (NuGet resolves the higher version, so a consumer on 14.x gets 14.x anyway: the pin only helps consumers who never reference it).
+- **(c) Internal dispatcher behind `IUseCase`.** Application defines `IUseCaseHandler<TUseCase,TResponse>`,
+  `IUseCaseBehavior<TUseCase,TResponse>`, `IUseCaseDispatcher.SendAsync`, and registration by assembly scan (or a source generator
+  later). About 200–400 lines of framework code plus tests; removes MediatR from the public surface and from consumers' graphs.
+  Consumers who want MediatR keep it in their own app.
+
+## Decision proposed
+**(c) for 2.0**, because the inventory confirms the narrow use and the 2.0 window is the only one in which `IUseCase : IRequest` can
+change without a 3.0. **Fallback: (a)** if (c) cannot land before the 2.0 freeze (ADR-REL-023 scope): keep 14.x and disclose it in
+README, package description and release notes. (b) is not recommended: it trades a license question for a maintenance one, and does
+not hold for consumers on 14.x.
+
+## Consequences
+- (c): Application public types change (`IUseCase`, `ICommand`, `IQuery`, `IIntegrationEventHandler`, 8 behaviors); Infrastructure.EDA
+  `MediatorConsumerDispatcher` becomes a dispatcher over the new interface; DSR0005 matches the new behavior interface (and keeps
+  the MediatR name for consumers who still use it). ADR-REL-013's `AddApplicationPipeline` and its opt-ins keep their shape.
+- Release notes: migration of handlers (`IRequestHandler` → `IUseCaseHandler`) and of `IMediator.Send` → `IUseCaseDispatcher.SendAsync`.
+- Tests (§R.5): the pipeline-order test (IMP-311) and the FS-REL-02c end-to-end command test run unchanged against the new dispatcher.
+- Owning work: FS-REL-02c-APPLICATION must not freeze the MediatR-shaped surface before this ADR is decided.
+
+## Open questions
+1. Confirm (b)'s API parity by building `src/` against 12.2.0 (one command, no code change), if (b) stays on the table.
+2. (c): source generator now, or reflection scan now and a generator later? Recommended: reflection scan now (no new tooling).
+3. Should `IUseCaseDispatcher` be public, or only the ASP.NET/EDA entry points? Recommended: public (consumers send commands).

@@ -35,9 +35,11 @@ with this file. In this repository:
   (test-only Pkcs 9.0.21 pin).
   Still open, so keep `--no-restore`: the Microsoft.NET.Test.Sdk 17.15.0 NU1603 and the
   Analyzers.Tests NU1701. `src/Directory.Build.props` makes `CA2007`
-  (missing `ConfigureAwait`) and `DSR_RES_001/002` (reserved `dsr.*` ErrorCode namespace,
-  string ErrorCode construction) errors
-  for all `src/` projects.
+  (missing `ConfigureAwait`) an error for all `src/` projects. It also lists `DSR_RES_001/002`
+  (reserved `dsr.*` ErrorCode namespace, string ErrorCode construction) in `WarningsAsErrors`,
+  but no `src/` project references `Dsr.Architecture.Analyzers`, so those rules never run on
+  `src/` and no package ships them to consumers (deep review 2026-12, CAND-210; FS-DR-03).
+  Do not rely on them until that changes.
 - Single test: `dotnet test <tests/Project/Project.csproj> --filter "FullyQualifiedName~<Name>"`.
   Gates filter by trait: `--filter "Category=FitnessFunction"` (EF tests),
   `--filter "Category=Conformance"` (Conformance + EDA tests).
@@ -62,8 +64,10 @@ with this file. In this repository:
   Domain only Result, and Application only Persistence.Abstractions and Domain plus
   the leaf packages Result and Observability. Application -> Infrastructure.EDA.Abstractions
   is a temporary exception (FS-ARCH-C-01, expires 2027-02-28).
-- `Old CLAUDE.md` and `OldREADME.md` are superseded. Authoritative audit
-  docs are `docs/Wiki/01-11`; governed-pipeline agents live in `.claude/agents/`.
+- `Old CLAUDE.md` and `OldREADME.md` are superseded. `docs/Wiki/01-11` are historical audit
+  docs (pre-recovery): useful background, not evidence of current behavior (§R.4). Current
+  evidence lives in `docs/Refactors/Reliability/` and in tests run against the current commit.
+  Governed-pipeline agents live in `.claude/agents/`.
 
 ---
 
@@ -192,6 +196,10 @@ You are NOT here to:
 - Write "getting started" or README usage code.
 
 If a task looks like consumer guidance, decline and redirect.
+
+**Carve-out (maintainer decision D5, 2026-12-02):** Consumer documentation compiled and
+executed in CI (package READMEs, XML docs, consumer skill, templates) is part of the public
+contract and in scope.
 
 ---
 
@@ -465,7 +473,8 @@ Coexisting APIs that do the same thing live max two minor versions (see §R.3).
 
 ## I. Uncertainty Protocol
 
-1. Read the relevant `docs/Wiki/` audit chapter (01-11) before answering.
+1. Read the relevant `docs/Refactors/Reliability/` documents (DefectRegister, ContractMatrix,
+   ADRs) and the code. `docs/Wiki/` chapters 01-11 are historical background, not current evidence.
 2. Search the codebase for an existing pattern. Match it.
 3. If still unclear, ask one specific question stating the trade-off.
 4. Never invent feature flags, abstractions, or packages without confirmation.
