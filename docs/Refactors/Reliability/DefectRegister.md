@@ -4,9 +4,14 @@ Commit for every entry: `267a56b`. Harness root: `../dsr-reliability-harness/` (
 
 Exception: REL-053 … REL-073 (deep review 2026-12, registered by maintainer decision D1 on 2026-12-02, see
 `docs/Reviews/2026-12-DeepReview/DECISIONS.md`) were executed at commit `7ae88d4` against packages packed from that commit,
-in `../dsr-deep-review-scratch/` (abbreviated `S/`; a plain folder outside the repo, not a git repository). Their evidence is
-non-test until FS-REL-01c-QUARANTINE-REVIEW imports the repros with `KnownDefect` traits. Every CRITICAL and HIGH one was
+in `../dsr-deep-review-scratch/` (abbreviated `S/`; a plain folder outside the repo, not a git repository). Every CRITICAL and HIGH one was
 confirmed by an independent adversarial verifier (`docs/Reviews/2026-12-DeepReview/annex/area-reports/XCHK-A.md`, `XCHK-B.md`).
+
+FS-REL-01c-QUARANTINE-REVIEW imported those repros (and the REPRODUCES parts of REL-047 and REL-049) as quarantined tests with `KnownDefect` traits.
+Evidence anchor: the harness snapshot is the local git repository `../dsr-deep-review-harness/` at commit `8149ea4`, a 1:1 snapshot of the scratch
+verify tree plus the feed packed from `7ae88d4`. The ported tests were run against `main` at `352cda4`, where every quarantined test fails and every
+control passes. Workarounds in the tests cite existing entries only (REL-001, REL-036, REL-037, REL-042, REL-051); nothing new was registered.
+Not ported: REL-068 (STATIC, nothing to run) and REL-073 (packaging; see its entry).
 
 **Status:**
 - **REPRODUCES**: an executed repro fails on the current commit.
@@ -90,32 +95,32 @@ requires every `Category=Contract` test listed by `--list-tests` to pass, otherw
 | REL-044 | Caching provider options ignored (Memory/MultiLayer always Redis; L1 unwired) | HIGH | STATIC | non-test | NO |
 | REL-045 | EF circuit breaker inert on default path; provider resilience divergence (UNIFICATION-002) | MEDIUM | STATIC | non-test | UNKNOWN |
 | REL-046 | `default(Outcome<T>)` is a failure with `Errors == null` | HIGH | REPRODUCES (via REL-022/023) | non-test | NO (Result unpublished) |
-| REL-047 | Utilities `ConectAsync(…, HttpClient client, …)` writes per-call headers into the caller's shared client (header leakage, security) | HIGH | REPRODUCES (EXECUTED, `S/`, 2026-12-02) | non-test | LIKELY YES (Utilities 1.0.5, metadata only) |
+| REL-047 | Utilities `ConectAsync(…, HttpClient client, …)` writes per-call headers into the caller's shared client (header leakage, security) | HIGH | REPRODUCES (EXECUTED, `S/`, 2026-12-02) | test | LIKELY YES (Utilities 1.0.5, metadata only) |
 | REL-048 | Utilities `ConectAsync(…, baseAddress, …)` creates and disposes an `HttpClient` per call | MEDIUM | STATIC | non-test | LIKELY YES (Utilities 1.0.5, metadata only) |
-| REL-049 | Exceptions written to `Console` (TryCatch) or swallowed via `Debug.WriteLine` (Utilities `CloneParseId`) | MEDIUM | REPRODUCES (TryCatch part, EXECUTED, `S/`) / STATIC (Utilities) | non-test | TryCatch 1.0.0 LIKELY YES; Utilities UNKNOWN |
+| REL-049 | Exceptions written to `Console` (TryCatch) or swallowed via `Debug.WriteLine` (Utilities `CloneParseId`) | MEDIUM | REPRODUCES (TryCatch part, EXECUTED, `S/`) / STATIC (Utilities) | test | TryCatch 1.0.0 LIKELY YES; Utilities UNKNOWN |
 | REL-050 | EF grouped analytics picks the `Enumerable` Sum/Average/Max/Min overload by parameter count | HIGH | STATIC (+ EXECUTED reflection check, outside the harness) | non-test | UNKNOWN (EF 1.0.5 has a different implementation) |
 | REL-051 | EDA composition: `InboxIdempotencyMiddleware` requires `IInboxStore` even with `UseInboxIdempotency=false` | HIGH | REPRODUCES (EXECUTED) | test | NO (unpublished) |
 | REL-052 | `AddValidationMode` with the flag on cannot compose with `AddDbContext`-based registration (scoped options vs singleton factory); pre-existing in 1.0.5 | HIGH | FIXED by construction in `AddEfPersistence` (FS-REL-02a-PERSISTENCE, PR #35 (abde87c)) | test | LIKELY YES (EF 1.0.5, not executed against the package; that registration path is now obsolete-as-error) |
-| REL-053 | Result: failed `Outcome` deserializes as success | CRITICAL | REPRODUCES (EXECUTED, `S/`) | non-test | NO (Result unpublished) |
-| REL-054 | Application: idempotency keys not scoped by request type | CRITICAL | REPRODUCES (EXECUTED, `S/`) | non-test | UNKNOWN |
-| REL-055 | Provider `Client`: Success with empty DTO for camelCase JSON; bare `Exception` with body | CRITICAL | REPRODUCES (EXECUTED, `S/`) | non-test | NO (nuget.org 1.0.4 binds; repo re-packs 1.0.4 with the regression) |
-| REL-056 | EF multi-context UoW commits a subset and reports success, or always fails | CRITICAL | REPRODUCES (EXECUTED, `S/`) | non-test | UNKNOWN |
-| REL-057 | EF UoW with `IDbContextFactory` registered: outbox row lost | CRITICAL | REPRODUCES (EXECUTED, `S/`) | non-test | UNKNOWN |
-| REL-058 | Every command under `TransactionBehavior` over EF fails | HIGH | REPRODUCES (EXECUTED, `S/`) | non-test | NO |
-| REL-059 | Idempotency stores and replays failures | HIGH | REPRODUCES (EXECUTED, `S/`) | non-test | UNKNOWN |
-| REL-060 | Exception text reaches `ProblemDetails.detail` (security) | HIGH | REPRODUCES (EXECUTED, `S/`) | non-test | UNKNOWN |
-| REL-061 | Failing `PagedOutcome<T>` query throws out of `Send` | HIGH | REPRODUCES (EXECUTED, `S/`) | non-test | UNKNOWN |
-| REL-062 | `ApplicationPipelineOptions.Use*` flags inert | HIGH | REPRODUCES (EXECUTED, `S/`) | non-test | UNKNOWN |
-| REL-063 | In-flight idempotency duplicate → Critical | HIGH | REPRODUCES (EXECUTED, `S/`) | non-test | UNKNOWN |
-| REL-064 | `TransactionBehavior` maps every handler exception to Critical | HIGH | REPRODUCES (EXECUTED, `S/`) | non-test | UNKNOWN |
-| REL-065 | `Specification.And`/`Or` lose shape; `Or` with "all" narrows | HIGH | REPRODUCES (EXECUTED, `S/`) | non-test | YES (1.0.5, EXECUTED) |
-| REL-066 | DSR0007 rejects valid consumer dispatchers | HIGH | REPRODUCES (EXECUTED, `S/`) | non-test | UNKNOWN |
-| REL-067 | TryCatch `Catch(Task)`/`Finally(Task)` run on success / concurrently | HIGH | REPRODUCES (EXECUTED, `S/`) | non-test | LIKELY YES (1.0.0, metadata) |
+| REL-053 | Result: failed `Outcome` deserializes as success | CRITICAL | REPRODUCES (EXECUTED, `S/`) | test | NO (Result unpublished) |
+| REL-054 | Application: idempotency keys not scoped by request type | CRITICAL | REPRODUCES (EXECUTED, `S/`) | test | UNKNOWN |
+| REL-055 | Provider `Client`: Success with empty DTO for camelCase JSON; bare `Exception` with body | CRITICAL | REPRODUCES (EXECUTED, `S/`) | test | NO (nuget.org 1.0.4 binds; repo re-packs 1.0.4 with the regression) |
+| REL-056 | EF multi-context UoW commits a subset and reports success, or always fails | CRITICAL | REPRODUCES (EXECUTED, `S/`) | test | UNKNOWN |
+| REL-057 | EF UoW with `IDbContextFactory` registered: outbox row lost | CRITICAL | REPRODUCES (EXECUTED, `S/`) | test | UNKNOWN |
+| REL-058 | Every command under `TransactionBehavior` over EF fails | HIGH | REPRODUCES (EXECUTED, `S/`) | test | NO |
+| REL-059 | Idempotency stores and replays failures | HIGH | REPRODUCES (EXECUTED, `S/`) | test | UNKNOWN |
+| REL-060 | Exception text reaches `ProblemDetails.detail` (security) | HIGH | REPRODUCES (EXECUTED, `S/`) | test | UNKNOWN |
+| REL-061 | Failing `PagedOutcome<T>` query throws out of `Send` | HIGH | REPRODUCES (EXECUTED, `S/`) | test | UNKNOWN |
+| REL-062 | `ApplicationPipelineOptions.Use*` flags inert | HIGH | REPRODUCES (EXECUTED, `S/`) | test | UNKNOWN |
+| REL-063 | In-flight idempotency duplicate → Critical | HIGH | REPRODUCES (EXECUTED, `S/`) | test | UNKNOWN |
+| REL-064 | `TransactionBehavior` maps every handler exception to Critical | HIGH | REPRODUCES (EXECUTED, `S/`) | test | UNKNOWN |
+| REL-065 | `Specification.And`/`Or` lose shape; `Or` with "all" narrows | HIGH | REPRODUCES (EXECUTED, `S/`) | test | YES (1.0.5, EXECUTED) |
+| REL-066 | DSR0007 rejects valid consumer dispatchers | HIGH | REPRODUCES (EXECUTED, `S/`) | test | UNKNOWN |
+| REL-067 | TryCatch `Catch(Task)`/`Finally(Task)` run on success / concurrently | HIGH | REPRODUCES (EXECUTED, `S/`) | test | LIKELY YES (1.0.0, metadata) |
 | REL-068 | EventSourcing contracts unimplementable against `AggregateRoot<TId>` | HIGH | STATIC | non-test | UNKNOWN |
-| REL-069 | EF compiled-query shape keys collide (include, paging, order, projection, cardinality) | HIGH | REPRODUCES (EXECUTED at key level, `S/`) | non-test | UNKNOWN |
-| REL-070 | Mongo outbox claim without lease: crash strands messages | HIGH | REPRODUCES (EXECUTED, `S/`) | non-test | UNKNOWN |
-| REL-071 | `[Obsolete]` analytics replacements fail on Mongo and Dapper | HIGH | REPRODUCES (EXECUTED, `S/`) | non-test | UNKNOWN |
-| REL-072 | `PublishOptions.ScheduledAtUtc` ignored, `TimeToLive` unenforced | HIGH | REPRODUCES (EXECUTED, `S/`) | non-test | NO (unpublished) |
+| REL-069 | EF compiled-query shape keys collide (include, paging, order, projection, cardinality) | HIGH | REPRODUCES (EXECUTED at key level, `S/`) | test | UNKNOWN |
+| REL-070 | Mongo outbox claim without lease: crash strands messages | HIGH | REPRODUCES (EXECUTED, `S/`) | test | UNKNOWN |
+| REL-071 | `[Obsolete]` analytics replacements fail on Mongo and Dapper | HIGH | REPRODUCES (EXECUTED, `S/`) | test | UNKNOWN |
+| REL-072 | `PublishOptions.ScheduledAtUtc` ignored, `TimeToLive` unenforced | HIGH | REPRODUCES (EXECUTED, `S/`) | test | NO (unpublished) |
 | REL-073 | Application 2.0.0 alone fails restore (NU1605) | HIGH | REPRODUCES (EXECUTED, `S/`) | non-test | UNKNOWN |
 
 Totals: 73 defects (REL-001 to REL-073) plus one FIXED seed (REL-F01). REL-047 … REL-050 were added after Phase A from the
@@ -126,7 +131,7 @@ open external PRs #1, #3 and #4 (findings not yet on `main`; see their entries).
 - FIXED: 3 (REL-010, REL-041, REL-052), plus the seed REL-F01.
 - STATIC only: 12 (REL-068 added; REL-047 and REL-049 left). REL-050 also has an executed reflection check, not a harness repro. REL-041 and REL-042 also have STATIC parts, counted under REPRODUCES.
 - CANNOT RUN: 1 (REL-032).
-- By evidence: 37 test (REL-010, REL-041 and REL-052 have required, non-quarantined tests), 36 non-test (21 of them REL-053 … REL-073, pending FS-REL-01c).
+- By evidence: 58 test (REL-010, REL-041 and REL-052 have required, non-quarantined tests; 21 of them, REL-047, REL-049, REL-053 … REL-067 and REL-069 … REL-072, were imported by FS-REL-01c), 15 non-test (REL-068 and REL-073 among them, not ported; the others are STATIC or packaging entries older than FS-REL-01c).
 
 Final consolidated harness run, `../dsr-reliability-harness/results/final/*.trx` (EXECUTED):
 
@@ -671,7 +676,7 @@ Seed findings verified FIXED (EXECUTED):
 - **Update 2026-12-02 (deep review, decision D1):** two more cases, EXECUTED outside the repo (XCHK-A A2): `new Outcome<T>()`, `new Outcome()` and `new PagedOutcome<T>()` are successes (CAND-118; also the root cause of REL-053); `Map`/`Combine`/`GetValueOrThrow` crash on `default(Outcome<T>)` (CAND-114). ADR-REL-016 (D2, Proposed) removes the public parameterless constructors.
 
 ### REL-047: Shared `HttpClient` overloads leak per-call headers into later calls
-- **Evidence:** non-test. STATIC: code and metadata reading only; the planned repro is not written.
+- **Evidence:** test. `tests/Dsr.Architecture.Conformance.Core.Tests/Utilities/WebUtilitiesHeaderReproTests.cs` (3 quarantined tests). Asserts the Expected line: after two `ConectAsync` calls through one shared `HttpClient`, the second request carries no `Authorization` and the caller's `DefaultRequestHeaders` are unchanged. Original execution (non-repo, now a provenance note): STATIC: code and metadata reading only; the planned repro is not written.
 - **Component:** Utilities (`WebUtilities`). **Severity:** HIGH (security: cross-call credential/header leakage). **Status:** REPRODUCES (EXECUTED outside the repo, 2026-12-02 update below); was STATIC
 - **Source:** finding of open PR #4 (`devin/*`, 2026-04-20), not fixed on `main`.
 - **Code:** `Utilities/WebUtilities.cs:96` and `:132` (`ConectAsync<T>` / `ConectAsync` taking `HttpClient client`) call
@@ -689,7 +694,7 @@ Seed findings verified FIXED (EXECUTED):
   with an `Authorization` header and the second without, and asserts the second request carries no `Authorization`.
 - **Classification:** defect fix (§R.2), behavior only changes from wrong to correct; no signature change.
 - **Covering:** none today. Proposed: **WP-18 FS-REL-18-UTILITIES-HTTP** (WorkPackages.md §2).
-- **Update 2026-12-02 (deep review, decision D1):** EXECUTED at commit `7ae88d4` (`S/verify/R2-infra/core`): a second call on a shared client fails with `FormatException` on `Authorization`. Evidence stays non-test until FS-REL-01c imports the repro.
+- **Update 2026-12-02 (deep review, decision D1):** EXECUTED at commit `7ae88d4` (`S/verify/R2-infra/core`): a second call on a shared client fails with `FormatException` on `Authorization`. Evidence is now test: FS-REL-01c imported the repro.
 
 ### REL-048: Base-address `ConectAsync` overloads create an `HttpClient` per call
 - **Evidence:** non-test. STATIC: code and metadata reading only; the planned repro is not written.
@@ -707,7 +712,7 @@ Seed findings verified FIXED (EXECUTED):
 - **Covering:** proposed WP-18.
 
 ### REL-049: Exceptions written to `Console` or swallowed through `Debug.WriteLine`
-- **Evidence:** non-test. STATIC: code and metadata reading only; no repro is written.
+- **Evidence:** test. `tests/Dsr.Architecture.Conformance.Core.Tests/TryCatch/TryCatchReproTests.cs` (2 quarantined tests, TryCatch part only: `Apply` writes nothing to `Console.Out`). The Utilities part (`CloneParseId`) stays STATIC and is not ported. Original execution (non-repo, now a provenance note): STATIC: code and metadata reading only; no repro is written.
 - **Component:** TryCatch, Utilities. **Severity:** MEDIUM (diagnosability, possible sensitive-data exposure, silent partial results).
   **Status:** STATIC
 - **Source:** finding of open PR #1, not fixed on `main`. ResidualRisks.md §7 listed the TryCatch part as hygiene residue; it is now
@@ -794,7 +799,7 @@ Seed findings verified FIXED (EXECUTED):
 - **Covering:** FS-REL-02a-PERSISTENCE.
 
 ### REL-053: A failed `Outcome` deserializes as success
-- **Evidence:** non-test. Executed outside the repo at commit `7ae88d4`: `S/verify/XCHK-A/Xchk` (`dotnet run -- a1`), originally `S/verify/R2-app/AppRepro`. Import into the quarantine: FS-REL-01c.
+- **Evidence:** test. `tests/Dsr.Architecture.Conformance.Core.Tests/Result/OutcomeSerializationReproTests.cs` (1 quarantined test). Asserts a lossless System.Text.Json round-trip of a failed `Outcome<T>` or a loud failure, and rejects only a silent success. Original execution (non-repo, now a provenance note): Executed outside the repo at commit `7ae88d4`: `S/verify/XCHK-A/Xchk` (`dotnet run -- a1`), originally `S/verify/R2-app/AppRepro`. Import into the quarantine: FS-REL-01c.
 - **Component:** Result. **Severity:** CRITICAL. **Status:** REPRODUCES (EXECUTED; cross-check XCHK-A A1 CONFIRMED)
 - **Source:** deep review 2026-12, CAND-101 (`docs/Reviews/2026-12-DeepReview/02-Defect-Candidates.md`). Registered by maintainer decision D1 (2026-12-02).
 - **Code:** `Result/Outcome.cs:19-47`, `Outcome.NonGeneric.cs`, `PagedOutcome.cs`: a public parameterless constructor (success) plus `[JsonInclude]` get-only properties. `OutcomeJsonSerializerContext.cs` (source-generated).
@@ -804,7 +809,7 @@ Seed findings verified FIXED (EXECUTED):
 - **Covering:** none today. Proposed: FS-REL-15-FAILURE-VISIBILITY (WP-15), with ADR-REL-016 (D2). Related: REL-046.
 
 ### REL-054: Idempotency keys are not scoped by request type
-- **Evidence:** non-test. Executed outside the repo at commit `7ae88d4`: `S/verify/XCHK-A/Xchk` (`dotnet run -- a4`), originally `S/verify/R2-app/AppRepro`. Import: FS-REL-01c.
+- **Evidence:** test. `tests/Dsr.Architecture.Persistence.Conformance.Tests/Application/IdempotencyReproTests.cs` (2 quarantined tests). Through `AddDsrApplication` and `OutcomeIdempotencyStore`: commands of different types sharing a key each run their own handler, and a type mismatch is a conflict, not Critical. Original execution (non-repo, now a provenance note): Executed outside the repo at commit `7ae88d4`: `S/verify/XCHK-A/Xchk` (`dotnet run -- a4`), originally `S/verify/R2-app/AppRepro`. Import: FS-REL-01c.
 - **Component:** Application (`IdempotencyBehavior`). **Severity:** CRITICAL (raised from HIGH by the cross-check). **Status:** REPRODUCES (EXECUTED; XCHK-A A4 CONFIRMED)
 - **Source:** CAND-107. Registered by D1.
 - **Code:** `Application/Behaviors/IdempotencyBehavior.cs`: the caller's key is used as is.
@@ -814,7 +819,7 @@ Seed findings verified FIXED (EXECUTED):
 - **Covering:** proposed FS-REL-11-INBOX (WP-11) or FEAT-702.
 
 ### REL-055: Provider `Client` returns Success with an empty object for camelCase JSON
-- **Evidence:** non-test. Executed outside the repo at commit `7ae88d4`: `S/verify/XCHK-B/core` (real `HttpListener`) and `S/verify/XCHK-B/b1-nugetorg` (nuget.org comparison), originally `S/verify/R3-arch/provider-client`. Import: FS-REL-01c.
+- **Evidence:** test. `tests/Dsr.Architecture.Conformance.Core.Tests/Provider/ProviderClientReproTests.cs` (2 quarantined tests). Asserts `Client.Get<T>` populates the DTO from camelCase JSON, and a non-2xx response is an `Outcome` failure that neither throws nor carries the body. Original execution (non-repo, now a provenance note): Executed outside the repo at commit `7ae88d4`: `S/verify/XCHK-B/core` (real `HttpListener`) and `S/verify/XCHK-B/b1-nugetorg` (nuget.org comparison), originally `S/verify/R3-arch/provider-client`. Import: FS-REL-01c.
 - **Component:** Infrastructure.Provider, Utilities. **Severity:** CRITICAL. **Status:** REPRODUCES (EXECUTED; XCHK-B B1 CONFIRMED)
 - **Source:** CAND-201 (CAND-206 and R3 DEBT-305 merged into it). Registered by D1.
 - **Code:** `Utilities/Utilities.cs:899-900` (`ToEntitySimple` uses default STJ options); `Utilities/WebUtilities.cs:250-253,271-272`; `Infrastructure.Provider/Client.cs:34-112`.
@@ -824,7 +829,7 @@ Seed findings verified FIXED (EXECUTED):
 - **Covering:** none today. Proposed: WP-18 (FS-REL-18-UTILITIES-HTTP). Packing note: D1 rejected a separate freeze; §R.7 applies.
 
 ### REL-056: Multi-context unit of work commits a subset and reports success, or always fails
-- **Evidence:** non-test. Executed outside the repo at commit `7ae88d4` (PostgreSQL 16): `S/verify/XCHK-A/Xchk` (`dotnet run -- a10`, cases b and c), originally `S/verify/R4-range/s1s3`. Import: FS-REL-01c.
+- **Evidence:** test. `tests/Dsr.Architecture.Persistence.Conformance.Tests/EntityFramework/EfPostgresUnitOfWorkReproTests.cs` (2 quarantined tests, cases b and c, PostgreSQL 16). Asserts all-or-nothing or fail-fast at composition; rejects a partial commit reported as success and an always-failing path. Original execution (non-repo, now a provenance note): Executed outside the repo at commit `7ae88d4` (PostgreSQL 16): `S/verify/XCHK-A/Xchk` (`dotnet run -- a10`, cases b and c), originally `S/verify/R4-range/s1s3`. Import: FS-REL-01c.
 - **Component:** Persistence.EntityFramework. **Severity:** CRITICAL. **Status:** REPRODUCES (EXECUTED; XCHK-A A10(b,c) CONFIRMED)
 - **Source:** CAND-301 (= GAP-401). Registered by D1.
 - **Code:** `MultiContextUnitOfWork.cs:34,55-66` (context list snapshotted at transaction start); `EfPersistenceBuilder.cs:157-159` (a context is enlisted only when its repository is resolved); `DependencyInjection.cs:203-206` (singleton `DbContextOptions`).
@@ -834,7 +839,7 @@ Seed findings verified FIXED (EXECUTED):
 - **Covering:** ADR-REL-022 (D7: multi-context transactions rejected at composition; Proposed). Supersedes the atomicity routing of REL-041 to ADR-REL-007.
 
 ### REL-057: Outbox row silently lost when an `IDbContextFactory` is registered
-- **Evidence:** non-test. Executed outside the repo at commit `7ae88d4`: `S/verify/XCHK-A/Xchk` (`dotnet run -- a11`), originally `S/verify/R4-range/s1s3`. Import: FS-REL-01c.
+- **Evidence:** test. `tests/Dsr.Architecture.Conformance.Eda.Tests/Outbox/EfOutboxFactoryReproTests.cs` (1 quarantined test, PostgreSQL 16). With an `IDbContextFactory` registered via `AddValidationMode`, the aggregate row and the outbox row both commit. Original execution (non-repo, now a provenance note): Executed outside the repo at commit `7ae88d4`: `S/verify/XCHK-A/Xchk` (`dotnet run -- a11`), originally `S/verify/R4-range/s1s3`. Import: FS-REL-01c.
 - **Component:** Persistence.EntityFramework, Infrastructure.EDA.Outbox.EntityFramework. **Severity:** CRITICAL. **Status:** REPRODUCES (EXECUTED; XCHK-A A11 CONFIRMED)
 - **Source:** CAND-303 (= GAP-403). Registered by D1.
 - **Code:** `EntityFramework/UnitOfWork.cs:29-37` saves a factory-created context whenever `IDbContextFactory<TContext>` is registered; `EDA.Outbox.EntityFramework/OutboxModelExtensions.cs:45-48` and `EfOutboxStore.cs:80` enqueue on the scoped context. `AddValidationMode` registers such a factory (`DependencyInjection.cs:166-170`).
@@ -845,7 +850,7 @@ Seed findings verified FIXED (EXECUTED):
 - **Covering:** none today. Proposed: FS-REL-09-OUTBOX prerequisite, or FS-REL-02c/02d if earlier.
 
 ### REL-058: Every command under `TransactionBehavior` over EF fails
-- **Evidence:** non-test. Executed outside the repo at commit `7ae88d4`: `S/verify/XCHK-A/Xchk` (`dotnet run -- a10`, case a), `S/verify/R4-range/s1s3`, and all three R7 agent experiments (`docs/Reviews/2026-12-DeepReview/annex/experiments/`). Import: FS-REL-01c.
+- **Evidence:** test. `tests/Dsr.Architecture.Persistence.Conformance.Tests/EntityFramework/EfPostgresUnitOfWorkReproTests.cs` (1 quarantined test, PostgreSQL 16). A command commits under `TransactionBehavior` without a repository resolved before `Send`. Original execution (non-repo, now a provenance note): Executed outside the repo at commit `7ae88d4`: `S/verify/XCHK-A/Xchk` (`dotnet run -- a10`, case a), `S/verify/R4-range/s1s3`, and all three R7 agent experiments (`docs/Reviews/2026-12-DeepReview/annex/experiments/`). Import: FS-REL-01c.
 - **Component:** Persistence.EntityFramework, Application. **Severity:** HIGH. **Status:** REPRODUCES (EXECUTED)
 - **Source:** CAND-302 (= GAP-402). Registered by D1.
 - **Code:** `MultiContextUnitOfWork.cs:36-37`, `EfPersistenceBuilder.cs:157-159`, `Application/Behaviors/TransactionBehavior.cs:40,77-93`. MediatR resolves the handler (and so the repository) after the transaction opens.
@@ -856,7 +861,7 @@ Seed findings verified FIXED (EXECUTED):
 - **Covering:** FS-REL-02c-APPLICATION (acceptance criterion added 2026-12-02).
 
 ### REL-059: Idempotency stores and replays failures
-- **Evidence:** non-test. `S/verify/XCHK-A/Xchk` (`dotnet run -- a3`), commit `7ae88d4`. Import: FS-REL-01c.
+- **Evidence:** test. `tests/Dsr.Architecture.Persistence.Conformance.Tests/Application/IdempotencyReproTests.cs` (1 quarantined test). A transient `Unavailable` failure is not stored and replayed; the retry runs the handler. Original execution (non-repo, now a provenance note): `S/verify/XCHK-A/Xchk` (`dotnet run -- a3`), commit `7ae88d4`. Import: FS-REL-01c.
 - **Component:** Application. **Severity:** HIGH. **Status:** REPRODUCES (EXECUTED; XCHK-A A3 CONFIRMED)
 - **Source:** CAND-102. Registered by D1.
 - **Code:** `Application/Behaviors/IdempotencyBehavior.cs:71-73`.
@@ -865,7 +870,7 @@ Seed findings verified FIXED (EXECUTED):
 - **Covering:** proposed FS-REL-11-INBOX (WP-11).
 
 ### REL-060: Exception text reaches `ProblemDetails.detail`
-- **Evidence:** non-test. `S/verify/XCHK-A/Xchk` (`dotnet run -- a6`), commit `7ae88d4`. Import: FS-REL-01c.
+- **Evidence:** test. `tests/Dsr.Architecture.Persistence.Conformance.Tests/Application/ProblemDetailsLeakReproTests.cs` (1 quarantined test). A handler exception message (a constant password literal) does not reach `ProblemDetails.Detail` through the real pipeline, `OutcomeProblemDetailsMapper` and `ToHttpResult`. Original execution (non-repo, now a provenance note): `S/verify/XCHK-A/Xchk` (`dotnet run -- a6`), commit `7ae88d4`. Import: FS-REL-01c.
 - **Component:** Application (`DefaultErrorPolicy`), Api (`OutcomeProblemDetailsMapper`). **Severity:** HIGH (security). **Status:** REPRODUCES (EXECUTED; XCHK-A A6 CONFIRMED)
 - **Source:** CAND-103. Registered by D1.
 - **Observed:** `exception.Message` reaches `ProblemDetails.detail`; a database password in an exception message was returned over HTTP 500. The same text goes to span status descriptions.
@@ -873,14 +878,14 @@ Seed findings verified FIXED (EXECUTED):
 - **Covering:** proposed FS-REL-05-ERROR-TRANSLATION (WP-05).
 
 ### REL-061: A failing `PagedOutcome<T>` query throws out of `Send`
-- **Evidence:** non-test. `S/verify/XCHK-A/Xchk` (`dotnet run -- a7`), commit `7ae88d4`. Import: FS-REL-01c.
+- **Evidence:** test. `tests/Dsr.Architecture.Persistence.Conformance.Tests/Application/PipelineBehaviorReproTests.cs` (1 quarantined test). A failing `PagedOutcome<T>` query returns a Validation failure from `Send` and does not throw. Original execution (non-repo, now a provenance note): `S/verify/XCHK-A/Xchk` (`dotnet run -- a7`), commit `7ae88d4`. Import: FS-REL-01c.
 - **Component:** Application, Result. **Severity:** HIGH. **Status:** REPRODUCES (EXECUTED; XCHK-A A7 CONFIRMED)
 - **Source:** CAND-104. Registered by D1.
 - **Observed:** a `PagedOutcome<T>` query that fails (for example validation) throws `InvalidOperationException`. `OutcomeResponseFactory` needs `Failure(IReadOnlyList<Error>, string)`, which `PagedOutcome<T>` lacks.
 - **Covering:** proposed FS-REL-15-FAILURE-VISIBILITY (WP-15).
 
 ### REL-062: `ApplicationPipelineOptions.Use*` flags are inert
-- **Evidence:** non-test. `S/verify/XCHK-A/Xchk` (`dotnet run -- a8`, `a8b`), commit `7ae88d4`; also R7 experiments E1 and E2. Import: FS-REL-01c.
+- **Evidence:** test. `tests/Dsr.Architecture.Persistence.Conformance.Tests/Application/PipelineBehaviorReproTests.cs` (4 quarantined tests). With the `Use*` flags false, the corresponding behaviors do not run and their dependencies are not required (a8, a8b); only flags that exist on main are asserted. Original execution (non-repo, now a provenance note): `S/verify/XCHK-A/Xchk` (`dotnet run -- a8`, `a8b`), commit `7ae88d4`; also R7 experiments E1 and E2. Import: FS-REL-01c.
 - **Component:** Application. **Severity:** HIGH. **Status:** REPRODUCES (EXECUTED; XCHK-A A8 CONFIRMED)
 - **Source:** CAND-105. Registered by D1.
 - **Code:** `ApplicationPipelineOptions` (all `Use*` flags) and `LoggingRedactionOptions.PayloadLogging` are bound and never read.
@@ -888,14 +893,14 @@ Seed findings verified FIXED (EXECUTED):
 - **Covering:** FS-REL-02c-APPLICATION (acceptance criterion added 2026-12-02). Same pattern as REL-051.
 
 ### REL-063: An in-flight idempotency duplicate becomes a Critical failure
-- **Evidence:** non-test. `S/verify/XCHK-A/Xchk` (`dotnet run -- a5`), commit `7ae88d4`. Import: FS-REL-01c.
+- **Evidence:** test. `tests/Dsr.Architecture.Conformance.Eda.Tests/Idempotency/InFlightIdempotencyReproTests.cs` (1 quarantined test). While a command is in flight, a duplicate with the same key through the Application pipeline gets a concurrency conflict, not Critical "Value cannot be null". Original execution (non-repo, now a provenance note): `S/verify/XCHK-A/Xchk` (`dotnet run -- a5`), commit `7ae88d4`. Import: FS-REL-01c.
 - **Component:** Infrastructure.EDA (`OutcomeIdempotencyStore`), Application. **Severity:** HIGH. **Status:** REPRODUCES (EXECUTED; XCHK-A A5 CONFIRMED)
 - **Source:** CAND-106. Registered by D1.
 - **Observed:** for an in-flight key, `OutcomeIdempotencyStore` returns a non-owner reservation with `Existing=null`, although its interface says it must throw `ConcurrencyConflictException`. The behavior dereferences `Existing!`, and the duplicate gets Critical "Value cannot be null".
 - **Covering:** proposed FS-REL-11-INBOX (WP-11).
 
 ### REL-064: `TransactionBehavior` maps every handler exception to Critical
-- **Evidence:** non-test. `S/verify/XCHK-A/Xchk` (`dotnet run -- a9`), commit `7ae88d4`; also R7 experiments E1 and E3. Import: FS-REL-01c.
+- **Evidence:** test. `tests/Dsr.Architecture.Persistence.Conformance.Tests/Application/PipelineBehaviorReproTests.cs` (2 quarantined tests). A handler `TimeoutException` maps through `IErrorPolicy` equally for a command and a query. Original execution (non-repo, now a provenance note): `S/verify/XCHK-A/Xchk` (`dotnet run -- a9`), commit `7ae88d4`; also R7 experiments E1 and E3. Import: FS-REL-01c.
 - **Component:** Application. **Severity:** HIGH. **Status:** REPRODUCES (EXECUTED; XCHK-A A9 CONFIRMED)
 - **Source:** CAND-108. Registered by D1.
 - **Code:** `Application/Behaviors/TransactionBehavior.cs:77-93`, inside `ExceptionHandlingBehavior`.
@@ -903,7 +908,7 @@ Seed findings verified FIXED (EXECUTED):
 - **Covering:** proposed FS-REL-05-ERROR-TRANSLATION (WP-05). Widens REL-037 bullet 3.
 
 ### REL-065: `Specification.And`/`Or` lose shape; `Or` with an unrestricted spec narrows
-- **Evidence:** non-test. `S/verify/XCHK-B/core`, commit `7ae88d4`, and `S/verify/R2-infra/published-spec` (nuget.org 1.0.5). Import: FS-REL-01c.
+- **Evidence:** test. `tests/Dsr.Architecture.Conformance.Core.Tests/Specifications/SpecificationCompositionReproTests.cs` (4 quarantined tests). `And`/`Or` keep the left operand's Includes, OrderBy, Paging and Cardinality, and `all.Or(x)` and `x.Or(all)` are satisfied by an entity that `all` satisfies. Original execution (non-repo, now a provenance note): `S/verify/XCHK-B/core`, commit `7ae88d4`, and `S/verify/R2-infra/published-spec` (nuget.org 1.0.5). Import: FS-REL-01c.
 - **Component:** Domain.Specifications. **Severity:** HIGH. **Status:** REPRODUCES (EXECUTED; XCHK-B B2 CONFIRMED, wider)
 - **Source:** CAND-202. Registered by D1.
 - **Code:** `Domain.Specifications/Specification.cs:248-323`.
@@ -912,7 +917,7 @@ Seed findings verified FIXED (EXECUTED):
 - **Covering:** none today. Proposed: FS-DR-07 (Domain-level WP).
 
 ### REL-066: DSR0007 rejects valid consumer dispatchers
-- **Evidence:** non-test. `S/verify/XCHK-B/b3` and `S/verify/R4-range/dsr0007`, commit `7ae88d4`. Import: FS-REL-01c (analyzer test with metadata references).
+- **Evidence:** test. `tests/Dsr.Architecture.Analyzers.Tests/DSR0007MetadataReferenceReproTests.cs` (1 quarantined test). A consumer dispatcher that only calls `IOutboxWriter`, compiled against metadata references of the built assemblies with no stubs, gets zero DSR0007 diagnostics. Against the built assemblies the repro observes 7 DSR0007 diagnostics (2 on the `IDomainEventDispatcher` reference, 5 on `IOutboxWriter`), not the 6 of the Observed line; the defect and its cause are the same. The repro fully qualifies `IDomainEventDispatcher` because two types share the name; that duplicate is pair 1 of ADR-REL-014 (D2, Proposed), so no new backlog item. Original execution (non-repo, now a provenance note): `S/verify/XCHK-B/b3` and `S/verify/R4-range/dsr0007`, commit `7ae88d4`. Import: FS-REL-01c (analyzer test with metadata references).
 - **Component:** Analyzers. **Severity:** HIGH. **Status:** REPRODUCES (EXECUTED; XCHK-B B3 CONFIRMED)
 - **Source:** CAND-203. Registered by D1.
 - **Code:** `Analyzers/DSR0007_DomainEventDispatcherBoundaryAnalyzer.cs:30-41,133-159`: the allow-list names the assembly `Dsr.Architecture.Application.Abstractions`, which does not exist. Repo tests compile stubs into the same assembly (`AnalyzerTestHarness.cs:46-48`), which masks it.
@@ -920,23 +925,23 @@ Seed findings verified FIXED (EXECUTED):
 - **Covering:** proposed FS-DR-03.
 
 ### REL-067: TryCatch `Catch(Task)` runs on success and `Finally(Task)` runs concurrently with `Try`
-- **Evidence:** non-test. `S/verify/XCHK-B/core` and `S/verify/R2-infra/core`, commit `7ae88d4`. Import: FS-REL-01c.
+- **Evidence:** test. `tests/Dsr.Architecture.Conformance.Core.Tests/TryCatch/TryCatchReproTests.cs` (2 quarantined tests). `Catch(Task)` does not run when Try succeeds, and `Finally(Task)` does not start before Try completes (gated with a `TaskCompletionSource`, no timing). Original execution (non-repo, now a provenance note): `S/verify/XCHK-B/core` and `S/verify/R2-infra/core`, commit `7ae88d4`. Import: FS-REL-01c.
 - **Component:** TryCatch. **Severity:** HIGH (consumers; no framework code uses it). **Status:** REPRODUCES (EXECUTED; XCHK-B B4 CONFIRMED, narrowed)
 - **Source:** CAND-204. Registered by D1.
 - **Code:** `TryCatch/TryCatchExtensions.cs:94-161`. The `Func<Exception,Task>` Catch overload is correct.
 - **Published impact:** LIKELY YES (TryCatch 1.0.0; metadata only).
 - **Classification:** contract change (new `Func<Task>` overloads, `[Obsolete]` on the Task overloads): needs an ADR.
-- **Covering:** proposed WP-18. REL-049 covers only the Console write.
+- **Covering:** proposed WP-18. REL-049 covers only the Console write. Acceptance (FS-REL-01c Gate 4 advisory, maintainer 2026-12-02): the repros pass `Catch`/`Finally` a hot `Task`, so they fail under any implementation of the `Task` overloads; the fixing spec ports them to the new `Func<Task>` overloads instead of only removing the `KnownDefect` trait.
 
 ### REL-068: EventSourcing contracts cannot be implemented against the framework's aggregate
-- **Evidence:** non-test. STATIC only: no implementation exists to run. Two review areas (R2-infra, R4) reached it independently.
+- **Evidence:** non-test. STATIC only: no implementation exists to run, so FS-REL-01c did not port it (criterion h). Two review areas (R2-infra, R4) reached it independently.
 - **Component:** EventSourcing, Domain. **Severity:** HIGH. **Status:** STATIC (D1 asked for REPRODUCES; there is no executed repro, so the register keeps STATIC, §R.4)
 - **Source:** CAND-207. Registered by D1.
 - **Code:** `EventSourcing/IEventStore.cs:22-43` (Guid keys) vs `IEventSourcedRepository.cs:11-40` (generic over TId); `Domain/Aggregates/AggregateRoot.cs:22,43-49` (protected Version setter, no rehydration hook).
 - **Covering:** ADR-REL-017 (D2; Proposed). Tier stays Contracts-only (ADR-REL-010, D9).
 
 ### REL-069: Compiled-query shape keys collide across include, paging, ordering, projection and cardinality
-- **Evidence:** non-test. `S/verify/XCHK-B/core`, commit `7ae88d4` (key level). Import: FS-REL-01c.
+- **Evidence:** test. `tests/Dsr.Architecture.Persistence.Conformance.Tests/EntityFramework/ShapeKeyReproTests.cs` (8 quarantined theory cases: IncludeTarget, PagingValues, OrderByMember, OrderByVersusNone, OrderByDirection, ProjectionResultType, ProjectionObjectCast, Cardinality). Key level only. Maintainer decision 2026-12-02: projection member does not collide on main; it is covered by the Contract control `GenerateKey_ProjectionsOfSameTypeToDifferentMembers_ProduceDistinctKeys` in the same file, not by the repro. Original execution (non-repo, now a provenance note): `S/verify/XCHK-B/core`, commit `7ae88d4` (key level). Import: FS-REL-01c.
 - **Component:** Persistence.EntityFramework. **Severity:** HIGH (masked today by REL-002/003). **Status:** REPRODUCES (EXECUTED at key level; XCHK-B B7 CONFIRMED, wider)
 - **Source:** CAND-209. Registered by D1.
 - **Code:** `EntityFramework/CompiledQueries/Extensions/SpecificationFingerprintShapeKeyGenerator.cs:42-95`.
@@ -944,7 +949,7 @@ Seed findings verified FIXED (EXECUTED):
 - **Covering:** FS-REL-03-EF-QUERY (with REL-005).
 
 ### REL-070: Mongo outbox claims without a lease; a crash strands messages
-- **Evidence:** non-test. `S/verify/XCHK-B/mongo` (mongo:7.0), commit `7ae88d4`. Import: FS-REL-01c.
+- **Evidence:** test. `tests/Dsr.Architecture.Persistence.Conformance.Tests/Mongo/MongoOutboxLeaseReproTests.cs` (1 quarantined test, MongoDB replica set). Messages left `InProgress` by an abandoned claim become claimable by a second dispatcher (the inverse of the Observed line; the register has no explicit Expected line). Original execution (non-repo, now a provenance note): `S/verify/XCHK-B/mongo` (mongo:7.0), commit `7ae88d4`. Import: FS-REL-01c.
 - **Component:** Persistence.Mongo (outbox). **Severity:** HIGH. **Status:** REPRODUCES (EXECUTED; XCHK-B B10 CONFIRMED)
 - **Source:** CAND-304 (= DEBT-314). Registered by D1.
 - **Code:** `Persistence.Mongo/Outbox/MongoOutboxRepository.cs:53-80`: `Pending → InProgress` with no lease and no reclaim.
@@ -952,23 +957,23 @@ Seed findings verified FIXED (EXECUTED):
 - **Covering:** proposed FS-REL-09-OUTBOX (WP-09). Extends REL-035. ContractMatrix §4 updated (BROKEN).
 
 ### REL-071: The `[Obsolete]` analytics replacements fail on Mongo and Dapper
-- **Evidence:** non-test. `S/verify/XCHK-B/dapper` (SQLite) and `S/verify/XCHK-B/mongo`, commit `7ae88d4`. Import: FS-REL-01c.
+- **Evidence:** test. `tests/Dsr.Architecture.Persistence.Conformance.Tests/Mongo/MongoAnalyticsReproTests.cs` (2 quarantined tests) and `tests/Dsr.Architecture.Persistence.Conformance.Tests/Dapper/DapperAnalyticsReproTests.cs` (2 quarantined tests). `CountSpecification` and `SumSpecification` return the correct aggregate, not a Validation error asking for `IAnalyticsSpecification`. Original execution (non-repo, now a provenance note): `S/verify/XCHK-B/dapper` (SQLite) and `S/verify/XCHK-B/mongo`, commit `7ae88d4`. Import: FS-REL-01c.
 - **Component:** Persistence.Mongo, Persistence.Dapper. **Severity:** HIGH. **Status:** REPRODUCES (EXECUTED; XCHK-B B11 CONFIRMED)
 - **Source:** CAND-305 (= DEBT-303, AIX-607). Registered by D1.
 - **Code:** `Mongo/Repositories/MongoReadRepository.cs:201-207`, `Dapper/DapperReadRepository.cs:172-178` reject anything that is not `IAnalyticsSpecification`; EF accepts `IAggregationSpecification`.
 - **Observed:** `CountSpecification`/`SumSpecification` fail at runtime with a Validation error asking for the obsolete interface.
-- **Covering:** ADR-REL-018 (D2, typed-aggregation parity; Proposed). Cardinal Rules 4 and 5.
+- **Covering:** ADR-REL-018 (D2, typed-aggregation parity; Proposed). Cardinal Rules 4 and 5. Fixing-spec criterion (FS-REL-01c Gate 4 advisory, maintainer 2026-12-02): the Dapper part is reproduced on SQLite in-memory (FS-REL-01c criterion d); the fix is verified on SQL Server (Testcontainers) as well as SQLite.
 
 ### REL-072: `PublishOptions.ScheduledAtUtc` is ignored and `TimeToLive` is not enforced
-- **Evidence:** non-test. `S/verify/XCHK-B/b12`, commit `7ae88d4`. Import: FS-REL-01c.
+- **Evidence:** test. `tests/Dsr.Architecture.Conformance.Eda.Tests/Bus/PublishOptionsReproTests.cs` (2 quarantined tests, InMemory transport and a recording outbox). A message with `ScheduledAtUtc` one hour ahead is not published immediately, and an expired `TimeToLive` message is not delivered. Original execution (non-repo, now a provenance note): `S/verify/XCHK-B/b12`, commit `7ae88d4`. Import: FS-REL-01c.
 - **Component:** Infrastructure.EDA.Abstractions, Infrastructure.EDA. **Severity:** HIGH. **Status:** REPRODUCES (EXECUTED; XCHK-B B12 CONFIRMED)
 - **Source:** CAND-306 (= GAP-406). Registered by D1.
 - **Code:** `EDA.Abstractions/Bus/PublishOptions.cs:9-16`, `EDA/Bus/EnvelopeFactory.cs:44-68`.
 - **Observed:** a "deliver in 1 h" message is published immediately with Success; `TimeToLive` only becomes a header that nothing enforces.
-- **Covering:** ADR-REL-015 (D2: removed from 2.0; Proposed).
+- **Covering:** ADR-REL-015 (D2: removed from 2.0; Proposed). Fixing-spec criterion (FS-REL-01c Gate 4 advisory, maintainer 2026-12-02): the imported schedule assertion also accepts "success with nothing handed to the outbox", so a fix that silently drops scheduled messages would pass it; the fixing spec's test must fail if a scheduled message is dropped.
 
 ### REL-073: A consumer referencing only Application 2.0.0 fails restore (NU1605)
-- **Evidence:** non-test. Packaging defect: `S/verify/XCHK-B/b14` and 4 other independent runs, commit `7ae88d4`. Like REL-043, it cannot run as a repo unit test; FS-REL-01c decides whether a pack-and-restore CI check covers it.
+- **Evidence:** non-test. Packaging defect: `S/verify/XCHK-B/b14` and 4 other independent runs, commit `7ae88d4`. Like REL-043, it cannot run as a repo unit test; FS-REL-01c did not port it (criterion h). Recommendation, nothing built: cover it with a release-preflight check (`.github/scripts/release/`, FS-RELEASE-SAFETY) or a future pack-and-restore check.
 - **Component:** release (Application, Infrastructure.EDA). **Severity:** HIGH. **Status:** REPRODUCES (EXECUTED)
 - **Source:** CAND-307 (= GAP-407, DEBT-109). Registered by D1.
 - **Observed:** NU1605 (M.E.DependencyInjection.Abstractions 10.0.15 vs 10.0.3). Infrastructure.EDA 1.0.5 has the same trap. Cause: floating `10.0.*` versions resolved at pack time.

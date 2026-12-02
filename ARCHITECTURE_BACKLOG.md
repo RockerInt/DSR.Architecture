@@ -281,6 +281,35 @@ target version, and status.
   (exported) types, so the rule's own remedy (`internal`) would have silently dropped `DisableParallelization`.
 - **Next step:** consider an explicit `[CollectionDefinition]` exemption, like the existing `IAsyncLifetime` one
   (line 71), and decide whether the rule should detect helper types by role rather than by folder.
+- **Update (FS-REL-01c-QUARANTINE-REVIEW, 2026-12-02):** the `[CollectionDefinition]` exemption now exists (a public type
+  whose preceding non-blank line starts with `[CollectionDefinition`), added for
+  `tests/Dsr.Architecture.Conformance.Core.Tests/Infrastructure/ConsoleCaptureCollection.cs`. The by-role question stays open.
+- **Status:** Open
+
+### TESTING-GOVERNANCE-004: FF-T07 flags `using static` directives as static mutable fields
+- **Priority:** Medium
+- **Category:** Test governance (K.2.6)
+- **Finding:** FF-T07 ("No static mutable fields in test classes",
+  `tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests/FitnessFunctions/TestingGovernancePhase4Tests.cs`)
+  matches any line containing `static` without `readonly`/`const`, so a `using static <Type>;` directive is reported as a
+  violation. Found in FS-REL-01c-QUARANTINE-REVIEW (2026-12-02): four `using static ...ApplicationPipelineHarness;`
+  directives were flagged. That PR replaced them with qualified calls and did not change FF-T07 (maintainer decision).
+- **Next step:** fix the pattern so `using static` directives are not matched, and add a self-test with a `using static`
+  line that must not be flagged (plus one real static mutable field that must still be flagged).
+- **Status:** Open
+
+### TESTING-GOVERNANCE-005: Every fitness function runs in a required CI job
+- **Priority:** High
+- **Category:** Test governance / CI
+- **Finding:** the EF test project (`tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests`) is outside
+  `src/Dsr.Architecture.sln`, so the fitness functions it holds (FF-T01 and FF-T07 among them) run only when someone runs
+  them by hand, or at Gate 5 of the governed pipeline. In FS-REL-01c-QUARANTINE-REVIEW (2026-12-02), five public
+  test-infrastructure types and four FF-T07 hits reached the end of implementation unnoticed by CI. Related root cause:
+  `docs/Refactors/Reliability/RootCauses.md` H4 ("Tests do not run in CI / gates": EF.Tests outside the `.sln`).
+- **Next step:** inventory which of the 32 fitness functions CI actually runs today (job, step, filter), and make all of them
+  run in a required job. Keep the 11 required check names unchanged, or update the ruleset in the same PR.
+- **Related process note (maintainer, 2026-12-02; no `.claude/` change yet):** in the governed pipeline, step testers should
+  run the fitness functions whenever a step adds or changes test files, not only at Gate 5.
 - **Status:** Open
 
 ### TESTING-HARNESS-001: Dsr.Qgs Program writes straight to Console
@@ -369,6 +398,24 @@ target version, and status.
 - **Next step:** have the verdict suppress the missing-test finding for projects whose controls gate failed (e.g. a marker file
   written by the loop), with a matching case in `test-assert-known-defects.sh`.
 - **Status:** Open
+
+### TESTING-CI-004: Testcontainers start-up failures in the Persistence Conformance suite
+- **Priority:** Low (conditional)
+- **Category:** CI (test environment)
+- **Finding:** during FS-REL-01c-QUARANTINE-REVIEW step 2 (2026-12-02, local run, no image pre-pull), 1 of 4 runs of the
+  Persistence.Conformance required suite had 5 failures in a Testcontainers wait strategy while a container started; the other
+  3 runs were 149/149. The failing test names were not captured. Not fixed in that run (maintainer decision).
+  Second occurrence, same day (step 2 re-run, local): 1 of 3 runs had 5 failures, all
+  `MongoReproTests.Mongo_Criteria_ReturnCorrectRows` cases, each with `Docker.DotNet.DockerApiException` (Conflict:
+  "container … is not running"); the other 2 runs were 150/150. Both occurrences were the first run after a rebuild. The
+  captured case is the Mongo container, not PostgreSQL or SQL Server.
+- **Maintainer instruction:** if the failures appear in CI, pre-pull the PostgreSQL and SQL Server images in the Integration
+  job, as FS-NATS-CI-PULL did for NATS.
+- **Already in place (verified 2026-12-02):** the 'Pre-pull Testcontainers images' step of 'Integration Tests (Testcontainers)'
+  (`.github/scripts/container-images.py --pull`, since FS-REL-01a-CI-FIX) already pulls `postgres:16.4-alpine`, both
+  `mcr.microsoft.com/mssql/server` references and `mongo:7.0.14` before any test runs. If the failures still appear in CI, the cause is container
+  readiness, not the pull: capture the failing test names and the wait-strategy timeout first, then decide.
+- **Status:** Open (watch CI)
 
 ### BUILD-DEPS-001: Pin the floating `Microsoft.Extensions.DependencyInjection.Abstractions` 10.0.* references
 - **Priority:** Low

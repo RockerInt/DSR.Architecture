@@ -86,6 +86,8 @@
   - A three-provider conformance suite (Testcontainers: PostgreSQL/SQL Server for EF and Dapper, a Mongo replica set) runs every typed
     aggregation, including empty sets, nullable selectors and decimal precision, through the real container.
   - The CAND-305 repros (imported by FS-REL-01c with `KnownDefect`) fail first.
+  - Fixing-spec criterion (FS-REL-01c Gate 4 advisory, maintainer 2026-12-02): the REL-071 Dapper repro runs on SQLite in-memory; the fix is verified on SQL Server
+    (Testcontainers) as well as SQLite.
   - A dependency test asserts Domain.Specifications has no EF Core reference, transitive included.
 - **Release notes:** Domain.Specifications 2.0 migration (a custom `IAggregationSpecification` implementer must move logic out of
   `ExecuteAsync`), the EF dependency drop (consumers that relied on it transitively must add it), and the `IAnalyticsSpecification`

@@ -57,6 +57,8 @@ jobs:
             Dsr.Architecture.Conformance.Eda.Tests
             Dsr.Architecture.Infrastructure.EDA.Providers.Kafka.Tests
             Dsr.Architecture.Infrastructure.Caching.Tests
+            Dsr.Architecture.Conformance.Core.Tests
+            Dsr.Architecture.Analyzers.Tests
           )
           broken=0
           for project in "${projects[@]}"; do

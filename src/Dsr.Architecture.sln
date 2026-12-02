@@ -83,6 +83,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Dsr.Architecture.Persistenc
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Dsr.Architecture.Conformance.Eda.Tests", "..\tests\Dsr.Architecture.Conformance.Eda.Tests\Dsr.Architecture.Conformance.Eda.Tests.csproj", "{5F6E7150-874D-42CD-AEA7-4A3C54DC72FB}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Dsr.Architecture.Conformance.Core.Tests", "..\tests\Dsr.Architecture.Conformance.Core.Tests\Dsr.Architecture.Conformance.Core.Tests.csproj", "{7B3C9A21-4D5E-4F60-8A71-2C9E1D0B5A34}"
+EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Dsr.Architecture.Infrastructure.EDA.Providers.Kafka.Tests", "..\tests\Dsr.Architecture.Infrastructure.EDA.Providers.Kafka.Tests\Dsr.Architecture.Infrastructure.EDA.Providers.Kafka.Tests.csproj", "{CA05633E-4A41-4BFA-A5F3-C68F5ACB26EE}"
 EndProject
 Global
@@ -491,6 +493,18 @@ Global
 		{5F6E7150-874D-42CD-AEA7-4A3C54DC72FB}.Release|x64.Build.0 = Release|Any CPU
 		{5F6E7150-874D-42CD-AEA7-4A3C54DC72FB}.Release|x86.ActiveCfg = Release|Any CPU
 		{5F6E7150-874D-42CD-AEA7-4A3C54DC72FB}.Release|x86.Build.0 = Release|Any CPU
+		{7B3C9A21-4D5E-4F60-8A71-2C9E1D0B5A34}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7B3C9A21-4D5E-4F60-8A71-2C9E1D0B5A34}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7B3C9A21-4D5E-4F60-8A71-2C9E1D0B5A34}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{7B3C9A21-4D5E-4F60-8A71-2C9E1D0B5A34}.Debug|x64.Build.0 = Debug|Any CPU
+		{7B3C9A21-4D5E-4F60-8A71-2C9E1D0B5A34}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{7B3C9A21-4D5E-4F60-8A71-2C9E1D0B5A34}.Debug|x86.Build.0 = Debug|Any CPU
+		{7B3C9A21-4D5E-4F60-8A71-2C9E1D0B5A34}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7B3C9A21-4D5E-4F60-8A71-2C9E1D0B5A34}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7B3C9A21-4D5E-4F60-8A71-2C9E1D0B5A34}.Release|x64.ActiveCfg = Release|Any CPU
+		{7B3C9A21-4D5E-4F60-8A71-2C9E1D0B5A34}.Release|x64.Build.0 = Release|Any CPU
+		{7B3C9A21-4D5E-4F60-8A71-2C9E1D0B5A34}.Release|x86.ActiveCfg = Release|Any CPU
+		{7B3C9A21-4D5E-4F60-8A71-2C9E1D0B5A34}.Release|x86.Build.0 = Release|Any CPU
 		{CA05633E-4A41-4BFA-A5F3-C68F5ACB26EE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{CA05633E-4A41-4BFA-A5F3-C68F5ACB26EE}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{CA05633E-4A41-4BFA-A5F3-C68F5ACB26EE}.Debug|x64.ActiveCfg = Debug|Any CPU
@@ -530,6 +544,7 @@ Global
 		{1EFD6B90-00EB-436B-8E81-0BBAB42508D6} = {A2750BD2-96B0-F05E-B751-4A086E365D17}
 		{EB9368C6-5FCE-4403-89FF-9BFA7DCD58DF} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{5F6E7150-874D-42CD-AEA7-4A3C54DC72FB} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{7B3C9A21-4D5E-4F60-8A71-2C9E1D0B5A34} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{CA05633E-4A41-4BFA-A5F3-C68F5ACB26EE} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution

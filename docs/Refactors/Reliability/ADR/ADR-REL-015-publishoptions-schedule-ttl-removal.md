@@ -53,6 +53,8 @@
   - Before the change, a `KnownDefect` repro for CAND-306 shows `ScheduledAtUtc` ignored. It is imported by FS-REL-01c and
     replaced in the fixing PR by a reflection test asserting both members are absent.
   - A transport test asserts that an `ExpiresAt` header received from outside is carried through and not acted on.
+  - Fixing-spec criterion (FS-REL-01c Gate 4 advisory, maintainer 2026-12-02): any test of scheduling behavior must fail if a scheduled message is dropped. The imported
+    REL-072 schedule assertion also accepts "success with nothing handed to the outbox", which a silent drop would satisfy.
 - **Owner:** FS-REL-02d-EDA (the EDA surface is already open there) or FS-DR-05. Coordinate with the D6 rename so the record
   changes once.
 - **Docs:** EDA README and release notes. ContractMatrix gets a row "Delayed delivery / TTL: Not supported (2.0)".

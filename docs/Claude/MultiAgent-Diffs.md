@@ -580,3 +580,17 @@ Run `feat-49461e3c8321` (Micro Plan v3 after one remediation loop, REL-052). Ste
 - `DEPRECATIONS.md`: one entry for the five EF methods (removal 3.0, phase plan), messages generated from source; re-dispatch fixed the `AddMultiContextUnitOfWork` method cell.
 - `docs/Releases/2.0/RELEASE-NOTES.md`: Persistence API delta per package, the five migration messages, REL-052 singleton options, `AddCompiledQueriesPersistence()` requirement, known issues; re-dispatch fixed the method cell, rewrote the compiled-queries note and added the REL-010 `AddValidationMode` note and the EF-PROBE known issue. The path is gitignored (`[Rr]eleases/`) and is force-added.
 <!-- /run:exec-9efca27c-251f-4038-9a84-dd99c90c4685 -->
+
+<!-- run:exec-1f9c62f0-fceb-46f1-9b74-88df38ccefb0 -->
+## Run FS-REL-01c-QUARANTINE-REVIEW — Implementer Summaries
+
+Run `feat-a8d79aa6ca9b` (Micro Plan v2 steps 1–6, then remediation Micro Plans v3 and v4, each a single step). Each block condenses the implementer's own `## Implementer Summary`. Steps 2–5 of v2 had no implementer rows (test files only); v3 and v4 were test-only (tester) apart from the orchestrator-written `ARCHITECTURE_BACKLOG.md` row in v4. No `src/*.cs` file changed.
+
+### v2 step 1 — solution membership and required CI step (re-verified unchanged after the v2 reset)
+- `src/Dsr.Architecture.sln` (modify): adds `tests/Dsr.Architecture.Conformance.Core.Tests` next to `Conformance.Eda.Tests` (12 configuration lines, same tests solution folder), per FeatureSpec criterion f (existing Conformance convention).
+- `.github/workflows/ci.yml` (modify): new step "Run Core Conformance Tests" in the existing `Unit Tests` job (after Analyzers): `dotnet test` on the Core project with `--no-restore --filter "KnownDefect!~REL-"` and a TRX logger, then `assert-tests-ran.sh test-results/core-conformance.trx`. No job or check name changed; `check-test-filters.py` passes.
+
+### v2 step 6 — known-defects wiring and register reconciliation
+- `.github/workflows/known-defects.yml` (modify): `Dsr.Architecture.Conformance.Core.Tests` and `Dsr.Architecture.Analyzers.Tests` added to the `projects=( … )` list; nothing else.
+- `docs/Refactors/Reliability/DefectRegister.md` (modify): Evidence non-test → test for REL-047, 049 (TryCatch part), 053–067, 069–072, each entry naming its test path, quarantined test count and asserted behavior; REL-069 records the 8 aspects and the ProjectionMember Contract control (maintainer decision); REL-066 records 7 observed DSR0007 diagnostics vs 6; REL-068 and REL-073 not ported (REL-073: release-preflight or pack-and-restore recommendation, nothing built); header records the harness `../dsr-deep-review-harness/` at 8149ea4, tests run against main 352cda4, workaround IDs REL-001/036/037/042/051. Evidence totals 58 test / 15 non-test.
+<!-- /run:exec-1f9c62f0-fceb-46f1-9b74-88df38ccefb0 -->

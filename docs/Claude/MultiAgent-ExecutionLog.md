@@ -663,3 +663,61 @@ None.
 34. Gate 5: PASS — READY — PASS: no regressions vs baseline
 35. [done] stage_changed — advance
 <!-- /run:exec-9efca27c-251f-4038-9a84-dd99c90c4685 -->
+
+---
+
+<!-- run:exec-1f9c62f0-fceb-46f1-9b74-88df38ccefb0 -->
+## Run feat-a8d79aa6ca9b — Quarantine import, part c: executed repros for the deep review 2026-12 defects (REL-053 … REL-073, REL-047, REL-049)
+
+- feature: Quarantine import, part c: executed repros for the deep review 2026-12 defects (REL-053 … REL-073, REL-047, REL-049) (feat-a8d79aa6ca9b)
+- executionId: exec-1f9c62f0-fceb-46f1-9b74-88df38ccefb0
+- final stage: done
+
+### Events
+
+1. [macro] context_initialized
+2. [macro_refinement] stage_changed — macro plan v1 recorded
+3. [macro_refinement] macro_plan_recorded
+4. [macro_refinement] gate1_delegated — max 3 reviewer iterations
+5. Gate 1: PASS — delegated: macro-approver APPROVE (L1, iteration 0 of 3)
+6. [micro] stage_changed — Gate 1 passed
+7. [micro] micro_plan_recorded
+8. Gate 2: PASS — contracts §3 structure; 31 rows x 8 columns; sorted; steps 1-6 contiguous, each file and test_file exactly once; no Expected Interim Failures; modules within Macro §2; .sln row resolved from criterion f
+9. Gate 3: PASS — all rows NONE, each with justification bullet; no src/*.cs changes
+10. [implementation] stage_changed — advance
+11. [implementation] step_completed
+12. [implementation] testcontainers-startup-flake — Step 2 (local, before re-plan): 1 of 4 runs of the Persistence.Conformance required suite had 5 failures in a Testcontainers wait-strategy (container readiness) during start-up; the other 3 runs were 149/149. Failing test names not captured. Not fixed in this run (maintainer); backlog TESTING-CI-004.
+13. [implementation] step2-halt-rel069-member — Step 2 halted under the maintainer stop condition: REL-069 theory case ProjectionMember passed on main (keys differ). Register REL-069 claims projection result type, not member; Micro Plan v1 row said 'result type or member'. Maintainer: re-plan step 2, move ProjectionMember to a contract control, reset to micro.
+14. [micro] stage_changed — advance
+15. [micro] micro_plan_recorded
+16. Gate 2: PASS — v2 (remediation of step-2 REL-069 halt): contracts §3 structure; 31 rows x 8 columns; sorted; steps 1-6 contiguous, each file and test_file once; only the ShapeKeyReproTests.cs row changed vs v1, per maintainer instruction
+17. Gate 3: PASS — all rows NONE with justification bullets; no src/*.cs changes
+18. [implementation] stage_changed — advance
+19. [implementation] step_completed
+20. [implementation] testcontainers-startup-flake — Step 2 re-run (v2, local): 1 of 3 required-suite runs of Persistence.Conformance had 5 failures, all MongoReproTests.Mongo_Criteria_ReturnCorrectRows (captured, Flag==true, !Flag, Qty>15, Discount!=null): Docker.DotNet.DockerApiException Conflict 'container ... is not running'; runs 2-3 were 150/150. First run after a rebuild both times. Backlog TESTING-CI-004 updated.
+21. [implementation] step_completed
+22. [implementation] step_completed
+23. [implementation] step_completed
+24. [implementation] step_completed
+25. [implementation] step_completed
+26. [governance] stage_changed — advance
+27. Gate 4: HALT — Auditor CONDITIONAL_APPROVE with 1 OPEN Required Action: make 5 public test-infrastructure types in Conformance.Core.Tests internal (CoreCustomer, CoreOrder, RecordedRequest, StubHttpMessageHandler, WidgetDto) and justify ConsoleCaptureCollection public. Report: scratchpad/audit-1.md
+28. [governance] remediation-gate4 — Maintainer: remediation loop for Gate 4 CONDITIONAL_APPROVE; Micro Plan v3 has a single step (visibility fix); the six completed steps are not re-executed; tester re-runs the full required suite and all imported repros; xUnit/CS0051-forced public types go to the allowlist with justification (as FF-T01).
+29. [micro] stage_changed — advance
+30. [micro] micro_plan_recorded
+31. Gate 2: PASS — v3 remediation (Gate 4 Required Action): 5 rows x 8 columns, sorted, single step (no Execution Steps), every Required Action item mapped; FF-T01 [CollectionDefinition] exemption per maintainer allowlist instruction; modules within Macro §2
+32. Gate 3: PASS — all rows NONE with justification bullets; no src/*.cs
+33. [implementation] stage_changed — advance
+34. [implementation] stage3-halt-ff-t07 — v3 step halted TESTS: FAILED: FF-T07 flags 4 'using static ...ApplicationPipelineHarness;' directives in step-2/4 files (false positive; passes 32/32 on main). Maintainer: Option 1, Micro Plan v4 single step test-only, FF-T07 untouched; backlog TESTING-GOVERNANCE items for the FF-T07 pattern and for running every fitness function in a required CI job.
+35. [implementation] process-note-fitness-functions — Maintainer process note (2026-12-02, no .claude/ change now): step testers should run the fitness functions (EF.Tests Category=FitnessFunction, outside the solution) whenever a step adds or changes test files, not only at Gate 5.
+36. [micro] stage_changed — advance
+37. [micro] micro_plan_recorded
+38. Gate 2: PASS — v4 remediation (Stage 3 FF-T07 halt): 10 rows x 8 columns, sorted, single step; v3 rows carried as already applied; 4 using-static rows per maintainer Option 1; backlog row; modules within Macro §2
+39. Gate 3: PASS — all rows NONE with justification bullets; no src/*.cs
+40. [implementation] stage_changed — advance
+41. [implementation] step_completed
+42. [governance] stage_changed — advance
+43. Gate 4: PASS — APPROVE
+44. Gate 5: PASS — READY — PASS: no regressions vs baseline
+45. [done] stage_changed — advance
+<!-- /run:exec-1f9c62f0-fceb-46f1-9b74-88df38ccefb0 -->

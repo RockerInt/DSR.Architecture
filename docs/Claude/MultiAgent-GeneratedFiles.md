@@ -273,3 +273,35 @@ Run `feat-49461e3c8321`, Micro Plan v3 rows with change_type `new`:
 
 Also new on disk, under a `modify` row: `docs/Releases/2.0/RELEASE-NOTES.md` (the file did not exist yet; gitignored path, force-added).
 <!-- /run:exec-9efca27c-251f-4038-9a84-dd99c90c4685 -->
+
+<!-- run:exec-1f9c62f0-fceb-46f1-9b74-88df38ccefb0 -->
+## Run FS-REL-01c-QUARANTINE-REVIEW — Generated Files
+
+Run `feat-a8d79aa6ca9b`, Micro Plan v2 rows with change_type `new` (v3 and v4 created no file):
+
+- `tests/Dsr.Architecture.Conformance.Core.Tests/Dsr.Architecture.Conformance.Core.Tests.csproj`
+- `tests/Dsr.Architecture.Conformance.Core.Tests/Infrastructure/ConsoleCaptureCollection.cs`
+- `tests/Dsr.Architecture.Conformance.Core.Tests/Infrastructure/CoreOrder.cs`
+- `tests/Dsr.Architecture.Conformance.Core.Tests/Infrastructure/StubHttpMessageHandler.cs`
+- `tests/Dsr.Architecture.Conformance.Core.Tests/Provider/ProviderClientReproTests.cs`
+- `tests/Dsr.Architecture.Conformance.Core.Tests/Result/OutcomeSerializationReproTests.cs`
+- `tests/Dsr.Architecture.Conformance.Core.Tests/Specifications/SpecificationCompositionReproTests.cs`
+- `tests/Dsr.Architecture.Conformance.Core.Tests/TryCatch/TryCatchReproTests.cs`
+- `tests/Dsr.Architecture.Conformance.Core.Tests/Utilities/WebUtilitiesHeaderReproTests.cs`
+- `tests/Dsr.Architecture.Persistence.Conformance.Tests/Infrastructure/ApplicationPipelineHarness.cs`
+- `tests/Dsr.Architecture.Persistence.Conformance.Tests/Application/IdempotencyReproTests.cs`
+- `tests/Dsr.Architecture.Persistence.Conformance.Tests/Application/PipelineBehaviorReproTests.cs`
+- `tests/Dsr.Architecture.Persistence.Conformance.Tests/Application/ProblemDetailsLeakReproTests.cs`
+- `tests/Dsr.Architecture.Persistence.Conformance.Tests/EntityFramework/ShapeKeyReproTests.cs`
+- `tests/Dsr.Architecture.Persistence.Conformance.Tests/EntityFramework/EfPostgresUnitOfWorkReproTests.cs`
+- `tests/Dsr.Architecture.Persistence.Conformance.Tests/Mongo/MongoOutboxLeaseReproTests.cs`
+- `tests/Dsr.Architecture.Persistence.Conformance.Tests/Mongo/MongoAnalyticsReproTests.cs`
+- `tests/Dsr.Architecture.Persistence.Conformance.Tests/Dapper/DapperAnalyticsReproTests.cs`
+- `tests/Dsr.Architecture.Conformance.Eda.Tests/Infrastructure/ApplicationPipelineSeams.cs`
+- `tests/Dsr.Architecture.Conformance.Eda.Tests/Infrastructure/RecordingOutbox.cs`
+- `tests/Dsr.Architecture.Conformance.Eda.Tests/Idempotency/InFlightIdempotencyReproTests.cs`
+- `tests/Dsr.Architecture.Conformance.Eda.Tests/Bus/PublishOptionsReproTests.cs`
+- `tests/Dsr.Architecture.Conformance.Eda.Tests/Outbox/EfOutboxFactoryReproTests.cs`
+- `tests/Dsr.Architecture.Analyzers.Tests/Infrastructure/MetadataReferenceAnalyzerRunner.cs`
+- `tests/Dsr.Architecture.Analyzers.Tests/DSR0007MetadataReferenceReproTests.cs`
+<!-- /run:exec-1f9c62f0-fceb-46f1-9b74-88df38ccefb0 -->

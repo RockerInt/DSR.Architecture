@@ -125,6 +125,17 @@ jobs:
             --results-directory test-results/
           .github/scripts/assert-tests-ran.sh test-results/analyzers.trx
 
+      - name: Run Core Conformance Tests
+        run: |
+          dotnet test \
+            tests/Dsr.Architecture.Conformance.Core.Tests/Dsr.Architecture.Conformance.Core.Tests.csproj \
+            --no-restore \
+            --filter "KnownDefect!~REL-" \
+            --logger "console;verbosity=normal" \
+            --logger "trx;LogFileName=core-conformance.trx" \
+            --results-directory test-results/
+          .github/scripts/assert-tests-ran.sh test-results/core-conformance.trx
+
       - name: Run Greenfield sample Tests
         run: |
           dotnet test \
