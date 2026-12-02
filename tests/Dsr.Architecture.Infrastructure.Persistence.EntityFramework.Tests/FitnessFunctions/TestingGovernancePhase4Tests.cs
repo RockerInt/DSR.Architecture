@@ -48,6 +48,9 @@ public class TestingGovernancePhase4Tests
     //   xUnit analyzer xUnit1000 requires test classes to be `public`. Therefore
     //   fixture types in Infrastructure/ are structurally required to be `public`.
     //
+    // Exemption: a type whose immediately preceding non-blank line starts with
+    //   `[CollectionDefinition` (xUnit1027: collection definitions must be public).
+    //
     // Fix: change `public` → `internal` for non-fixture types.
     // ──────────────────────────────────────────────────────────────────────────
 
@@ -89,6 +92,16 @@ public class TestingGovernancePhase4Tests
                         // Exempt xUnit fixture types (IAsyncLifetime implementors)
                         if (asyncLifetimeImpl.IsMatch(line)) continue;
 
+                        // Exempt xUnit collection definitions (xUnit1027 requires public):
+                        // the attribute must be the immediately preceding non-blank line.
+                        var previous = i - 1;
+                        while (previous >= 0 && string.IsNullOrWhiteSpace(lines[previous])) previous--;
+                        if (previous >= 0 &&
+                            lines[previous].Trim().StartsWith("[CollectionDefinition", StringComparison.Ordinal))
+                        {
+                            continue;
+                        }
+
                         violations.Add(
                             $"{GetRelPath(testsRoot, file)}:{i + 1}  →  {line.Trim()}");
                     }
@@ -106,7 +119,8 @@ public class TestingGovernancePhase4Tests
                 "they do not need to be public. Public visibility creates accidental contracts\n" +
                 "and enables cross-project imports that violate K structural rule §K.7.\n" +
                 "Exception: types implementing IAsyncLifetime (xUnit fixtures) may be public\n" +
-                "when consumed via IClassFixture<T> on public test classes (CS0051 / xUnit1000).");
+                "when consumed via IClassFixture<T> on public test classes (CS0051 / xUnit1000).\n" +
+                "Exception: a type directly below a [CollectionDefinition] attribute may be public (xUnit1027).");
     }
 
     // ──────────────────────────────────────────────────────────────────────────

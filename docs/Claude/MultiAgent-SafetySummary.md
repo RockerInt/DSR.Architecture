@@ -539,3 +539,26 @@ Run `feat-49461e3c8321`. Recovery work (CLAUDE.md §R) implementing accepted ADR
 - FS-REL-02a-EF-PROBE must land before 2.0 (release-notes known issue).
 - "PR pending" placeholders in the reliability docs await the PR reference.
 <!-- /run:exec-9efca27c-251f-4038-9a84-dd99c90c4685 -->
+
+<!-- run:exec-1f9c62f0-fceb-46f1-9b74-88df38ccefb0 -->
+## Run FS-REL-01c-QUARANTINE-REVIEW — Safety Summary
+
+Run `feat-a8d79aa6ca9b`. Recovery work (CLAUDE.md §R), L1: tests, CI wiring and register docs only; public_surface_delta none; implements no ADR. Imports executed `KnownDefect` repros for REL-047, REL-049 (TryCatch part) and REL-053 … REL-072 except REL-068 (21 entries) from the deep-review harness snapshot (`../dsr-deep-review-harness/`, 8149ea4). Every repro fails on main 352cda4 for its defect; every touched suite has a passing Contract control. No defect is fixed.
+
+### Gates
+- Gate 1: delegated (`DELEGATE GATE 1`). macro-approver APPROVE on Macro Plan v1 (`887f579a…`), L1, iteration 0 of 3.
+- Micro Plans v1 -> v4 (Gates 2–3 PASS each).
+  - v1 -> v2: Stage 3 step 2 halted under the maintainer stop condition (REL-069 case ProjectionMember passed on main; the register names projection result type, not member). Maintainer: ProjectionMember becomes a Contract control; REL-069 keeps 8 failing cases.
+  - v2 -> v3: Gate 4 CONDITIONAL_APPROVE (five public test-infrastructure types in Conformance.Core.Tests). Maintainer: single-step fix; xUnit-required public types allowlisted (FF-T01 `[CollectionDefinition]` exemption).
+  - v3 -> v4: Stage 3 `TESTS: FAILED` (FF-T07 false positive on four `using static` directives; passes on main). Maintainer: qualified calls, FF-T07 untouched; backlog TESTING-GOVERNANCE-004/005.
+- Gate 4 PASS (re-audit): auditor APPROVE; the Required Action is DONE. Tier Mapping: T0 none (§C.1–§C.5 PASS; K.2 invariants met; §R.5 met; FitnessFunction 32/32). T1: public-infrastructure finding resolved; narrow FF-T01 `[CollectionDefinition]` exemption; test-only Npgsql EF 10.0.0 edge (parity concern moved to FS-DR-04 acceptance); out-of-plan docs (TESTING-CI-004, ADR-REL-015/018, WorkPackages.md, 08-Roadmap.md) accepted on the maintainer's written request. T2: K.3.1 placement of `ShapeOrder`/`ShapeCustomer`; TESTING-GOVERNANCE-004/005. Conflict logged: tests/CLAUDE.md K.6 (Dapper on SQL Server) vs FeatureSpec criterion d (REL-071 Dapper part on SQLite) — §D priority 1 wins; SQL Server verification is now a fixing-spec criterion (ADR-REL-018).
+- Gate 5 PASS (gate-5-run-44): READY — PASS: no regressions vs baseline (strict). Counts HIGH 42 / MEDIUM 143 / LOW 95 / NONE 143, failures 0; newNone 0, downgrades 0, newGenuineFailures 0, newEnvironmentalFailures 0. Tests (filter `KnownDefect!~REL-`): solution all green incl. Conformance.Core 6/6, Persistence.Conformance 151/151, Conformance.Eda 2/2, Analyzers 6/6, NATS 395/395, Caching 110/110, Mongo 78/78; EF.Tests 108/108 (FitnessFunction 32/32); Dsr.Qgs.Tests 99/99.
+- Known-defects job, simulated locally after step 6: `Known-defects verdict: OK`, controls gate OK for all 6 projects.
+
+### Environment events
+- Local Testcontainers start-up failures twice (5 failures each, first run after a rebuild; the second time all `MongoReproTests.Mongo_Criteria_ReturnCorrectRows` cases with a Docker API Conflict). Did not reproduce on re-run. Not fixed in this run (maintainer); backlog TESTING-CI-004.
+
+### Open after this run
+- All 21 imported defects stay open (REPRODUCES); fixing specs per the register's Covering lines.
+- Process note (maintainer, no `.claude/` change yet): step testers should run the fitness functions whenever a step adds or changes test files (TESTING-GOVERNANCE-005).
+<!-- /run:exec-1f9c62f0-fceb-46f1-9b74-88df38ccefb0 -->

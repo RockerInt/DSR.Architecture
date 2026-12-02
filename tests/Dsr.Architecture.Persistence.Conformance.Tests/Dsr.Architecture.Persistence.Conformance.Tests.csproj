@@ -15,9 +15,11 @@
       CLAUDE.md §K.7: test projects must not reference other test projects).
       Reliability recovery (FS-REL-01a) adds Testcontainers-backed conformance
       and quarantined repro tests (KnownDefect=REL-NNN) for the EF, Mongo and
-      Dapper providers and composition. Npgsql stays at the Dapper provider's
-      9.0.0: Npgsql.EntityFrameworkCore.PostgreSQL is deliberately not
-      referenced here (it lives in the EDA conformance projects).
+      Dapper providers and composition.
+      FS-REL-01c: test-only references to Infrastructure.EDA (OutcomeIdempotencyStore),
+      Api (OutcomeProblemDetailsMapper) and, for the EF PostgreSQL repros,
+      Npgsql.EntityFrameworkCore.PostgreSQL 10.0.0. Npgsql then unifies to 10.x in
+      this test process instead of the Dapper provider's 9.0.0 pin.
     -->
   </PropertyGroup>
 
@@ -35,6 +37,7 @@
     <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.3" />
     <PackageReference Include="Microsoft.Extensions.Configuration" Version="10.0.3" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.3" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.0" />
     <!-- FS-REL-02a: real IHost for the composition tests (host start validates options) and verbatim README snippet
          compilation (Roslyn, same version as Analyzers.Tests). Test-only. -->
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.3" />
@@ -49,6 +52,8 @@
     <ProjectReference Include="..\..\src\Dsr.Architecture.Application\Dsr.Architecture.Application.csproj" />
     <ProjectReference Include="..\..\src\Dsr.Architecture.Infrastructure.Caching\Dsr.Architecture.Infrastructure.Caching.csproj" />
     <ProjectReference Include="..\..\src\Dsr.Architecture.Infrastructure.EDA.Abstractions\Dsr.Architecture.Infrastructure.EDA.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Dsr.Architecture.Infrastructure.EDA\Dsr.Architecture.Infrastructure.EDA.csproj" />
+    <ProjectReference Include="..\..\src\Dsr.Architecture.Api\Dsr.Architecture.Api.csproj" />
   </ItemGroup>
 
 </Project>

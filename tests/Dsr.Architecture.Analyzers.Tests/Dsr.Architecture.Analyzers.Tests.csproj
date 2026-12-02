@@ -22,6 +22,10 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Dsr.Architecture.Analyzers\Dsr.Architecture.Analyzers.csproj" />
+    <!-- Test-only edge (REL-066): the built Application assembly (with Domain and EDA.Abstractions)
+         is the metadata reference the DSR0007 repro compiles against. The Analyzers project itself
+         gains no reference. -->
+    <ProjectReference Include="..\..\src\Dsr.Architecture.Application\Dsr.Architecture.Application.csproj" />
   </ItemGroup>
 
 </Project>
