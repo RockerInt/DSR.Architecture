@@ -322,6 +322,41 @@ target version, and status.
   run the fitness functions whenever a step adds or changes test files, not only at Gate 5.
 - **Status:** Done (PR #40)
 
+### TESTING-GOVERNANCE-006: The fitness-function floor check skips when the base branch cannot be resolved
+- **Priority:** High (land before FS-REL-RELEASE-GATE merges; maintainer, 2026-12-02)
+- **Category:** Test governance / CI
+- **Finding:** Gate 4 audit of FS-TESTING-GOVERNANCE-005 (PR #40, failure-mode-validator PROPOSE).
+  `.github/scripts/check-fitness-floor.py` `read_base` returns None on any `git show` failure, so a base ref that cannot
+  be resolved is treated like a base without the floor file: the non-decreasing check prints a skip and exits 0 (fail open).
+  On pull requests the preceding `git fetch` limits the exposure, but the script itself does not distinguish the two cases.
+- **Next step:** fail closed. Verify the base ref first (e.g. `git rev-parse --verify <ref>^{commit}`) and exit non-zero
+  when it does not resolve. Skipping stays allowed only when the ref resolves and the floor file is absent there (bootstrap).
+  Add self-test cases for both: unresolvable ref fails, resolvable ref without the floor file skips.
+- **Status:** Open
+
+### TESTING-GOVERNANCE-007: Fitness functions run twice in the 'Unit Tests' job
+- **Priority:** Low (CI time only)
+- **Category:** CI efficiency
+- **Finding:** Gate 4 audit of FS-TESTING-GOVERNANCE-005 (PR #40, system-simplifier PROPOSE). The EF and Application
+  fitness functions run in the full-project steps of 'Unit Tests' and again in the "Fitness function count guard (floor)"
+  step, and a third time in the non-required 'Architectural Fitness Functions' job. Accepted in that run's Macro Plan
+  (Option A) for simplicity; the cost is CI time, not correctness.
+- **Next step:** optionally count from the TRX files of the existing full-run steps instead of re-running. Trade-off: the
+  guard then depends on those steps' filters staying a superset of `Category=FitnessFunction&KnownDefect!~REL-`.
+- **Status:** Open
+
+### TESTING-GOVERNANCE-008: FF-T07's `using static` exclusion is anchored at the start of the line only
+- **Priority:** Low
+- **Category:** Test governance (K.2.6)
+- **Finding:** Gate 4 audit of FS-TESTING-GOVERNANCE-005 (PR #40, advisory). `IsStaticMutableFieldLine` in
+  `tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests/FitnessFunctions/TestingGovernancePhase4Tests.cs`
+  excludes a trimmed line matching `^(global\s+)?using\s+static\s+[^;]+;`. A contrived line that puts a static mutable field
+  after a `using static` directive on the same line (`using static X; static int _y;`) would be excluded. No such line
+  exists in the repository.
+- **Next step:** exclude only lines that consist entirely of the directive (anchor the pattern at the end as well), and add
+  a self-test case for the combined line.
+- **Status:** Open
+
 ### TESTING-HARNESS-001: Dsr.Qgs Program writes straight to Console
 - **Priority:** Low
 - **Category:** Test harness
