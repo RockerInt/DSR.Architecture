@@ -1,15 +1,15 @@
 # QGS Dashboard
 
-_Generated: 2026-12-01 15:08:06Z_
+_Generated: 2026-12-02 13:12:57Z_
 
 ## Tier distribution
 
 | Tier | Count | % |
 |------|------:|--:|
-| HIGH   | 42 | 10.2% |
-| MEDIUM | 115 | 28.0% |
-| LOW    | 107 | 26.0% |
-| NONE   | 147 | 35.8% |
+| HIGH   | 42 | 10.1% |
+| MEDIUM | 131 | 31.5% |
+| LOW    | 100 | 24.0% |
+| NONE   | 143 | 34.4% |
 | Failures | 7 | — |
 
 ## Per-project rollup
@@ -19,28 +19,29 @@ _Generated: 2026-12-01 15:08:06Z_
 | Dsr.Architecture.Analyzers | 0 | 2 | 0 | 4 |
 | Dsr.Architecture.Api | 2 | 1 | 2 | 0 |
 | Dsr.Architecture.Application | 0 | 14 | 8 | 16 |
-| Dsr.Architecture.Domain | 0 | 5 | 1 | 7 |
+| Dsr.Architecture.Domain | 0 | 6 | 1 | 6 |
 | Dsr.Architecture.Domain.Specifications | 0 | 1 | 1 | 16 |
 | Dsr.Architecture.EventSourcing | 0 | 0 | 0 | 4 |
 | Dsr.Architecture.Infrastructure.Caching | 12 | 17 | 9 | 2 |
 | Dsr.Architecture.Infrastructure.EDA | 0 | 6 | 11 | 12 |
-| Dsr.Architecture.Infrastructure.EDA.Abstractions | 0 | 18 | 10 | 9 |
+| Dsr.Architecture.Infrastructure.EDA.Abstractions | 0 | 19 | 9 | 9 |
 | Dsr.Architecture.Infrastructure.EDA.InMemory | 0 | 2 | 3 | 0 |
 | Dsr.Architecture.Infrastructure.EDA.Outbox.EntityFramework | 0 | 1 | 2 | 3 |
 | Dsr.Architecture.Infrastructure.EDA.Providers.Kafka | 0 | 3 | 4 | 9 |
 | Dsr.Architecture.Infrastructure.EDA.Providers.NATS | 25 | 7 | 0 | 0 |
-| Dsr.Architecture.Infrastructure.Persistence.Dapper | 0 | 3 | 19 | 3 |
-| Dsr.Architecture.Infrastructure.Persistence.EntityFramework | 0 | 5 | 33 | 35 |
-| Dsr.Architecture.Infrastructure.Persistence.Mongo | 1 | 18 | 1 | 22 |
+| Dsr.Architecture.Infrastructure.Persistence.Dapper | 0 | 11 | 12 | 3 |
+| Dsr.Architecture.Infrastructure.Persistence.EntityFramework | 0 | 7 | 32 | 35 |
+| Dsr.Architecture.Infrastructure.Persistence.Mongo | 1 | 20 | 3 | 20 |
 | Dsr.Architecture.Infrastructure.Provider | 0 | 0 | 1 | 0 |
 | Dsr.Architecture.Observability | 2 | 0 | 0 | 1 |
-| Dsr.Architecture.Persistence.Abstractions | 0 | 6 | 0 | 1 |
-| Dsr.Architecture.Result | 0 | 6 | 2 | 3 |
+| Dsr.Architecture.Persistence.Abstractions | 0 | 7 | 0 | 1 |
+| Dsr.Architecture.Result | 0 | 7 | 2 | 2 |
 
 ## Trend snapshot (most recent first)
 
 | Date | SHA | Gate | HIGH | MEDIUM | LOW | NONE | Failures |
 |------|-----|------|-----:|-------:|----:|-----:|---------:|
+| 2026-12-02 | `8848a19e` | PASS | 42 | 131 | 100 | 143 | 7 |
 | 2026-12-01 | `daeea2cf` | PASS | 42 | 115 | 107 | 147 | 7 |
 | 2026-12-01 | `133808f4` | PASS | 42 | 115 | 107 | 147 | 7 |
 | 2026-12-01 | `f1ca55d8` | PASS | 42 | 115 | 107 | 147 | 7 |
