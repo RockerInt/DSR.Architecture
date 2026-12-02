@@ -5,7 +5,7 @@
 These 13 entries rest on code reading alone: REL-005, 011, 033, 034, 035, 039, 040, 044, 045, 047, 048, 049, 050
 (REL-050 also has an executed reflection check outside the harness; REL-011 has a quarantined repro that cannot run past REL-002).
 REL-037, 038, 041 and 042 were REPRODUCES: REL-038 at registration, and REL-037, 041 and 042 at registration level only, because REL-001
-masked every container-level build (maintainer-accepted deviation, 2026-11-30). Update (FS-REL-02a-PERSISTENCE, PR pending): REL-041 is FIXED (its constructor
+masked every container-level build (maintainer-accepted deviation, 2026-11-30). Update (FS-REL-02a-PERSISTENCE, PR #35 (abde87c)): REL-041 is FIXED (its constructor
 part "FIXED by construction", test `EF_Repository_ConstructorSelection_IsDeterministic_PerMode`) and REL-038 no longer reproduces over the 02a builders
 (partial close; it still reproduces over `AddMongoPersistenceWithOutbox`). REL-037 and REL-042 still REPRODUCE. The REL-042 captive `IndexInitializer` stays
 STATIC until REL-001 is fixed on the outbox path (FS-REL-02d-EDA adds its executed repros in its Expected Interim Failures). Each is assigned
@@ -19,7 +19,7 @@ until REL-025 is fixed.
 | EF captured-value correctness, ordering precedence, projections, paging (REL-004 EF, 005, 006 EF ordering, 011) | REL-002/003: every EF spec read fails | WP-03 |
 | Kafka DLQ-unreachable offset handling, retry cap, rebalance (REL-032, 033) | REL-025: the loop dies on the first message | WP-10 |
 | NATS connect, subscribe, deliver, reconnect | REL-031: the host cannot start | WP-13 |
-| Composition of anything downstream of a repository (Application pipeline, caching decorator over a real provider) | REL-001. Update (FS-REL-02a-PERSISTENCE, PR pending): the 02a builders compose, so this mask is removed for the EF/Mongo/Dapper builders. It remains only on the `AddMongoPersistenceWithOutbox` path (REL-001 open until FS-REL-02d) | WP-02 (02b/02c/02d remain) |
+| Composition of anything downstream of a repository (Application pipeline, caching decorator over a real provider) | REL-001. Update (FS-REL-02a-PERSISTENCE, PR #35 (abde87c)): the 02a builders compose, so this mask is removed for the EF/Mongo/Dapper builders. It remains only on the `AddMongoPersistenceWithOutbox` path (REL-001 open until FS-REL-02d) | WP-02 (02b/02c/02d remain) |
 | Dapper write-after-insert behaviors, such as rowsAffected checks (REL-014 note) | REL-012/014: ambiguous `Id` | WP-07 |
 
 Once a mask is removed, new defects are likely. The register must be revisited at the end of each of these WPs.
@@ -51,7 +51,7 @@ Once a mask is removed, new defects are likely. The register must be revisited a
 Every site below carries a `WORKAROUND REL-` label in `tests/`. The list is exactly the output of `grep -rn "WORKAROUND REL-" tests`.
 Behaviors behind a workaround could differ once the real composition works.
 
-CLOSED (FS-REL-02a-PERSISTENCE, PR pending): the REL-001/REL-010 workaround rows for `EfHarness.cs` (closed-generic registration and `ValidateOnBuild=false`),
+CLOSED (FS-REL-02a-PERSISTENCE, PR #35 (abde87c)): the REL-001/REL-010 workaround rows for `EfHarness.cs` (closed-generic registration and `ValidateOnBuild=false`),
 `DapperHarness.cs` (`ReplaceOpenGenerics`, including the 9 REL-008/REL-015 Contract siblings), `MongoReproTests.cs`, `DapperSqliteTests.cs` and
 `EfReproTests.cs` (`EF_ConnectionFailure_TranslatesToTransient`) are removed: those sites build through `AddEfPersistence`, `AddMongoPersistence` and `AddDapperPersistence`
 with ValidateOnBuild + ValidateScopes. The remaining rows below stay open.
@@ -117,9 +117,9 @@ Only the FS-REL-02 parts (FS-REL-02a..02d, split from FS-REL-02-COMPOSITION on 2
 - Single runs: no repetition was used to measure flakiness. The outbox PostgreSQL duplicates (1,000 of 1,000) and every
   deterministic failure are far outside a flake margin. The SQL Server outbox "no duplicates" result is one run, not a proof.
 - The Dapper Contract siblings (REL-008 SQL Server, REL-015 ×8) formerly ran through the REL-001 workaround and said nothing about composition.
-  Since FS-REL-02a-PERSISTENCE, PR pending they build through `AddDapperPersistence` (closed: see §5.1).
+  Since FS-REL-02a-PERSISTENCE, PR #35 (abde87c) they build through `AddDapperPersistence` (closed: see §5.1).
 
-## 5.4 Persistence composition residuals (FS-REL-02a-PERSISTENCE, PR pending)
+## 5.4 Persistence composition residuals (FS-REL-02a-PERSISTENCE, PR #35 (abde87c))
 
 Registration is verified, behavior is not. These entries are tied to FS-REL-02d-EDA unless noted.
 

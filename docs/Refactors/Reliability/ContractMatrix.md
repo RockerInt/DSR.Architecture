@@ -12,7 +12,7 @@ Commit `267a56b`. Status values:
 Rule (§A6): no capability stays advertised as supported without an integration test that demonstrates it. Every
 BROKEN / PARTIAL / UNVERIFIED cell maps to a work package (WP-xx, see WorkPackages.md) or to a proposed NSC decision.
 
-**Global caveat.** Since FS-REL-02a-PERSISTENCE (PR pending), the EF, Mongo and Dapper builders
+**Global caveat.** Since FS-REL-02a-PERSISTENCE (PR #35 (abde87c)), the EF, Mongo and Dapper builders
 (`AddEfPersistence`, `AddMongoPersistence`, `AddDapperPersistence`) compose through the real container
 (composition tests under ValidateOnBuild + ValidateScopes, real host start/stop). The 1.0.5 EF methods are
 obsolete-as-error and the never-published Mongo/Dapper methods are removed. REL-001 stays open on the

@@ -60,7 +60,7 @@ v1.0.8: now returns `0` when `!_context.HasActiveSession`, consistent with
 | Field | Value |
 |---|---|
 | **Symbol** | `DependencyInjection.AddUnifiedPersistence<TContext>`, `AddReadOnlyPersistence<TContext>`, `AddWritePersistence<TContext>`, `AddTrackedDbContext<TContext>`, `AddMultiContextUnitOfWork` in `Dsr.Architecture.Infrastructure.Persistence.EntityFramework` |
-| **Package** | `Dsr.Architecture.Infrastructure.Persistence.EntityFramework` (published 1.0.5; obsolete-as-error in 2.0, FS-REL-02a-PERSISTENCE, PR pending) |
+| **Package** | `Dsr.Architecture.Infrastructure.Persistence.EntityFramework` (published 1.0.5; obsolete-as-error in 2.0, FS-REL-02a-PERSISTENCE, PR #35 (abde87c)) |
 | **Reason** | The methods register 2-arity services against 3-arity open-generic implementations, so the container cannot be built (REL-001); `AddTrackedDbContext` and `AddMultiContextUnitOfWork` never register `IDbContextAccessor` and leave the repository constructor ambiguous (REL-041). Under CLAUDE.md §R.1 (1.x to 2.0) the accepted ADR-REL-013 and the 2.0 release-notes entry replace an `[Obsolete]` phase on 1.x; the bodies are unchanged (C.5: no old name with new semantics). |
 | **Removal** | 3.0 |
 | **Phase plan** | 2.0: `[Obsolete(error: true)]` (compile error CS0619), bodies unchanged. 3.0: methods deleted. |
