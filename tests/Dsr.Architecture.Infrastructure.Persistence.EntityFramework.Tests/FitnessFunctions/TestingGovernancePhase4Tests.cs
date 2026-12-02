@@ -138,6 +138,8 @@ public class TestingGovernancePhase4Tests
     //   INCLUDE: line has `static`, lacks `readonly`/`const`, has no nested-type
     //            keywords (class/record/…), no `(` before `;` (method guard),
     //            no `{` (body guard), no `=>` (expression-body guard), ends with `;`.
+    //   EXCLUDE: `using static X;` / `global using static X;` directives (anchored on
+    //            the trimmed line); they are imports, not fields.
     //
     // Known limitation: fields initialized via constructor calls — e.g.
     //   `private static Foo _f = new Foo(arg);`
@@ -153,11 +155,6 @@ public class TestingGovernancePhase4Tests
         var testsRoot = FindTestsRoot();
         var violations = new List<string>();
 
-        var staticKw    = new Regex(@"\bstatic\b",                                    RegexOptions.Compiled);
-        var readonlyKw  = new Regex(@"\breadonly\b",                                  RegexOptions.Compiled);
-        var constKw     = new Regex(@"\bconst\b",                                     RegexOptions.Compiled);
-        var typeKw      = new Regex(@"\b(class|record|struct|interface|enum|delegate)\b", RegexOptions.Compiled);
-
         foreach (var file in Directory.EnumerateFiles(testsRoot, "*.cs", SearchOption.AllDirectories))
         {
             if (Path.GetFileName(file) == SelfFileName) continue;
@@ -166,37 +163,11 @@ public class TestingGovernancePhase4Tests
             var lines = File.ReadAllLines(file);
             for (var i = 0; i < lines.Length; i++)
             {
-                var line    = lines[i];
+                var line = lines[i];
+
+                if (!IsStaticMutableFieldLine(line)) continue;
+
                 var trimmed = line.TrimStart();
-
-                if (trimmed.Length == 0 || trimmed.StartsWith("//")) continue;
-
-                // Must have `static` keyword
-                if (!staticKw.IsMatch(line)) continue;
-
-                // `readonly` and `const` produce immutable state — permitted
-                if (readonlyKw.IsMatch(line)) continue;
-                if (constKw.IsMatch(line))    continue;
-
-                // Type declarations (`static class`, `static record`, …) are not fields
-                if (typeKw.IsMatch(line)) continue;
-
-                // Method / delegate / lambda-initialiser guard:
-                // A `(` that appears before the first `;` indicates a parameter list,
-                // not a field declaration.
-                var semiIdx  = line.IndexOf(';');
-                var parenIdx = line.IndexOf('(');
-                if (parenIdx >= 0 && (semiIdx < 0 || parenIdx < semiIdx)) continue;
-
-                // Property / method body guard: `{` indicates a body, not a field
-                if (line.Contains('{')) continue;
-
-                // Expression-body guard: `=>` indicates a computed property or method
-                if (line.Contains("=>")) continue;
-
-                // Must end with `;` — the field declaration terminator
-                if (!trimmed.EndsWith(";")) continue;
-
                 violations.Add($"{GetRelPath(testsRoot, file)}:{i + 1}  →  {trimmed}");
             }
         }
@@ -210,6 +181,64 @@ public class TestingGovernancePhase4Tests
                 "compile-time constant, or convert to an instance field.\n" +
                 "Static mutable state is shared across parallel test runs and causes\n" +
                 "non-deterministic failures. See CLAUDE.md §K.1.2 (Isolation of Shared State).");
+    }
+
+    private static readonly Regex StaticKw   = new(@"\bstatic\b",   RegexOptions.Compiled);
+    private static readonly Regex ReadonlyKw = new(@"\breadonly\b", RegexOptions.Compiled);
+    private static readonly Regex ConstKw    = new(@"\bconst\b",    RegexOptions.Compiled);
+    private static readonly Regex UsingStaticDirective =
+        new(@"^(global\s+)?using\s+static\s+[^;]+;", RegexOptions.Compiled);
+    private static readonly Regex TypeKw     = new(@"\b(class|record|struct|interface|enum|delegate)\b", RegexOptions.Compiled);
+
+    /// <summary>The FF-T07 line heuristic: true when the line looks like a static mutable field.</summary>
+    internal static bool IsStaticMutableFieldLine(string line)
+    {
+        var trimmed = line.TrimStart();
+
+        if (trimmed.Length == 0 || trimmed.StartsWith("//")) return false;
+
+        // `using static X;` / `global using static X;` directives are not fields
+        if (UsingStaticDirective.IsMatch(trimmed.TrimEnd())) return false;
+
+        // Must have `static` keyword
+        if (!StaticKw.IsMatch(line)) return false;
+
+        // `readonly` and `const` produce immutable state — permitted
+        if (ReadonlyKw.IsMatch(line)) return false;
+        if (ConstKw.IsMatch(line))    return false;
+
+        // Type declarations (`static class`, `static record`, …) are not fields
+        if (TypeKw.IsMatch(line)) return false;
+
+        // Method / delegate / lambda-initialiser guard:
+        // A `(` that appears before the first `;` indicates a parameter list,
+        // not a field declaration.
+        var semiIdx  = line.IndexOf(';');
+        var parenIdx = line.IndexOf('(');
+        if (parenIdx >= 0 && (semiIdx < 0 || parenIdx < semiIdx)) return false;
+
+        // Property / method body guard: `{` indicates a body, not a field
+        if (line.Contains('{')) return false;
+
+        // Expression-body guard: `=>` indicates a computed property or method
+        if (line.Contains("=>")) return false;
+
+        // Must end with `;` — the field declaration terminator
+        return trimmed.EndsWith(";");
+    }
+
+    [Theory(DisplayName = "FF-T07 matcher: using static directives are not static mutable fields")]
+    [InlineData("using static Some.Namespace.SomeType;")]
+    [InlineData("global using static Some.Namespace.SomeType;")]
+    public void StaticMutableFieldMatcher_DoesNotFlagUsingStaticDirectives(string line)
+    {
+        IsStaticMutableFieldLine(line).Should().BeFalse();
+    }
+
+    [Fact(DisplayName = "FF-T07 matcher: a private static mutable field is flagged")]
+    public void StaticMutableFieldMatcher_FlagsStaticMutableField()
+    {
+        IsStaticMutableFieldLine("    private static int _counter;").Should().BeTrue();
     }
 
     // ──────────────────────────────────────────────────────────────────────────

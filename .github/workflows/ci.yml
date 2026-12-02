@@ -158,6 +158,33 @@ jobs:
             --results-directory test-results/
           .github/scripts/assert-tests-ran.sh test-results/qgs.trx
 
+      # Fitness-function count guard (FS-TESTING-GOVERNANCE-005): re-runs only the fitness
+      # functions of the three projects that hold them (reflection and source scans, no broker)
+      # and fails when fewer than the committed floor executed.
+      - name: Fitness function count guard (floor)
+        run: |
+          dotnet test \
+            tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests.csproj \
+            --no-restore \
+            --filter "Category=FitnessFunction&KnownDefect!~REL-" \
+            --logger "trx;LogFileName=ff-ef.trx" \
+            --results-directory test-results/
+          dotnet test \
+            tests/Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests/Dsr.Architecture.Infrastructure.EDA.Providers.NATS.Tests.csproj \
+            --no-restore \
+            --filter "Category=FitnessFunction&KnownDefect!~REL-" \
+            --logger "trx;LogFileName=ff-nats.trx" \
+            --results-directory test-results/
+          dotnet test \
+            tests/Dsr.Architecture.Application.Tests/Dsr.Architecture.Application.Tests.csproj \
+            --no-restore \
+            --filter "Category=FitnessFunction&KnownDefect!~REL-" \
+            --logger "trx;LogFileName=ff-application.trx" \
+            --results-directory test-results/
+          .github/scripts/assert-tests-ran.sh \
+            test-results/ff-ef.trx test-results/ff-nats.trx test-results/ff-application.trx \
+            --min "$(tr -d '[:space:]' < .github/scripts/fitness-function-floor.txt)"
+
   test-integration:
     name: Integration Tests (Testcontainers)
     runs-on: ubuntu-latest
@@ -531,3 +558,22 @@ jobs:
 
       - name: Known-defects assert script self-test
         run: .github/scripts/test-assert-known-defects.sh
+
+      - name: assert-tests-ran self-test
+        run: .github/scripts/test-assert-tests-ran.sh
+
+      - name: Fitness floor guard self-test
+        run: python3 .github/scripts/check-fitness-floor.py --self-test
+
+      # Needs the base branch object; on push (main) GITHUB_BASE_REF is empty and the check
+      # only validates the floor against the inventory.
+      - name: Fitness floor guard (non-decreasing)
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ -n "$BASE_REF" ]; then
+            git fetch --no-tags --depth=1 origin "$BASE_REF"
+            python3 .github/scripts/check-fitness-floor.py --base-ref "origin/$BASE_REF"
+          else
+            python3 .github/scripts/check-fitness-floor.py --base-ref ""
+          fi

@@ -296,21 +296,31 @@ target version, and status.
   directives were flagged. That PR replaced them with qualified calls and did not change FF-T07 (maintainer decision).
 - **Next step:** fix the pattern so `using static` directives are not matched, and add a self-test with a `using static`
   line that must not be flagged (plus one real static mutable field that must still be flagged).
-- **Status:** Open
+- **Status:** Done (PR pending (FS-TESTING-GOVERNANCE-005)). FF-T07's line heuristic is extracted into
+  `IsStaticMutableFieldLine`, excludes `using static` and `global using static` directives, and has three self-test
+  cases (two directives not flagged, one static mutable field flagged).
 
 ### TESTING-GOVERNANCE-005: Every fitness function runs in a required CI job
 - **Priority:** High
 - **Category:** Test governance / CI
-- **Finding:** the EF test project (`tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests`) is outside
-  `src/Dsr.Architecture.sln`, so the fitness functions it holds (FF-T01 and FF-T07 among them) run only when someone runs
-  them by hand, or at Gate 5 of the governed pipeline. In FS-REL-01c-QUARANTINE-REVIEW (2026-12-02), five public
-  test-infrastructure types and four FF-T07 hits reached the end of implementation unnoticed by CI. Related root cause:
-  `docs/Refactors/Reliability/RootCauses.md` H4 ("Tests do not run in CI / gates": EF.Tests outside the `.sln`).
-- **Next step:** inventory which of the 32 fitness functions CI actually runs today (job, step, filter), and make all of them
-  run in a required job. Keep the 11 required check names unchanged, or update the ruleset in the same PR.
+- **Finding:** corrected 2026-12-02 against measured facts (section R.4). The first version of this entry said the EF
+  fitness functions run only by hand. That was wrong: `tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests`
+  is outside `src/Dsr.Architecture.sln`, but the required 'Unit Tests' job already restores it and runs the whole project
+  ("Run EF Tests (Unit + FitnessFunction)"), and `architecture-gates.yml` runs it again. The Application and NATS fitness
+  functions also run in required jobs. The real gaps were that no document listed every fitness function and where it runs,
+  and nothing failed when the number of executed fitness functions fell (a deleted, renamed or filtered-out test passed
+  unnoticed). In FS-REL-01c-QUARANTINE-REVIEW (2026-12-02), five public test-infrastructure types and four FF-T07 hits
+  reached the end of implementation unnoticed because the step testers had not run the fitness functions. Related root
+  cause: `docs/Refactors/Reliability/RootCauses.md` H4.
+- **Resolution:** `docs/Claude/FitnessFunctionInventory.md` lists all 113 fitness-function tests and the script checks with
+  their job, step and required status. `.github/scripts/fitness-function-floor.txt` holds the floor. The required 'Unit Tests'
+  job runs `Category=FitnessFunction&KnownDefect!~REL-` on the three projects and fails below the floor
+  (`.github/scripts/assert-tests-ran.sh --min`), and the required 'Governance docs check' job runs
+  `.github/scripts/check-fitness-floor.py` so the floor cannot drop without a matching inventory change. The 11 required
+  check names are unchanged.
 - **Related process note (maintainer, 2026-12-02; no `.claude/` change yet):** in the governed pipeline, step testers should
   run the fitness functions whenever a step adds or changes test files, not only at Gate 5.
-- **Status:** Open
+- **Status:** Done (PR pending (FS-TESTING-GOVERNANCE-005))
 
 ### TESTING-HARNESS-001: Dsr.Qgs Program writes straight to Console
 - **Priority:** Low

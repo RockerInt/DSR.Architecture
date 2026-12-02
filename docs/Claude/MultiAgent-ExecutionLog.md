@@ -721,3 +721,31 @@ None.
 44. Gate 5: PASS — READY — PASS: no regressions vs baseline
 45. [done] stage_changed — advance
 <!-- /run:exec-1f9c62f0-fceb-46f1-9b74-88df38ccefb0 -->
+
+---
+
+<!-- run:exec-0c4f6ce7-a7f2-4a4b-af0f-4281efe8d526 -->
+## Run feat-1a4436207939 — Every fitness function runs in a required CI job, its count cannot drop, and FF-T07 stops flagging `using static`
+
+- feature: Every fitness function runs in a required CI job, its count cannot drop, and FF-T07 stops flagging `using static` (feat-1a4436207939)
+- executionId: exec-0c4f6ce7-a7f2-4a4b-af0f-4281efe8d526
+- final stage: done
+
+### Events
+
+1. [macro] context_initialized
+2. [macro] gate1_delegated — max 3 reviewer iterations
+3. [macro_refinement] stage_changed — macro plan v1 recorded
+4. [macro_refinement] macro_plan_recorded
+5. Gate 1: PASS — delegated: macro-approver APPROVE (L1, iteration 1 of 3)
+6. [micro] stage_changed — Gate 1 passed
+7. [micro] micro_plan_recorded
+8. Gate 2: PASS — contracts §3 met: 10 rows, 8 columns, sorted; test_file rules met; cardinal_touch None everywhere (Macro C.1-C.5 PASS); no Execution Steps, so no Expected Interim Failures; no src/ module (Modules Involved: None; CI scripts, EF test project, docs)
+9. Gate 3: PASS — all rows LOW/NONE with justification bullets
+10. [implementation] stage_changed — advance
+11. [implementation] step_completed
+12. [governance] stage_changed — advance
+13. Gate 4: PASS — APPROVE
+14. Gate 5: PASS — READY — PASS: no regressions vs baseline
+15. [done] stage_changed — advance
+<!-- /run:exec-0c4f6ce7-a7f2-4a4b-af0f-4281efe8d526 -->

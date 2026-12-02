@@ -305,3 +305,18 @@ Run `feat-a8d79aa6ca9b`, Micro Plan v2 rows with change_type `new` (v3 and v4 cr
 - `tests/Dsr.Architecture.Analyzers.Tests/Infrastructure/MetadataReferenceAnalyzerRunner.cs`
 - `tests/Dsr.Architecture.Analyzers.Tests/DSR0007MetadataReferenceReproTests.cs`
 <!-- /run:exec-1f9c62f0-fceb-46f1-9b74-88df38ccefb0 -->
+
+<!-- run:exec-0c4f6ce7-a7f2-4a4b-af0f-4281efe8d526 -->
+## Run FS-TESTING-GOVERNANCE-005 — Generated Files
+
+Run `feat-1a4436207939`, Micro Plan v1 rows with change_type `new`:
+
+- `.github/scripts/check-fitness-floor.py`
+- `.github/scripts/fitness-function-floor.txt`
+- `.github/scripts/fixtures/assert-tests-ran/three-passed.trx.xml`
+- `.github/scripts/fixtures/fitness-floor/cases.json`
+- `.github/scripts/test-assert-tests-ran.sh`
+- `docs/Claude/FitnessFunctionInventory.md`
+
+New tests inside a `modify` row: the FF-T07 self-test in `tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests/FitnessFunctions/TestingGovernancePhase4Tests.cs` (one `[Theory]` with two `using static` rows that must not be flagged, one `[Fact]` for a static mutable field that must be flagged).
+<!-- /run:exec-0c4f6ce7-a7f2-4a4b-af0f-4281efe8d526 -->
