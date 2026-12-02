@@ -49,55 +49,101 @@
 | Task 3 | `FS-REL-02c-APPLICATION.json` criteria (a)–(e); `ARCHITECTURE_BACKLOG.md` FS-REL-02a-EF-PROBE part (c) (GAP-413) | Applied |
 | Task 4 | `docs/Claude/featurespecs/FS-REL-01c-QUARANTINE-REVIEW.json` | Draft only |
 
-## 3. Points that conflict with an accepted ADR or with CLAUDE.md (not resolved)
+## 3. Points that conflict with an accepted ADR or with CLAUDE.md
 
-These are listed for the maintainer. Nothing in this PR resolves them.
+These were listed for the maintainer in PR #37. The maintainer resolved them on 2026-12-02 (second round, §4). The
+resolutions use the numbering C1–C12 of the PR #37 report; each one is recorded under the item it resolves. Every ADR stays
+Proposed.
 
 1. **D1 vs CLAUDE.md §R.7.** D1 relies on "§R.7 and the release preflight already block". §R.7 itself says the preflight
    "does not read the register today" and that the maintainer checks it by hand before any `release/*` tag. Without a packing
    freeze, the only block on re-shipping Provider 1.0.4 with CAND-201 (REL-055) is that manual check.
+   - **Resolution (2026-12-02, C1):** draft FS-REL-RELEASE-GATE (L1): the DefectRegister gains an "Affected packages" column, and the release preflight fails if any package in the release has a CRITICAL entry with status REPRODUCES, unless a maintainer-signed exception exists in a versioned file. Until it merges, no version bump of Provider or Utilities. Draft: `docs/Claude/featurespecs/FS-REL-RELEASE-GATE.json`.
 2. **D2 "accepted … approved together" vs the task "ADR drafts as Proposed".** The five ADRs are written as Proposed, as the
    task asks. Acceptance needs to be recorded in each ADR (as ADR-REL-013 did) before any FeatureSpec that implements one
    passes Gate 1 (§R.2).
+   - **Resolution (2026-12-02, C4):** no change (as drafted).
 3. **D1 vs CLAUDE.md §R.2 and the register's evidence rule.** A REPRODUCES entry with Evidence=test needs a repo test with the
    `KnownDefect` trait. The new entries have their repros only in the scratch harness outside the repo
    (`../dsr-deep-review-scratch/`), so they are recorded as Evidence=non-test until FS-REL-01c imports them. Gate 1 of a defect
    fix (§R.2) cannot pass on these entries before FS-REL-01c merges. The scratch harness is also not a git repository, unlike
    `../dsr-reliability-harness/`.
+   - **Resolution (2026-12-02, C2):** no change (as drafted).
 4. **D7 vs ADR-REL-013 (Accepted).** ADR-REL-013 and FS-REL-02a-PERSISTENCE shipped `.EnlistInMultiContextUnitOfWork()` and
    routed cross-context atomicity to ADR-REL-007. Rejecting multi-context transactions at composition changes what that
    accepted surface is for. ADR-REL-022 states the options; accepting it amends ADR-REL-013.
+   - **Resolution (2026-12-02, C5):** ADR-REL-022's recommendation changes to: remove `.EnlistInMultiContextUnitOfWork()` from the 2.0 surface (never published) and amend ADR-REL-013 accordingly; if the method has a remaining valid purpose under D7, the ADR states it instead. ADR-REL-022 now states one (it is the only EF path that registers the transactional unit of work, so something must still designate the single transactional context) and records how the removal applies to it. The ADR-REL-013 amendment is drafted as Proposed amendment (5).
 5. **FS-REL-02c criterion (b) vs ADR-REL-013 (Accepted).** The option "remove the flag from the ADR-REL-013 surface" amends an
    accepted ADR (Revision (4) keeps UseValidation, UseAuthorization, UseLogging, UseMetrics and UseExceptionHandling).
+   - **Resolution (2026-12-02, C6):** FS-REL-02c (b) = remove the `Use*` flags; behaviors are enabled only through builder methods. ADR-REL-013 Revision (4) is amended in the draft (Proposed amendment (5) in ADR-REL-013), and FS-REL-02c's criteria are updated.
 6. **D3 vs CLAUDE.md §E.4 and §R.6.** "Validation uses `Validator.Against`" and mandatory `AggregateRoot<TId>` inheritance are
    §R.6 rules under review. Accepting ADR-REL-019 requires the matching CLAUDE.md edit (§E.4, §R.6, Known Architectural Debt),
    which is not made here.
+   - **Resolution (2026-12-02, C12):** CLAUDE.md §R.2 now says: "An ADR is accepted only in the same PR that applies the CLAUDE.md edits it requires." ADR-REL-019's CLAUDE.md edits land with its acceptance.
 7. **D6 vs CLAUDE.md Cardinal Rule 1 text and Commands.** The rename makes the Cardinal Rule 1 chain and the "Application ->
    Infrastructure.EDA.Abstractions is a temporary exception" sentence stale. CLAUDE.md is not edited for D6 until ADR-REL-021 is
    accepted.
+   - **Resolution (2026-12-02, C12):** same rule: ADR-REL-021's CLAUDE.md edits land in the PR that accepts it.
 8. **D10 vs NuGet dependency rules.** A stable `Application` 2.0.0 that references a preview `Infrastructure.EDA.Abstractions`
    (the FS-ARCH-C C-01 edge) fails pack with NU5104. ADR-REL-023 therefore proposes `Messaging.Abstractions` and `Observability`
    as stable 2.0.0, which deviates from D10's "EDA* preview". It also puts EF at stable while ADR-REL-010 (Proposed) puts every
    provider at Preview, and it supersedes ADR-REL-012's (Proposed) "Mongo 2.0.0".
+   - **Resolution (2026-12-02, C7):** ADR-REL-023's adjustment is accepted (Messaging.Abstractions and Observability stable). TryCatch, Utilities and Provider stay on 1.x with no new versions; they and `Dsr.Architecture.Infrastructure.Persistence` 1.0.10 (DEBT-112) go to a backlog deprecation item (`ARCHITECTURE_BACKLOG.md` DEPRECATE-1X-001). ADR-REL-023 stays Proposed.
 9. **D1 "status REPRODUCES" vs §R.4 for CAND-207.** CAND-207 (REL-068) has no executed repro: there is no implementation to run.
    It is registered as STATIC, not REPRODUCES.
+   - **Resolution (2026-12-02, C3):** no change (as drafted).
 10. **D2 (ADR-REL-016) goes further than the decision text.** C# cannot forbid `new S()` on a struct, so removing the public
     parameterless constructors turns `new Outcome<T>()` into `default`, which is REL-046's failure without errors. The draft also
     makes `default` a failure carrying one error and adds an analyzer rule (DSR_RES_004). That addition needs the maintainer's
     acceptance with the ADR.
+   - **Resolution (2026-12-02, C8):** no change (as drafted).
 11. **D2 (ADR-REL-018) vs CLAUDE.md §E.6, Cardinal Rule 5 and ADR-REL-012 (Proposed).** §E.6 says `IAnalyticsSpecification` is
     removed in "V15"; `DEPRECATIONS.md` has no analytics entry, which Cardinal Rule 5 requires. The draft proposes removal in 3.0.0.
     ADR-REL-012 makes removing EF Core from Domain.Specifications conditional on the `IReadRepository` ISP split; D2 sets no such
     condition. Two Known Architectural Debt lines (EF Core in Domain.Specifications; three analytics APIs) become stale when it lands.
+   - **Resolution (2026-12-02, C9):** analytics removal version is 3.0.0. When ADR-REL-018 is accepted, CLAUDE.md §E.6 and `DEPRECATIONS.md` are updated in the same PR (also required by the C12 rule).
 12. **D4 (ADR-REL-020) vs FS-REL-02c.** The recommended option (internal dispatcher) changes `IUseCase : IRequest` on Application's
     public surface. If FS-REL-02c fixes that surface first, the change lands twice. The MediatR decision should come before
     FS-REL-02c's Gate 1, or FS-REL-02c must state that `IUseCase` may still change.
+   - **Resolution (2026-12-02, C10):** draft FS-DR-MEDIATR (L3, manual Gate 1) implementing ADR-REL-020's internal dispatcher; FS-REL-02c depends on it. Draft: `docs/Claude/featurespecs/FS-DR-MEDIATR.json`.
 13. **D2 (ADR-REL-017) and D3 (ADR-REL-019) both change `AggregateRoot<TId>`** (rehydration hook and `Version`; `Validator`
     visibility and audit properties). They should be accepted and implemented together, or in a stated order.
+   - **Resolution (2026-12-02, C11):** ADR-REL-017 and ADR-REL-019 are accepted together and implemented in one FeatureSpec.
 14. **D6 (ADR-REL-021) renames a package named in other drafts.** ADR-REL-002 and ADR-REL-012 (both Proposed) still use the old
     package name.
+   - **Resolution:** none given; open.
 
 
 D8 is not listed as a conflict: no written rule in CLAUDE.md, `.claude/**` or `docs/Refactors/Reliability/` defines the single
 slot (searched 2026-12-02). It is the working practice described in [08 §1](08-Roadmap.md). D8 is recorded in
 `WorkPackages.md` §3.
+
+## 4. Maintainer resolutions, second round (2026-12-02, verbatim)
+
+> - C1: draft FS-REL-RELEASE-GATE (L1): DefectRegister gains an "Affected packages"
+>   column; the release preflight fails if any package in the release has a CRITICAL
+>   entry with status REPRODUCES, unless a maintainer-signed exception exists in a
+>   versioned file. Until it merges: no version bump of Provider or Utilities.
+> - C5: ADR-REL-022 recommendation changes to: remove .EnlistInMultiContextUnitOfWork()
+>   from the 2.0 surface (never published) and amend ADR-REL-013 accordingly. If the
+>   method has a remaining valid purpose under D7, state it in the ADR instead.
+> - C6: FS-REL-02c (b) = remove the Use* flags; behaviors are enabled only through
+>   builder methods. Amend ADR-REL-013 Revision (4) in the draft.
+> - C7: accept ADR-REL-023's adjustment (Messaging.Abstractions and Observability
+>   stable). TryCatch, Utilities, Provider stay on 1.x, no new versions; add them and
+>   Infrastructure.Persistence 1.0.10 (DEBT-112) to a backlog deprecation item.
+> - C9: analytics removal version 3.0.0; when ADR-REL-018 is accepted, CLAUDE.md §E.6
+>   and DEPRECATIONS.md are updated in the same PR.
+> - C10: draft FS-DR-MEDIATR (L3, manual Gate 1) implementing ADR-REL-020's internal
+>   dispatcher; FS-REL-02c depends on it.
+> - C11: ADR-REL-017 and 019 are accepted together and implemented in one FeatureSpec.
+> - C12: add to CLAUDE.md §R: "An ADR is accepted only in the same PR that applies the
+>   CLAUDE.md edits it requires."
+> - C2, C3, C4, C8: no change (as drafted).
+>   Update WorkPackages.md order: FS-REL-01c → FS-REL-RELEASE-GATE → FS-DR-04 →
+>   FS-DR-MEDIATR → FS-REL-02c → FS-REL-02a-EF-PROBE; FS-ARCH-C init by 2027-01-15.
+>   Keep every ADR Proposed.
+
+Mapping of C1–C12 (PR #37 report) to the §3 items: C1 = 1, C2 = 3, C3 = 9, C4 = 2, C5 = 4, C6 = 5, C7 = 8, C8 = 10, C9 = 11,
+C10 = 12, C11 = 13, C12 = 6 and 7. Item 14 had no C number and stays open.
+

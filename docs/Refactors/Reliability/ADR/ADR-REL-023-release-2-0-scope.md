@@ -1,6 +1,7 @@
 # ADR-REL-023: 2.0 release scope (stable core, previews for the rest)
 
 - **Status:** Proposed (2026-12-02 draft, from deep review 2026-12 decision D10). Not accepted. Acceptance by the maintainer is required (CLAUDE.md §R.2). The maintainer decides later.
+- **Maintainer resolution C7 (2026-12-02, `docs/Reviews/2026-12-DeepReview/DECISIONS.md` §3 item 8):** the adjustment is accepted in substance: Messaging.Abstractions and Observability ship as stable 2.0.0. TryCatch, Utilities and Provider stay on 1.x with no new versions; they and `Dsr.Architecture.Infrastructure.Persistence` 1.0.10 (DEBT-112) go to the backlog deprecation item DEPRECATE-1X-001. Status stays Proposed: the maintainer decides the release scope later (D10).
 - **Date:** 2026-12-02
 - **Recovery program:** docs/Refactors/Reliability/
 - **Defects / candidates:** REL-043, CAND-219, CAND-307 (packaging); every CRITICAL entry per package (§R.7).

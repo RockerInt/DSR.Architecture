@@ -1,6 +1,7 @@
 # ADR-REL-020: MediatR dependency (license, version, or an internal dispatcher)
 
 - **Status:** Proposed (2026-12-02 draft, from deep review 2026-12 decision D4). Not accepted. Acceptance by the maintainer is required (CLAUDE.md §R.2).
+- **Maintainer resolution C10 (2026-12-02, `docs/Reviews/2026-12-DeepReview/DECISIONS.md` §3 item 12):** FS-DR-MEDIATR (L3, manual Gate 1) is drafted to implement this ADR's internal dispatcher, and FS-REL-02c depends on it. Status stays Proposed; FS-DR-MEDIATR cannot pass Gate 1 until this ADR is accepted.
 - **Date:** 2026-12-02
 - **Recovery program:** docs/Refactors/Reliability/
 - **Defects / candidates:** review DEBT-306, GAP-408, IMP-310 (no REL entry; licensing is not a defect).

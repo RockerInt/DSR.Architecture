@@ -1,6 +1,7 @@
 # ADR-REL-022: Multi-context transactions are rejected in 2.0; cross-module consistency goes through domain events and the outbox
 
 - **Status:** Proposed (2026-12-02 draft, from deep review 2026-12 decision D7). Not accepted. Acceptance by the maintainer is required (CLAUDE.md §R.2).
+- **Maintainer resolution C5 (2026-12-02, `docs/Reviews/2026-12-DeepReview/DECISIONS.md` §3 item 4):** see "Relation to ADR-REL-013". Status stays Proposed.
 - **Date:** 2026-12-02
 - **Recovery program:** docs/Refactors/Reliability/
 - **Defects / candidates:** CAND-301 (= GAP-401, CRITICAL), CAND-302 (= GAP-402, HIGH; its single-context fix is L1 and stays in
@@ -9,8 +10,8 @@
   cross-context atomicity claim → ADR-REL-007"). ADR-REL-007 never addresses multi-context; nothing else in it changes.
 - **Affected packages:** Persistence.EntityFramework (`EfPersistenceBuilder`, `MultiContextUnitOfWork`); Application (`TransactionBehavior`
   documentation); EDA.Outbox.EntityFramework (documented as the cross-module path).
-- **Public-API impact:** Behavioral: a configuration that registers today becomes a startup error. Possibly a rename of a builder method
-  that ADR-REL-013 (Accepted) defines; see "Conflict with ADR-REL-013".
+- **Public-API impact:** Behavioral: a configuration that registers today becomes a startup error. The multi-context meaning of
+  `.EnlistInMultiContextUnitOfWork()` (ADR-REL-013) is removed; its single-context purpose stays (see "Relation to ADR-REL-013").
 - **ApiCompat classification:** Semantic/breaking for EF (2.0 via §R.1). `MultiContextUnitOfWork` is public and existed in 1.0.5.
 - **Must land before 2.0:** Yes.
 
@@ -49,17 +50,33 @@
    part of the command transaction. Whether writing through them inside a transactional command must also fail is open question 1.
 5. A future version may add multi-context atomicity as an additive feature with its own ADR (Option 1).
 
-## Conflict with ADR-REL-013 (Accepted 2026-11-30) — stated, not resolved
-ADR-REL-013 defines the public builder method `.EnlistInMultiContextUnitOfWork()` (Entry points: "Builder members are explicit methods";
-`IDbContextAccessor` section: registers `IDbContextAccessor`, `ITransactionalEFUnitOfWork → MultiContextUnitOfWork`), shows
-multi-context composition as "two or more builders", and routes cross-context atomicity to ADR-REL-007. It is implemented on `main`
-(`EfPersistenceBuilder.cs:99-104`) and referenced by the obsolete-as-error migration messages (`EntityFramework/DependencyInjection.cs:32,35`).
-Under this ADR the method name promises something 2.0 refuses. Options for the maintainer:
-- **(A) Keep the name**; restrict it to one context per container (decision 2). No surface change; ADR-REL-013's text is amended by
-  reference. The name stays misleading.
-- **(B) Rename** to `.UseTransactionalUnitOfWork()` (never published, so no consumer breaks), update the two migration messages and the
-  release notes. Requires amending the accepted ADR-REL-013 and touching code merged in PR #35. **Drafting recommendation.**
-- **(C) Keep both:** `[Obsolete(error: true)]` on the old name. Rejected: obsolete-as-error on an unpublished method is pure surface.
+## Relation to ADR-REL-013 (Accepted 2026-11-30): `.EnlistInMultiContextUnitOfWork()`
+ADR-REL-013 defines the public builder method `.EnlistInMultiContextUnitOfWork()` (registers `IDbContextAccessor` and
+`ITransactionalEFUnitOfWork → MultiContextUnitOfWork`), shows multi-context composition as "two or more builders", and routes
+cross-context atomicity to ADR-REL-007. It is implemented on `main` (`EfPersistenceBuilder.cs:99-104`) and named by the
+obsolete-as-error migration messages (`EntityFramework/DependencyInjection.cs:32,35`). It was never published.
+
+**Maintainer resolution C5 (2026-12-02, `docs/Reviews/2026-12-DeepReview/DECISIONS.md` §3 item 4):** remove
+`.EnlistInMultiContextUnitOfWork()` from the 2.0 surface and amend ADR-REL-013 accordingly; if the method has a remaining valid
+purpose under D7, state it here instead.
+
+**Remaining valid purpose (STATIC, verified 2026-12-02).** The method is the only live registration of the transactional unit of
+work in the EF provider: `EfPersistenceBuilder.cs:103` is the one non-obsolete `ITransactionalEFUnitOfWork` registration in `src/`
+(the other, `DependencyInjection.cs:317` `AddMultiContextUnitOfWork`, is `[Obsolete(error: true)]`). Without it, an EF consumer
+cannot satisfy `.AddTransactions()` (FS-REL-02c forwards `ITransactionalUnitOfWork` to it). Under D7 that purpose survives in a
+narrower form: **designating the one EF context per container whose repositories commit through the command transaction.** Other
+contexts (read models, other modules) stay on `IUnitOfWork<TContext>` (decision 4), so the choice cannot be implicit when more than
+one context is registered.
+
+**What this ADR therefore proposes (Proposed; supersedes the earlier options A–C):**
+- The multi-context *meaning* of `.EnlistInMultiContextUnitOfWork()` is removed from the 2.0 surface: decision 2 makes a second
+  enlistment of a different context a registration error, and `MultiContextUnitOfWork`'s multi-context code paths are not offered.
+- The single-context *purpose* stays and is documented on the method: "Designates this context as the transactional context of the
+  container (one per container, ADR-REL-022)". Whether the method keeps its name or is renamed (never published, so a rename breaks
+  no consumer; candidate `.UseAsTransactionalContext()`) is open question 3; the maintainer decides when accepting this ADR. If it is
+  renamed, the two migration messages and the release notes change with it.
+- ADR-REL-013 is amended by **Proposed amendment (5)** in ADR-REL-013 (not accepted; it is accepted together with this ADR, in the
+  PR that applies any CLAUDE.md edits it requires, CLAUDE.md §R.2).
 
 ## Consequences
 - Packages: EF (builder check, runtime guard, XML docs), Application and EF READMEs, release notes ("multi-context transactions are not
@@ -75,3 +92,6 @@ Under this ADR the method name promises something 2.0 refuses. Options for the m
    documentation enough? Recommended: fail, because it is the same silent-loss class.
 2. Dapper: does the same one-transaction-one-context rule apply to Dapper contexts? (ADR-REL-013 already throws on a second
    `ITransactionalUnitOfWork` forwarding, which covers EF + Dapper together.)
+3. Keep the name `.EnlistInMultiContextUnitOfWork()` with its single-context purpose documented, or rename it (for example
+   `.UseAsTransactionalContext()`) and remove the old name from the 2.0 surface? Drafting view: rename, because the old name promises
+   multi-context atomicity that 2.0 refuses.

@@ -1,6 +1,7 @@
 # ADR-REL-019: Aggregate contract (Validator is not public state; provider constraints, Version, audit, conventions)
 
 - **Status:** Proposed (2026-12-02 draft, from deep review 2026-12 decision D3). Not accepted. Acceptance by the maintainer is required (CLAUDE.md §R.2).
+- **Maintainer resolution C11 (2026-12-02, `docs/Reviews/2026-12-DeepReview/DECISIONS.md` §3 item 13):** ADR-REL-017 and ADR-REL-019 are accepted together and implemented in one FeatureSpec. Status stays Proposed.
 - **Date:** 2026-12-02
 - **Recovery program:** docs/Refactors/Reliability/
 - **Defects / candidates:** REL-022 (serialization part), CAND-212, CAND-308, CAND-217; review IMP-304, AIX-601, DEBT-304.

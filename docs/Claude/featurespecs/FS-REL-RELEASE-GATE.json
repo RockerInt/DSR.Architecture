@@ -1,0 +1,42 @@
+{
+  "id": "FS-REL-RELEASE-GATE",
+  "title": "Release gate: the preflight blocks packages with open CRITICAL defects (CLAUDE.md §R.7 made mechanical)",
+  "summary": "DRAFT (2026-12-02, maintainer resolution C1, docs/Reviews/2026-12-DeepReview/DECISIONS.md §3 item 1 and §4; not initialized). CLAUDE.md §R.7 forbids a release/* tag while a CRITICAL DefectRegister entry is open in a package being released, but the release preflight (.github/scripts/release/) does not read the register, so today the only block is a manual check. This spec (1) adds an 'Affected packages' column to the DefectRegister.md summary table, filled for every entry; (2) makes release.py fail with the existing 'blocked' verdict (exit 2) when any package in the release plan is listed in an entry whose severity is CRITICAL and whose status contains REPRODUCES, unless a maintainer-signed exception for that (package, REL) pair exists in a versioned file; (3) self-tests it. Until it merges, Provider and Utilities get no version bump (C1). Tooling and docs only (Python under .github/scripts/release/, the register, CI wiring); no src/ change. Change level L1; public_surface_delta none; Gate 1 may be delegated (implements no ADR).",
+  "acceptance_criteria": [
+    "a. DefectRegister.md: the summary table gains an 'Affected packages' column listing NuGet package ids (comma-separated, the exact <PackageId> of each src/ project; 'none' for repo-only or process entries) for every REL entry; each entry's '**Component:**' line agrees with it. assert-known-defects.sh keeps parsing the table (it locates columns by header name) and its self-tests pass, with a new case for the added column",
+    "b. A parser (e.g. .github/scripts/release/register.py) reads the summary table by header names (ID, Severity, Status, Affected packages), fails with a tool error (not 'blocked') on a missing column, an unknown package id, or a malformed row, and has unit cases in self_test.py",
+    "c. release.py run (dry run and real): after the plan is computed, every package that the plan would push is checked against the register. If any is listed in an entry with Severity=CRITICAL and a Status containing REPRODUCES, the run ends with the blocked verdict (exit 2) and the report names each (package, REL-NNN, title) pair. FIXED, STATIC and CANNOT RUN entries do not block; PARTIAL statuses that contain REPRODUCES do",
+    "d. Exceptions: a versioned file (e.g. .github/release-exceptions.json) lists (package id, package version, REL-NNN, reason, signed-off-by, date). An exception applies only to that exact package version and REL, and only if the release notes of that version list the REL as a known issue (CLAUDE.md §R.7); the check verifies both. Changes to the file require the maintainer as code owner (CODEOWNERS entry), and the file starts empty",
+    "e. self_test.py covers: a CRITICAL REPRODUCES entry on a planned package (blocked, exit 2); the same entry on a package not in the plan (releasable); a HIGH REPRODUCES entry (releasable); a CRITICAL FIXED entry (releasable); a valid exception with a matching release-notes known issue (releasable); an exception for another version, or without the release-notes entry (blocked); a malformed register (tool error, exit 1)",
+    "f. The CI 'Release preflight (dry run)' job keeps treating exit 2 as an expected verdict on pull requests, and its report shows the register blocks; publish.yml fails on it as on any other block",
+    "g. CLAUDE.md §R.7's sentence that the preflight 'does not read the register today' is updated in the same PR, with the maintainer's approval",
+    "§5.5 No assertion is weakened, no test is skipped without a tracked ID and reason, and every new test runs in a required CI job"
+  ],
+  "out_of_scope": [
+    "Any src/ change",
+    "Fixing any REL defect",
+    "Deprecating 1.x packages on nuget.org (ARCHITECTURE_BACKLOG DEPRECATE-1X-001)",
+    "Gating on HIGH entries (possible later tightening)"
+  ],
+  "constraints": {
+    "public_surface_delta": "none",
+    "providers": [],
+    "performance": null,
+    "gate1": "Delegable (DELEGATE GATE 1): L1, tooling and docs only, implements no ADR",
+    "interim_rule": "Until this spec merges: no version bump of Infrastructure.Provider or Utilities (maintainer resolution C1)",
+    "depends_on": [
+      "FS-REL-01c-QUARANTINE-REVIEW"
+    ]
+  },
+  "references": [
+    "CLAUDE.md §R.7",
+    "docs/Refactors/Reliability/DefectRegister.md",
+    ".github/scripts/release/release.py",
+    ".github/scripts/release/self_test.py",
+    ".github/scripts/assert-known-defects.sh",
+    ".github/workflows/ci.yml (release-preflight job)",
+    ".github/workflows/publish.yml",
+    "docs/Reviews/2026-12-DeepReview/DECISIONS.md (C1)",
+    "docs/Claude/featurespecs/FS-RELEASE-SAFETY.json"
+  ]
+}

@@ -2,6 +2,7 @@
 
 - **Status:** Proposed (2026-12-02 draft, from deep review 2026-12 decision D2). Not accepted. Acceptance by the maintainer is required (CLAUDE.md §R.2).
   The maintainer approved the D2 direction on 2026-12-02 as separate ADRs to be accepted together (ADR-REL-014 … 018); acceptance is recorded jointly.
+- **Maintainer resolution C9 (2026-12-02, `docs/Reviews/2026-12-DeepReview/DECISIONS.md` §3 item 11):** the removal version of the obsolete analytics API is **3.0.0**. When this ADR is accepted, CLAUDE.md §E.6 and `DEPRECATIONS.md` are updated in the same PR (CLAUDE.md §R.2). Status stays Proposed.
 - **Date:** 2026-12-02
 - **Recovery program:** docs/Refactors/Reliability/
 - **Defects / candidates:**

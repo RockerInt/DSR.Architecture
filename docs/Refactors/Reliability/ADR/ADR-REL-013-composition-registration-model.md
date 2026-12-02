@@ -1,6 +1,7 @@
 # ADR-REL-013: Composition registration model (per-context builders, closed repository registration)
 
 - **Status:** Accepted (2026-11-30, RockerInt, maintainer). See "Acceptance".
+- **Pending:** Proposed amendment (5), 2026-12-02 (removes the default-on `Use*` flags; narrows `.EnlistInMultiContextUnitOfWork()` per ADR-REL-022). Not accepted.
 - **Date:** 2026-11-29. **Revised:** 2026-11-30 (see Revisions 2026-11-30, (2), (3) and (4)).
 - **Recovery program:** docs/Refactors/Reliability/
 - **Defects (contract-change parts, decided here):**
@@ -125,6 +126,27 @@ Status stays **Proposed**. Changes from Revision 2026-11-30 (3):
 - **The compiler message constant** for the `AddApplicationServices` stubs is replaced by a shorter one. The provider list
   (EF multi-context, Dapper, Mongo after WP-08) stays in the release notes.
 - **The release-notes migration section** adds the `appsettings` change, with a before/after snippet.
+
+## Proposed amendment (5), 2026-12-02: not accepted
+This section is a **Proposed** amendment. The ADR's accepted text above is unchanged until the maintainer accepts this amendment, in
+the same PR that applies any CLAUDE.md edits it requires (CLAUDE.md §R.2). Source: maintainer resolutions C5 and C6
+(`docs/Reviews/2026-12-DeepReview/DECISIONS.md` §3 items 4 and 5, §4).
+- **Amends Revision (4), `ApplicationPipelineOptions` (C6).** The flags for default-on behaviors are removed too: `UseValidation`,
+  `UseAuthorization`, `UseLogging`, `UseMetrics` and `UseExceptionHandling` do not exist in 2.0.
+  - Behaviors are enabled only through builder methods. `AddApplicationPipeline(...)` registers Validation, Authorization, Logging,
+    Metrics and ExceptionHandling; `.AddTransactions()`, `.AddIdempotency()` and `.AddDomainEventDispatch()` add the opt-ins. No
+    configuration key enables or disables a behavior.
+  - Reason: the flags are bound and never read (REL-062, EXECUTED), and a flag beside a builder method is a second switch for the
+    same behavior (§F.7), which Revision (4) already used as the reason for removing the other three.
+  - The `ErrorOnUnknownConfiguration` binding from Revision (4) stays, so any of the eight removed `Use*` keys in
+    `Application:Pipeline` fails at startup with a message that names the replacement (a builder method, or "always on in 2.0").
+  - Whether `ApplicationPipelineOptions` keeps any member (and so whether the type and the `Application:Pipeline` section stay) is
+    decided by FS-REL-02c; `LoggingRedactionOptions.PayloadLogging` must be read or removed (REL-062).
+  - Open: 2.0 offers no way to switch a default-on behavior off. If a consumer need appears, it is an additive builder method.
+- **Amends "Entry points" / `IDbContextAccessor` (C5).** The multi-context meaning of `.EnlistInMultiContextUnitOfWork()` is removed
+  from the 2.0 surface (ADR-REL-022, D7: one transactional EF context per container). Its remaining purpose, designating the
+  container's transactional context, is stated in ADR-REL-022, which also decides its final name (open question 3 there). The
+  routing "REL-041: cross-context atomicity claim → ADR-REL-007" is replaced by ADR-REL-022.
 
 ## Why an ADR is needed (RootCauses H3)
 REL-001 cannot be fixed by a one-line change. `IRepository<TId,TAggregate>` cannot be mapped to
