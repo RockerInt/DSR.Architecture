@@ -41,11 +41,9 @@ public sealed class DapperSqliteTests(ITestOutputHelper output) : IAsyncLifetime
                 """);
         }
         var s = new ServiceCollection().AddLogging();
-        s.AddUnifiedDapperPersistence<HarnessSqliteDapperContext>(o => { o.ConnectionString = cs; o.Provider = DatabaseProvider.Sqlite; });
-        // WORKAROUND REL-001 (removed by FS-REL-02-COMPOSITION): open-generic repository descriptors replaced by a closed registration.
-        s.RemoveAll(typeof(IRepository<,>)); s.RemoveAll(typeof(IReadRepository<,>)); s.RemoveAll(typeof(IWriteRepository<,>));
-        s.AddScoped<IRepository<string, SqliteOrder>, DapperRepository<HarnessSqliteDapperContext, string, SqliteOrder>>();
-        return (s.BuildServiceProvider(), cs);
+        s.AddDapperPersistence<HarnessSqliteDapperContext>(o => { o.ConnectionString = cs; o.Provider = DatabaseProvider.Sqlite; })
+            .AddRepository<string, SqliteOrder>();
+        return (s.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true }), cs);
     }
 
     [Fact, Trait("KnownDefect", "REL-015")]

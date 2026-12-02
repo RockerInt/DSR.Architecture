@@ -4,10 +4,11 @@
 
 These 13 entries rest on code reading alone: REL-005, 011, 033, 034, 035, 039, 040, 044, 045, 047, 048, 049, 050
 (REL-050 also has an executed reflection check outside the harness; REL-011 has a quarantined repro that cannot run past REL-002).
-REL-037, 038, 041 and 042 are now REPRODUCES: REL-038 at registration, and REL-037, 041 and 042 at registration level only, because REL-001
-masks every container-level build (maintainer-accepted deviation, 2026-11-30). Two parts stay STATIC until REL-001 is fixed: the REL-041
-ambiguous EF repository constructors and the REL-042 captive `IndexInitializer`. FS-REL-02a-PERSISTENCE (REL-041) and FS-REL-02d-EDA (REL-042) add their executed repros in its Expected
-Interim Failures. Each is assigned
+REL-037, 038, 041 and 042 were REPRODUCES: REL-038 at registration, and REL-037, 041 and 042 at registration level only, because REL-001
+masked every container-level build (maintainer-accepted deviation, 2026-11-30). Update (FS-REL-02a-PERSISTENCE, PR pending): REL-041 is FIXED (its constructor
+part "FIXED by construction", test `EF_Repository_ConstructorSelection_IsDeterministic_PerMode`) and REL-038 no longer reproduces over the 02a builders
+(partial close; it still reproduces over `AddMongoPersistenceWithOutbox`). REL-037 and REL-042 still REPRODUCE. The REL-042 captive `IndexInitializer` stays
+STATIC until REL-001 is fixed on the outbox path (FS-REL-02d-EDA adds its executed repros in its Expected Interim Failures). Each is assigned
 to a WP whose first step is an executed repro. If a repro does not reproduce, the entry is downgraded (§A4). REL-032 is CANNOT RUN
 until REL-025 is fixed.
 
@@ -18,7 +19,7 @@ until REL-025 is fixed.
 | EF captured-value correctness, ordering precedence, projections, paging (REL-004 EF, 005, 006 EF ordering, 011) | REL-002/003: every EF spec read fails | WP-03 |
 | Kafka DLQ-unreachable offset handling, retry cap, rebalance (REL-032, 033) | REL-025: the loop dies on the first message | WP-10 |
 | NATS connect, subscribe, deliver, reconnect | REL-031: the host cannot start | WP-13 |
-| Composition of anything downstream of a repository (Application pipeline, caching decorator over a real provider) | REL-001 | WP-02 |
+| Composition of anything downstream of a repository (Application pipeline, caching decorator over a real provider) | REL-001. Update (FS-REL-02a-PERSISTENCE, PR pending): the 02a builders compose, so this mask is removed for the EF/Mongo/Dapper builders. It remains only on the `AddMongoPersistenceWithOutbox` path (REL-001 open until FS-REL-02d) | WP-02 (02b/02c/02d remain) |
 | Dapper write-after-insert behaviors, such as rowsAffected checks (REL-014 note) | REL-012/014: ambiguous `Id` | WP-07 |
 
 Once a mask is removed, new defects are likely. The register must be revisited at the end of each of these WPs.
@@ -50,14 +51,13 @@ Once a mask is removed, new defects are likely. The register must be revisited a
 Every site below carries a `WORKAROUND REL-` label in `tests/`. The list is exactly the output of `grep -rn "WORKAROUND REL-" tests`.
 Behaviors behind a workaround could differ once the real composition works.
 
+CLOSED (FS-REL-02a-PERSISTENCE, PR pending): the REL-001/REL-010 workaround rows for `EfHarness.cs` (closed-generic registration and `ValidateOnBuild=false`),
+`DapperHarness.cs` (`ReplaceOpenGenerics`, including the 9 REL-008/REL-015 Contract siblings), `MongoReproTests.cs`, `DapperSqliteTests.cs` and
+`EfReproTests.cs` (`EF_ConnectionFailure_TranslatesToTransient`) are removed: those sites build through `AddEfPersistence`, `AddMongoPersistence` and `AddDapperPersistence`
+with ValidateOnBuild + ValidateScopes. The remaining rows below stay open.
+
 | Test path | REL | Workaround | Removed by |
 |---|---|---|---|
-| `tests/Dsr.Architecture.Persistence.Conformance.Tests/Infrastructure/EfHarness.cs:25` | REL-001 | closed-generic repository registration | FS-REL-02a-PERSISTENCE |
-| `tests/Dsr.Architecture.Persistence.Conformance.Tests/Infrastructure/EfHarness.cs:27` | REL-010 | `ValidateOnBuild=false` | FS-REL-02a-PERSISTENCE |
-| `tests/Dsr.Architecture.Persistence.Conformance.Tests/Infrastructure/DapperHarness.cs:25,30,35` | REL-001 | `ReplaceOpenGenerics` (closed-generic repositories). Also used by the 9 REL-008/REL-015 Contract sibling cases (`Dapper_UniqueViolation_TranslatesToUniqueViolation_Contract` SqlServer ×1, `Dapper_Criteria_ReturnCorrectRows_Contract` ×8) under the maintainer-authorized a2 extension; they verify translation only, not composition | FS-REL-02a-PERSISTENCE |
-| `tests/Dsr.Architecture.Persistence.Conformance.Tests/Mongo/MongoReproTests.cs:29` | REL-001 | closed-generic read/write repositories | FS-REL-02a-PERSISTENCE |
-| `tests/Dsr.Architecture.Persistence.Conformance.Tests/Dapper/DapperSqliteTests.cs:45` | REL-001 | closed-generic registration | FS-REL-02a-PERSISTENCE |
-| `tests/Dsr.Architecture.Persistence.Conformance.Tests/EntityFramework/EfReproTests.cs:193` | REL-001 | inline closed-generic repository (`EF_ConnectionFailure_TranslatesToTransient`) | FS-REL-02a-PERSISTENCE |
 | `tests/Dsr.Architecture.Conformance.Eda.Tests/Infrastructure/EdaHarness.cs:31` (used by `Outbox/OutboxInboxReproTests.cs:28`, `Nats/NatsReproTests.cs:30`) | REL-036 | `HarnessEventContextAccessor` (the framework ships no `IEventContextAccessor`) | FS-REL-02d-EDA |
 | `tests/Dsr.Architecture.Conformance.Eda.Tests/Infrastructure/EdaHarness.cs:60` (used by `Outbox/OutboxInboxReproTests.cs:35`) | REL-029 | `RecordingInboxStore` (the framework ships no inbox store) | the FeatureSpec fixing REL-029 (FS-REL-11-INBOX) |
 | `tests/Dsr.Architecture.Conformance.Eda.Tests/Infrastructure/EdaHarness.cs:73` (used by `Outbox/OutboxInboxReproTests.cs:38`) | REL-027/REL-028 | `RecordingPublisher` replaces the broker publisher | the FeatureSpecs fixing REL-027/028 (FS-REL-09-OUTBOX) |
@@ -116,8 +116,20 @@ Only the FS-REL-02 parts (FS-REL-02a..02d, split from FS-REL-02-COMPOSITION on 2
   harness asserts contract outcomes, not timings.
 - Single runs: no repetition was used to measure flakiness. The outbox PostgreSQL duplicates (1,000 of 1,000) and every
   deterministic failure are far outside a flake margin. The SQL Server outbox "no duplicates" result is one run, not a proof.
-- The Dapper Contract siblings (REL-008 SQL Server, REL-015 ×8) pass today but run through the REL-001 workaround, so they say nothing
-  about composition.
+- The Dapper Contract siblings (REL-008 SQL Server, REL-015 ×8) formerly ran through the REL-001 workaround and said nothing about composition.
+  Since FS-REL-02a-PERSISTENCE, PR pending they build through `AddDapperPersistence` (closed: see §5.1).
+
+## 5.4 Persistence composition residuals (FS-REL-02a-PERSISTENCE, PR pending)
+
+Registration is verified, behavior is not. These entries are tied to FS-REL-02d-EDA unless noted.
+
+| Risk | Detail | Closed by |
+|---|---|---|
+| Interim `IndexInitializer` gap | The `AddMongoPersistence` builder registers no `IndexInitializer`, while `AddMongoPersistenceWithOutbox` keeps one. A consumer using only the builder gets no index creation from the framework until the outbox method is removed and the builder gains the registration. Composition tests assert the builder registers no `IHostedService` | FS-REL-02d-EDA (adds the `IndexInitializer` registration to the builder) |
+| Outbox path bypasses the one-owner rule | `AddMongoPersistenceWithOutbox` (and the internalized `AddUnifiedMongoPersistence` body it uses) registers open-generic repositories outside `RepositoryRegistration`, so the one-owner rule per `(TId, TAggregate)` does not apply to it. Maintainer-accepted residual | FS-REL-02d-EDA (removes both methods) |
+| Provider-wide singletons shared across builders | Several Mongo or Dapper builders in one container share provider-wide singletons: `MongoDbContextOptions` (unnamed `Configure`), `IMongoUnitOfWork` and `ISqlBuilder`. Multi-context Mongo or Dapper is therefore not verified; only EF multi-context is covered (two-context composition test) | none assigned; any multi-context Mongo/Dapper work needs its own spec |
+| Mongo unified mode exposes `IRepository` | The SaveChanges mismatch (REL-017, WP-08, ADR-REL-007) is reachable through the builder; behavior is unchanged. Listed in the 2.0 release-notes Known issues | WP-08 |
+| Dapper registration parity is not behavioral parity | Dapper is alpha; REL-012 to REL-016 are untouched by the builder | WP-07 |
 
 ## 6. Governance and process risks
 

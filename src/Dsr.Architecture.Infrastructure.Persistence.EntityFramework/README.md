@@ -12,11 +12,10 @@
 - **Intelligent Compiled Queries**: Automated system that analyzes specification complexity to decide when to use EF Core compiled queries for maximum performance.
 - **Safe Incremental Rollout**: Feature-flag-based pipeline migration with shadow mode validation and canary deployment support. Zero behavioral change on deploy.
 - **SpecificationEvaluator**: New unified evaluator with cardinality enforcement (`First`, `Single`, `FirstOrDefault`, `SingleOrDefault`), direct scalar aggregation, and simplified analytics dispatch.
-- **Multi-Context Unit of Work**: Orchestrate transactions across multiple `DbContext` instances sharing the same database connection.
 - **CQRS Optimized**: Specialized `ReadEFRepository` that defaults to no-tracking for improved read performance.
 - **Result-Pattern Integration**: Seamlessly handles database operations and returns `Result<T>` or `Result` to maintain clean, exception-free application logic.
 - **Advanced Analytics Engine**: Perform complex data aggregations and grouping directly in the database using the `AnalyticsSpecification`. Supports `GroupBy`, `Sum`, `Count`, `Average`, `Max`, `Min`, and `Having` clauses, all translated to efficient SQL.
-- **Extensible DI**: Fluent registration methods to set up the entire persistence stack with a single line of code.
+- **Extensible DI**: `AddEfPersistence<TContext>(...)` returns a builder with per-aggregate `AddRepository`, `AddReadRepository` and `AddWriteRepository` calls.
 - **Database Agnostic**: Compatible with any database provider supported by EF Core (SQL Server, PostgreSQL, SQLite, Oracle, etc.).
 
 ## Components Provided
@@ -30,7 +29,7 @@
 ### Unit of Work
 
 - **`UnitOfWork<TContext>`**: Standard Unit of Work for managing a single `DbContext` lifecycle and atomic save operations.
-- **`MultiContextUnitOfWork`**: Advanced implementation for scenarios requiring atomicity across different database contexts.
+- **`MultiContextUnitOfWork`**: Enlists several `DbContext` instances that share one database connection (see Scenario 4). Cross-context atomicity is not guaranteed by this package.
 
 ### Performance Engine
 
@@ -57,19 +56,29 @@
 
 ## Usage & Scenarios
 
+`AddEfPersistence<TContext>(options)` registers the context (scoped), its `IUnitOfWork<TContext>` and returns an `EfPersistenceBuilder<TContext>`. Each `AddRepository<TId, TAggregate>()` call registers the unified `IRepository`, `IReadRepository` and `IWriteRepository` for one aggregate; `AddReadRepository` and `AddWriteRepository` register one side only. An aggregate belongs to exactly one context; claiming it from a second context throws `InvalidOperationException` naming both contexts.
+
+Read and unified repositories need the compiled-query infrastructure, so call `services.AddCompiledQueriesPersistence()` first.
+
+> [!NOTE]
+> **Singleton options.** `AddEfPersistence` registers `DbContextOptions<TContext>` as a singleton (the context itself stays scoped). The options action runs once and must not depend on scoped services.
+
 ### Scenario 1: Unified Persistence (Read & Write)
 
+<!-- dsr:registration-snippet -->
 ```csharp
-// Registration
-services.AddUnifiedPersistence<MyDbContext>(options => 
-    options.UseSqlite(connectionString));
+services.AddCompiledQueriesPersistence();
+services.AddEfPersistence<AppDbContext>(options => options.UseSqlServer(connectionString))
+    .AddRepository<Guid, Order>();
+```
 
+```csharp
 // Usage in Service
-public class ProductService(IRepository<Guid, Product> repository, IUnitOfWork<MyDbContext> uow)
+public class OrderService(IRepository<Guid, Order> repository, IUnitOfWork<AppDbContext> uow)
 {
-    public async Task<Result> CreateProduct(Product product)
+    public async Task<Result> CreateOrder(Order order)
     {
-        var result = await repository.AddAsync(product);
+        var result = await repository.AddAsync(order);
         if (result.IsSuccess) await uow.SaveChangesAsync();
         return result;
     }
@@ -78,16 +87,19 @@ public class ProductService(IRepository<Guid, Product> repository, IUnitOfWork<M
 
 ### Scenario 2: Optimized Read-Only Access
 
+<!-- dsr:registration-snippet -->
 ```csharp
-// Registration
-services.AddReadOnlyPersistence<ReadDbContext>(options => 
-    options.UseSqlServer(connectionString, o => o.UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking)));
+services.AddCompiledQueriesPersistence();
+services.AddEfPersistence<AppDbContext>(options => options.UseSqlServer(connectionString))
+    .AddReadRepository<Guid, Order>();
+```
 
+```csharp
 // Usage
-public class ProductQueryService(IReadRepository<Guid, Product> readRepository)
+public class OrderQueryService(IReadRepository<Guid, Order> readRepository)
 {
-    public async Task<Result<IEnumerable<Product>>> GetAllActive()
-        => await readRepository.ListAsync(new ActiveProductsSpec());
+    public async Task<Result<IEnumerable<Order>>> GetAllActive()
+        => await readRepository.ListAsync(new ActiveOrdersSpec());
 }
 ```
 
@@ -95,45 +107,53 @@ public class ProductQueryService(IReadRepository<Guid, Product> readRepository)
 
 Focuses exclusively on data modification operations, ideal for the command side of a CQRS system.
 
+<!-- dsr:registration-snippet -->
 ```csharp
-// Registration
-services.AddWritePersistence<WriteDbContext>(options => 
-    options.UseNpgsql(connectionString));
+services.AddCompiledQueriesPersistence();
+services.AddEfPersistence<AppDbContext>(options => options.UseSqlServer(connectionString))
+    .AddWriteRepository<Guid, Order>();
+```
 
+```csharp
 // Usage
-public class CreateProductHandler(IWriteRepository<Guid, Product> repository, IUnitOfWork<WriteDbContext> uow)
+public class CreateOrderHandler(IWriteRepository<Guid, Order> repository, IUnitOfWork<AppDbContext> uow)
 {
-    public async Task<Result<Product>> Handle(Product product)
+    public async Task<Result<Order>> Handle(Order order)
     {
-        var result = await repository.AddAsync(product);
+        var result = await repository.AddAsync(order);
         if (result.IsSuccess) await uow.SaveChangesAsync();
         return result;
     }
 }
 ```
 
-### Scenario 4: Multi-Context Transactions
+### Scenario 4: Multi-Context Enlistment
 
-Allows managing transactions across different contexts (e.g., Business Context and Outbox Context).
+Enlists several contexts in `MultiContextUnitOfWork`, which shares one transaction across them (for example a business context and a reporting or outbox context).
 
 > [!WARNING]
 > **Multi-Context Unit of Work Requirement**  
-> This pattern **only works** when all involved `DbContext` instances use the **exact same ConnectionString**. The engine shares the underlying `DbTransaction` across contexts, which is only supported by EF Core when they share the same physical connection.
+> This pattern **only works** when all involved `DbContext` instances use the **exact same ConnectionString**. The engine shares the underlying `DbTransaction` across contexts, which is only supported by EF Core when they share the same physical connection. Atomic commit across contexts is not documented as a guarantee yet.
+
+<!-- dsr:registration-snippet -->
+```csharp
+services.AddCompiledQueriesPersistence();
+services.AddEfPersistence<AppDbContext>(options => options.UseSqlServer(connectionString))
+    .EnlistInMultiContextUnitOfWork()
+    .AddRepository<Guid, Order>();
+services.AddEfPersistence<ReportingDbContext>(options => options.UseSqlServer(connectionString))
+    .EnlistInMultiContextUnitOfWork()
+    .AddRepository<Guid, Report>();
+```
 
 ```csharp
-// Registration
-services.AddScoped<IDbContextAccessor, ScopedDbContextAccessor>();
-services.AddTrackedDbContext<BusinessDbContext>(o => o.UseSqlServer(sharedConn));
-services.AddTrackedDbContext<OutboxDbContext>(o => o.UseSqlServer(sharedConn));
-services.AddMultiContextUnitOfWork();
-
 // Usage
-public class TransactionalHandler(ITransactionalUnitOfWork unitOfWork)
+public class TransactionalHandler(ITransactionalEFUnitOfWork unitOfWork)
 {
     public async Task Handle()
     {
         await unitOfWork.ExecuteInTransactionAsync(async (ct) => {
-            // All operations here share the same transaction
+            // Operations here share the same transaction
         });
     }
 }

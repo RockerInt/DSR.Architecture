@@ -190,13 +190,10 @@ public sealed class EfReproTests(SqlServerFixture sql, ITestOutputHelper output)
     public async Task EF_ConnectionFailure_TranslatesToTransient()
     {
         var unreachable = "Server=127.0.0.1,1;Database=x;User Id=sa;Password=x;TrustServerCertificate=true;Connect Timeout=2";
-        // WORKAROUND REL-001 (removed by FS-REL-02-COMPOSITION): the closed repository registration below stands in for the broken open-generic one.
         var services = new ServiceCollection().AddLogging();
         services.AddCompiledQueriesPersistence();
-        services.AddDbContext<HarnessEfContext>(o => o.UseSqlServer(unreachable));
-        services.AddScoped<IUnitOfWork<HarnessEfContext>, UnitOfWork<HarnessEfContext>>();
-        services.AddScoped<IRepository<Guid, Order>, EFRepository<HarnessEfContext, Guid, Order>>();
-        await using var sp = services.BuildServiceProvider();
+        services.AddEfPersistence<HarnessEfContext>(o => o.UseSqlServer(unreachable)).AddRepository<Guid, Order>();
+        await using var sp = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
         using var scope = sp.CreateScope();
         var r = await scope.ServiceProvider.GetRequiredService<IRepository<Guid, Order>>().GetByIdAsync(Guid.NewGuid());
         output.WriteLine($"[observed] {OutcomeText.Describe(r)}");

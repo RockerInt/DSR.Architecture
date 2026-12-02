@@ -74,6 +74,20 @@ public class CreateOrderHandler
 }
 ```
 
+## Repository Registration
+
+`RepositoryRegistration<TId, TAggregate>` is the sealed type returned by the provider `AddRepository`, `AddReadRepository` and `AddWriteRepository` builder calls. It has three public members:
+
+```
+static RepositoryRegistration<TId, TAggregate> Add(IServiceCollection services, Type contextType, IReadOnlyList<ServiceDescriptor> descriptors)
+IServiceCollection Services { get; }
+ServiceDescriptor? ReadRepositoryDescriptor { get; }
+```
+
+- **One owner per aggregate**: `Add` throws `InvalidOperationException` when a second context claims the same `(TId, TAggregate)` pair. The message names both contexts, whichever mode or call order was used.
+- **Caching**: a later caching feature chains on the returned registration instead of searching descriptors by service type.
+- **Non-contract detail**: one internal owner-index descriptor is added per service collection to enforce the rule. It is not part of any documented service set, and nothing may depend on it.
+
 ## Implementations
 
 These abstractions are designed to be implemented by infrastructure-specific packages:

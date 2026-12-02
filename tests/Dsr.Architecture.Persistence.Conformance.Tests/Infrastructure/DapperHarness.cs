@@ -1,9 +1,7 @@
 using Dapper;
 using Dsr.Architecture.Infrastructure.Persistence.Dapper;
-using Dsr.Architecture.Persistence.Abstractions;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
 
 namespace Dsr.Architecture.Persistence.Conformance.Tests.Infrastructure;
@@ -11,8 +9,7 @@ namespace Dsr.Architecture.Persistence.Conformance.Tests.Infrastructure;
 internal enum Dialect { SqlServer, PostgreSql }
 
 /// <summary>
-/// Uses the framework's AddUnifiedDapperPersistence for every registration, then replaces ONLY the
-/// three open-generic repository descriptors (REL-001 arity defect) with closed registrations.
+/// Uses the framework's AddDapperPersistence for every registration, with a unified repository per aggregate.
 /// </summary>
 internal static class DapperHarness
 {
@@ -21,27 +18,17 @@ internal static class DapperHarness
         var services = new ServiceCollection().AddLogging();
         if (dialect == Dialect.SqlServer)
         {
-            services.AddUnifiedDapperPersistence<HarnessSqlServerDapperContext>(o => { o.ConnectionString = cs; o.Provider = DatabaseProvider.SqlServer; });
-            ReplaceOpenGenerics<HarnessSqlServerDapperContext>(services); // WORKAROUND REL-001
+            var builder = services.AddDapperPersistence<HarnessSqlServerDapperContext>(o => { o.ConnectionString = cs; o.Provider = DatabaseProvider.SqlServer; });
+            builder.AddRepository<Guid, Order>();
+            builder.AddRepository<int, Counter>();
         }
         else
         {
-            services.AddUnifiedDapperPersistence<HarnessPostgresDapperContext>(o => { o.ConnectionString = cs; o.Provider = DatabaseProvider.PostgreSql; });
-            ReplaceOpenGenerics<HarnessPostgresDapperContext>(services); // WORKAROUND REL-001
+            var builder = services.AddDapperPersistence<HarnessPostgresDapperContext>(o => { o.ConnectionString = cs; o.Provider = DatabaseProvider.PostgreSql; });
+            builder.AddRepository<Guid, Order>();
+            builder.AddRepository<int, Counter>();
         }
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
-    }
-
-    // WORKAROUND REL-001 (removed by FS-REL-02-COMPOSITION): the framework's open-generic repository
-    // registrations cannot be resolved (arity defect), so they are replaced by closed registrations.
-    // Used by (1) the quarantined Dapper repros and (2) the 9 REL-008/REL-015 Contract sibling cases in DapperReproTests
-    // (maintainer-authorized a2 extension); never by a Control. Those siblings verify Dapper error/criteria translation only,
-    // not composition. FS-REL-02-COMPOSITION removes the workaround and both uses.
-    private static void ReplaceOpenGenerics<TCtx>(IServiceCollection s) where TCtx : DapperDbContext
-    {
-        s.RemoveAll(typeof(IRepository<,>)); s.RemoveAll(typeof(IReadRepository<,>)); s.RemoveAll(typeof(IWriteRepository<,>));
-        s.AddScoped<IRepository<Guid, Order>, DapperRepository<TCtx, Guid, Order>>();
-        s.AddScoped<IRepository<int, Counter>, DapperRepository<TCtx, int, Counter>>();
     }
 
     public static async Task<string> CreateDatabaseAsync(Dialect d, string serverCs)

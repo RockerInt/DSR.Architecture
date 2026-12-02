@@ -1,0 +1,29 @@
+{
+  "outcome": "FAIL",
+  "mode": "strict",
+  "reasons": [
+    "FAIL: 1 new NONE vs baseline",
+    "FAIL: 1 tier downgrade(s)"
+  ],
+  "counts": {
+    "high": 42,
+    "medium": 130,
+    "low": 100,
+    "none": 144,
+    "failures": 7
+  },
+  "regressions": {
+    "newNone": [
+      "src/Dsr.Architecture.Infrastructure.Persistence.Dapper/ITransactionalDapperUnitOfWork.cs"
+    ],
+    "downgrades": [
+      {
+        "source": "src/Dsr.Architecture.Infrastructure.Persistence.Dapper/ITransactionalDapperUnitOfWork.cs",
+        "from": "LOW",
+        "to": "NONE"
+      }
+    ],
+    "newGenuineFailures": [],
+    "newEnvironmentalFailures": []
+  }
+}

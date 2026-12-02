@@ -54,3 +54,24 @@ v1.0.8: now returns `0` when `!_context.HasActiveSession`, consistent with
 | **Migration** | Use the `Async` variant for every method: `ListAsync`, `ListDynamicAsync`, `GetAsync`, `GetByIdAsync`, `GetScalarAsync`, `AnyAsync`, `CountAsync`, `AddAsync`, `AddRangeAsync`, `UpdateAsync`, `RemoveAsync`, `RemoveByIdAsync`, `RemoveRangeAsync`. Pass a `CancellationToken` where available. |
 
 ---
+
+## [Obsolete, error: true] EF 1.0.5 registration methods (FS-REL-02a-PERSISTENCE, ADR-REL-013)
+
+| Field | Value |
+|---|---|
+| **Symbol** | `DependencyInjection.AddUnifiedPersistence<TContext>`, `AddReadOnlyPersistence<TContext>`, `AddWritePersistence<TContext>`, `AddTrackedDbContext<TContext>`, `AddMultiContextUnitOfWork` in `Dsr.Architecture.Infrastructure.Persistence.EntityFramework` |
+| **Package** | `Dsr.Architecture.Infrastructure.Persistence.EntityFramework` (published 1.0.5; obsolete-as-error in 2.0, FS-REL-02a-PERSISTENCE, PR pending) |
+| **Reason** | The methods register 2-arity services against 3-arity open-generic implementations, so the container cannot be built (REL-001); `AddTrackedDbContext` and `AddMultiContextUnitOfWork` never register `IDbContextAccessor` and leave the repository constructor ambiguous (REL-041). Under CLAUDE.md §R.1 (1.x to 2.0) the accepted ADR-REL-013 and the 2.0 release-notes entry replace an `[Obsolete]` phase on 1.x; the bodies are unchanged (C.5: no old name with new semantics). |
+| **Removal** | 3.0 |
+| **Phase plan** | 2.0: `[Obsolete(error: true)]` (compile error CS0619), bodies unchanged. 3.0: methods deleted. |
+| **Migration** | Per method, identical to the `[Obsolete]` message and to the 2.0 release notes (see the table below). |
+
+| Method | Obsolete message (migration snippet) |
+|---|---|
+| `AddUnifiedPersistence<TContext>` | `Use services.AddEfPersistence<TContext>(o => …).AddRepository<TId, TAggregate>(); see the 2.0 release notes.` |
+| `AddReadOnlyPersistence<TContext>` | `Use services.AddEfPersistence<TContext>(o => …).AddReadRepository<TId, TAggregate>(); see the 2.0 release notes.` |
+| `AddWritePersistence<TContext>` | `Use services.AddEfPersistence<TContext>(o => …).AddWriteRepository<TId, TAggregate>(); see the 2.0 release notes.` |
+| `AddTrackedDbContext<TContext>` | `Use services.AddEfPersistence<TContext>(o => …).EnlistInMultiContextUnitOfWork(); see the 2.0 release notes.` |
+| `AddMultiContextUnitOfWork` | `Use .EnlistInMultiContextUnitOfWork() on each context: services.AddEfPersistence<TContext>(o => …).EnlistInMultiContextUnitOfWork(); see the 2.0 release notes.` |
+
+---

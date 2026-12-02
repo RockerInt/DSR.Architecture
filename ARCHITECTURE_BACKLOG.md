@@ -370,6 +370,47 @@ target version, and status.
   written by the loop), with a matching case in `test-assert-known-defects.sh`.
 - **Status:** Open
 
+### BUILD-DEPS-001: Pin the floating `Microsoft.Extensions.DependencyInjection.Abstractions` 10.0.* references
+- **Priority:** Low
+- **Category:** Build (dependency hygiene; proposal only)
+- **Finding:** FS-REL-02a-PERSISTENCE pinned `Persistence.Abstractions` to `Microsoft.Extensions.DependencyInjection.Abstractions` 10.0.3
+  (as Application and Dapper already do). Five other `src/` projects still reference it as the floating `10.0.*`: Observability,
+  Infrastructure.EDA, Infrastructure.EDA.Abstractions, Infrastructure.EDA.Providers.Kafka and Infrastructure.EDA.Providers.NATS.
+  A floating version makes restores non-reproducible and lets one package family resolve a different patch than the rest.
+  The packages were not touched in 02a (outside its scope).
+- **Next step:** replace `10.0.*` with the exact `10.0.3` in those project files, in a spec that owns them (the EDA family belongs to
+  FS-REL-02d-EDA; Observability needs its own L0/L1 change). Build with `--no-restore` per CLAUDE.md. No public-surface change.
+- **Status:** Open
+
+### TESTING-SNIPPETS-001: Compile the migration snippets inside `[Obsolete]` messages
+- **Priority:** Low
+- **Category:** Testing (README-snippet mechanism)
+- **Finding:** the README-snippet mechanism (`tests/Dsr.Architecture.Persistence.Conformance.Tests/ReadmeSnippets/README.md`) compiles and executes
+  the marked registration snippets of the package READMEs. The migration snippets inside the five EF `[Obsolete]` messages
+  (`AddEfPersistence<TContext>(o => …).AddRepository<TId, TAggregate>()` and the others) are only checked word for word against the
+  release notes and `DEPRECATIONS.md`; nothing compiles them, so a rename could leave a stale migration hint that still matches the docs.
+  Requested by the maintainer in FS-REL-02a-PERSISTENCE.
+- **Next step:** extend the README-snippet mechanism, or the step-5 reflection test (`ObsoleteMessageReleaseNotesTests.cs`), so that
+  migration snippets inside `[Obsolete]` messages are compiled too (extract the code between `Use ` and `; see the 2.0 release notes`,
+  compile it with the canonical sample set).
+- **Status:** Open
+
+### TESTING-OBSOLETE-001: "Removed in 3.0." in the five EF `[Obsolete]` messages
+- **Priority:** Low
+- **Category:** Deprecation pipeline (message completeness)
+- **Finding:** the five EF `[Obsolete]` messages end with "see the 2.0 release notes." and do not state the removal version (3.0), which is recorded only in `DEPRECATIONS.md` and the release notes.
+- **Next step:** append "Removed in 3.0." to the five messages, and update the copies in `docs/Releases/2.0/RELEASE-NOTES.md` and `DEPRECATIONS.md` in the same change
+  (`ObsoleteMessageReleaseNotesTests` asserts they match word for word).
+- **Status:** Open
+
+### TESTING-TRAITS-001: Category traits on the new composition test classes
+- **Priority:** Low
+- **Category:** Testing (trait hygiene)
+- **Finding:** `EfPersistenceCompositionTests`, `MongoPersistenceCompositionTests`, `DapperPersistenceCompositionTests` and `ObsoleteMessageReleaseNotesTests`
+  carry no `Category` trait (`RepositoryRegistrationTests` and `ReadmeSnippetTests` have one), so trait-filtered gates (e.g. `Category=Conformance`) do not select them.
+- **Next step:** add the `Category` trait to those classes, matching `RepositoryRegistrationTests`, and confirm the gate filters select them.
+- **Status:** Open
+
 ---
 
 ## Unification Items
@@ -459,6 +500,19 @@ target version, and status.
 - **Status:** Open
 
 ---
+### FS-REL-02a-EF-PROBE: EF validation probe and AddValidationMode message
+- **Priority:** Medium (must land before 2.0)
+- **Category:** Correctness (EF composition, build-time validation)
+- **Finding:** EF repositories are registered through a factory (REL-041), so `ValidateOnBuild` does not inspect their dependencies: a missing
+  `AddCompiledQueriesPersistence()` (missing `ICompiledSpecificationExecutor`) fails when the repository is resolved, not at build time. The EF
+  missing-executor test therefore accepts build-or-resolve. Separately, `AddValidationMode<TContext>()` throws `InvalidOperationException` when
+  `PersistenceFeatureFlags` is absent or registered as a factory or type (it reads the instance descriptor, REL-010), and that message is misleading for those cases.
+  Found at Gate 4 of FS-REL-02a-PERSISTENCE.
+- **Next step:** two parts.
+  - (a) One closed scoped internal validation probe per EF repository registration, whose constructor takes the repository's dependencies, so
+    `ValidateOnBuild` checks them again (same pattern as the ADR-REL-013 Application probes); then tighten the EF missing-executor test to build time.
+  - (b) Change the `AddValidationMode` exception message to exactly: "AddValidationMode<TContext>() requires PersistenceFeatureFlags registered as an instance before it is called; call AddCompiledQueriesPersistence() first. A factory or type registration cannot be read at registration time." with a test per case (none registered; factory registered; type registered).
+- **Status:** Open
 
 ## Governance Docs Items
 

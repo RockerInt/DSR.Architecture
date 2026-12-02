@@ -8,6 +8,8 @@ using Dsr.Architecture.Infrastructure.Persistence.Mongo.Specifications;
 using Dsr.Architecture.Infrastructure.Persistence.Mongo.UnitOfWork;
 using Dsr.Architecture.Persistence.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using Polly;
 
 namespace Dsr.Architecture.Infrastructure.Persistence.Mongo;
@@ -28,9 +30,43 @@ namespace Dsr.Architecture.Infrastructure.Persistence.Mongo;
 public static class DependencyInjection
 {
     /// <summary>
+    /// Registers the MongoDB context, its unit of work and the shared infrastructure, and returns the
+    /// builder that registers the repositories of this context. Registers no hosted service.
+    /// </summary>
+    /// <typeparam name="TContext">The MongoDB context type.</typeparam>
+    /// <param name="services">The service collection.</param>
+    /// <param name="options">Configures the connection settings; validated when the host starts.</param>
+    /// <returns>The builder for the repositories of <typeparamref name="TContext"/>.</returns>
+    public static MongoPersistenceBuilder<TContext> AddMongoPersistence<TContext>(
+        this IServiceCollection services,
+        Action<MongoDbContextOptions> options)
+        where TContext : MongoDbContext
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(options);
+
+        MongoDbConfigurator.EnsureConfigured();
+
+        services.Configure(options);
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IValidateOptions<MongoDbContextOptions>, MongoDbContextOptionsValidator>());
+        services.AddOptions<MongoDbContextOptions>().ValidateOnStart();
+
+        services.AddScoped<TContext>();
+        services.AddScoped<IUnitOfWork<TContext>, UnitOfWork<TContext>>();
+        services.AddScoped<IMongoUnitOfWork, UnitOfWork<TContext>>();
+
+        services.TryAddSingleton<IConcurrencyStrategy, FailFastConcurrencyStrategy>();
+        services.TryAddSingleton<IAsyncPolicy>(_ => MongoResiliencePolicy.CreateCompositePolicy());
+        services.TryAddSingleton<IMongoSpecificationEvaluator, MongoSpecificationEvaluator>();
+
+        return new MongoPersistenceBuilder<TContext>(services);
+    }
+
+    /// <summary>
     /// Adds MongoDB persistence services with the unified repository pattern.
     /// </summary>
-    public static IServiceCollection AddUnifiedMongoPersistence<TContext>(
+    internal static IServiceCollection AddUnifiedMongoPersistence<TContext>(
         this IServiceCollection services,
         Action<MongoDbContextOptions> options)
         where TContext : MongoDbContext
@@ -59,72 +95,6 @@ public static class DependencyInjection
 
         // Specification evaluator — singleton (stateless)
         services.AddSingleton<IMongoSpecificationEvaluator, MongoSpecificationEvaluator>();
-
-        return services;
-    }
-
-    /// <summary>
-    /// Adds read-only MongoDB persistence services (no write repository, no concurrency strategy).
-    /// <para>
-    /// ISSUE-A2 FIX: Added <see cref="IUnitOfWork{TContext}"/> and <see cref="IMongoUnitOfWork"/>
-    /// registrations.  <see cref="MongoReadRepository{TContext,TId,TAggregate}"/> requires
-    /// <c>IUnitOfWork&lt;TContext&gt;</c> in its constructor.  Without this registration the
-    /// container throws <see cref="InvalidOperationException"/> at first repository resolution.
-    /// </para>
-    /// </summary>
-    public static IServiceCollection AddReadOnlyMongoPersistence<TContext>(
-        this IServiceCollection services,
-        Action<MongoDbContextOptions> options)
-        where TContext : MongoDbContext
-    {
-        MongoDbConfigurator.EnsureConfigured();
-
-        services.Configure<MongoDbContextOptions>(options);
-        services.AddScoped<TContext>();
-
-        // ISSUE-A2 FIX: UnitOfWork is required by MongoReadRepository constructor.
-        services.AddScoped<IUnitOfWork<TContext>, UnitOfWork<TContext>>();
-        services.AddScoped<IMongoUnitOfWork, UnitOfWork<TContext>>();
-
-        services.AddSingleton<IAsyncPolicy>(_ =>
-            MongoResiliencePolicy.CreateCompositePolicy());
-
-        services.AddSingleton<IMongoSpecificationEvaluator, MongoSpecificationEvaluator>();
-        services.AddScoped(typeof(IReadRepository<,>), typeof(MongoReadRepository<,,>));
-
-        return services;
-    }
-
-    /// <summary>
-    /// Adds write-only MongoDB persistence services (no read repository).
-    /// <para>
-    /// ISSUE-A2 FIX: Added <see cref="IUnitOfWork{TContext}"/> and <see cref="IMongoUnitOfWork"/>
-    /// registrations.  <see cref="MongoWriteRepository{TContext,TId,TAggregate}"/> requires
-    /// <c>IUnitOfWork&lt;TContext&gt;</c> in its constructor.  Without this registration the
-    /// container throws <see cref="InvalidOperationException"/> at first repository resolution.
-    /// </para>
-    /// </summary>
-    public static IServiceCollection AddWriteMongoPersistence<TContext>(
-        this IServiceCollection services,
-        Action<MongoDbContextOptions> options)
-        where TContext : MongoDbContext
-    {
-        MongoDbConfigurator.EnsureConfigured();
-
-        services.Configure<MongoDbContextOptions>(options);
-        services.AddScoped<TContext>();
-
-        // ISSUE-A2 FIX: UnitOfWork is required by MongoWriteRepository constructor.
-        services.AddScoped<IUnitOfWork<TContext>, UnitOfWork<TContext>>();
-        services.AddScoped<IMongoUnitOfWork, UnitOfWork<TContext>>();
-
-        services.AddSingleton<IConcurrencyStrategy, FailFastConcurrencyStrategy>();
-        services.AddSingleton<IMongoSpecificationEvaluator, MongoSpecificationEvaluator>();
-
-        services.AddSingleton<IAsyncPolicy>(_ =>
-            MongoResiliencePolicy.CreateCompositePolicy());
-
-        services.AddScoped(typeof(IWriteRepository<,>), typeof(MongoWriteRepository<,,>));
 
         return services;
     }

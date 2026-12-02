@@ -3,15 +3,14 @@ using Microsoft.Extensions.Options;
 namespace Dsr.Architecture.Infrastructure.Persistence.Mongo.Tests.DependencyInjection;
 
 /// <summary>
-/// Regression tests for DI registration:
-///   ISSUE-A2 — AddReadOnlyMongoPersistence and AddWriteMongoPersistence must register IUnitOfWork
+/// Regression tests for DI registration through the public <c>AddMongoPersistence</c> entry point and its builder:
+///   ISSUE-A2 — every mode (read, write, unified) must register IUnitOfWork
 ///              (MongoReadRepository and MongoWriteRepository constructors require it)
-///   WEAK-01  — AddUnifiedMongoPersistence must register a Polly IAsyncPolicy singleton
+///   WEAK-01  — the entry point must register a Polly IAsyncPolicy singleton
 ///
-/// NOTE: .NET's built-in ServiceCollection rejects open-generic registrations where the
-/// service arity (2) differs from the implementation arity (3) at BuildServiceProvider() time.
-/// Tests verify service descriptor registration (pre-build) and only call BuildServiceProvider()
-/// for services that do not hit the arity constraint (IUnitOfWork, IAsyncPolicy, etc.).
+/// NOTE: the builder registers closed scoped repositories, so the container can validate them at build time
+/// (the open-generic arity mismatch that previously forced these tests to build only part of the container is gone).
+/// The outbox path (<c>AddMongoPersistenceWithOutbox</c>) is unchanged and still registers open generics.
 /// </summary>
 [Trait("Category", "Unit")]
 public class ServiceRegistrationTests
@@ -19,107 +18,89 @@ public class ServiceRegistrationTests
     // Placeholder — MongoClient is lazy; no actual TCP connection is made during DI resolution.
     private const string FakeConnectionString = "mongodb://localhost:27017";
 
-    // ── ISSUE-A2: Read-only registration must include IUnitOfWork ──────────────
+    private static readonly ServiceProviderOptions Strict = new() { ValidateOnBuild = true, ValidateScopes = true };
 
-    [Fact]
-    public void AddReadOnlyMongoPersistence_ShouldRegisterIUnitOfWork()
-    {
-        var services = new ServiceCollection();
-        services.AddReadOnlyMongoPersistence<DITestMongoDbContext>(opts =>
+    private static MongoPersistenceBuilder<DITestMongoDbContext> Register(IServiceCollection services, string database) =>
+        services.AddMongoPersistence<DITestMongoDbContext>(opts =>
         {
             opts.ConnectionString = FakeConnectionString;
-            opts.Database = "di_test_readonly";
+            opts.Database = database;
         });
+
+    // ── ISSUE-A2: every mode must include IUnitOfWork ───────────────────────────
+
+    [Fact]
+    public void AddMongoPersistence_ReadMode_ShouldRegisterIUnitOfWork()
+    {
+        var services = new ServiceCollection();
+        Register(services, "di_test_readonly").AddReadRepository<ObjectId, TestOrder>();
 
         // ISSUE-A2 FIX: IUnitOfWork<TContext> must be in the service collection.
         services.Should().Contain(
             sd => sd.ServiceType == typeof(IUnitOfWork<DITestMongoDbContext>),
-            "AddReadOnlyMongoPersistence must register IUnitOfWork<TContext> (ISSUE-A2)");
+            "AddMongoPersistence in read mode must register IUnitOfWork<TContext> (ISSUE-A2)");
     }
 
     [Fact]
-    public void AddWriteMongoPersistence_ShouldRegisterIUnitOfWork()
+    public void AddMongoPersistence_WriteMode_ShouldRegisterIUnitOfWork()
     {
         var services = new ServiceCollection();
-        services.AddWriteMongoPersistence<DITestMongoDbContext>(opts =>
-        {
-            opts.ConnectionString = FakeConnectionString;
-            opts.Database = "di_test_writeonly";
-        });
+        Register(services, "di_test_writeonly").AddWriteRepository<ObjectId, TestOrder>();
 
         // ISSUE-A2 FIX: IUnitOfWork<TContext> must be in the service collection.
         services.Should().Contain(
             sd => sd.ServiceType == typeof(IUnitOfWork<DITestMongoDbContext>),
-            "AddWriteMongoPersistence must register IUnitOfWork<TContext> (ISSUE-A2)");
+            "AddMongoPersistence in write mode must register IUnitOfWork<TContext> (ISSUE-A2)");
     }
 
     [Fact]
-    public void AddUnifiedMongoPersistence_ShouldRegisterIUnitOfWork()
+    public void AddMongoPersistence_UnifiedMode_ShouldRegisterIUnitOfWork()
     {
         var services = new ServiceCollection();
-        services.AddUnifiedMongoPersistence<DITestMongoDbContext>(opts =>
-        {
-            opts.ConnectionString = FakeConnectionString;
-            opts.Database = "di_test_unified_uow";
-        });
+        Register(services, "di_test_unified_uow").AddRepository<ObjectId, TestOrder>();
 
         services.Should().Contain(
             sd => sd.ServiceType == typeof(IUnitOfWork<DITestMongoDbContext>),
-            "AddUnifiedMongoPersistence must register IUnitOfWork<TContext>");
+            "AddMongoPersistence in unified mode must register IUnitOfWork<TContext>");
     }
 
     // ── WEAK-01: IAsyncPolicy singleton must be registered ───────────────────
 
     [Fact]
-    public void AddUnifiedMongoPersistence_ShouldRegisterIAsyncPolicySingleton()
+    public void AddMongoPersistence_UnifiedMode_ShouldRegisterIAsyncPolicySingleton()
     {
         var services = new ServiceCollection();
-        services.AddUnifiedMongoPersistence<DITestMongoDbContext>(opts =>
-        {
-            opts.ConnectionString = FakeConnectionString;
-            opts.Database = "di_test_unified";
-        });
+        Register(services, "di_test_unified").AddRepository<ObjectId, TestOrder>();
 
         // Verify descriptor registered as singleton
         var descriptor = services.FirstOrDefault(sd => sd.ServiceType == typeof(IAsyncPolicy));
-        descriptor.Should().NotBeNull("AddUnifiedMongoPersistence must register IAsyncPolicy (WEAK-01)");
+        descriptor.Should().NotBeNull("AddMongoPersistence in unified mode must register IAsyncPolicy (WEAK-01)");
         descriptor!.Lifetime.Should().Be(ServiceLifetime.Singleton,
             "the Polly composite policy must be a singleton");
     }
 
     [Fact]
-    public void AddReadOnlyMongoPersistence_ShouldRegisterIAsyncPolicy()
+    public void AddMongoPersistence_ReadMode_ShouldRegisterIAsyncPolicy()
     {
         var services = new ServiceCollection();
-        services.AddReadOnlyMongoPersistence<DITestMongoDbContext>(opts =>
-        {
-            opts.ConnectionString = FakeConnectionString;
-            opts.Database = "di_test_readonly_policy";
-        });
+        Register(services, "di_test_readonly_policy").AddReadRepository<ObjectId, TestOrder>();
 
         services.Should().Contain(
             sd => sd.ServiceType == typeof(IAsyncPolicy) && sd.Lifetime == ServiceLifetime.Singleton,
-            "AddReadOnlyMongoPersistence must register a singleton IAsyncPolicy");
+            "AddMongoPersistence in read mode must register a singleton IAsyncPolicy");
     }
 
-    // ── IUnitOfWork resolves: build provider for services without arity mismatch ──
+    // ── IUnitOfWork resolves through the real builder registration ──────────────
 
     [Fact]
-    public void AddReadOnlyMongoPersistence_IUnitOfWork_ShouldResolve()
+    public void AddMongoPersistence_ReadMode_IUnitOfWork_ShouldResolve()
     {
-        // Build a minimal ServiceCollection that avoids the open-generic arity mismatch.
-        // Only register IUnitOfWork and its dependencies.
-        var services = new ServiceCollection();
-        services.Configure<MongoDbContextOptions>(opts =>
-        {
-            opts.ConnectionString = FakeConnectionString;
-            opts.Database = "di_test_uow_resolve";
-        });
-        services.AddScoped<DITestMongoDbContext>();
-        services.AddScoped<IUnitOfWork<DITestMongoDbContext>, UnitOfWork<DITestMongoDbContext>>();
-        services.AddScoped<IMongoUnitOfWork, UnitOfWork<DITestMongoDbContext>>();
+        // Strengthened: previously the framework types were registered by hand to avoid the open-generic arity mismatch,
+        // which masked REL-001. This builds the real builder registration with ValidateOnBuild and ValidateScopes.
+        var services = new ServiceCollection().AddLogging();
+        Register(services, "di_test_uow_resolve").AddReadRepository<ObjectId, TestOrder>();
 
-        var provider = services.BuildServiceProvider();
+        using var provider = services.BuildServiceProvider(Strict);
         using var scope = provider.CreateScope();
 
         var act = () => scope.ServiceProvider.GetRequiredService<IUnitOfWork<DITestMongoDbContext>>();
@@ -145,19 +126,15 @@ public class ServiceRegistrationTests
     // ── IConcurrencyStrategy ──────────────────────────────────────────────────
 
     [Fact]
-    public void AddUnifiedMongoPersistence_ShouldRegisterFailFastConcurrencyStrategy()
+    public void AddMongoPersistence_UnifiedMode_ShouldRegisterFailFastConcurrencyStrategy()
     {
         var services = new ServiceCollection();
-        services.AddUnifiedMongoPersistence<DITestMongoDbContext>(opts =>
-        {
-            opts.ConnectionString = FakeConnectionString;
-            opts.Database = "di_test_concurrency";
-        });
+        Register(services, "di_test_concurrency").AddRepository<ObjectId, TestOrder>();
 
         services.Should().Contain(
             sd => sd.ServiceType == typeof(IConcurrencyStrategy)
                && sd.ImplementationType == typeof(FailFastConcurrencyStrategy),
-            "AddUnifiedMongoPersistence must register FailFastConcurrencyStrategy as IConcurrencyStrategy");
+            "AddMongoPersistence in unified mode must register FailFastConcurrencyStrategy as IConcurrencyStrategy");
     }
 
     // ── Outbox registration ───────────────────────────────────────────────────
