@@ -35,6 +35,7 @@ import json
 import re
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -490,8 +491,16 @@ GATE5_BUILD = ["dotnet", "build", SOLUTION, "-c", "Release", "--no-restore", "-p
 # CLAUDE.md §R.5: repro tests for defects not fixed yet carry [Trait("KnownDefect", "REL-NNN")]
 # and never run in Gate 5. VSTest keeps tests that have no KnownDefect trait under `!~`.
 GATE5_TEST_FILTER = "KnownDefect!~REL-"
-GATE5_TEST = ["dotnet", "test", SOLUTION, "-c", "Release", "--no-build", "--filter", GATE5_TEST_FILTER]
-GATE5_EXTRA_TEST = ["dotnet", "test", "{project}", "-c", "Release", "--filter", GATE5_TEST_FILTER]
+# A test that hangs is killed by VSTest after GATE5_HANG and reported by name, instead of
+# blocking Gate 5 forever (FS-REL-02a run, 2026-12-01: Gate 5 hung for over an hour).
+GATE5_HANG = ["--blame-hang", "--blame-hang-timeout", "10m", "--blame-hang-dump-type", "none"]
+GATE5_TEST = ["dotnet", "test", SOLUTION, "-c", "Release", "--no-build", "--filter", GATE5_TEST_FILTER] + GATE5_HANG
+GATE5_EXTRA_TEST = ["dotnet", "test", "{project}", "-c", "Release", "--filter", GATE5_TEST_FILTER] + GATE5_HANG
+# Wall-clock limit per step, in seconds. A step over its limit is killed with its whole
+# process tree and Gate 5 returns BLOCK (the result is unknown, so it cannot count as a pass).
+GATE5_TIMEOUTS = {"restore": 20 * 60, "build": 30 * 60, "test": 75 * 60, "extra": 45 * 60,
+                  "list": 5 * 60, "ieg": 20 * 60, "qgs": 20 * 60}
+TIMEOUT = "TIMEOUT"
 # Test projects outside the solution are not covered by GATE5_TEST, but CI runs them (PIPELINE-001:
 # FF-T01 lives in the EntityFramework test project, which is not in the solution). Gate 5 therefore
 # finds every tracked test project that is not in the solution and runs it, whatever the Micro Plan touched.
@@ -519,14 +528,46 @@ def _fill(cmd, **values):
     return out
 
 
-def _run(cmd, cwd):
-    sys.stderr.write("[qgs-gate] $ %s\n" % " ".join(cmd))
-    sys.stderr.flush()
+def _kill_tree(proc):
+    """Kill the step and everything it started (dotnet test spawns testhost processes)."""
     try:
-        proc = subprocess.run(cmd, cwd=str(cwd), stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    except FileNotFoundError as exc:
-        return None, str(exc)
-    return proc.returncode, proc.stdout.decode("utf-8", "replace")
+        os.killpg(proc.pid, signal.SIGKILL)
+    except (OSError, AttributeError):
+        proc.kill()
+    proc.wait()
+
+
+def _run(cmd, cwd, log_path=None, timeout=None):
+    """Run cmd; stream its output to log_path while it runs (tail -f friendly).
+
+    Returns (exit code | None if the binary is missing | TIMEOUT, full output).
+    """
+    sys.stderr.write("[qgs-gate] $ %s\n" % " ".join(cmd))
+    if log_path:
+        sys.stderr.write("[qgs-gate]   log: %s\n" % log_path)
+    sys.stderr.flush()
+    sink = open(str(log_path), "w+b") if log_path else tempfile.TemporaryFile()
+    with sink:
+        try:
+            proc = subprocess.Popen(cmd, cwd=str(cwd), stdout=sink, stderr=subprocess.STDOUT,
+                                    start_new_session=True)
+        except FileNotFoundError as exc:
+            return None, str(exc)
+        try:
+            code = proc.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            _kill_tree(proc)
+            code = TIMEOUT
+        sink.flush()
+        sink.seek(0)
+        output = sink.read().decode("utf-8", "replace")
+    if code == TIMEOUT:
+        output += "\n[qgs-gate] killed after %d s (step timeout)\n" % timeout
+    return code, output
+
+
+def _slug(text):
+    return re.sub(r"[^A-Za-z0-9]+", "-", text).strip("-")[:60]
 
 
 def _tail(text, lines=200):
@@ -548,7 +589,7 @@ def discover_out_of_solution_tests(repo):
     code is None/non-zero when a listing command fails; Gate 5 then blocks, because an
     unknown set of tests must not count as a passing set.
     """
-    code, sln_out = _run(GATE5_SLN_LIST, repo)
+    code, sln_out = _run(GATE5_SLN_LIST, repo, timeout=GATE5_TIMEOUTS["list"])
     if code != 0:
         return code, "could not list solution projects: %s" % _tail(sln_out, 20), [], []
     sln_dir = (repo / SOLUTION).parent
@@ -557,7 +598,7 @@ def discover_out_of_solution_tests(repo):
         line = line.strip().replace("\\", "/")
         if line.endswith(".csproj"):
             in_sln.add(os.path.normpath(str(sln_dir / line)))
-    code, files_out = _run(GATE5_LIST_CSPROJ, repo)
+    code, files_out = _run(GATE5_LIST_CSPROJ, repo, timeout=GATE5_TIMEOUTS["list"])
     if code != 0:
         return code, "could not list tracked .csproj files: %s" % _tail(files_out, 20), [], []
     run, skipped = [], []
@@ -606,7 +647,14 @@ def cmd_qgs_gate(store, args):
     seq = len(ctx.get("history", [])) + 1
     out_dir = store.run_dir(ctx) / ("gate-5-run-%d" % seq)
     work = Path(tempfile.mkdtemp(prefix="qgs-gate-"))
+    out_dir.mkdir(parents=True, exist_ok=True)
     steps, verdict, reason, gate_json = [], None, None, None
+    logs = {}
+
+    def step_log(name):
+        path = out_dir / ("%02d-%s.log" % (len(logs) + 1, _slug(name)))
+        logs[name] = path
+        return path
     extra, skipped = [], []
     try:
         code, detail, extra, skipped = discover_out_of_solution_tests(repo)
@@ -618,17 +666,23 @@ def cmd_qgs_gate(store, args):
             for p in args.test_project or []:
                 if p not in extra:
                     extra.append(p)
-            plan = [("restore", GATE5_RESTORE), ("build", GATE5_BUILD), ("test", GATE5_TEST)] + \
-                   [("test %s" % p, _fill(GATE5_EXTRA_TEST, project=p)) for p in extra]
-        for name, cmd in plan:
-            code, output = _run(cmd, repo)
+            plan = [("restore", GATE5_RESTORE, "restore"), ("build", GATE5_BUILD, "build"),
+                    ("test", GATE5_TEST, "test")] + \
+                   [("test %s" % p, _fill(GATE5_EXTRA_TEST, project=p), "extra") for p in extra]
+        for name, cmd, kind in plan:
+            code, output = _run(cmd, repo, log_path=step_log(name), timeout=GATE5_TIMEOUTS[kind])
             steps.append((name, cmd, code, output))
+            if code == TIMEOUT:
+                verdict = "BLOCK"
+                reason = "%s timed out after %d min (killed with its process tree)" % (
+                    name, GATE5_TIMEOUTS[kind] // 60)
+                break
             if code != 0:
                 verdict = "BLOCK" if code is None or name == "restore" else "NEEDS_REMEDIATION"
                 reason = "%s failed (exit %s)" % (name, code)
                 break
         if verdict is None:
-            code, output = _run(GATE5_CHANGESET, repo)
+            code, output = _run(GATE5_CHANGESET, repo, timeout=GATE5_TIMEOUTS["list"])
             steps.append(("changeset", GATE5_CHANGESET, code, "%d files" % len(output.split()) if code == 0 else output))
             if code != 0 or not output.strip():
                 verdict, reason = "BLOCK", "could not list src/*.cs for the IEG changeset (exit %s)" % code
@@ -637,7 +691,7 @@ def cmd_qgs_gate(store, args):
         if verdict is None:
             ieg = work / "ieg.json"
             cmd = _fill(GATE5_IEG, changeset=str(work / "changeset.txt"), ieg=str(ieg))
-            code, output = _run(cmd, repo)
+            code, output = _run(cmd, repo, log_path=step_log("ieg"), timeout=GATE5_TIMEOUTS["ieg"])
             steps.append(("ieg", cmd, code, output))
             if code not in (0, 2) or not ieg.exists():
                 verdict, reason = "BLOCK", "IEG could not produce a report (exit %s)" % code
@@ -649,15 +703,22 @@ def cmd_qgs_gate(store, args):
                 shutil.copytree(str(repo / ".qgs"), str(qgs_dir))
                 cmd = _fill(GATE5_QGS, ieg=str(work / "ieg.json"), qgs=str(qgs_dir))
                 try:
-                    proc = subprocess.run(cmd, cwd=str(repo), stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                    proc = subprocess.run(cmd, cwd=str(repo), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                          timeout=GATE5_TIMEOUTS["qgs"])
                     code, stdout = proc.returncode, proc.stdout.decode("utf-8", "replace")
                     errout = proc.stderr.decode("utf-8", "replace")
                 except FileNotFoundError as exc:
                     code, stdout, errout = None, "", str(exc)
+                except subprocess.TimeoutExpired:
+                    code, stdout, errout = TIMEOUT, "", "killed after %d s (step timeout)" % GATE5_TIMEOUTS["qgs"]
+                atomic_write(step_log("qgs"), canonical_text(errout or "(no stderr)"))
                 sys.stderr.write("[qgs-gate] $ %s\n" % " ".join(cmd))
                 steps.append(("qgs", cmd, code, errout))
                 gate_json = stdout
-                verdict, reason = qgs_verdict(code, stdout)
+                if code == TIMEOUT:
+                    verdict, reason = "BLOCK", "qgs timed out after %d min" % (GATE5_TIMEOUTS["qgs"] // 60)
+                else:
+                    verdict, reason = qgs_verdict(code, stdout)
     finally:
         shutil.rmtree(str(work), ignore_errors=True)
 
@@ -667,12 +728,14 @@ def cmd_qgs_gate(store, args):
              "- out-of-solution test projects run: %s" % (", ".join("`%s`" % p for p in extra) or "none")]
     for rel, why in skipped:
         lines.append("- skipped on purpose: `%s` — %s" % (rel, why))
-    lines += ["", "| step | command | exit |", "|---|---|---|"]
+    lines += ["", "| step | command | exit | full log |", "|---|---|---|---|"]
     for name, cmd, code, _ in steps:
-        lines.append("| %s | `%s` | %s |" % (name, " ".join(cmd), code))
+        log = logs.get(name)
+        lines.append("| %s | `%s` | %s | %s |" % (name, " ".join(cmd), code, "`%s`" % log.name if log else "-"))
     for name, _, code, output in steps:
         if code not in (0,) and output:
-            lines += ["", "## %s output (last 200 lines)" % name, "", "```", _tail(output), "```"]
+            lines += ["", "## %s output (last 200 lines; full log in the table above)" % name, "",
+                      "```", _tail(output), "```"]
     summary = canonical_text("\n".join(lines))
     atomic_write(out_dir / "summary.md", summary)
     report_path, report_hash = (out_dir / "summary.md").relative_to(repo).as_posix(), sha256(summary)

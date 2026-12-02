@@ -168,8 +168,25 @@ prints. If discovery cannot list the solution or the tracked projects, the verdi
 3. IEG guard over `git ls-files -- 'src/*.cs'` (exit 0 or 2 continues)
 4. `tools/Dsr.Qgs gate --mode strict --no-persist --json` on a temp copy of `.qgs/`
 
+Every `dotnet test` above also runs with `--blame-hang --blame-hang-timeout 10m
+--blame-hang-dump-type none` (`GATE5_HANG`). VSTest kills a single test that runs for more than
+10 minutes and reports it by name in the step log, so the step fails instead of hanging.
+
+**Step timeouts.** Each step has a wall-clock limit (`GATE5_TIMEOUTS` in `ctx.py`): restore 20 min,
+build 30 min, solution tests 75 min, each out-of-solution test project 45 min, IEG 20 min, QGS 20 min,
+and 5 min for the listing commands (`dotnet sln list`, `git ls-files`). Each step runs in its own
+process group. A step over its limit is killed with its whole process tree (including `testhost`
+processes), and Gate 5 returns `BLOCK`, because the result is unknown and cannot count as a pass.
+`summary.md` names the step and the limit.
+
+**Step logs.** The full output of each step is streamed, while it runs, to
+`runs/<feature.id>/gate-5-run-<seq>/NN-<step>.log` (`NN` is the step's order, for example
+`03-test.log`). `qgs-gate` prints each log path to stderr as the step starts, so the running step
+can be followed with `tail -f`. `summary.md` links each step to its log and keeps the last 200 lines
+of a failing step's output inline. The QGS log holds QGS's stderr; its `--json` stdout is `gate.json`.
+
 It maps the result to a verdict, stores `summary.md` and `gate.json` under
-`runs/<feature.id>/gate-5-run-<seq>/`, and records Gate 5 (`READY` → PASS,
+`runs/<feature.id>/gate-5-run-<seq>/` next to the step logs, and records Gate 5 (`READY` → PASS,
 anything else → HALT).
 
 **Verdicts:**
@@ -178,7 +195,7 @@ anything else → HALT).
 |---|---|---|
 | `READY` | The gate was evaluated and passed | QGS exit 0 with `outcome = PASS`, or `outcome = WARN` in strict mode with only `newEnvironmentalFailures` non-empty |
 | `NEEDS_REMEDIATION` | The gate was evaluated and the change fails it: a build, test or QGS failure | build or test exit ≠ 0; QGS exit 2; any other `WARN` |
-| `BLOCK` | The gate could not be evaluated | a command not found; `git ls-files` failed or listed nothing; IEG exit not in {0, 2} or no report; `.qgs/` missing; QGS exit 3 or any other unexpected code; QGS `--json` output not in the documented schema |
+| `BLOCK` | The gate could not be evaluated | a step exceeded its timeout (killed with its process tree); a command not found; `git ls-files` failed or listed nothing; IEG exit not in {0, 2} or no report; `.qgs/` missing; QGS exit 3 or any other unexpected code; QGS `--json` output not in the documented schema |
 
 **Predicate:** `qgs-gate` prints `Gate 5: PASS` (exit 0). Exit 1 means the gate
 halted (`NEEDS_REMEDIATION` or `BLOCK`), not a script error.
