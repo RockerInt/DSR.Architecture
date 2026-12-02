@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-02T16:23:58Z",
+  "generatedAt": "2026-12-02T19:31:16Z",
   "counts": {
     "high": 42,
-    "medium": 131,
-    "low": 100,
+    "medium": 143,
+    "low": 95,
     "none": 143,
-    "failures": 7
+    "failures": 0
   },
   "timeSeries": [
     {
@@ -188,6 +188,16 @@
       "none": 143,
       "failures": 7,
       "gate": "PASS"
+    },
+    {
+      "date": "2026-12-02",
+      "sha": "e039416a8e8021c164cceb3feef02927f020f905",
+      "high": 42,
+      "medium": 143,
+      "low": 95,
+      "none": 143,
+      "failures": 0,
+      "gate": "PASS"
     }
   ],
   "perProject": [
@@ -201,16 +211,16 @@
     {
       "project": "Dsr.Architecture.Api",
       "high": 2,
-      "medium": 1,
-      "low": 2,
+      "medium": 2,
+      "low": 1,
       "none": 0
     },
     {
       "project": "Dsr.Architecture.Application",
       "high": 0,
-      "medium": 14,
-      "low": 8,
-      "none": 16
+      "medium": 15,
+      "low": 9,
+      "none": 14
     },
     {
       "project": "Dsr.Architecture.Domain",
@@ -250,9 +260,9 @@
     {
       "project": "Dsr.Architecture.Infrastructure.EDA.Abstractions",
       "high": 0,
-      "medium": 19,
-      "low": 9,
-      "none": 9
+      "medium": 22,
+      "low": 7,
+      "none": 8
     },
     {
       "project": "Dsr.Architecture.Infrastructure.EDA.InMemory",
@@ -264,8 +274,8 @@
     {
       "project": "Dsr.Architecture.Infrastructure.EDA.Outbox.EntityFramework",
       "high": 0,
-      "medium": 1,
-      "low": 2,
+      "medium": 2,
+      "low": 1,
       "none": 3
     },
     {
@@ -292,9 +302,9 @@
     {
       "project": "Dsr.Architecture.Infrastructure.Persistence.EntityFramework",
       "high": 0,
-      "medium": 7,
+      "medium": 8,
       "low": 32,
-      "none": 35
+      "none": 34
     },
     {
       "project": "Dsr.Architecture.Infrastructure.Persistence.Mongo",
@@ -306,9 +316,9 @@
     {
       "project": "Dsr.Architecture.Infrastructure.Provider",
       "high": 0,
-      "medium": 0,
-      "low": 1,
-      "none": 0
+      "medium": 1,
+      "low": 0,
+      "none": 1
     },
     {
       "project": "Dsr.Architecture.Observability",
@@ -327,9 +337,23 @@
     {
       "project": "Dsr.Architecture.Result",
       "high": 0,
-      "medium": 7,
-      "low": 2,
+      "medium": 8,
+      "low": 1,
       "none": 2
+    },
+    {
+      "project": "Dsr.Architecture.TryCatch",
+      "high": 0,
+      "medium": 2,
+      "low": 0,
+      "none": 0
+    },
+    {
+      "project": "Dsr.Architecture.Utilities",
+      "high": 0,
+      "medium": 1,
+      "low": 0,
+      "none": 3
     }
   ],
   "hotspots": [
@@ -339,9 +363,9 @@
       "confidence": 0.3
     },
     {
-      "source": "src/Dsr.Architecture.Api/ProblemDetails/OutcomeHttpResultExtensions.cs",
+      "source": "src/Dsr.Architecture.Application/Abstractions/DefaultErrorPolicy.cs",
       "tier": "LOW",
-      "confidence": 0.3
+      "confidence": 0.4
     },
     {
       "source": "src/Dsr.Architecture.Application/Behaviors/AuthorizationBehavior.cs",
@@ -439,11 +463,6 @@
       "confidence": 0.4
     },
     {
-      "source": "src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Bus/PublishOptions.cs",
-      "tier": "LOW",
-      "confidence": 0.4
-    },
-    {
       "source": "src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Configuration/EventMapping.cs",
       "tier": "LOW",
       "confidence": 0.4
@@ -455,11 +474,6 @@
     },
     {
       "source": "src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Contracts/EnvelopeHeadersJsonContext.cs",
-      "tier": "LOW",
-      "confidence": 0.4
-    },
-    {
-      "source": "src/Dsr.Architecture.Infrastructure.EDA.Abstractions/Outbox/OutboxRecord.cs",
       "tier": "LOW",
       "confidence": 0.4
     },
@@ -495,11 +509,6 @@
     },
     {
       "source": "src/Dsr.Architecture.Infrastructure.EDA.InMemory/InMemoryPublisher.cs",
-      "tier": "LOW",
-      "confidence": 0.4
-    },
-    {
-      "source": "src/Dsr.Architecture.Infrastructure.EDA.Outbox.EntityFramework/EfOutboxStore.cs",
       "tier": "LOW",
       "confidence": 0.4
     },
@@ -580,6 +589,21 @@
     },
     {
       "source": "src/Dsr.Architecture.Infrastructure.EDA/Serialization/SystemTextJsonEventSerializer.cs",
+      "tier": "LOW",
+      "confidence": 0.4
+    },
+    {
+      "source": "src/Dsr.Architecture.Infrastructure.Persistence.Dapper/DapperReadRepository.cs",
+      "tier": "LOW",
+      "confidence": 0.4
+    },
+    {
+      "source": "src/Dsr.Architecture.Infrastructure.Persistence.Dapper/DapperRepository.cs",
+      "tier": "LOW",
+      "confidence": 0.4
+    },
+    {
+      "source": "src/Dsr.Architecture.Infrastructure.Persistence.Dapper/DapperWriteRepository.cs",
       "tier": "LOW",
       "confidence": 0.4
     }
