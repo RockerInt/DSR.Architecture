@@ -1,0 +1,225 @@
+{
+  "cases": [
+    {
+      "name": "equal",
+      "base_ref": "origin/main",
+      "base_floor": "113\n",
+      "base_inventory": "Fitness-function test total: 113\n",
+      "head_floor": "113\n",
+      "head_inventory": "Fitness-function test total: 113\n",
+      "expect": {
+        "exit": 0,
+        "messages": [
+          ".github/scripts/fitness-function-floor.txt",
+          "not decreasing"
+        ]
+      }
+    },
+    {
+      "name": "raise",
+      "base_ref": "origin/main",
+      "base_floor": "113\n",
+      "base_inventory": "Fitness-function test total: 113\n",
+      "head_floor": "120\n",
+      "head_inventory": "Fitness-function test total: 120\n",
+      "expect": {
+        "exit": 0,
+        "messages": [
+          ".github/scripts/fitness-function-floor.txt",
+          "113 -> 120"
+        ]
+      }
+    },
+    {
+      "name": "decrease with matching inventory drop",
+      "base_ref": "origin/main",
+      "base_floor": "113\n",
+      "base_inventory": "Fitness-function test total: 113\n",
+      "head_floor": "110\n",
+      "head_inventory": "Fitness-function test total: 110\n",
+      "expect": {
+        "exit": 0,
+        "messages": [
+          ".github/scripts/fitness-function-floor.txt",
+          "113 -> 110",
+          "113 -> 110"
+        ]
+      }
+    },
+    {
+      "name": "decrease without inventory change (base inventory total equals head)",
+      "base_ref": "origin/main",
+      "base_floor": "113\n",
+      "base_inventory": "Fitness-function test total: 110\n",
+      "head_floor": "110\n",
+      "head_inventory": "Fitness-function test total: 110\n",
+      "expect": {
+        "exit": 1,
+        "messages": [
+          ".github/scripts/fitness-function-floor.txt",
+          "decreased",
+          "113",
+          "110"
+        ]
+      }
+    },
+    {
+      "name": "decrease with inventory drop smaller than floor drop",
+      "base_ref": "origin/main",
+      "base_floor": "113\n",
+      "base_inventory": "Fitness-function test total: 112\n",
+      "head_floor": "110\n",
+      "head_inventory": "Fitness-function test total: 110\n",
+      "expect": {
+        "exit": 1,
+        "messages": [
+          ".github/scripts/fitness-function-floor.txt",
+          "decreased",
+          "113",
+          "110"
+        ]
+      }
+    },
+    {
+      "name": "decrease with unknown base inventory total",
+      "base_ref": "origin/main",
+      "base_floor": "113\n",
+      "base_inventory": null,
+      "head_floor": "110\n",
+      "head_inventory": "Fitness-function test total: 110\n",
+      "expect": {
+        "exit": 1,
+        "messages": [
+          ".github/scripts/fitness-function-floor.txt",
+          "decreased",
+          "113",
+          "110",
+          "unknown"
+        ]
+      }
+    },
+    {
+      "name": "floor and inventory mismatch",
+      "base_ref": "origin/main",
+      "base_floor": "113\n",
+      "base_inventory": "Fitness-function test total: 113\n",
+      "head_floor": "113\n",
+      "head_inventory": "Fitness-function test total: 112\n",
+      "expect": {
+        "exit": 1,
+        "messages": [
+          ".github/scripts/fitness-function-floor.txt",
+          "113",
+          "112",
+          "differs"
+        ]
+      }
+    },
+    {
+      "name": "malformed floor (text)",
+      "base_ref": "origin/main",
+      "base_floor": "113\n",
+      "base_inventory": "Fitness-function test total: 113\n",
+      "head_floor": "abc\n",
+      "head_inventory": "Fitness-function test total: 113\n",
+      "expect": {
+        "exit": 1,
+        "messages": [
+          ".github/scripts/fitness-function-floor.txt",
+          "positive integer",
+          "abc"
+        ]
+      }
+    },
+    {
+      "name": "malformed floor (zero)",
+      "base_ref": "origin/main",
+      "base_floor": "113\n",
+      "base_inventory": "Fitness-function test total: 113\n",
+      "head_floor": "0\n",
+      "head_inventory": "Fitness-function test total: 0\n",
+      "expect": {
+        "exit": 1,
+        "messages": [
+          ".github/scripts/fitness-function-floor.txt",
+          "positive integer"
+        ]
+      }
+    },
+    {
+      "name": "missing inventory line",
+      "base_ref": "origin/main",
+      "base_floor": "113\n",
+      "base_inventory": "Fitness-function test total: 113\n",
+      "head_floor": "113\n",
+      "head_inventory": "# Inventory\nno machine line here\n",
+      "expect": {
+        "exit": 1,
+        "messages": [
+          "FitnessFunctionInventory.md",
+          "Fitness-function test total"
+        ]
+      }
+    },
+    {
+      "name": "duplicate inventory line",
+      "base_ref": "origin/main",
+      "base_floor": "113\n",
+      "base_inventory": "Fitness-function test total: 113\n",
+      "head_floor": "113\n",
+      "head_inventory": "Fitness-function test total: 113\nFitness-function test total: 113\n",
+      "expect": {
+        "exit": 1,
+        "messages": [
+          "FitnessFunctionInventory.md",
+          "exactly one line"
+        ]
+      }
+    },
+    {
+      "name": "missing head floor file",
+      "base_ref": "origin/main",
+      "base_floor": "113\n",
+      "base_inventory": "Fitness-function test total: 113\n",
+      "head_floor": null,
+      "head_inventory": "Fitness-function test total: 113\n",
+      "expect": {
+        "exit": 1,
+        "messages": [
+          ".github/scripts/fitness-function-floor.txt",
+          "missing"
+        ]
+      }
+    },
+    {
+      "name": "empty base ref (push to main)",
+      "base_ref": "",
+      "base_floor": null,
+      "base_inventory": null,
+      "head_floor": "113\n",
+      "head_inventory": "Fitness-function test total: 113\n",
+      "expect": {
+        "exit": 0,
+        "messages": [
+          ".github/scripts/fitness-function-floor.txt",
+          "no base ref"
+        ]
+      }
+    },
+    {
+      "name": "base without floor file (introducing PR)",
+      "base_ref": "origin/main",
+      "base_floor": null,
+      "base_inventory": null,
+      "head_floor": "113\n",
+      "head_inventory": "Fitness-function test total: 113\n",
+      "expect": {
+        "exit": 0,
+        "messages": [
+          ".github/scripts/fitness-function-floor.txt",
+          "has no floor file"
+        ]
+      }
+    }
+  ]
+}

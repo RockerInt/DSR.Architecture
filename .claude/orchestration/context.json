@@ -1,100 +1,100 @@
 {
   "delegation": {
     "gate1": {
-      "baseVersion": 1,
-      "grantedAt": "2026-12-02T16:28:17.984219Z",
+      "baseVersion": 0,
+      "grantedAt": "2026-12-02T19:39:07.187843Z",
       "maxIterations": 3,
-      "sequence": 4
+      "sequence": 2
     }
   },
-  "executionId": "exec-1f9c62f0-fceb-46f1-9b74-88df38ccefb0",
+  "executionId": "exec-0c4f6ce7-a7f2-4a4b-af0f-4281efe8d526",
   "feature": {
-    "id": "feat-a8d79aa6ca9b",
-    "name": "Quarantine import, part c: executed repros for the deep review 2026-12 defects (REL-053 … REL-073, REL-047, REL-049)",
-    "specHash": "e90b7b0c6e6281974de4ce10a9a37c63655141ded90f75e1ec66ea5a712c2ba6",
-    "specId": "FS-REL-01c-QUARANTINE-REVIEW"
+    "id": "feat-1a4436207939",
+    "name": "Every fitness function runs in a required CI job, its count cannot drop, and FF-T07 stops flagging `using static`",
+    "specHash": "4b914afa164560288ee2829dde9cd61b31bc106a5020d81657138a24d1433f85",
+    "specId": "FS-TESTING-GOVERNANCE-005"
   },
   "gates": {
     "1": {
       "approvedBy": "agent:macro-approver",
       "changeLevel": "L1",
-      "planHash": "887f579a7e557325e599db1a39bdc5501fcff0d2231b2e87e29ccbfc1cdd3a44",
-      "reason": "delegated: macro-approver APPROVE (L1, iteration 0 of 3)",
-      "reportHash": "2728a2f6e8a212ba639df7085b5a56a4003112cce7dede3fedbbedb53be30711",
-      "reportPath": ".claude/orchestration/runs/feat-a8d79aa6ca9b/gate-1-approval-5.md",
+      "planHash": "f0dc715afbd0a9fdd65340a9fbef0924a52b93e72bd724465da1331d695f4505",
+      "reason": "delegated: macro-approver APPROVE (L1, iteration 1 of 3)",
+      "reportHash": "6bd038d83c96efac07f4c96ebc3785f034adb125385aecb645e9a5a8708f4573",
+      "reportPath": ".claude/orchestration/runs/feat-1a4436207939/gate-1-approval-5.md",
       "result": "PASS",
       "sequence": 5
     },
     "2": {
-      "planHash": "5ae41e2514cab0a2398ff6d9357733cd6890870edc25b1870dfe6992a355b556",
-      "reason": "v4 remediation (Stage 3 FF-T07 halt): 10 rows x 8 columns, sorted, single step; v3 rows carried as already applied; 4 using-static rows per maintainer Option 1; backlog row; modules within Macro §2",
+      "planHash": "2693e623dd4c3b725acffea0689c481ab530d7807ff8c8801fef50cd8834725f",
+      "reason": "contracts §3 met: 10 rows, 8 columns, sorted; test_file rules met; cardinal_touch None everywhere (Macro C.1-C.5 PASS); no Execution Steps, so no Expected Interim Failures; no src/ module (Modules Involved: None; CI scripts, EF test project, docs)",
       "result": "PASS",
-      "sequence": 38
+      "sequence": 8
     },
     "3": {
-      "planHash": "5ae41e2514cab0a2398ff6d9357733cd6890870edc25b1870dfe6992a355b556",
-      "reason": "all rows NONE with justification bullets; no src/*.cs",
+      "planHash": "2693e623dd4c3b725acffea0689c481ab530d7807ff8c8801fef50cd8834725f",
+      "reason": "all rows LOW/NONE with justification bullets",
       "result": "PASS",
-      "sequence": 39
+      "sequence": 9
     },
     "4": {
-      "planHash": "5ae41e2514cab0a2398ff6d9357733cd6890870edc25b1870dfe6992a355b556",
+      "planHash": "2693e623dd4c3b725acffea0689c481ab530d7807ff8c8801fef50cd8834725f",
       "reason": "APPROVE",
-      "reportHash": "de8676c32d28f789f398a688febd3ca474ea26d6501a2bcb7ce775a6c29dc15b",
-      "reportPath": ".claude/orchestration/runs/feat-a8d79aa6ca9b/gate-4-report-43.md",
+      "reportHash": "179939df787b8c56d26060e31c626652da55f8ccf4d6b6985382dbede655c144",
+      "reportPath": ".claude/orchestration/runs/feat-1a4436207939/gate-4-report-13.md",
       "result": "PASS",
-      "sequence": 43
+      "sequence": 13
     },
     "5": {
-      "planHash": "5ae41e2514cab0a2398ff6d9357733cd6890870edc25b1870dfe6992a355b556",
+      "planHash": "2693e623dd4c3b725acffea0689c481ab530d7807ff8c8801fef50cd8834725f",
       "reason": "READY — PASS: no regressions vs baseline",
-      "reportHash": "26ea675b50d43f92599bff9ff1636a57263e05247efe4709aab7cf973d748255",
-      "reportPath": ".claude/orchestration/runs/feat-a8d79aa6ca9b/gate-5-run-44/summary.md",
+      "reportHash": "f33c981f47f3560f443eeada88ad56e23fe761327a1478332b755b2d14bb3c21",
+      "reportPath": ".claude/orchestration/runs/feat-1a4436207939/gate-5-run-14/summary.md",
       "result": "PASS",
-      "sequence": 44
+      "sequence": 14
     }
   },
   "history": [
     {
       "event": "context_initialized",
-      "hash": "e90b7b0c6e6281974de4ce10a9a37c63655141ded90f75e1ec66ea5a712c2ba6",
+      "hash": "4b914afa164560288ee2829dde9cd61b31bc106a5020d81657138a24d1433f85",
       "sequence": 1,
       "stage": "macro",
-      "ts": "2026-12-02T16:24:17.513991Z"
+      "ts": "2026-12-02T19:39:07.131305Z"
+    },
+    {
+      "event": "gate1_delegated",
+      "note": "max 3 reviewer iterations",
+      "sequence": 2,
+      "stage": "macro",
+      "ts": "2026-12-02T19:39:07.187648Z"
     },
     {
       "event": "stage_changed",
       "from": "macro",
       "reason": "macro plan v1 recorded",
-      "sequence": 2,
+      "sequence": 3,
       "stage": "macro_refinement",
       "to": "macro_refinement",
-      "ts": "2026-12-02T16:28:17.926817Z"
+      "ts": "2026-12-02T19:40:50.013766Z"
     },
     {
       "event": "macro_plan_recorded",
-      "hash": "887f579a7e557325e599db1a39bdc5501fcff0d2231b2e87e29ccbfc1cdd3a44",
-      "sequence": 3,
+      "hash": "f0dc715afbd0a9fdd65340a9fbef0924a52b93e72bd724465da1331d695f4505",
+      "sequence": 4,
       "stage": "macro_refinement",
-      "ts": "2026-12-02T16:28:17.926964Z",
+      "ts": "2026-12-02T19:40:50.013925Z",
       "version": 1
     },
     {
-      "event": "gate1_delegated",
-      "note": "max 3 reviewer iterations",
-      "sequence": 4,
-      "stage": "macro_refinement",
-      "ts": "2026-12-02T16:28:17.984011Z"
-    },
-    {
       "event": "gate_1",
-      "hash": "887f579a7e557325e599db1a39bdc5501fcff0d2231b2e87e29ccbfc1cdd3a44",
-      "reason": "delegated: macro-approver APPROVE (L1, iteration 0 of 3)",
-      "report": ".claude/orchestration/runs/feat-a8d79aa6ca9b/gate-1-approval-5.md",
+      "hash": "f0dc715afbd0a9fdd65340a9fbef0924a52b93e72bd724465da1331d695f4505",
+      "reason": "delegated: macro-approver APPROVE (L1, iteration 1 of 3)",
+      "report": ".claude/orchestration/runs/feat-1a4436207939/gate-1-approval-5.md",
       "result": "PASS",
       "sequence": 5,
       "stage": "macro_refinement",
-      "ts": "2026-12-02T16:29:18.383437Z"
+      "ts": "2026-12-02T19:42:34.314223Z"
     },
     {
       "event": "stage_changed",
@@ -103,33 +103,33 @@
       "sequence": 6,
       "stage": "micro",
       "to": "micro",
-      "ts": "2026-12-02T16:29:18.383444Z"
+      "ts": "2026-12-02T19:42:34.314229Z"
     },
     {
       "event": "micro_plan_recorded",
-      "hash": "0862d9166fa1d35ed55712128c3e8881070695dc74afd36eddc7a6fc1312e2a5",
+      "hash": "2693e623dd4c3b725acffea0689c481ab530d7807ff8c8801fef50cd8834725f",
       "sequence": 7,
       "stage": "micro",
-      "ts": "2026-12-02T16:39:02.736081Z",
+      "ts": "2026-12-02T19:48:00.968993Z",
       "version": 1
     },
     {
       "event": "gate_2",
-      "hash": "0862d9166fa1d35ed55712128c3e8881070695dc74afd36eddc7a6fc1312e2a5",
-      "reason": "contracts §3 structure; 31 rows x 8 columns; sorted; steps 1-6 contiguous, each file and test_file exactly once; no Expected Interim Failures; modules within Macro §2; .sln row resolved from criterion f",
+      "hash": "2693e623dd4c3b725acffea0689c481ab530d7807ff8c8801fef50cd8834725f",
+      "reason": "contracts §3 met: 10 rows, 8 columns, sorted; test_file rules met; cardinal_touch None everywhere (Macro C.1-C.5 PASS); no Execution Steps, so no Expected Interim Failures; no src/ module (Modules Involved: None; CI scripts, EF test project, docs)",
       "result": "PASS",
       "sequence": 8,
       "stage": "micro",
-      "ts": "2026-12-02T16:39:02.792361Z"
+      "ts": "2026-12-02T19:48:06.478442Z"
     },
     {
       "event": "gate_3",
-      "hash": "0862d9166fa1d35ed55712128c3e8881070695dc74afd36eddc7a6fc1312e2a5",
-      "reason": "all rows NONE, each with justification bullet; no src/*.cs changes",
+      "hash": "2693e623dd4c3b725acffea0689c481ab530d7807ff8c8801fef50cd8834725f",
+      "reason": "all rows LOW/NONE with justification bullets",
       "result": "PASS",
       "sequence": 9,
       "stage": "micro",
-      "ts": "2026-12-02T16:39:02.852820Z"
+      "ts": "2026-12-02T19:48:06.536201Z"
     },
     {
       "event": "stage_changed",
@@ -138,309 +138,68 @@
       "sequence": 10,
       "stage": "implementation",
       "to": "implementation",
-      "ts": "2026-12-02T16:39:02.912584Z"
+      "ts": "2026-12-02T19:48:06.591077Z"
     },
     {
       "event": "step_completed",
       "sequence": 11,
       "stage": "implementation",
       "step": 1,
-      "ts": "2026-12-02T16:45:58.512012Z"
+      "ts": "2026-12-02T19:53:42.233471Z"
     },
     {
-      "event": "testcontainers-startup-flake",
-      "note": "Step 2 (local, before re-plan): 1 of 4 runs of the Persistence.Conformance required suite had 5 failures in a Testcontainers wait-strategy (container readiness) during start-up; the other 3 runs were 149/149. Failing test names not captured. Not fixed in this run (maintainer); backlog TESTING-CI-004.",
+      "event": "stage_changed",
+      "from": "implementation",
+      "reason": "advance",
       "sequence": 12,
-      "stage": "implementation",
-      "ts": "2026-12-02T17:14:09.021520Z"
-    },
-    {
-      "event": "step2-halt-rel069-member",
-      "note": "Step 2 halted under the maintainer stop condition: REL-069 theory case ProjectionMember passed on main (keys differ). Register REL-069 claims projection result type, not member; Micro Plan v1 row said 'result type or member'. Maintainer: re-plan step 2, move ProjectionMember to a contract control, reset to micro.",
-      "sequence": 13,
-      "stage": "implementation",
-      "ts": "2026-12-02T17:14:09.077093Z"
-    },
-    {
-      "event": "stage_changed",
-      "from": "implementation",
-      "reason": "advance",
-      "sequence": 14,
-      "stage": "micro",
-      "to": "micro",
-      "ts": "2026-12-02T17:14:09.133089Z"
-    },
-    {
-      "event": "micro_plan_recorded",
-      "hash": "7d678bf517907a58f6e6bd6588f3deef2d2b3af5484a25f974586164dde0fca6",
-      "sequence": 15,
-      "stage": "micro",
-      "ts": "2026-12-02T17:16:21.577741Z",
-      "version": 2
-    },
-    {
-      "event": "gate_2",
-      "hash": "7d678bf517907a58f6e6bd6588f3deef2d2b3af5484a25f974586164dde0fca6",
-      "reason": "v2 (remediation of step-2 REL-069 halt): contracts §3 structure; 31 rows x 8 columns; sorted; steps 1-6 contiguous, each file and test_file once; only the ShapeKeyReproTests.cs row changed vs v1, per maintainer instruction",
-      "result": "PASS",
-      "sequence": 16,
-      "stage": "micro",
-      "ts": "2026-12-02T17:16:21.632761Z"
-    },
-    {
-      "event": "gate_3",
-      "hash": "7d678bf517907a58f6e6bd6588f3deef2d2b3af5484a25f974586164dde0fca6",
-      "reason": "all rows NONE with justification bullets; no src/*.cs changes",
-      "result": "PASS",
-      "sequence": 17,
-      "stage": "micro",
-      "ts": "2026-12-02T17:16:21.686794Z"
-    },
-    {
-      "event": "stage_changed",
-      "from": "micro",
-      "reason": "advance",
-      "sequence": 18,
-      "stage": "implementation",
-      "to": "implementation",
-      "ts": "2026-12-02T17:16:21.743347Z"
-    },
-    {
-      "event": "step_completed",
-      "sequence": 19,
-      "stage": "implementation",
-      "step": 1,
-      "ts": "2026-12-02T17:17:27.389313Z"
-    },
-    {
-      "event": "testcontainers-startup-flake",
-      "note": "Step 2 re-run (v2, local): 1 of 3 required-suite runs of Persistence.Conformance had 5 failures, all MongoReproTests.Mongo_Criteria_ReturnCorrectRows (captured, Flag==true, !Flag, Qty>15, Discount!=null): Docker.DotNet.DockerApiException Conflict 'container ... is not running'; runs 2-3 were 150/150. First run after a rebuild both times. Backlog TESTING-CI-004 updated.",
-      "sequence": 20,
-      "stage": "implementation",
-      "ts": "2026-12-02T17:20:04.535410Z"
-    },
-    {
-      "event": "step_completed",
-      "sequence": 21,
-      "stage": "implementation",
-      "step": 2,
-      "ts": "2026-12-02T17:20:04.591706Z"
-    },
-    {
-      "event": "step_completed",
-      "sequence": 22,
-      "stage": "implementation",
-      "step": 3,
-      "ts": "2026-12-02T17:24:29.136851Z"
-    },
-    {
-      "event": "step_completed",
-      "sequence": 23,
-      "stage": "implementation",
-      "step": 4,
-      "ts": "2026-12-02T17:31:20.110061Z"
-    },
-    {
-      "event": "step_completed",
-      "sequence": 24,
-      "stage": "implementation",
-      "step": 5,
-      "ts": "2026-12-02T17:33:25.006757Z"
-    },
-    {
-      "event": "step_completed",
-      "sequence": 25,
-      "stage": "implementation",
-      "step": 6,
-      "ts": "2026-12-02T17:45:40.767225Z"
-    },
-    {
-      "event": "stage_changed",
-      "from": "implementation",
-      "reason": "advance",
-      "sequence": 26,
       "stage": "governance",
       "to": "governance",
-      "ts": "2026-12-02T17:45:40.839318Z"
+      "ts": "2026-12-02T19:53:42.307433Z"
     },
     {
       "event": "gate_4",
-      "hash": "7d678bf517907a58f6e6bd6588f3deef2d2b3af5484a25f974586164dde0fca6",
-      "reason": "Auditor CONDITIONAL_APPROVE with 1 OPEN Required Action: make 5 public test-infrastructure types in Conformance.Core.Tests internal (CoreCustomer, CoreOrder, RecordedRequest, StubHttpMessageHandler, WidgetDto) and justify ConsoleCaptureCollection public. Report: scratchpad/audit-1.md",
-      "result": "HALT",
-      "sequence": 27,
-      "stage": "governance",
-      "ts": "2026-12-02T17:51:03.271051Z"
-    },
-    {
-      "event": "remediation-gate4",
-      "note": "Maintainer: remediation loop for Gate 4 CONDITIONAL_APPROVE; Micro Plan v3 has a single step (visibility fix); the six completed steps are not re-executed; tester re-runs the full required suite and all imported repros; xUnit/CS0051-forced public types go to the allowlist with justification (as FF-T01).",
-      "sequence": 28,
-      "stage": "governance",
-      "ts": "2026-12-02T18:12:52.603432Z"
-    },
-    {
-      "event": "stage_changed",
-      "from": "governance",
-      "reason": "advance",
-      "sequence": 29,
-      "stage": "micro",
-      "to": "micro",
-      "ts": "2026-12-02T18:12:52.659074Z"
-    },
-    {
-      "event": "micro_plan_recorded",
-      "hash": "095403d6c1ab15747671c9bc0f41dece64682b73cc116c89e2ce498c36b90458",
-      "sequence": 30,
-      "stage": "micro",
-      "ts": "2026-12-02T18:15:21.017549Z",
-      "version": 3
-    },
-    {
-      "event": "gate_2",
-      "hash": "095403d6c1ab15747671c9bc0f41dece64682b73cc116c89e2ce498c36b90458",
-      "reason": "v3 remediation (Gate 4 Required Action): 5 rows x 8 columns, sorted, single step (no Execution Steps), every Required Action item mapped; FF-T01 [CollectionDefinition] exemption per maintainer allowlist instruction; modules within Macro §2",
-      "result": "PASS",
-      "sequence": 31,
-      "stage": "micro",
-      "ts": "2026-12-02T18:15:21.075606Z"
-    },
-    {
-      "event": "gate_3",
-      "hash": "095403d6c1ab15747671c9bc0f41dece64682b73cc116c89e2ce498c36b90458",
-      "reason": "all rows NONE with justification bullets; no src/*.cs",
-      "result": "PASS",
-      "sequence": 32,
-      "stage": "micro",
-      "ts": "2026-12-02T18:15:21.131828Z"
-    },
-    {
-      "event": "stage_changed",
-      "from": "micro",
-      "reason": "advance",
-      "sequence": 33,
-      "stage": "implementation",
-      "to": "implementation",
-      "ts": "2026-12-02T18:15:21.187716Z"
-    },
-    {
-      "event": "stage3-halt-ff-t07",
-      "note": "v3 step halted TESTS: FAILED: FF-T07 flags 4 'using static ...ApplicationPipelineHarness;' directives in step-2/4 files (false positive; passes 32/32 on main). Maintainer: Option 1, Micro Plan v4 single step test-only, FF-T07 untouched; backlog TESTING-GOVERNANCE items for the FF-T07 pattern and for running every fitness function in a required CI job.",
-      "sequence": 34,
-      "stage": "implementation",
-      "ts": "2026-12-02T18:34:22.442712Z"
-    },
-    {
-      "event": "process-note-fitness-functions",
-      "note": "Maintainer process note (2026-12-02, no .claude/ change now): step testers should run the fitness functions (EF.Tests Category=FitnessFunction, outside the solution) whenever a step adds or changes test files, not only at Gate 5.",
-      "sequence": 35,
-      "stage": "implementation",
-      "ts": "2026-12-02T18:34:22.523573Z"
-    },
-    {
-      "event": "stage_changed",
-      "from": "implementation",
-      "reason": "advance",
-      "sequence": 36,
-      "stage": "micro",
-      "to": "micro",
-      "ts": "2026-12-02T18:34:22.583802Z"
-    },
-    {
-      "event": "micro_plan_recorded",
-      "hash": "5ae41e2514cab0a2398ff6d9357733cd6890870edc25b1870dfe6992a355b556",
-      "sequence": 37,
-      "stage": "micro",
-      "ts": "2026-12-02T18:36:09.905635Z",
-      "version": 4
-    },
-    {
-      "event": "gate_2",
-      "hash": "5ae41e2514cab0a2398ff6d9357733cd6890870edc25b1870dfe6992a355b556",
-      "reason": "v4 remediation (Stage 3 FF-T07 halt): 10 rows x 8 columns, sorted, single step; v3 rows carried as already applied; 4 using-static rows per maintainer Option 1; backlog row; modules within Macro §2",
-      "result": "PASS",
-      "sequence": 38,
-      "stage": "micro",
-      "ts": "2026-12-02T18:36:09.964275Z"
-    },
-    {
-      "event": "gate_3",
-      "hash": "5ae41e2514cab0a2398ff6d9357733cd6890870edc25b1870dfe6992a355b556",
-      "reason": "all rows NONE with justification bullets; no src/*.cs",
-      "result": "PASS",
-      "sequence": 39,
-      "stage": "micro",
-      "ts": "2026-12-02T18:36:10.021507Z"
-    },
-    {
-      "event": "stage_changed",
-      "from": "micro",
-      "reason": "advance",
-      "sequence": 40,
-      "stage": "implementation",
-      "to": "implementation",
-      "ts": "2026-12-02T18:36:10.079989Z"
-    },
-    {
-      "event": "step_completed",
-      "sequence": 41,
-      "stage": "implementation",
-      "step": 1,
-      "ts": "2026-12-02T18:38:56.115236Z"
-    },
-    {
-      "event": "stage_changed",
-      "from": "implementation",
-      "reason": "advance",
-      "sequence": 42,
-      "stage": "governance",
-      "to": "governance",
-      "ts": "2026-12-02T18:38:56.175814Z"
-    },
-    {
-      "event": "gate_4",
-      "hash": "5ae41e2514cab0a2398ff6d9357733cd6890870edc25b1870dfe6992a355b556",
+      "hash": "2693e623dd4c3b725acffea0689c481ab530d7807ff8c8801fef50cd8834725f",
       "reason": "APPROVE",
-      "report": ".claude/orchestration/runs/feat-a8d79aa6ca9b/gate-4-report-43.md",
+      "report": ".claude/orchestration/runs/feat-1a4436207939/gate-4-report-13.md",
       "result": "PASS",
-      "sequence": 43,
+      "sequence": 13,
       "stage": "governance",
-      "ts": "2026-12-02T18:40:01.807856Z"
+      "ts": "2026-12-02T19:55:47.787878Z"
     },
     {
       "event": "gate_5",
-      "hash": "5ae41e2514cab0a2398ff6d9357733cd6890870edc25b1870dfe6992a355b556",
+      "hash": "2693e623dd4c3b725acffea0689c481ab530d7807ff8c8801fef50cd8834725f",
       "reason": "READY — PASS: no regressions vs baseline",
-      "report": ".claude/orchestration/runs/feat-a8d79aa6ca9b/gate-5-run-44/summary.md",
+      "report": ".claude/orchestration/runs/feat-1a4436207939/gate-5-run-14/summary.md",
       "result": "PASS",
-      "sequence": 44,
+      "sequence": 14,
       "stage": "governance",
-      "ts": "2026-12-02T18:41:39.534300Z"
+      "ts": "2026-12-02T19:57:30.531711Z"
     },
     {
       "event": "stage_changed",
       "from": "governance",
       "reason": "advance",
-      "sequence": 45,
+      "sequence": 15,
       "stage": "done",
       "to": "done",
-      "ts": "2026-12-02T18:41:49.374090Z"
+      "ts": "2026-12-02T19:57:59.461429Z"
     }
   ],
-  "lastUpdated": "2026-12-02T18:41:49.374279Z",
+  "lastUpdated": "2026-12-02T19:57:59.461600Z",
   "macroPlan": {
     "approved": true,
-    "approvedAt": "2026-12-02T16:29:18.383133Z",
-    "approvedHash": "887f579a7e557325e599db1a39bdc5501fcff0d2231b2e87e29ccbfc1cdd3a44",
-    "hash": "887f579a7e557325e599db1a39bdc5501fcff0d2231b2e87e29ccbfc1cdd3a44",
-    "path": ".claude/orchestration/runs/feat-a8d79aa6ca9b/macro-plan-v1.md",
+    "approvedAt": "2026-12-02T19:42:34.314077Z",
+    "approvedHash": "f0dc715afbd0a9fdd65340a9fbef0924a52b93e72bd724465da1331d695f4505",
+    "hash": "f0dc715afbd0a9fdd65340a9fbef0924a52b93e72bd724465da1331d695f4505",
+    "path": ".claude/orchestration/runs/feat-1a4436207939/macro-plan-v1.md",
     "version": 1
   },
   "microPlan": {
-    "hash": "5ae41e2514cab0a2398ff6d9357733cd6890870edc25b1870dfe6992a355b556",
-    "parentMacroHash": "887f579a7e557325e599db1a39bdc5501fcff0d2231b2e87e29ccbfc1cdd3a44",
-    "path": ".claude/orchestration/runs/feat-a8d79aa6ca9b/micro-plan-v4.md",
-    "version": 4
+    "hash": "2693e623dd4c3b725acffea0689c481ab530d7807ff8c8801fef50cd8834725f",
+    "parentMacroHash": "f0dc715afbd0a9fdd65340a9fbef0924a52b93e72bd724465da1331d695f4505",
+    "path": ".claude/orchestration/runs/feat-1a4436207939/micro-plan-v1.md",
+    "version": 1
   },
   "progress": {
     "lastCompletedStep": 1

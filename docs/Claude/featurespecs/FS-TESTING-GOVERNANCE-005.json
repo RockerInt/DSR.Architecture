@@ -1,0 +1,41 @@
+{
+  "id": "FS-TESTING-GOVERNANCE-005",
+  "title": "Every fitness function runs in a required CI job, its count cannot drop, and FF-T07 stops flagging `using static`",
+  "summary": "DRAFT (2026-12-02, maintainer task after FS-REL-01c-QUARANTINE-REVIEW; implements ARCHITECTURE_BACKLOG.md TESTING-GOVERNANCE-005 and TESTING-GOVERNANCE-004). Pre-draft facts, verified on main e039416 and on the CI runs of PR #39 (to be re-verified by the inventory, criterion a): the xUnit tests with [Trait(\"Category\",\"FitnessFunction\")] number 110 (EF.Tests 32, NATS.Tests 72, Application.Tests 6). EF.Tests is outside src/Dsr.Architecture.sln but already runs in full (108 tests, the 32 fitness functions included) in the required 'Unit Tests' job (ci.yml step 'Run EF Tests (Unit + FitnessFunction)') and again, fitness functions only, in the non-required 'Architectural Fitness Functions' job (architecture-gates.yml). Application.Tests runs in 'Unit Tests' and NATS.Tests in 'Integration Tests (Testcontainers)', both required. So the backlog's premise (FF-T01/FF-T07 run only by hand) is stale; the real gaps are: no committed inventory, no guard on the number of fitness functions that CI runs (assert-tests-ran.sh only rejects zero), and the FF-T07 `using static` false positive. Required status checks (ruleset 28406048): 11 contexts; 'Architectural Fitness Functions' is not one of them. This spec adds an inventory, a fitness-function count floor enforced in a required job, and the FF-T07 fix with a self-test. Change level L1 (tests, CI scripts and docs only); no src/ change; public_surface_delta none; implements no ADR, so Gate 1 is delegable (DELEGATE GATE 1).",
+  "acceptance_criteria": [
+    "a. Inventory: a committed Markdown inventory lists every fitness function in the repository with: identifier (FF-xx or test name), test project and file, how it is selected (trait/filter), and every CI workflow/job/step that runs it today, marking whether that job is a required status check (ruleset 28406048). It covers (1) every xUnit test with [Trait(\"Category\",\"FitnessFunction\")] in any tests/ or tools/ project (110 expected on main e039416: EF.Tests 32, NATS.Tests 72, Application.Tests 6; the inventory states the count it found and how it counted), and (2) the script/grep fitness checks run by workflows (e.g. FF-002 Reflection Scanner, FF-004 Sync-Over-Async Scanner, Dependency Direction, Provider Leakage, Forbidden Patterns). The inventory is linked from TESTING-GOVERNANCE-005 and reproduced (or summarized with a link) in the PR description",
+    "b. Required job: after this change every fitness function in the inventory runs in at least one job that is a required status check, verified from the PR's CI logs (per-project test counts under the FitnessFunction filter, or the scanner step output). The spec's proposal: keep EF.Tests outside the solution and rely on the explicit required step in 'Unit Tests' (it already exists), rather than adding EF.Tests to src/Dsr.Architecture.sln, because adding it would change what 'Build (All Projects)', the solution-level `dotnet test` calls and `ctx.py qgs-gate` discovery run (and bring SQL Server Testcontainers into solution-level test runs) for no coverage gain. The Micro Plan may choose otherwise only with a stated reason; either way any inventory entry not yet in a required job is moved into one",
+    "c. Count guard: a step inside an existing required job runs the fitness functions with a filter that includes Category=FitnessFunction and KnownDefect!~REL- (check-test-filters.py must still pass), reports the total number of fitness-function tests executed (job log and GitHub step summary), and fails when that total is below a committed floor. The floor lives in one committed file, starts at the count measured on this PR (110 plus the new FF-T07 self-test cases, unless the inventory finds otherwise), and the guard extends the existing assert-tests-ran.sh (e.g. a `--min <N>` option) rather than adding a parallel script, with self-test fixtures for: below floor fails, equal passes, above passes, malformed argument exits 2",
+    "d. Non-decreasing: a PR that lowers the committed floor fails a required check unless the same PR edits the inventory to remove the corresponding entries (the guard names the file and the old/new values). Raising the floor is allowed and expected when fitness functions are added",
+    "e. FF-T07 fix (TESTING-GOVERNANCE-004): FF-T07 no longer reports `using static <Type>;` directives (including `global using static`) as static mutable fields, and still reports a real static mutable field. A self-test, in the same test project and tagged so the count guard sees it, feeds FF-T07's line matcher (1) a `using static Some.Namespace.SomeType;` line that must NOT be flagged and (2) a `private static int _counter;` line that MUST be flagged; it fails on the unfixed matcher for case 1 (shown failing first). FF-T07 reports 0 violations on the repository after the change, and no existing FF-T07 exclusion is widened beyond `using static` directives",
+    "f. Required check names unchanged: the 11 required status-check contexts of ruleset 28406048 keep their names; no workflow job that produces one of them is renamed or removed; the ruleset itself is not changed by this PR",
+    "g. No regression in executed tests: on the PR, every required job runs at least as many tests as on the latest green main run (per job and per test assembly), compared from CI logs and recorded in the PR description",
+    "h. Backlog: TESTING-GOVERNANCE-005's Finding is corrected to the verified facts (EF.Tests already runs in the required 'Unit Tests' job; the gaps were inventory and count guard) and both TESTING-GOVERNANCE-004 and TESTING-GOVERNANCE-005 are marked Done with the PR reference; check-governance-docs.py passes",
+    "§5.5 No assertion is weakened, no test is skipped without a tracked ID and reason, and every new test runs in a required CI job"
+  ],
+  "out_of_scope": [
+    "Any src/ change",
+    "Changing the repository ruleset or adding required status checks",
+    "The pipeline process note (step testers run the fitness functions whenever a step adds or changes test files): no .claude/ change in this spec",
+    "Fixing violations that other fitness functions report in ReportOnly mode (e.g. FF-T10, TESTING-DETERMINISM-001/002)",
+    "Making the non-required 'Architectural Fitness Functions' job required (it duplicates the required 'Unit Tests' step)",
+    "Moving fitness functions between test projects"
+  ],
+  "constraints": {
+    "public_surface_delta": "none",
+    "providers": [],
+    "performance": null,
+    "gate1": "Delegable (DELEGATE GATE 1): L1, tests/CI scripts/docs only, implements no ADR",
+    "ci_job_names": "No required job or status-check context is renamed or removed (criterion f)"
+  },
+  "references": [
+    "ARCHITECTURE_BACKLOG.md TESTING-GOVERNANCE-004, TESTING-GOVERNANCE-005",
+    "docs/Refactors/Reliability/RootCauses.md H4",
+    "tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests/FitnessFunctions/TestingGovernancePhase4Tests.cs (FF-T07)",
+    ".github/workflows/ci.yml ('Unit Tests', 'Integration Tests (Testcontainers)')",
+    ".github/workflows/architecture-gates.yml ('Architectural Fitness Functions')",
+    ".github/scripts/assert-tests-ran.sh and .github/scripts/fixtures/assert-tests-ran/",
+    ".github/scripts/check-test-filters.py",
+    "PR #39 (FS-REL-01c-QUARANTINE-REVIEW): FF-T07 false positive and per-job test counts"
+  ]
+}

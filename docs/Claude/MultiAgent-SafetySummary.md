@@ -562,3 +562,22 @@ Run `feat-a8d79aa6ca9b`. Recovery work (CLAUDE.md §R), L1: tests, CI wiring and
 - All 21 imported defects stay open (REPRODUCES); fixing specs per the register's Covering lines.
 - Process note (maintainer, no `.claude/` change yet): step testers should run the fitness functions whenever a step adds or changes test files (TESTING-GOVERNANCE-005).
 <!-- /run:exec-1f9c62f0-fceb-46f1-9b74-88df38ccefb0 -->
+
+<!-- run:exec-0c4f6ce7-a7f2-4a4b-af0f-4281efe8d526 -->
+## Run FS-TESTING-GOVERNANCE-005 — Safety Summary
+
+Run `feat-1a4436207939`. Test-governance work, L1: CI scripts, one workflow, one test file and docs; public_surface_delta none; no `src/` change; implements no ADR. Implements ARCHITECTURE_BACKLOG.md TESTING-GOVERNANCE-004 and -005. Verified premise correction (§R.4): the EF fitness functions already ran in the required 'Unit Tests' job; this run adds the inventory, a fitness-function count floor (113) in a required job, a non-decreasing floor check, and the FF-T07 `using static` fix.
+
+### Gates
+- Gate 1: delegated (`DELEGATE GATE 1`). macro-approver APPROVE on Macro Plan v1 (`f0dc715a…`), L1, iteration 1 of 3 (the first dispatch returned an input error, re-sent with the inputs verbatim).
+- Gates 2–3 PASS on Micro Plan v1 (`2693e623…`), single step, Option A (one guard step in 'Unit Tests'; the NATS fitness functions need no broker).
+- Stage 3: implementer BUILD: OK; tester TESTS: PASSED. FF-T07 failing-first shown: with the matcher extracted unchanged the two `using static` cases failed ("Expected IsStaticMutableFieldLine(line) to be False, but found True"); after the anchored exclusion 6/6.
+- Gate 4 PASS: auditor APPROVE, Required Actions none. Tier Mapping: T0 none (C.1–C.5 PASS; K.2.6/K.2.7 met); T1 none; T2 PROPOSE: `check-fitness-floor.py` treats an unresolvable base ref as "no floor file" (skip) instead of exiting 2 (failure-mode-validator); fitness functions run twice in 'Unit Tests' (system-simplifier); the `using static` exclusion is anchored at line start only (advisory).
+- Gate 5 PASS (gate-5-run-14): READY — PASS: no regressions vs baseline (strict). Counts HIGH 42 / MEDIUM 143 / LOW 95 / NONE 143, failures 0; newNone 0, downgrades 0, newGenuineFailures 0, newEnvironmentalFailures 0. Tests (filter `KnownDefect!~REL-`): solution all green; EF.Tests 111/111 (108 + 3 FF-T07 self-test cases); Dsr.Qgs.Tests 99/99.
+- Fitness functions (`Category=FitnessFunction&KnownDefect!~REL-`): EF 35, NATS 72, Application 6; `assert-tests-ran.sh --min 113` → PASS. Guard self-tests: test-assert-tests-ran.sh 25/25, check-fitness-floor.py 14/14, check-test-filters.py, check-governance-docs.py, test-assert-known-defects.sh 33/33.
+
+### Open after this run
+- The non-decreasing check is a stated skip on this PR (main has no floor file yet); it enforces from the next PR.
+- Criteria b and g are confirmed from the PR's CI logs and recorded in the PR description.
+- Pipeline process note (step testers run the fitness functions whenever a step adds or changes test files) stays without a `.claude/` change.
+<!-- /run:exec-0c4f6ce7-a7f2-4a4b-af0f-4281efe8d526 -->
