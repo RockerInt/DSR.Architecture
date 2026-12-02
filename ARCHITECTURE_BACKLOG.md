@@ -296,7 +296,7 @@ target version, and status.
   directives were flagged. That PR replaced them with qualified calls and did not change FF-T07 (maintainer decision).
 - **Next step:** fix the pattern so `using static` directives are not matched, and add a self-test with a `using static`
   line that must not be flagged (plus one real static mutable field that must still be flagged).
-- **Status:** Done (PR pending (FS-TESTING-GOVERNANCE-005)). FF-T07's line heuristic is extracted into
+- **Status:** Done (PR #40). FF-T07's line heuristic is extracted into
   `IsStaticMutableFieldLine`, excludes `using static` and `global using static` directives, and has three self-test
   cases (two directives not flagged, one static mutable field flagged).
 
@@ -320,7 +320,7 @@ target version, and status.
   check names are unchanged.
 - **Related process note (maintainer, 2026-12-02; no `.claude/` change yet):** in the governed pipeline, step testers should
   run the fitness functions whenever a step adds or changes test files, not only at Gate 5.
-- **Status:** Done (PR pending (FS-TESTING-GOVERNANCE-005))
+- **Status:** Done (PR #40)
 
 ### TESTING-HARNESS-001: Dsr.Qgs Program writes straight to Console
 - **Priority:** Low
