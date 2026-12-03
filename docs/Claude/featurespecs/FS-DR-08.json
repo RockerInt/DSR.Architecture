@@ -1,0 +1,49 @@
+{
+  "id": "FS-DR-08",
+  "title": "One transactional context per command: per-context transactional units of work, command-to-context mapping, cross-context write guard (ADR-REL-022)",
+  "summary": "DRAFT (2026-12-03; not initialized). Implements ADR-REL-022 (Accepted 2026-12-03: one transactional context per command, not per container) and ADR-REL-013 amendment (6). Evidence: REL-056 = CAND-301 (CRITICAL, EXECUTED on PostgreSQL 16): with two contexts enlisted in MultiContextUnitOfWork, a command reports success while the second context's write is lost (MultiContextUnitOfWork snapshots IDbContextAccessor.DbContexts at transaction start, before the handler resolves its repository), or fails with 'transaction is not associated with the current connection'. In 2.0 a container may hold several transactional contexts (EF or Dapper, e.g. one per module); each command commits atomically in exactly one; S1 needs no configuration; with two or more contexts a command maps to its context through the provider builder, ambiguity fails at startup, and a write through a second context fails fast at runtime. Cross-context consistency goes through domain events and the outbox (FEAT-701). Renames MultiContextUnitOfWork -> EfTransactionalUnitOfWork<TContext> and .EnlistInMultiContextUnitOfWork() -> .UseAsTransactionalContext(...). Contract change: Change level L3, public_surface_delta breaking, Gate 1 manual (implements an ADR, CLAUDE.md §R.2).",
+  "acceptance_criteria": [
+    "Each provider builder can designate its context as a transactional context: EF .UseAsTransactionalContext(...) on EfPersistenceBuilder<TContext> registers EfTransactionalUnitOfWork<TContext> for that context; Dapper's builder registers its UnitOfWork<TContext> the same way. Designating is optional with one provider context (S1, next criteria). Designating the same context twice is idempotent; designating a second, different context (same or another provider) is allowed (ADR-REL-013 amendment (6))",
+    "MultiContextUnitOfWork and .EnlistInMultiContextUnitOfWork() are renamed together to EfTransactionalUnitOfWork<TContext> and .UseAsTransactionalContext(...) (ADR-REL-022 decision 6). MultiContextUnitOfWork, shipped in EF 1.0.2 to 1.0.5, keeps an [Obsolete(message, error: true)] stub until 3.0 whose message names EfTransactionalUnitOfWork<TContext> and .UseAsTransactionalContext(...), following the WP-02a pattern (FS-REL-02a-PERSISTENCE): one message constant, a DEPRECATIONS.md entry with removal in 3.0, and a test that finds ObsoleteAttribute by reflection with IsError == true and Message equal to the constant. .EnlistInMultiContextUnitOfWork() never shipped in a published version (absent from EF 1.0.0 to 1.0.5, EXECUTED 2026-12-03), so it is removed without a stub. The two migration messages in EntityFramework/DependencyInjection.cs name the new method",
+    "EfTransactionalUnitOfWork<TContext> tracks exactly its own context, enlists it eagerly at transaction start and never snapshots the scope's context list (the CAND-301 cause); it opens, commits and rolls back only that context",
+    "S1 zero-config: in the single-context case no .UseAsTransactionalContext(...) call and no command mapping is required. Test (Persistence.Conformance.Tests, real container, ValidateOnBuild=true, ValidateScopes=true, PostgreSQL via Testcontainers): exactly services.AddEfPersistence<TContext>(...).AddRepository<TId, TAggregate>() plus services.AddApplicationPipeline(configuration, assemblies).AddTransactions(), with no .UseAsTransactionalContext(...) and no mapping, builds, starts, and a command commits (row read back through a new scope) and a failing command rolls back; the same registration test over Dapper (AddDapperPersistence<TContext>(...))",
+    "Two or more transactional contexts: the command-to-context mapping is declared on the provider builder (by command assembly, plus a per-type form), through a provider-neutral registration defined in Persistence.Abstractions (no provider type in it, Cardinal Rule 2) whose final public shape (new public record or keyed services) is fixed at Gate 1; TransactionBehavior selects the unit of work per command through it",
+    "Composition-time validation: at startup, over the handler assemblies given to AddApplicationPipeline(...), a command type with no mapped transactional context, or mapped to more than one, fails startup (before the container is built or before the host starts, never on the first request) with one aggregated InvalidOperationException naming each command, the contexts involved and the builder call that fixes it; one test per failure, plus a positive control",
+    "Runtime guard: while a command's transaction is open, a save through any other context's unit of work or repository in the same scope throws InvalidOperationException before anything is written, with the actionable message of ADR-REL-022 decision 4 (command, transactional context, other context, the outbox/domain-event alternative); the command's own transaction rolls back; reads through other contexts are allowed",
+    "S2 test (ADR-REL-022 decision 7), in Persistence.Conformance.Tests through the real Microsoft.Extensions.DependencyInjection container (public entry points only, ValidateOnBuild=true, ValidateScopes=true) against PostgreSQL via Testcontainers: two modules, each with its own context and command assembly; (a) each module's command commits atomically in its own context (commit and rollback read back through a new scope); (b) a command that writes through the other module's context fails at runtime with the actionable message and neither context persists anything; (c) an unmapped command and a command mapped to two contexts fail at startup with the composition message; (d) S1 control. Runs over EF+EF and EF+Dapper",
+    "REL-056 (= CAND-301, CRITICAL): its quarantined repros (tests/Dsr.Architecture.Persistence.Conformance.Tests/EntityFramework/EfPostgresUnitOfWorkReproTests.cs, cases b and c, KnownDefect=REL-056) are declared in the Micro Plan's Expected Interim Failures, pass after the fix without weakening their all-or-nothing assertion (under the per-command rule the cross-context write fails and nothing persists), and lose the KnownDefect trait in this PR; S2 (b) covers the new runtime failure; DefectRegister.md REL-056 is updated with the commit",
+    "Docs: EF, Dapper and Application READMEs describe one transactional context per command and the outbox path for cross-context consistency; the 2.0 release notes list the renames, the startup and runtime failures and their messages; every registration snippet compiles in CI",
+    "PublicAPI/ApiCompat deltas are recorded for Persistence.EntityFramework, Persistence.Dapper, Persistence.Abstractions and Application",
+    "§5.5 No assertion is weakened, no test is skipped without a tracked ID and reason, and every new test runs in a required CI job (quarantined repros excepted, §R.5)",
+    "§5.6 docs/Refactors/Reliability/DefectRegister.md, ContractMatrix.md and ResidualRisks.md are updated in the same PR"
+  ],
+  "out_of_scope": [
+    "Multi-context atomicity (shared DbConnection or distributed transactions): a possible later additive feature with its own ADR (ADR-REL-022 Option 1)",
+    "Mongo transactional unit of work (WP-08)",
+    "The CAND-302 single-context eager-enlistment fix and the S1 path of .AddTransactions() (FS-REL-02c-APPLICATION)",
+    "The outbox itself (ADR-REL-001, FEAT-701)"
+  ],
+  "constraints": {
+    "public_surface_delta": "breaking",
+    "providers": [
+      "ef",
+      "dapper"
+    ],
+    "performance": null,
+    "gate1": "Manual (maintainer), never delegated: implements ADR-REL-022 and ADR-REL-013 amendment (6) (CLAUDE.md §R.2)",
+    "depends_on": [
+      "ADR-REL-022 Accepted (satisfied 2026-12-03)",
+      "FS-REL-02c-APPLICATION",
+      "FS-REL-01c-QUARANTINE-REVIEW"
+    ]
+  },
+  "references": [
+    "docs/Refactors/Reliability/ADR/ADR-REL-022-multi-context-transactions.md",
+    "docs/Refactors/Reliability/ADR/ADR-REL-013-composition-registration-model.md (amendments (5) and (6))",
+    "docs/Claude/featurespecs/FS-REL-02c-APPLICATION.json (criterion 8)",
+    "src/Dsr.Architecture.Infrastructure.Persistence.EntityFramework/MultiContextUnitOfWork.cs, EfPersistenceBuilder.cs, DependencyInjection.cs:32,35",
+    "src/Dsr.Architecture.Application/Behaviors/TransactionBehavior.cs",
+    "docs/Reviews/2026-12-DeepReview/DECISIONS.md (D7, C5, §7)",
+    "CLAUDE.md §R.2, §R.5, §C.2, §C.4"
+  ]
+}

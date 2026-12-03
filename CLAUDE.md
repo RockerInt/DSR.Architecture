@@ -58,12 +58,15 @@ with this file. In this repository:
   `PublicAPI.Unshipped.txt` (PublicApiAnalyzers). RS0016/RS0017 are build errors, so any
   surface change edits those files in the same PR as a signed-off change;
   `result-surface-freeze.yml` enforces it. Unshipped entries move to Shipped at release.
-- Cardinal Rule 1 is checked mechanically in `.github/workflows/ci.yml`
-  (`dependency-direction` job greps `<ProjectReference>`), e.g. TryCatch and the
-  leaf package Result must have none, Observability may reference only Result,
-  Domain only Result, and Application only Persistence.Abstractions and Domain plus
-  the leaf packages Result and Observability. Application -> Infrastructure.EDA.Abstractions
-  is a temporary exception (FS-ARCH-C-01, expires 2027-02-28).
+- Cardinal Rule 1 is checked mechanically against one allow-list,
+  `.github/scripts/dependency-graph/allowed-edges.json` (the `dependency-direction` job in
+  `.github/workflows/ci.yml` runs `check.py rule1`), e.g. TryCatch and the leaf package Result
+  must have none, Observability may reference only Result, Domain only Result, and Application
+  only Persistence.Abstractions, Messaging.Abstractions and Domain plus the leaf packages Result
+  and Observability. Messaging.Abstractions may reference only Domain and Result (and the package
+  Microsoft.Extensions.DependencyInjection.Abstractions) (ADR-REL-021). Until FS-ARCH-C C-01
+  renames Infrastructure.EDA.Abstractions to Messaging.Abstractions, the Application edge is the
+  dated exception FS-ARCH-C-01 (expires 2027-02-28).
 - `Old CLAUDE.md` and `OldREADME.md` are superseded. `docs/Wiki/01-11` are historical audit
   docs (pre-recovery): useful background, not evidence of current behavior (§R.4). Current
   evidence lives in `docs/Refactors/Reliability/` and in tests run against the current commit.
@@ -250,7 +253,8 @@ interpretation produces an L2+ change.
 These are inviolable. A change that breaks any of them is rejected.
 
 1. **Dependencies flow inward.**
-   `Infrastructure -> Application -> Persistence.Abstractions -> Domain.Specifications -> Domain`.
+   `Infrastructure -> Application -> Persistence.Abstractions -> Domain.Specifications -> Domain`,
+   and `Application -> Messaging.Abstractions -> Domain` (ADR-REL-021).
    Known violations are quarantined, not extended.
 
 2. **Provider concepts stay in provider projects.**
@@ -405,7 +409,7 @@ Full enforcement is delegated to skills. These are the constitutional stubs.
 ### E.4 DDD Boundaries
 
 - Aggregates are the only persistence unit. No public setters on domain state.
-- Aggregates have no dependencies on `DbContext`, `IRepository`, `IMediator`.
+- Aggregates have no dependencies on `DbContext`, `IRepository` or any dispatcher.
 - Validation uses `Validator.Against`. → `abstraction-leakage-detector`
 
 ### E.5 CQRS Separation

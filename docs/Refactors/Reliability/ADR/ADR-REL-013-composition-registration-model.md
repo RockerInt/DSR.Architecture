@@ -1,7 +1,9 @@
 # ADR-REL-013: Composition registration model (per-context builders, closed repository registration)
 
 - **Status:** Accepted (2026-11-30, RockerInt, maintainer). See "Acceptance".
-- **Pending:** Proposed amendment (5), 2026-12-02 (removes the default-on `Use*` flags; narrows `.EnlistInMultiContextUnitOfWork()` per ADR-REL-022). Not accepted.
+- **Amendments accepted 2026-12-03 (RockerInt, maintainer), with ADR-REL-022:** amendment (5) (removes the default-on `Use*` flags;
+  narrows `.EnlistInMultiContextUnitOfWork()`) and amendment (6) (one transactional context per command replaces one transactional unit
+  of work per container). Where they conflict with the accepted text below, the amendments win. See "Acceptance of amendments (5) and (6)".
 - **Date:** 2026-11-29. **Revised:** 2026-11-30 (see Revisions 2026-11-30, (2), (3) and (4)).
 - **Recovery program:** docs/Refactors/Reliability/
 - **Defects (contract-change parts, decided here):**
@@ -54,6 +56,19 @@ Maintainer's message, verbatim:
 > ADR-REL-013 as satisfied for WP-02 (WP-01 is still a prerequisite); leave
 > FS-REL-02-COMPOSITION a draft. Do not change any other ADR. Open a PR, wait for
 > required checks, merge, report.
+
+## Acceptance of amendments (5) and (6)
+Accepted by the maintainer on 2026-12-03, per CLAUDE.md §R.2, in the PR that accepts ADR-REL-022. Neither amendment requires a CLAUDE.md
+edit. Maintainer's words, verbatim (full messages in `docs/Reviews/2026-12-DeepReview/DECISIONS.md` §7):
+
+> Accept ADR-REL-013 amendment (5) in the same PR (C5 + C6: Use* flags removed).
+
+> Option 1. Add amendment (6) to ADR-REL-013 in the same PR, with my explicit OK:
+> "one transactional unit of work per container" becomes "one transactional context per
+> command":
+
+(followed by the six points recorded in amendment (6) below). Amendment (6) supersedes accepted text that never shipped: the
+"second forwarding throws" guard is built by FS-REL-02c and is not on `main` or in any published package, so no consumer is affected.
 
 ## Revision 2026-11-30
 Status stays **Proposed**. Changes from the 2026-11-29 draft:
@@ -127,9 +142,9 @@ Status stays **Proposed**. Changes from Revision 2026-11-30 (3):
   (EF multi-context, Dapper, Mongo after WP-08) stays in the release notes.
 - **The release-notes migration section** adds the `appsettings` change, with a before/after snippet.
 
-## Proposed amendment (5), 2026-12-02: not accepted
-This section is a **Proposed** amendment. The ADR's accepted text above is unchanged until the maintainer accepts this amendment, in
-the same PR that applies any CLAUDE.md edits it requires (CLAUDE.md §R.2). Source: maintainer resolutions C5 and C6
+## Amendment (5), 2026-12-02: accepted 2026-12-03
+Drafted as a Proposed amendment; accepted on 2026-12-03 (see "Acceptance of amendments (5) and (6)"). Where it conflicts with the
+accepted text above, it wins. Source: maintainer resolutions C5 and C6
 (`docs/Reviews/2026-12-DeepReview/DECISIONS.md` §3 items 4 and 5, §4).
 - **Amends Revision (4), `ApplicationPipelineOptions` (C6).** The flags for default-on behaviors are removed too: `UseValidation`,
   `UseAuthorization`, `UseLogging`, `UseMetrics` and `UseExceptionHandling` do not exist in 2.0.
@@ -144,9 +159,36 @@ the same PR that applies any CLAUDE.md edits it requires (CLAUDE.md §R.2). Sour
     decided by FS-REL-02c; `LoggingRedactionOptions.PayloadLogging` must be read or removed (REL-062).
   - Open: 2.0 offers no way to switch a default-on behavior off. If a consumer need appears, it is an additive builder method.
 - **Amends "Entry points" / `IDbContextAccessor` (C5).** The multi-context meaning of `.EnlistInMultiContextUnitOfWork()` is removed
-  from the 2.0 surface (ADR-REL-022, D7: one transactional EF context per container). Its remaining purpose, designating the
-  container's transactional context, is stated in ADR-REL-022, which also decides its final name (open question 3 there). The
-  routing "REL-041: cross-context atomicity claim → ADR-REL-007" is replaced by ADR-REL-022.
+  from the 2.0 surface (ADR-REL-022, D7). Its remaining purpose, designating a transactional context, is stated in ADR-REL-022, which
+  also decides its final name. The routing "REL-041: cross-context atomicity claim → ADR-REL-007" is replaced by ADR-REL-022.
+  - At acceptance (2026-12-03), "one transactional EF context per container" in this bullet's draft is replaced by amendment (6), and
+    ADR-REL-022 decision 6 renames the method to `.UseAsTransactionalContext(...)` and `MultiContextUnitOfWork` to
+    `EfTransactionalUnitOfWork<TContext>`.
+
+## Amendment (6), 2026-12-03: accepted 2026-12-03
+Source: the maintainer's explicit OK of 2026-12-03 (Option 1, `docs/Reviews/2026-12-DeepReview/DECISIONS.md` §7), after the
+per-command rule of ADR-REL-022 was reported as conflicting with this ADR. Where it conflicts with the accepted text above, it wins.
+- **Amends "`ITransactionalUnitOfWork` and Application behaviors": "one transactional unit of work per container" becomes "one
+  transactional context per command".** The accepted sentence "If a second provider forwards it, registration throws (one
+  transactional unit of work per container)" is withdrawn.
+  - Each provider builder may register a transactional unit of work for its own context. Registering one twice for the same context
+    stays idempotent. A second, different context (same or another provider) is allowed.
+  - `TransactionBehavior` selects the unit of work per command through the command-to-context mapping of ADR-REL-022 (decision 2).
+    It no longer depends on a single unkeyed `ITransactionalUnitOfWork`; how each provider exposes its per-context unit of work to
+    Application (a mapping record in Persistence.Abstractions or keyed services) is fixed by FS-DR-08 at its Gate 1.
+  - **Zero-config for S1:** if exactly one transactional context is registered, every command maps to it implicitly; no mapping
+    configuration is required.
+  - With two or more transactional contexts, the mapping is required. A command type with no mapped context, or mapped to more than one,
+    fails at startup (composition-time validation over the registered handler assemblies), not on the first request.
+  - A command that writes through a second context at runtime fails fast (ADR-REL-022 decision 4).
+- **Consequential text in this ADR that the amendments supersede** (kept above as accepted history): "EF: on
+  `.EnlistInMultiContextUnitOfWork()`" and "EF with `.EnlistInMultiContextUnitOfWork()`, or Dapper" read "EF with
+  `.UseAsTransactionalContext(...)`, or Dapper"; "scoped `ITransactionalEFUnitOfWork` → `MultiContextUnitOfWork`" reads "the context's
+  `EfTransactionalUnitOfWork<TContext>`"; the release-notes provider list "EF multi-context, Dapper, Mongo after WP-08" reads "EF or
+  Dapper, one transactional context per command; Mongo after WP-08".
+- **Owning work:** FS-REL-02c-APPLICATION (criterion 8, per-context registration and the S1 path) and FS-DR-08 (the mapping, its
+  startup validation and the runtime guard; ADR-REL-022).
+- **Amends ADR-REL-022 open question 2** (Dapper), now settled there: the rule is provider-neutral.
 
 ## Why an ADR is needed (RootCauses H3)
 REL-001 cannot be fixed by a one-line change. `IRepository<TId,TAggregate>` cannot be mapped to
