@@ -134,7 +134,7 @@ requires every `Category=Contract` test listed by `--list-tests` to pass, otherw
 | REL-070 | Mongo outbox claim without lease: crash strands messages | HIGH | REPRODUCES (EXECUTED, `S/`) | test | UNKNOWN | Dsr.Architecture.Infrastructure.Persistence.Mongo |
 | REL-071 | `[Obsolete]` analytics replacements fail on Mongo and Dapper | HIGH | REPRODUCES (EXECUTED, `S/`) | test | UNKNOWN | Dsr.Architecture.Infrastructure.Persistence.Dapper, Dsr.Architecture.Infrastructure.Persistence.Mongo |
 | REL-072 | `PublishOptions.ScheduledAtUtc` ignored, `TimeToLive` unenforced | HIGH | REPRODUCES (EXECUTED, `S/`) | test | NO (unpublished) | Dsr.Architecture.Infrastructure.EDA, Dsr.Architecture.Infrastructure.EDA.Abstractions |
-| REL-073 | Application 2.0.0 alone fails restore (NU1605) | HIGH | FIXED (EXECUTED; FS-DR-04, commit filled at merge) | non-test | UNKNOWN | Dsr.Architecture.Application |
+| REL-073 | Application 2.0.0 alone fails restore (NU1605) | HIGH | FIXED (EXECUTED; FS-DR-04, PR #42, commit 6344556) | non-test | UNKNOWN | Dsr.Architecture.Application |
 
 Totals: 73 defects (REL-001 to REL-073) plus one FIXED seed (REL-F01). REL-047 … REL-050 were added after Phase A from the
 open external PRs #1, #3 and #4 (findings not yet on `main`; see their entries). REL-051 was found in FS-REL-01a-QUARANTINE (Stage 3, 2026-11-30). REL-052 was found in FS-REL-02a-PERSISTENCE (Stage 3 step 3, EXECUTED 2026-12-01). REL-053 … REL-073 come from the deep review 2026-12 (CRITICAL and HIGH candidates, decision D1, 2026-12-02).
@@ -987,7 +987,7 @@ Seed findings verified FIXED (EXECUTED):
 
 ### REL-073: A consumer referencing only Application 2.0.0 fails restore (NU1605)
 - **Evidence:** non-test. Packaging defect: `S/verify/XCHK-B/b14` and 4 other independent runs, commit `7ae88d4`. Like REL-043, it cannot run as a repo unit test; FS-REL-01c did not port it (criterion h). Recommendation, nothing built: cover it with a release-preflight check (`.github/scripts/release/`, FS-RELEASE-SAFETY) or a future pack-and-restore check.
-- **Component:** release (Application). **Severity:** HIGH. **Status:** FIXED (EXECUTED; FS-DR-04, commit filled at merge)
+- **Component:** release (Application). **Severity:** HIGH. **Status:** FIXED (EXECUTED; FS-DR-04, PR #42, commit 6344556)
 - **Source:** CAND-307 (= GAP-407, DEBT-109). Registered by D1.
 - **Observed:** NU1605 (M.E.DependencyInjection.Abstractions 10.0.15 vs 10.0.3). The review guessed that Infrastructure.EDA 1.0.5 has the same trap; the FS-DR-04 step-1 evidence on the unchanged parent (HEAD 84ef5e2) superseded that guess: Infrastructure.EDA PASSES, and the only failing package is `Dsr.Architecture.Application`. Cause: floating `10.0.*` versions resolved at pack time.
 - **Published impact:** UNKNOWN (the review observed the trap with the locally packed packages; nuget.org not checked).
