@@ -590,6 +590,11 @@ target version, and status.
   comparison of 2026-11-28 (main b8f9318).
 - **Next step:** add the project to the solution (and its tests, if any) or remove its
   packability, before the first release. Must be resolved before the first release.
+- **Update (FS-DR-04-FIX, 2026-12-03):** the consumer restore check (`.github/scripts/consumer-restore.py`, required job
+  'Build (All Projects)') builds EventSourcing explicitly because it is outside the solution. It does so only through a
+  dated exception in its exceptions file (tracking CORRECTNESS-002, expires 2027-02-28); after that date the check fails.
+  Maintainer instruction: "If FS-DR-05 is not scheduled to merge before 2027-02-28, split 'add EventSourcing to the
+  solution' into its own L1 spec ahead of the expiry; the contract fixes stay in FS-DR-05."
 - **Status:** Open
 
 ### CORRECTNESS-003: Domain.Specifications package dependency on EF Core and the Provider Leakage check
