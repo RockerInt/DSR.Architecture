@@ -616,3 +616,20 @@ Run `feat-773c58f6a946`. Dependency hygiene and a real Cardinal Rule 1 gate: cen
 - CLAUDE.md lines made stale (Commands bullet on the Rule 1 grep; §J "No centralized package versioning"): replacement text proposed in the PR, maintainer to apply.
 - TESTING-DEPS-003 (CPM for `tests/`).
 <!-- /run:exec-c7b8a545-db5c-4f7c-9e5e-fb7ac0bc3685 -->
+
+<!-- run:exec-0886abfd-b89b-4c65-beea-accd2fe7ce59 -->
+## Run FS-DR-04-FIX — Safety Summary
+
+Run `feat-33b543af86ea`. Consumer restore check covers packable `src/` projects outside the solution through dated exceptions. CI tooling only; public_surface_delta none.
+
+### Gates
+- Gate 1: delegated (`DELEGATE GATE 1`); macro-approver APPROVE on Macro Plan v1 (`4e1a36c4…`), L1, iteration 0 of 3.
+- Gates 2–3 PASS on Micro Plan v1 (`baffa7a2…`, 3 rows, one step, all IEG tiers NONE with justification).
+- Stage 3 step 1: implementer BUILD OK (Python only); tester TESTS: PASSED — self-test OK with 19 new cases (mutation of the expired case turns it red); clean-tree run: EventSourcing bin/obj deleted, DLL absent before and after the CI-form solution build, `consumer-restore.py --no-build` printed `build (exception CORRECTNESS-002) …EventSourcing.csproj`, `22 package(s), 0 FAIL`, exit 0.
+- Gate 4: APPROVE, no Required Actions. Ruling on the flagged point: reconciliation runs in both modes (maintainer instruction is mode-independent; §D priority 3); fallback a one-line move if the maintainer reads criterion c strictly. T2: two dated-exception expiry implementations could be unified; module import placement; `..` accepted in register paths (fails as stale); production ordering proven by the clean-tree run; 22 extra `msbuild -getProperty` calls.
+- Gate 5 (run 14): PASS — READY, no regressions vs baseline (strict). Counts HIGH 42 / MEDIUM 143 / LOW 95 / NONE 143, failures 0.
+
+### Open after this run
+- Criterion g (PR #42 'Consumer restore (every package)' green) is confirmed only after push.
+- CORRECTNESS-002 exception expires 2027-02-28.
+<!-- /run:exec-0886abfd-b89b-4c65-beea-accd2fe7ce59 -->

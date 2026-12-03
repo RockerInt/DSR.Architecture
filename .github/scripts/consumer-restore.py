@@ -12,13 +12,18 @@ nuget.org packages with the same id/version can never shadow the same-commit one
 global-packages folder and the HTTP cache are isolated per run.
 
 Usage:
-  consumer-restore.py [--no-build] [--report FILE] [--work-dir DIR]
+  consumer-restore.py [--no-build] [--report FILE] [--work-dir DIR] [--today YYYY-MM-DD]
   consumer-restore.py --self-test
+
+Packable projects outside src/Dsr.Architecture.sln must be listed, with tracking and expiry, in
+consumer-restore-exceptions.json. In --no-build mode they are restored and built explicitly
+before any pack, and every packable project's output assembly must exist.
 Exit: 0 all packages PASS, 1 any FAIL or tool failure.
 """
 from __future__ import annotations
 
 import argparse
+import datetime
 import glob
 import json
 import os
@@ -35,6 +40,9 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 FIXTURE = os.path.join(HERE, "fixtures", "consumer-restore", "cases.json")
+EXCEPTIONS_FILE = os.path.join(HERE, "consumer-restore-exceptions.json")
+SOLUTION_FILE = os.path.join(REPO_ROOT, "src", "Dsr.Architecture.sln")
+REGISTER_FIELDS = ("project", "tracking", "reason", "expires")
 
 TARGET_FRAMEWORK = "net10.0"
 WATCHED_CODES = ("NU1605", "NU1603", "NU1608")
@@ -48,6 +56,8 @@ OWN_PATTERN = "Dsr.Architecture.*"
 RESTORE_TIMEOUT_SECONDS = 600
 PACK_TIMEOUT_SECONDS = 1800
 
+_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_SLN_PROJECT_RE = re.compile(r'^Project\("\{[^}]+\}"\)\s*=\s*"[^"]*",\s*"([^"]+)"', re.MULTILINE)
 _CODE_RE = re.compile(r"\b(?:error|warning)\s+(NU\d{4})\b")
 _PACKAGE_RES = (
     re.compile(r"Detected package downgrade:\s+(\S+)\s+from"),
@@ -161,6 +171,128 @@ def restore_command() -> List[str]:
     return ["dotnet", "restore", "-p:WarningsAsErrors=" + "%3B".join(WATCHED_CODES)]
 
 
+class ToolError(ValueError):
+    """Malformed input to the tool itself (register, solution): the run must fail, not guess."""
+
+
+def _parse_date(text: str) -> datetime.date:
+    if not isinstance(text, str) or not _DATE_RE.match(text):
+        raise ToolError("not a YYYY-MM-DD date: %r" % (text,))
+    try:
+        return datetime.date.fromisoformat(text)
+    except ValueError:
+        raise ToolError("not a valid date: %r" % (text,))
+
+
+def resolve_today(text: Optional[str]) -> datetime.date:
+    """UTC date by default, same semantics as dependency-graph/check.py resolve_today."""
+    if text is None:
+        return datetime.datetime.now(datetime.timezone.utc).date()
+    return _parse_date(text)
+
+
+def validate_register(data: object) -> List[Dict[str, str]]:
+    """Validate a parsed exceptions register and return its entries. Raises ToolError."""
+    if not isinstance(data, dict) or not isinstance(data.get("exceptions"), list):
+        raise ToolError("register must be an object with an 'exceptions' list")
+    seen: List[str] = []
+    for index, entry in enumerate(data["exceptions"]):
+        label = "exceptions[%d]" % index
+        if not isinstance(entry, dict):
+            raise ToolError("%s must be an object" % label)
+        for field in REGISTER_FIELDS:
+            value = entry.get(field)
+            if not isinstance(value, str) or not value.strip():
+                raise ToolError("%s: missing or empty '%s'" % (label, field))
+        project = entry["project"]
+        if "\\" in project or project.startswith("/") or not project.endswith(".csproj"):
+            raise ToolError("%s: project must be a repo-relative forward-slash csproj path: %s"
+                            % (label, project))
+        _parse_date(entry["expires"])
+        if project in seen:
+            raise ToolError("%s: duplicate project %s" % (label, project))
+        seen.append(project)
+    return list(data["exceptions"])
+
+
+def load_register_text(text: str) -> List[Dict[str, str]]:
+    try:
+        data = json.loads(text)
+    except ValueError as exc:
+        raise ToolError("register is not valid JSON: %s" % exc)
+    return validate_register(data)
+
+
+def load_register(path: str) -> List[Dict[str, str]]:
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return load_register_text(handle.read())
+    except OSError as exc:
+        raise ToolError("cannot read register %s: %s" % (path, exc))
+
+
+def parse_solution_members(sln_text: str, sln_dir: str = "src") -> List[str]:
+    """Repo-relative forward-slash csproj paths of the solution's projects (folders ignored)."""
+    members: List[str] = []
+    for raw in _SLN_PROJECT_RE.findall(sln_text):
+        path = raw.replace("\\", "/")
+        if not path.endswith(".csproj"):
+            continue
+        members.append(posixpath_normalize(sln_dir + "/" + path))
+    return sorted(set(members))
+
+
+def posixpath_normalize(path: str) -> str:
+    import posixpath
+    return posixpath.normpath(path.replace("\\", "/"))
+
+
+def reconcile_exceptions(discovered: Sequence[str], members: Sequence[str],
+                         register: Sequence[Dict[str, str]], today: datetime.date) -> List[str]:
+    """Packable projects outside the solution vs the register. Returns failure messages."""
+    outside = sorted(set(discovered) - set(members))
+    listed = {entry["project"]: entry for entry in register}
+    failures: List[str] = []
+    for project in outside:
+        entry = listed.get(project)
+        if entry is None:
+            failures.append("unlisted: %s is packable but not in src/Dsr.Architecture.sln; add it to the "
+                            "solution or list it in consumer-restore-exceptions.json" % project)
+        elif today > _parse_date(entry["expires"]):
+            failures.append("expired: %s exception %s expired on %s"
+                            % (project, entry["tracking"], entry["expires"]))
+    for project, entry in sorted(listed.items()):
+        if project not in outside:
+            failures.append("stale: exception %s (%s) matches no packable project outside the solution"
+                            % (entry["tracking"], project))
+    return failures
+
+
+def plan_no_build_steps(excepted: Sequence[str], projects: Sequence[str],
+                        build_args: Sequence[str], feed_dir: str) -> List[Tuple[str, List[str]]]:
+    """Excepted projects are restored and built first, then every project is packed --no-build."""
+    steps: List[Tuple[str, List[str]]] = []
+    for project in excepted:
+        steps.append(("restore", ["dotnet", "restore", project]))
+        steps.append(("build", ["dotnet", "build", project] + list(build_args)))
+    for project in projects:
+        steps.append(("pack", ["dotnet", "pack", project, "-c", "Release", "--no-build", "-o", feed_dir]))
+    return steps
+
+
+def verify_outputs(projects: Sequence[str], target_path: Callable[[str], str],
+                   exists: Callable[[str], bool]) -> List[str]:
+    """Each packable project's expected assembly must exist before packing."""
+    failures: List[str] = []
+    for project in projects:
+        path = target_path(project)
+        if not path:
+            failures.append("missing output: %s has no resolvable TargetPath" % project)
+        elif not exists(path):
+            failures.append("missing output: %s expected assembly %s does not exist" % (project, path))
+    return failures
+
+
 # ---------------------------------------------------------------- pack and restore
 
 def read_nuspec_identity(nupkg: str) -> Tuple[str, str]:
@@ -207,21 +339,56 @@ def build_and_pack(projects: List[str], feed_dir: str) -> None:
                 raise RuntimeError("%s failed for %s (exit %d):\n%s" % (kind, project, code, output))
 
 
-def pack_all(no_build: bool, feed_dir: str) -> List[Tuple[str, str]]:
+def _relative(project: str) -> str:
+    return os.path.relpath(project, REPO_ROOT).replace(os.sep, "/")
+
+
+def _target_path(project: str, discovery: object) -> str:
+    code, output = _run_dotnet("build", ["dotnet", "msbuild", project, "-getProperty:TargetPath",
+                                         "-p:Configuration=Release"], REPO_ROOT,
+                               discovery.BUILD_TIMEOUT_SECONDS)  # type: ignore[attr-defined]
+    lines = [line.strip() for line in output.splitlines() if line.strip()]
+    if code != 0 or len(lines) != 1 or lines[0].startswith("{"):
+        raise RuntimeError("cannot resolve a single TargetPath for %s (multi-target?):\n%s" % (project, output))
+    return lines[0]
+
+
+def pack_all(no_build: bool, feed_dir: str, today: Optional[datetime.date] = None) -> List[Tuple[str, str]]:
     sys.path.insert(0, os.path.join(HERE, "release"))
     import discovery  # type: ignore  # imported, not modified
 
     projects = discovery.discover(REPO_ROOT)
     if not projects:
         raise RuntimeError("discovery found no packable projects")
+    register = load_register(EXCEPTIONS_FILE)
+    with open(SOLUTION_FILE, encoding="utf-8") as handle:
+        members = parse_solution_members(handle.read())
+    problems = reconcile_exceptions([_relative(p) for p in projects], members, register,
+                                    today or resolve_today(None))
+    if problems:
+        raise RuntimeError("consumer restore exceptions:\n  " + "\n  ".join(problems))
     if no_build:
         os.makedirs(feed_dir, exist_ok=True)
-        for project in projects:
-            print("  pack %s" % os.path.relpath(project, REPO_ROOT), flush=True)
-            code, output = _run_dotnet("pack", ["dotnet", "pack", project, "-c", "Release", "--no-build",
-                                                "-o", feed_dir], REPO_ROOT, PACK_TIMEOUT_SECONDS)
+        tracking = {entry["project"]: entry["tracking"] for entry in register}
+        excepted = [p for p in projects if _relative(p) not in members]
+        for kind, command in plan_no_build_steps(excepted, projects, discovery.BUILD_ARGS, feed_dir):
+            project = command[2]
+            if kind == "pack":
+                continue
+            if kind == "build":
+                print("  build (exception %s) %s" % (tracking[_relative(project)], _relative(project)),
+                      flush=True)
+            code, output = _run_dotnet(kind, command, REPO_ROOT, discovery.BUILD_TIMEOUT_SECONDS)
             if code != 0:
-                raise RuntimeError("pack failed for %s:\n%s" % (project, output))
+                raise RuntimeError("%s failed for %s (exit %d):\n%s" % (kind, project, code, output))
+        missing = verify_outputs(projects, lambda p: _target_path(p, discovery), os.path.isfile)
+        if missing:
+            raise RuntimeError("\n".join(missing))
+        for kind, command in plan_no_build_steps([], projects, discovery.BUILD_ARGS, feed_dir):
+            print("  pack %s" % _relative(command[2]), flush=True)
+            code, output = _run_dotnet("pack", command, REPO_ROOT, PACK_TIMEOUT_SECONDS)
+            if code != 0:
+                raise RuntimeError("pack failed for %s:\n%s" % (command[2], output))
     else:
         build_and_pack(projects, feed_dir)
     packages = [read_nuspec_identity(p) for p in sorted(glob.glob(os.path.join(feed_dir, "*.nupkg")))
@@ -256,7 +423,8 @@ def _git(*args: str) -> str:
     return output.strip() if code == 0 else ""
 
 
-def run(no_build: bool, report: Optional[str], work_dir: Optional[str]) -> int:
+def run(no_build: bool, report: Optional[str], work_dir: Optional[str],
+        today: Optional[datetime.date] = None) -> int:
     root = work_dir or tempfile.mkdtemp(prefix="consumer-restore-")
     feed_dir = os.path.join(root, "feed")
     packages_dir = os.path.join(root, "nuget-packages")
@@ -264,7 +432,7 @@ def run(no_build: bool, report: Optional[str], work_dir: Optional[str]) -> int:
     for path in (root, packages_dir, http_dir):
         os.makedirs(path, exist_ok=True)
     try:
-        packages = pack_all(no_build, feed_dir)
+        packages = pack_all(no_build, feed_dir, today)
     except Exception as exc:  # tool failure is reported, never hidden
         print("ERROR: %s" % exc, file=sys.stderr)
         return 1
@@ -301,6 +469,62 @@ def _raises(action: Callable[[], object]) -> bool:
     except ValueError:
         return True
     return False
+
+
+def _exception_case(case: Dict[str, object], check: Callable[..., None]) -> None:
+    """Fixture schema (cases.json "exception_cases"), every case has name and kind:
+      reconcile: today, solution (sln text), discovered [paths], register (object),
+                 expect_failures [substrings; [] means no failure]
+      register:  register (any JSON value) or register_text (raw string), expect_error bool
+      sln:       solution, expect_members [paths]
+      plan:      excepted [paths], projects [paths], expect_steps ["kind path", ...]
+      outputs:   projects [paths], target_paths {project: path}, existing [paths],
+                 expect_failures [substrings]
+    """
+    name = "exceptions.%s" % case["name"]
+    kind = case["kind"]
+    if kind == "reconcile":
+        try:
+            register = validate_register(case["register"])
+            members = parse_solution_members(case["solution"])
+            got = reconcile_exceptions(case["discovered"], members, register, _parse_date(case["today"]))
+        except ToolError as exc:
+            check(name, False, "unexpected tool error: %s" % exc)
+            return
+        _check_failures(name, got, case["expect_failures"], check)
+    elif kind == "register":
+        try:
+            if "register_text" in case:
+                load_register_text(case["register_text"])
+            else:
+                validate_register(case["register"])
+            raised = False
+        except ToolError:
+            raised = True
+        check(name, raised == bool(case["expect_error"]), "raised=%s" % raised)
+    elif kind == "sln":
+        check(name, parse_solution_members(case["solution"]) == sorted(case["expect_members"]),
+              str(parse_solution_members(case["solution"])))
+    elif kind == "plan":
+        steps = plan_no_build_steps(case["excepted"], case["projects"], ["-c", "Release", "--no-restore"], "feed")
+        got_steps = ["%s %s" % (k, c[2]) for k, c in steps]
+        check(name, got_steps == case["expect_steps"], str(got_steps))
+        first_pack = next((i for i, (k, _) in enumerate(steps) if k == "pack"), len(steps))
+        check(name + ".before-pack", all(k != "pack" for k, _ in steps[:first_pack]) and
+              all(k in ("restore", "build") for k, _ in steps[:len(case["excepted"]) * 2]))
+    elif kind == "outputs":
+        targets = case["target_paths"]
+        existing = set(case["existing"])
+        got = verify_outputs(case["projects"], lambda p: targets.get(p, ""), existing.__contains__)
+        _check_failures(name, got, case["expect_failures"], check)
+    else:
+        check(name, False, "unknown case kind %r" % kind)
+
+
+def _check_failures(name: str, got: List[str], expected: Sequence[str], check: Callable[..., None]) -> None:
+    check(name + ".count", (len(got) == 0) == (len(expected) == 0), str(got))
+    for needle in expected:
+        check(name + ".mentions", any(needle in message for message in got), "%r not in %s" % (needle, got))
 
 
 def self_test() -> int:
@@ -343,6 +567,12 @@ def self_test() -> int:
     check("env.paths-covered", len(seen) == len(DOTNET_KINDS), str(seen))
     check("env.paths-language", all(e and e.get("DOTNET_CLI_UI_LANGUAGE") == "en" for _, e in seen), str(seen))
     check("env.unknown-kind-rejected", _raises(lambda: dotnet_env("x", {})))
+
+    # Committed register: shape only, never expiry (no wall clock).
+    try:
+        load_register(EXCEPTIONS_FILE)
+    except ToolError as exc:
+        failures.append("register.committed-shape %s" % exc)
 
     if not os.path.isfile(FIXTURE):
         failures.append("fixture missing: %s" % FIXTURE)
@@ -389,6 +619,8 @@ def self_test() -> int:
             check("csproj.reference", refs and refs[0].get("Include") == csproj_case["id"]
                   and refs[0].get("Version") == csproj_case["version"])
             check("csproj.tfm", root.findtext(".//TargetFramework") == TARGET_FRAMEWORK)
+        for case in cases.get("exception_cases", []):
+            _exception_case(case, check)
     check("restore.flags", restore_command()[-1] == "-p:WarningsAsErrors=NU1605%3BNU1603%3BNU1608")
 
     for failure in failures:
@@ -403,10 +635,16 @@ def main() -> int:
     parser.add_argument("--report", help="write the per-package JSON report here")
     parser.add_argument("--work-dir", help="keep feed, caches and consumers here (default: temp, removed)")
     parser.add_argument("--self-test", action="store_true", help="run the offline fixture cases")
+    parser.add_argument("--today", help="YYYY-MM-DD used for exception expiry (default: UTC date)")
     args = parser.parse_args()
     if args.self_test:
         return self_test()
-    return run(args.no_build, args.report, args.work_dir)
+    try:
+        today = resolve_today(args.today)
+    except ToolError as exc:
+        print("ERROR: --today: %s" % exc, file=sys.stderr)
+        return 1
+    return run(args.no_build, args.report, args.work_dir, today)
 
 
 if __name__ == "__main__":

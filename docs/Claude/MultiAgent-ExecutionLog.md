@@ -828,3 +828,31 @@ None.
 28. Gate 5: PASS — READY — PASS: no regressions vs baseline
 29. [done] stage_changed — advance
 <!-- /run:exec-c7b8a545-db5c-4f7c-9e5e-fb7ac0bc3685 -->
+
+---
+
+<!-- run:exec-0886abfd-b89b-4c65-beea-accd2fe7ce59 -->
+## Run feat-33b543af86ea — Consumer restore check covers packable src/ projects outside the solution (dated exceptions)
+
+- feature: Consumer restore check covers packable src/ projects outside the solution (dated exceptions) (feat-33b543af86ea)
+- executionId: exec-0886abfd-b89b-4c65-beea-accd2fe7ce59
+- final stage: done
+
+### Events
+
+1. [macro] context_initialized
+2. [macro_refinement] stage_changed — macro plan v1 recorded
+3. [macro_refinement] macro_plan_recorded
+4. [macro_refinement] gate1_delegated — max 3 reviewer iterations
+5. Gate 1: PASS — delegated: macro-approver APPROVE (L1, iteration 0 of 3)
+6. [micro] stage_changed — Gate 1 passed
+7. [micro] micro_plan_recorded
+8. Gate 2: PASS — 3 rows, 8 columns each, single step (no Execution Steps / EIF); test_file = fixture driven by --self-test; modules within Macro §2 (CI tooling; EventSourcing read/built only)
+9. Gate 3: PASS — all rows tier NONE with justification bullets (no .cs)
+10. [implementation] stage_changed — advance
+11. [implementation] step_completed
+12. [governance] stage_changed — advance
+13. Gate 4: PASS — APPROVE
+14. Gate 5: PASS — READY — PASS: no regressions vs baseline
+15. [done] stage_changed — advance
+<!-- /run:exec-0886abfd-b89b-4c65-beea-accd2fe7ce59 -->

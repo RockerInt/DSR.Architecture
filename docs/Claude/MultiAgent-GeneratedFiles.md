@@ -356,3 +356,13 @@ Run `feat-773c58f6a946`, Micro Plan v2 rows with change_type `new`:
 
 New tests: 5 declared-vs-loaded cases (EF.Tests 1, Mongo.Tests 1, Persistence.Conformance.Tests Theory 3, all `Category=Conformance`); the consumer-restore self-test; the dependency-graph self-test (3 injected edges, expiry boundary, unlisted project, stale exceptions, DEBT-001 exactness, CPM and Newtonsoft cases, real-tree pass, legacy-comparison freshness).
 <!-- /run:exec-c7b8a545-db5c-4f7c-9e5e-fb7ac0bc3685 -->
+
+<!-- run:exec-0886abfd-b89b-4c65-beea-accd2fe7ce59 -->
+## Run FS-DR-04-FIX — Generated Files
+
+Run `feat-33b543af86ea`, Micro Plan v1 rows with change_type `new`:
+
+- `.github/scripts/consumer-restore-exceptions.json`
+
+Modified: `.github/scripts/consumer-restore.py`, `.github/scripts/fixtures/consumer-restore/cases.json` (+19 `exception_cases`: reconcile 5, register 9, sln 1, plan 1, outputs 3).
+<!-- /run:exec-0886abfd-b89b-4c65-beea-accd2fe7ce59 -->

@@ -670,3 +670,16 @@ Run `feat-773c58f6a946` (Micro Plan v2, four steps; v1 halted at step 2 on test-
 - `docs/Reviews/2026-12-DeepReview/DECISIONS.md` §6: maintainer rulings R-DEP-1..4, verbatim.
 - `ARCHITECTURE_BACKLOG.md`: TESTING-DEPS-003 (CPM for `tests/`) and an update to TESTING-DEPS-002 (Npgsql unified by R-DEP-3).
 <!-- /run:exec-c7b8a545-db5c-4f7c-9e5e-fb7ac0bc3685 -->
+
+<!-- run:exec-0886abfd-b89b-4c65-beea-accd2fe7ce59 -->
+## Run FS-DR-04-FIX — Implementer Summaries
+
+Run `feat-33b543af86ea` (Micro Plan v1, one step). Follow-up to FS-DR-04 after PR #42 CI failed (`Build (All Projects)`, step 'Consumer restore (every package)': NU5026, `pack --no-build` of Dsr.Architecture.EventSourcing, which is not in the solution). No `src/` change.
+
+### Step 1
+- `.github/scripts/consumer-restore-exceptions.json` (new): version 1; one entry, `src/Dsr.Architecture.EventSourcing/Dsr.Architecture.EventSourcing.csproj`, tracking CORRECTNESS-002, expires 2027-02-28.
+- `.github/scripts/consumer-restore.py` (modify): register loading/validation (malformed = tool error, exit 1), `.sln` membership parsing, reconciliation of packable-but-out-of-solution projects (unlisted, expired when UTC today > expires, stale), explicit restore + CI-form build of excepted projects in `--no-build` mode (`build (exception <tracking>) <path>` line each), pre-pack output-assembly verification, `--today`; self-test drives the new `exception_cases` fixture section. Default build mode's build/pack flow unchanged; reconciliation runs in both modes (Gate 4 ruling).
+
+### Orchestrator-owned (maintainer-directed)
+- `ARCHITECTURE_BACKLOG.md` CORRECTNESS-002: exception and the maintainer's split instruction (commit 5263708).
+<!-- /run:exec-0886abfd-b89b-4c65-beea-accd2fe7ce59 -->

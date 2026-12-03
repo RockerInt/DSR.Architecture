@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "description": "Packable src/ projects allowed outside src/Dsr.Architecture.sln (FS-DR-04-FIX). consumer-restore.py --no-build restores and builds them explicitly. project is the repo-relative csproj path with forward slashes; expires is an ISO date and the entry fails once UTC today is later than it.",
+  "exceptions": [
+    {
+      "project": "src/Dsr.Architecture.EventSourcing/Dsr.Architecture.EventSourcing.csproj",
+      "tracking": "CORRECTNESS-002",
+      "reason": "not in the solution until FS-DR-05",
+      "expires": "2027-02-28"
+    }
+  ]
+}
