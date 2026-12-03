@@ -5,8 +5,10 @@ Python 3 standard library only. By default it reads the repo-root `global.json`,
 `dotnet --version` with cwd = repo root, prints both values and exits non-zero unless the pin
 policy holds and the two strings are exactly equal.
 
-Pin policy: `sdk.version` is a full `N.N.NNN` without prerelease suffix, `rollForward` is
-`patch` and `allowPrerelease` is false.
+Pin policy (exact pin, maintainer ruling of 2026-12-03 overriding FS-DR-04-FIX3 criterion a):
+`sdk.version` is a full `N.N.NNN` without prerelease suffix, `rollForward` is `disable` and
+`allowPrerelease` is false. `dotnet --version` must equal `sdk.version` exactly, so any other
+SDK fails, including another patch of the same feature band.
 
 Usage:
   check-sdk-version.py [--root DIR]
@@ -60,8 +62,8 @@ def evaluate(global_json_text: str | None, reported_version: str) -> tuple[int, 
     if not FULL_VERSION_RE.fullmatch(version):
         return 1, [f"{GLOBAL_JSON}: sdk.version {version!r} must be a full N.N.NNN "
                    f"without prerelease suffix (dotnet reported {reported!r})"]
-    if sdk.get("rollForward") != "patch":
-        return 1, [f"{GLOBAL_JSON}: sdk.rollForward must be 'patch', got "
+    if sdk.get("rollForward") != "disable":
+        return 1, [f"{GLOBAL_JSON}: sdk.rollForward must be 'disable', got "
                    f"{sdk.get('rollForward')!r} (sdk.version {version!r})"]
     if sdk.get("allowPrerelease") is not False:
         return 1, [f"{GLOBAL_JSON}: sdk.allowPrerelease must be false, got "

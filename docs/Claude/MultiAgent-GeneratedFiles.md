@@ -376,3 +376,13 @@ Run `feat-ef02aa5ba2dc`, Micro Plan v1 rows with change_type `new`:
 - `.github/scripts/check-sdk-version.py`
 - `.github/scripts/fixtures/sdk-version/cases.json` (27 cases)
 <!-- /run:exec-1c96059f-62f5-445e-87a5-93e2c2ea7e6c -->
+
+<!-- run:exec-3253b70d-dd6a-40f0-91d4-c4fd1ff25d06 -->
+## Run FS-DR-04-FIX3 — Generated Files
+
+Run `feat-f788285592da`, Micro Plan v1 rows with change_type `new`:
+
+- `tests/Dsr.Architecture.Infrastructure.Persistence.EntityFramework.Tests/Packaging/ProviderDependencyFidelityRuleTests.cs`
+- `tests/Dsr.Architecture.Infrastructure.Persistence.Mongo.Tests/Packaging/ProviderDependencyFidelityRuleTests.cs`
+- `tests/Dsr.Architecture.Persistence.Conformance.Tests/Packaging/ProviderDependencyFidelityRuleTests.cs`
+<!-- /run:exec-3253b70d-dd6a-40f0-91d4-c4fd1ff25d06 -->

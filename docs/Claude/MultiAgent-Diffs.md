@@ -700,3 +700,24 @@ Run `feat-ef02aa5ba2dc` (Micro Plan v1, two steps). Toolchain determinism after 
 ### Orchestrator-owned (maintainer-directed)
 - `ARCHITECTURE_BACKLOG.md` TESTING-DEPS-004 (fidelity test vs SDK package pruning), in the spec commit.
 <!-- /run:exec-1c96059f-62f5-445e-87a5-93e2c2ea7e6c -->
+
+<!-- run:exec-3253b70d-dd6a-40f0-91d4-c4fd1ff25d06 -->
+## Run FS-DR-04-FIX3 — Implementer Summaries
+
+Run `feat-f788285592da` (Macro Plan v2 approved by the maintainer; Micro Plan v1, three steps). No `src/` change.
+
+### Step 1
+- `global.json`: SDK `10.0.404`, `rollForward: "disable"`, `allowPrerelease: false` (maintainer ruling: exact pin, overriding the spec's latestPatch).
+- `.github/scripts/check-sdk-version.py`: policy requires `rollForward == "disable"`; exact string match unchanged. Fixture (tester): 29 cases (same-band 10.0.405 and 10.0.403 added; `patch` now rejected).
+
+### Step 2 (tester rows)
+- Three `DeclaredProviderDependencies.cs` copies (EF.Tests, Mongo.Tests, Persistence.Conformance.Tests): framework-aware fidelity rule (location-based framework detection; framework >= declared, otherwise exact). Three new `ProviderDependencyFidelityRuleTests.cs`; live fidelity tests delegate to the same decision function and log branch/version/directory per package.
+
+### Step 3
+- `.github/scripts/release/ApiDump.cs`: required `--out <path>`; dump written once to the file (format unchanged, byte-identical); nothing on stdout.
+- `.github/scripts/release/preflight.py`: runs ApiDump with `--out` in a temp dir, tool output inherited into the log, reads the file; missing/empty dump file -> PreflightError (exit 1).
+- `.github/scripts/release/self_test.py` (tester): `api_dump` uses the file; new `dump channel` group (warning on stdout passes; missing/empty dump fails), 2132 checks.
+
+### Orchestrator-owned (maintainer-directed)
+- `ARCHITECTURE_BACKLOG.md`: TESTING-DEPS-004 cause confirmed and closed; BUILD-DEPS-002, PLATFORM-NET11, TESTING-HARNESS-003 added.
+<!-- /run:exec-3253b70d-dd6a-40f0-91d4-c4fd1ff25d06 -->

@@ -885,3 +885,37 @@ None.
 15. Gate 5: PASS — READY — PASS: no regressions vs baseline
 16. [done] stage_changed — advance
 <!-- /run:exec-1c96059f-62f5-445e-87a5-93e2c2ea7e6c -->
+
+---
+
+<!-- run:exec-3253b70d-dd6a-40f0-91d4-c4fd1ff25d06 -->
+## Run feat-f788285592da — SDK pin 10.0.404, release preflight reads ApiDump output from a file, framework-aware provider dependency fidelity test
+
+- feature: SDK pin 10.0.404, release preflight reads ApiDump output from a file, framework-aware provider dependency fidelity test (feat-f788285592da)
+- executionId: exec-3253b70d-dd6a-40f0-91d4-c4fd1ff25d06
+- final stage: done
+
+### Events
+
+1. [macro] context_initialized
+2. [macro_refinement] stage_changed — macro plan v1 recorded
+3. [macro_refinement] macro_plan_recorded
+4. Gate 1: HALT — awaiting maintainer: APPROVED MACRO PLAN or DELEGATE GATE 1 (not in the FS-DR-04-FIX3 option-A message)
+5. Gate 1: HALT — maintainer feedback: exact SDK pin (10.0.404, rollForward disable, exact-match check); revising Macro Plan
+6. [macro_refinement] macro_plan_recorded
+7. Gate 1: HALT — Macro Plan v2 (exact pin) awaiting maintainer approval
+8. Gate 1: PASS — literal APPROVED MACRO PLAN received
+9. [micro] stage_changed — Gate 1 passed
+10. [micro] micro_plan_recorded
+11. Gate 2: PASS — 15 rows, 8 columns; 3 contiguous steps; EIF row step1->2 (Conformance fidelity theory); outside src/ per Macro §2; criterion a judged against maintainer ruling
+12. Gate 3: PASS — all rows NONE/LOW with justification bullets
+13. [implementation] stage_changed — advance
+14. [implementation] step_completed
+15. [implementation] step_completed
+16. [implementation] step_completed
+17. [governance] stage_changed — advance
+18. Gate 4: PASS — APPROVE
+19. Gate 5: HALT — NEEDS_REMEDIATION — test failed (exit 1)
+20. Gate 5: PASS — READY — PASS: no regressions vs baseline
+21. [done] stage_changed — advance
+<!-- /run:exec-3253b70d-dd6a-40f0-91d4-c4fd1ff25d06 -->

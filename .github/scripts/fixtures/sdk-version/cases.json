@@ -2,7 +2,7 @@
   "cases": [
     {
       "name": "match: pin 10.0.103 equals reported 10.0.103",
-      "global_json": "{\"sdk\": {\"version\": \"10.0.103\", \"rollForward\": \"patch\", \"allowPrerelease\": false}}",
+      "global_json": "{\"sdk\": {\"version\": \"10.0.103\", \"rollForward\": \"disable\", \"allowPrerelease\": false}}",
       "reported": "10.0.103",
       "expect": {
         "exit": 0,
@@ -13,7 +13,7 @@
     },
     {
       "name": "match: trailing newline in dotnet output is stripped",
-      "global_json": "{\"sdk\": {\"version\": \"10.0.103\", \"rollForward\": \"patch\", \"allowPrerelease\": false}}",
+      "global_json": "{\"sdk\": {\"version\": \"10.0.103\", \"rollForward\": \"disable\", \"allowPrerelease\": false}}",
       "reported": "10.0.103\n",
       "expect": {
         "exit": 0,
@@ -24,7 +24,7 @@
     },
     {
       "name": "match: CRLF in dotnet output is stripped",
-      "global_json": "{\"sdk\": {\"version\": \"10.0.103\", \"rollForward\": \"patch\", \"allowPrerelease\": false}}",
+      "global_json": "{\"sdk\": {\"version\": \"10.0.103\", \"rollForward\": \"disable\", \"allowPrerelease\": false}}",
       "reported": "10.0.103\r\n",
       "expect": {
         "exit": 0,
@@ -35,7 +35,7 @@
     },
     {
       "name": "mismatch: later patch 10.0.115",
-      "global_json": "{\"sdk\": {\"version\": \"10.0.103\", \"rollForward\": \"patch\", \"allowPrerelease\": false}}",
+      "global_json": "{\"sdk\": {\"version\": \"10.0.103\", \"rollForward\": \"disable\", \"allowPrerelease\": false}}",
       "reported": "10.0.115\n",
       "expect": {
         "exit": 1,
@@ -47,7 +47,7 @@
     },
     {
       "name": "mismatch: other feature band 10.0.203",
-      "global_json": "{\"sdk\": {\"version\": \"10.0.103\", \"rollForward\": \"patch\", \"allowPrerelease\": false}}",
+      "global_json": "{\"sdk\": {\"version\": \"10.0.103\", \"rollForward\": \"disable\", \"allowPrerelease\": false}}",
       "reported": "10.0.203\n",
       "expect": {
         "exit": 1,
@@ -58,7 +58,7 @@
     },
     {
       "name": "mismatch: other feature band 10.0.404",
-      "global_json": "{\"sdk\": {\"version\": \"10.0.103\", \"rollForward\": \"patch\", \"allowPrerelease\": false}}",
+      "global_json": "{\"sdk\": {\"version\": \"10.0.103\", \"rollForward\": \"disable\", \"allowPrerelease\": false}}",
       "reported": "10.0.404\n",
       "expect": {
         "exit": 1,
@@ -68,8 +68,32 @@
       }
     },
     {
+      "name": "mismatch: same band, pin 10.0.404 vs reported 10.0.405",
+      "global_json": "{\"sdk\": {\"version\": \"10.0.404\", \"rollForward\": \"disable\", \"allowPrerelease\": false}}",
+      "reported": "10.0.405\n",
+      "expect": {
+        "exit": 1,
+        "messages": [
+          "reported '10.0.405'",
+          "global.json"
+        ]
+      }
+    },
+    {
+      "name": "mismatch: same band, pin 10.0.404 vs reported 10.0.403",
+      "global_json": "{\"sdk\": {\"version\": \"10.0.404\", \"rollForward\": \"disable\", \"allowPrerelease\": false}}",
+      "reported": "10.0.403\n",
+      "expect": {
+        "exit": 1,
+        "messages": [
+          "reported '10.0.403'",
+          "global.json"
+        ]
+      }
+    },
+    {
       "name": "mismatch: newer major 11.0.100",
-      "global_json": "{\"sdk\": {\"version\": \"10.0.103\", \"rollForward\": \"patch\", \"allowPrerelease\": false}}",
+      "global_json": "{\"sdk\": {\"version\": \"10.0.103\", \"rollForward\": \"disable\", \"allowPrerelease\": false}}",
       "reported": "11.0.100\n",
       "expect": {
         "exit": 1,
@@ -80,7 +104,7 @@
     },
     {
       "name": "mismatch: reported prerelease of the pinned version",
-      "global_json": "{\"sdk\": {\"version\": \"10.0.103\", \"rollForward\": \"patch\", \"allowPrerelease\": false}}",
+      "global_json": "{\"sdk\": {\"version\": \"10.0.103\", \"rollForward\": \"disable\", \"allowPrerelease\": false}}",
       "reported": "10.0.103-rc.1\n",
       "expect": {
         "exit": 1,
@@ -91,7 +115,7 @@
     },
     {
       "name": "unresolved: empty dotnet output",
-      "global_json": "{\"sdk\": {\"version\": \"10.0.103\", \"rollForward\": \"patch\", \"allowPrerelease\": false}}",
+      "global_json": "{\"sdk\": {\"version\": \"10.0.103\", \"rollForward\": \"disable\", \"allowPrerelease\": false}}",
       "reported": "",
       "expect": {
         "exit": 1,
@@ -102,7 +126,7 @@
     },
     {
       "name": "unresolved: whitespace-only dotnet output",
-      "global_json": "{\"sdk\": {\"version\": \"10.0.103\", \"rollForward\": \"patch\", \"allowPrerelease\": false}}",
+      "global_json": "{\"sdk\": {\"version\": \"10.0.103\", \"rollForward\": \"disable\", \"allowPrerelease\": false}}",
       "reported": " \n",
       "expect": {
         "exit": 1,
@@ -169,7 +193,7 @@
     },
     {
       "name": "global.json sdk without version",
-      "global_json": "{\"sdk\": {\"rollForward\": \"patch\", \"allowPrerelease\": false}}",
+      "global_json": "{\"sdk\": {\"rollForward\": \"disable\", \"allowPrerelease\": false}}",
       "reported": "10.0.103\n",
       "expect": {
         "exit": 1,
@@ -180,7 +204,7 @@
     },
     {
       "name": "global.json sdk.version is not a string",
-      "global_json": "{\"sdk\": {\"version\": 10, \"rollForward\": \"patch\", \"allowPrerelease\": false}}",
+      "global_json": "{\"sdk\": {\"version\": 10, \"rollForward\": \"disable\", \"allowPrerelease\": false}}",
       "reported": "10.0.103\n",
       "expect": {
         "exit": 1,
@@ -191,7 +215,7 @@
     },
     {
       "name": "pin 10.0.x is not a full version",
-      "global_json": "{\"sdk\": {\"version\": \"10.0.x\", \"rollForward\": \"patch\", \"allowPrerelease\": false}}",
+      "global_json": "{\"sdk\": {\"version\": \"10.0.x\", \"rollForward\": \"disable\", \"allowPrerelease\": false}}",
       "reported": "10.0.103\n",
       "expect": {
         "exit": 1,
@@ -203,7 +227,7 @@
     },
     {
       "name": "pin 10.0 is not a full version",
-      "global_json": "{\"sdk\": {\"version\": \"10.0\", \"rollForward\": \"patch\", \"allowPrerelease\": false}}",
+      "global_json": "{\"sdk\": {\"version\": \"10.0\", \"rollForward\": \"disable\", \"allowPrerelease\": false}}",
       "reported": "10.0.103\n",
       "expect": {
         "exit": 1,
@@ -214,7 +238,7 @@
     },
     {
       "name": "pin with prerelease suffix is rejected even when reported matches",
-      "global_json": "{\"sdk\": {\"version\": \"10.0.103-preview.1\", \"rollForward\": \"patch\", \"allowPrerelease\": false}}",
+      "global_json": "{\"sdk\": {\"version\": \"10.0.103-preview.1\", \"rollForward\": \"disable\", \"allowPrerelease\": false}}",
       "reported": "10.0.103-preview.1\n",
       "expect": {
         "exit": 1,
@@ -231,7 +255,7 @@
       "expect": {
         "exit": 1,
         "messages": [
-          "sdk.rollForward must be 'patch'",
+          "sdk.rollForward must be 'disable'",
           "latestPatch"
         ]
       }
@@ -243,24 +267,25 @@
       "expect": {
         "exit": 1,
         "messages": [
-          "sdk.rollForward must be 'patch'"
+          "sdk.rollForward must be 'disable'"
         ]
       }
     },
     {
-      "name": "rollForward disable is rejected",
-      "global_json": "{\"sdk\": {\"version\": \"10.0.103\", \"rollForward\": \"disable\", \"allowPrerelease\": false}}",
+      "name": "rollForward patch is rejected",
+      "global_json": "{\"sdk\": {\"version\": \"10.0.103\", \"rollForward\": \"patch\", \"allowPrerelease\": false}}",
       "reported": "10.0.103\n",
       "expect": {
         "exit": 1,
         "messages": [
-          "sdk.rollForward must be 'patch'"
+          "sdk.rollForward must be 'disable'",
+          "patch"
         ]
       }
     },
     {
       "name": "allowPrerelease true is rejected",
-      "global_json": "{\"sdk\": {\"version\": \"10.0.103\", \"rollForward\": \"patch\", \"allowPrerelease\": true}}",
+      "global_json": "{\"sdk\": {\"version\": \"10.0.103\", \"rollForward\": \"disable\", \"allowPrerelease\": true}}",
       "reported": "10.0.103\n",
       "expect": {
         "exit": 1,
@@ -272,7 +297,7 @@
     },
     {
       "name": "allowPrerelease absent is rejected",
-      "global_json": "{\"sdk\": {\"version\": \"10.0.103\", \"rollForward\": \"patch\"}}",
+      "global_json": "{\"sdk\": {\"version\": \"10.0.103\", \"rollForward\": \"disable\"}}",
       "reported": "10.0.103\n",
       "expect": {
         "exit": 1,
@@ -283,7 +308,7 @@
     },
     {
       "name": "allowPrerelease string 'false' is rejected",
-      "global_json": "{\"sdk\": {\"version\": \"10.0.103\", \"rollForward\": \"patch\", \"allowPrerelease\": \"false\"}}",
+      "global_json": "{\"sdk\": {\"version\": \"10.0.103\", \"rollForward\": \"disable\", \"allowPrerelease\": \"false\"}}",
       "reported": "10.0.103\n",
       "expect": {
         "exit": 1,
@@ -294,7 +319,7 @@
     },
     {
       "name": "match: a different valid pin 10.0.115 with equal reported",
-      "global_json": "{\"sdk\": {\"version\": \"10.0.115\", \"rollForward\": \"patch\", \"allowPrerelease\": false}}",
+      "global_json": "{\"sdk\": {\"version\": \"10.0.115\", \"rollForward\": \"disable\", \"allowPrerelease\": false}}",
       "reported": "10.0.115\n",
       "expect": {
         "exit": 0,

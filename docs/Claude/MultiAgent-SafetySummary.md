@@ -651,3 +651,21 @@ Run `feat-ef02aa5ba2dc`. SDK pinned to 10.0.103 for local and CI; every dotnet C
 - TESTING-DEPS-004 (fidelity test under package pruning).
 - Temp-dir dotnet invocations not pinned (Gate 4 PROPOSE).
 <!-- /run:exec-1c96059f-62f5-445e-87a5-93e2c2ea7e6c -->
+
+<!-- run:exec-3253b70d-dd6a-40f0-91d4-c4fd1ff25d06 -->
+## Run FS-DR-04-FIX3 — Safety Summary
+
+Run `feat-f788285592da`. Exact SDK pin 10.0.404, release preflight reads ApiDump's dump from a file, framework-aware provider dependency fidelity test. public_surface_delta none.
+
+### Gates
+- Step 0 (maintainer diagnostic, before init): SDK 11.0.100 and 10.0.404 give the same Conformance deps.json (74 packages; nine Microsoft.Extensions.* 10.0.15 omitted), 10.0.103 gives 83. Not package pruning (`RestoreEnablePackagePruning=false` keeps them in project.assets.json, deps.json still omits them): build-time conflict resolution against `Microsoft.AspNetCore.App` 10.0.15. The fidelity test failed on 10.0.404 locally.
+- Gate 1: Macro Plan v1 halted (no delegation phrase); maintainer feedback (exact pin, rollForward disable) -> v2 (`3f63ebc1…`); maintainer wrote APPROVED MACRO PLAN.
+- Gates 2–3 PASS on Micro Plan v1 (`ca7c0cf4…`, 15 rows, three steps; one Expected Interim Failure: the Conformance fidelity theory, step 1 -> 2).
+- Stage 3: step 1 precondition on a fresh path: ILCompiler 10.0.15, no NU190x; version-check self-test 29/29 (mutation caught); interim failure observed as declared. Step 2: EF 130, Mongo 97, Conformance 172 pass on 10.0.404; fidelity tests pass on 10.0.404 and 10.0.103 (throwaway override); rule mutations caught; copies differ only in namespace (Conformance rule tests also detect AspNetCore.App). Observed deviation: on 10.0.103 the Conformance host also loads the Microsoft.Extensions.* assemblies from AspNetCore.App 10.0.15. Step 3: dump byte-identical before/after; release self-test 2132 checks (from 2123); local release dry run reaches its verdict (blocked, exit 2, accepted by CI) with no ApiDump error; consumer restore 22/0.
+- Gate 4: APPROVE, no Required Actions. Rulings: the 10.0.103 observation does not weaken REL-073 (the live package-resolved branch still runs for the Mongo/EF hosts and all non-framework packages; DI.Abstractions covered by the rule tests); losing stderr from the non-zero-exit message is acceptable (output in the log); criterion a satisfied against the maintainer ruling. T2: name the dump path in the non-zero-exit message.
+- Gate 5: run 19 HALT (5 Mongo repro tests: Testcontainers Mongo container stopped during replica-set init, `container ... is not running`; environmental); run 20 PASS — READY, no regressions vs baseline (strict).
+
+### Open after this run
+- BUILD-DEPS-002, PLATFORM-NET11, TESTING-HARNESS-003 (backlog).
+- Temp-dir dotnet invocations not pinned (FS-DR-04-FIX2 gap).
+<!-- /run:exec-3253b70d-dd6a-40f0-91d4-c4fd1ff25d06 -->

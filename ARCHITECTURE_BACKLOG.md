@@ -325,7 +325,15 @@ target version, and status.
 - **Next step (fix):** for an assembly resolved from a shared framework, assert loaded version >= declared and framework origin;
   keep the exact match otherwise; add failing cases (a lower version, a package-resolved mismatch).
   Toolchain pinned by FS-DR-04-FIX2 (`global.json`, SDK 10.0.103) meanwhile.
-- **Status:** Open
+- **Resolution (FS-DR-04-FIX3, PR #42, 2026-12-03):** the fidelity rule in all three `DeclaredProviderDependencies.cs` copies is
+  framework-aware: an assembly is framework-resolved only if its loaded location (TPA, checked against `Assembly.Location`)
+  is inside a shared framework directory detected from the runtime (`APP_CONTEXT_DEPS_FILES`, cross-checked with CoreLib);
+  then loaded informational version >= declared. Otherwise the deps.json package version must equal the declared one exactly;
+  not loaded fails. Rule tests with must-fail cases (lower framework version, differing package version, not loaded, sibling
+  path prefix) run in the required jobs. The three fidelity tests pass on SDK 10.0.404 and 10.0.103. Observed: on 10.0.103 the
+  Conformance host also loads the four declared Microsoft.Extensions.* assemblies from `Microsoft.AspNetCore.App` 10.0.15
+  (runtime conflict resolution), so the old deps.json-based check passed there without checking what was loaded.
+- **Status:** Closed (FS-DR-04-FIX3)
 
 ### TESTING-HARNESS-003: Three copies of DeclaredProviderDependencies.cs
 - **Priority:** Low
