@@ -288,6 +288,30 @@ target version, and status.
   Not in FS-DR-04: its Macro Plan scopes CPM to `src/`.
 - **Status:** Open
 
+### TESTING-DEPS-004: ProviderDependencyFidelityTests assumes every declared package is listed in deps.json
+- **Priority:** High (must be resolved before any SDK upgrade)
+- **Category:** Test dependencies / toolchain
+- **Finding:** `ProviderDependencyFidelityTests` (FS-DR-04; EF.Tests, Mongo.Tests, Persistence.Conformance.Tests) compares each
+  provider's declared package versions with the `package` libraries in the test host's `deps.json`. Under SDK package
+  pruning, packages supplied by a shared framework may be omitted from `deps.json`. Persistence.Conformance.Tests runs on
+  `Microsoft.NETCore.App` + `Microsoft.AspNetCore.App` (via `Dsr.Architecture.Api`'s FrameworkReference); EF.Tests and
+  Mongo.Tests run on `Microsoft.NETCore.App` only.
+- **Evidence (hypothesis, not proven):**
+  - PR #42 CI run 47172992160 (SDK 11.0.100 selected on the runner; no `global.json`): the Conformance copy failed for all
+    three providers with `Microsoft.Extensions.Hosting.Abstractions` (EF, Mongo) and
+    `Microsoft.Extensions.DependencyInjection.Abstractions` (Dapper) `declared 10.0.15, loaded <not loaded>`. The Mongo.Tests
+    copy passed in the same job.
+  - Locally on SDK 10.0.103 (2026-12-03, throwaway worktree): pruning is already on by default for net10.0
+    (`RestoreEnablePackagePruning=true`). Building Persistence.Conformance.Tests with pruning default, forced on and forced off
+    gives the same `deps.json` (83 package libraries), with both packages at 10.0.15. The SDK 10.0.103 pruning data
+    (`Microsoft.AspNetCore.App.Ref/10.0.3/data/PackageOverrides.txt`) lists them at 10.0.0, so 10.0.15 is above it and not
+    pruned. Whether SDK 11.0.100's net10.0 pruning data covers 10.0.15 was not verified (SDK 11 not installed, by maintainer
+    decision).
+- **Next step (fix):** for an assembly resolved from a shared framework, assert loaded version >= declared and framework origin;
+  keep the exact match otherwise; add failing cases (a lower version, a package-resolved mismatch).
+  Toolchain pinned by FS-DR-04-FIX2 (`global.json`, SDK 10.0.103) meanwhile.
+- **Status:** Open
+
 ### TESTING-GOVERNANCE-003: FF-T01 scans by folder path, not by type role
 - **Priority:** Low
 - **Category:** Test governance (K.2.3)

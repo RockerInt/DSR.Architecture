@@ -1,0 +1,35 @@
+{
+  "id": "FS-DR-04-FIX2",
+  "title": "Toolchain determinism: global.json SDK pin, setup-dotnet from global.json, SDK version check in every dotnet job",
+  "summary": "DRAFT (2026-12-03, maintainer instruction after PR #42 CI run 47172992160). Follow-up to FS-DR-04 / FS-DR-04-FIX on branch ci/fs-dr-04 (PR #42). The repo has no global.json and every workflow's actions/setup-dotnet step asks for a floating '10.x' / '10.0.x'. On the hosted runner the newest preinstalled SDK wins: in PR #42 CI the 'Build (All Projects)' job packed with /usr/share/dotnet/sdk/11.0.100, and the Integration job's setup step logged SDK 10.0.404, while every local pipeline gate (Gate 5 qgs-gate, tester runs) used SDK 10.0.103. A test that passed locally (ProviderDependencyFidelityTests, Persistence.Conformance.Tests) failed in CI; its fix is out of scope here and tracked as ARCHITECTURE_BACKLOG TESTING-DEPS-004. This spec only makes the toolchain deterministic: a global.json pins SDK 10.0.103 (rollForward latestPatch), every setup-dotnet step reads it, and every CI job that builds or tests checks that `dotnet --version` matches global.json. CI configuration only; no src/ or tests/ change. Change level L1; public_surface_delta none; implements no ADR; Gate 1 may be delegated.",
+  "acceptance_criteria": [
+    "a. A repository-root global.json pins sdk.version 10.0.103 with rollForward \"latestPatch\". If actions/setup-dotnet cannot install exactly that version from a global.json (verified against the action's documented global-json-file behaviour and the .NET release metadata for 10.0.103), the Micro Plan chooses the nearest installable value, states why, and the PR reports the choice. allowPrerelease is false",
+    "b. Every actions/setup-dotnet step in every workflow under .github/workflows/ uses `global-json-file: global.json` and no `dotnet-version:` input. The Micro Plan lists every such step it found (file and job) so the reviewer can see none was missed",
+    "c. Every CI job that runs dotnet (build, test, pack, run, restore, or a tool such as tools/Dsr.Qgs or tools/Dsr.Ieg) has, after its setup-dotnet step and before its first dotnet build/test command, a step that prints `dotnet --version` and fails the job if it does not equal global.json's sdk.version (rollForward latestPatch: exact match to the pinned version, unless criterion a chose otherwise, in which case the rule is stated in the Micro Plan). A job that runs dotnet without a setup-dotnet step gets one. The check is one shared script (no copy-pasted shell logic per job) with an offline self-test run in a required job: matching version passes, a different patch or feature band fails, a missing or malformed global.json fails",
+    "d. Required check names (job names) do not change; no existing test, build or gate step is removed or weakened; no required CI job runs fewer tests than on main",
+    "e. Locally, on this machine's SDK 10.0.103, the CI-form build (`dotnet restore src/Dsr.Architecture.sln`, then `dotnet build src/Dsr.Architecture.sln -c Release --no-restore -p:TreatWarningsAsErrors=true`) passes with the global.json present, and the version check script passes",
+    "f. CI on PR #42: every job prints the pinned SDK version and passes its version check; the full Integration Tests (Testcontainers) job runs every step including EDA Conformance, Kafka and Caching Conformance",
+    "g. The PR description states that all CI runs before this change used SDK 11.0.100 and 10.0.404 across jobs while local gates used 10.0.103",
+    "h. No test changes: tests/** is not modified. ARCHITECTURE_BACKLOG.md TESTING-DEPS-004 (the fidelity-test fix, applied by the orchestrator on the maintainer's instruction in the spec commit) is not edited by the agents",
+    "§5.5 No assertion is weakened, no test is skipped without a tracked ID and reason, and every new check runs in a required CI job"
+  ],
+  "out_of_scope": [
+    "Any src/ or tests/ change, including the ProviderDependencyFidelityTests fix (TESTING-DEPS-004)",
+    "Upgrading to SDK 11 or changing TargetFramework",
+    "CLAUDE.md (its Commands section may later mention global.json; propose text in the PR only)"
+  ],
+  "constraints": {
+    "public_surface_delta": "none",
+    "providers": [],
+    "performance": null,
+    "gate1": "Delegable (DELEGATE GATE 1): L1, CI configuration only, implements no ADR",
+    "branch": "ci/fs-dr-04 (PR #42); FS-DR-04 and FS-DR-04-FIX are already committed there",
+    "depends_on": ["FS-DR-04-FIX"]
+  },
+  "references": [
+    ".github/workflows/*.yml (setup-dotnet steps)",
+    "PR #42 CI runs 47167959307 and 47172992160",
+    "ARCHITECTURE_BACKLOG.md TESTING-DEPS-004",
+    ".claude/orchestration/scripts/ctx.py qgs-gate (local Gate 5 toolchain)"
+  ]
+}
