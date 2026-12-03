@@ -90,8 +90,15 @@ else
   fi
   checkout_ref="$(q '.jobs[].steps[] | select(.uses == "actions/checkout@v7") | .with."fetch-depth"' "$PUBLISH")"
   expect_eq "checkout@v7 uses fetch-depth 0" "$checkout_ref" "0"
-  expect_eq "setup-dotnet@v6 uses 10.0.x" \
-    "$(q '.jobs[].steps[] | select(.uses == "actions/setup-dotnet@v6") | .with."dotnet-version"' "$PUBLISH")" "10.0.x"
+  expect_eq "setup-dotnet@v6 uses global-json-file global.json" \
+    "$(q '.jobs[].steps[] | select(.uses == "actions/setup-dotnet@v6") | .with."global-json-file"' "$PUBLISH")" "global.json"
+  expect_eq "setup-dotnet@v6 sets no dotnet-version" \
+    "$(q '.jobs[].steps[] | select(.uses == "actions/setup-dotnet@v6") | .with."dotnet-version"' "$PUBLISH")" "null"
+  if q '.jobs[].steps[] | .run' "$PUBLISH" | grep -q "check-sdk-version.py"; then
+    pass "a step runs check-sdk-version.py"
+  else
+    fail "a step runs check-sdk-version.py"
+  fi
 fi
 
 # --- Node 24 action majors (FS-CLOSE-HYGIENE) --------------------------------

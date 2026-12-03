@@ -856,3 +856,32 @@ None.
 14. Gate 5: PASS — READY — PASS: no regressions vs baseline
 15. [done] stage_changed — advance
 <!-- /run:exec-0886abfd-b89b-4c65-beea-accd2fe7ce59 -->
+
+---
+
+<!-- run:exec-1c96059f-62f5-445e-87a5-93e2c2ea7e6c -->
+## Run feat-ef02aa5ba2dc — Toolchain determinism: global.json SDK pin, setup-dotnet from global.json, SDK version check in every dotnet job
+
+- feature: Toolchain determinism: global.json SDK pin, setup-dotnet from global.json, SDK version check in every dotnet job (feat-ef02aa5ba2dc)
+- executionId: exec-1c96059f-62f5-445e-87a5-93e2c2ea7e6c
+- final stage: done
+
+### Events
+
+1. [macro] context_initialized
+2. [macro_refinement] stage_changed — macro plan v1 recorded
+3. [macro_refinement] macro_plan_recorded
+4. [macro_refinement] gate1_delegated — max 3 reviewer iterations
+5. Gate 1: PASS — delegated: macro-approver APPROVE (L1, iteration 0 of 3)
+6. [micro] stage_changed — Gate 1 passed
+7. [micro] micro_plan_recorded
+8. Gate 2: PASS — 13 rows, 8 columns; 2 contiguous steps covering every row once; no EIF; CI/toolchain only (Macro §2); 16 setup-dotnet steps listed
+9. Gate 3: PASS — all rows NONE with justification bullets
+10. [implementation] stage_changed — advance
+11. [implementation] step_completed
+12. [implementation] step_completed
+13. [governance] stage_changed — advance
+14. Gate 4: PASS — APPROVE
+15. Gate 5: PASS — READY — PASS: no regressions vs baseline
+16. [done] stage_changed — advance
+<!-- /run:exec-1c96059f-62f5-445e-87a5-93e2c2ea7e6c -->

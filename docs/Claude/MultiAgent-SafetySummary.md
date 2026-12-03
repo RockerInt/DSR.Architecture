@@ -633,3 +633,21 @@ Run `feat-33b543af86ea`. Consumer restore check covers packable `src/` projects 
 - Criterion g (PR #42 'Consumer restore (every package)' green) is confirmed only after push.
 - CORRECTNESS-002 exception expires 2027-02-28.
 <!-- /run:exec-0886abfd-b89b-4c65-beea-accd2fe7ce59 -->
+
+<!-- run:exec-1c96059f-62f5-445e-87a5-93e2c2ea7e6c -->
+## Run FS-DR-04-FIX2 — Safety Summary
+
+Run `feat-ef02aa5ba2dc`. SDK pinned to 10.0.103 for local and CI; every dotnet CI job checks it. CI configuration only; public_surface_delta none.
+
+### Gates
+- Step 0 (maintainer-requested diagnostic, before init): on SDK 10.0.103, package pruning is on by default for net10.0; Persistence.Conformance.Tests deps.json is identical with pruning default/on/off (83 packages, M.E.Hosting.Abstractions and M.E.DependencyInjection.Abstractions at 10.0.15, above the 10.0.0 pruning data of Microsoft.AspNetCore.App.Ref 10.0.3). The pruning hypothesis is not confirmed on 10.0.103; SDK 11 not tested (maintainer decision). Recorded in TESTING-DEPS-004.
+- Gate 1: delegated; macro-approver APPROVE on Macro Plan v1 (`c3368b43…`), L1.
+- Gates 2–3 PASS on Micro Plan v1 (`4c6b9326…`, 13 rows, two steps, all tiers NONE). Criterion a deviation: `rollForward` `patch` instead of `latestPatch`, because setup-dotnet v6.1.0 rewrites `latestPatch` to `10.0.1xx` and installs the newest patch (10.0.115).
+- Stage 3: step 1 self-test 27/27 (mutation turns it red), real-tree check OK, CI-form build OK; step 2 YAML verified (16 setup steps, checkout first, check next, job names/triggers/other steps identical to HEAD, `dotnet test` counts unchanged); check-release-wiring.sh emulated with PyYAML (yq not installed locally).
+- Gate 4: APPROVE, no Required Actions. PROPOSE (system-simplifier): dotnet calls in temp dirs outside the repo (consumer-restore.py, release tooling) are not governed by global.json; follow-up, not claimed fixed. Advisory: the Micro Plan's `disable` fallback would need a script and fixture change.
+- Gate 5 (run 15): PASS — READY, no regressions vs baseline (strict).
+
+### Open after this run
+- TESTING-DEPS-004 (fidelity test under package pruning).
+- Temp-dir dotnet invocations not pinned (Gate 4 PROPOSE).
+<!-- /run:exec-1c96059f-62f5-445e-87a5-93e2c2ea7e6c -->

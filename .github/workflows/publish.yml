@@ -39,7 +39,10 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '10.0.x'
+          global-json-file: global.json
+
+      - name: SDK version check
+        run: python3 .github/scripts/check-sdk-version.py
 
       - name: Guard (tag format, ancestry, ref)
         run: python3 .github/scripts/release/release.py guard --dry-run "$DRY_RUN"

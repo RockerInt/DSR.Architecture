@@ -24,7 +24,10 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '10.x'
+          global-json-file: global.json
+
+      - name: SDK version check
+        run: python3 .github/scripts/check-sdk-version.py
 
       # Restore the EF test project (it is not in the solution); this also restores the
       # EF source project it references.
@@ -61,7 +64,10 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '10.x'
+          global-json-file: global.json
+
+      - name: SDK version check
+        run: python3 .github/scripts/check-sdk-version.py
 
       # There is no solution at the repo root (MSB1003); restore the project under test.
       - name: Restore dependencies
@@ -201,7 +207,10 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '10.x'
+          global-json-file: global.json
+
+      - name: SDK version check
+        run: python3 .github/scripts/check-sdk-version.py
 
       - name: Check internal package versions are in sync
         run: |

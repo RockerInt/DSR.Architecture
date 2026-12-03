@@ -366,3 +366,13 @@ Run `feat-33b543af86ea`, Micro Plan v1 rows with change_type `new`:
 
 Modified: `.github/scripts/consumer-restore.py`, `.github/scripts/fixtures/consumer-restore/cases.json` (+19 `exception_cases`: reconcile 5, register 9, sln 1, plan 1, outputs 3).
 <!-- /run:exec-0886abfd-b89b-4c65-beea-accd2fe7ce59 -->
+
+<!-- run:exec-1c96059f-62f5-445e-87a5-93e2c2ea7e6c -->
+## Run FS-DR-04-FIX2 — Generated Files
+
+Run `feat-ef02aa5ba2dc`, Micro Plan v1 rows with change_type `new`:
+
+- `global.json`
+- `.github/scripts/check-sdk-version.py`
+- `.github/scripts/fixtures/sdk-version/cases.json` (27 cases)
+<!-- /run:exec-1c96059f-62f5-445e-87a5-93e2c2ea7e6c -->

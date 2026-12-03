@@ -2,65 +2,65 @@
   "delegation": {
     "gate1": {
       "baseVersion": 1,
-      "grantedAt": "2026-12-03T18:09:56.788331Z",
+      "grantedAt": "2026-12-03T19:05:38.264330Z",
       "maxIterations": 3,
       "sequence": 4
     }
   },
-  "executionId": "exec-0886abfd-b89b-4c65-beea-accd2fe7ce59",
+  "executionId": "exec-1c96059f-62f5-445e-87a5-93e2c2ea7e6c",
   "feature": {
-    "id": "feat-33b543af86ea",
-    "name": "Consumer restore check covers packable src/ projects outside the solution (dated exceptions)",
-    "specHash": "d11237abd116046de7a1fdde31d7900135c726609dedc53bd0bec9db61dabe48",
-    "specId": "FS-DR-04-FIX"
+    "id": "feat-ef02aa5ba2dc",
+    "name": "Toolchain determinism: global.json SDK pin, setup-dotnet from global.json, SDK version check in every dotnet job",
+    "specHash": "37217ee3ae922d0ad71cdfc8454ee3a04a6637f0831b819f27a08de86dcd2fdc",
+    "specId": "FS-DR-04-FIX2"
   },
   "gates": {
     "1": {
       "approvedBy": "agent:macro-approver",
       "changeLevel": "L1",
-      "planHash": "4e1a36c432cd1044be8cc90796b76f5657b084c6c7471ebe244acf76c6cdc491",
+      "planHash": "c3368b43109da0cb34ab08bf8dc854e21f11c8a3787a4127880fa54959b504fb",
       "reason": "delegated: macro-approver APPROVE (L1, iteration 0 of 3)",
-      "reportHash": "f7677575ac28600b20971a6d3995d5ab036a9fd99bcfe02210e98fc682adabe7",
-      "reportPath": ".claude/orchestration/runs/feat-33b543af86ea/gate-1-approval-5.md",
+      "reportHash": "9debd58875d5c186e2b8391893c6a7abe29d3de68a5d01aaad0e1d70203334ad",
+      "reportPath": ".claude/orchestration/runs/feat-ef02aa5ba2dc/gate-1-approval-5.md",
       "result": "PASS",
       "sequence": 5
     },
     "2": {
-      "planHash": "baffa7a2b1daf9dd7cea41d635fda99e94d7d3905f35f7b27dce29966afbc72c",
-      "reason": "3 rows, 8 columns each, single step (no Execution Steps / EIF); test_file = fixture driven by --self-test; modules within Macro §2 (CI tooling; EventSourcing read/built only)",
+      "planHash": "4c6b93265d17c96089ff521d08a3bdbd7cc556fe5fe6d30f33296f4721d394ee",
+      "reason": "13 rows, 8 columns; 2 contiguous steps covering every row once; no EIF; CI/toolchain only (Macro §2); 16 setup-dotnet steps listed",
       "result": "PASS",
       "sequence": 8
     },
     "3": {
-      "planHash": "baffa7a2b1daf9dd7cea41d635fda99e94d7d3905f35f7b27dce29966afbc72c",
-      "reason": "all rows tier NONE with justification bullets (no .cs)",
+      "planHash": "4c6b93265d17c96089ff521d08a3bdbd7cc556fe5fe6d30f33296f4721d394ee",
+      "reason": "all rows NONE with justification bullets",
       "result": "PASS",
       "sequence": 9
     },
     "4": {
-      "planHash": "baffa7a2b1daf9dd7cea41d635fda99e94d7d3905f35f7b27dce29966afbc72c",
+      "planHash": "4c6b93265d17c96089ff521d08a3bdbd7cc556fe5fe6d30f33296f4721d394ee",
       "reason": "APPROVE",
-      "reportHash": "910e2ec6c8089892ee59b2889452bf1bff62e0b5ec004af46d680b14d6aa19ec",
-      "reportPath": ".claude/orchestration/runs/feat-33b543af86ea/gate-4-report-13.md",
-      "result": "PASS",
-      "sequence": 13
-    },
-    "5": {
-      "planHash": "baffa7a2b1daf9dd7cea41d635fda99e94d7d3905f35f7b27dce29966afbc72c",
-      "reason": "READY — PASS: no regressions vs baseline",
-      "reportHash": "18e06c545f7696158ef50bf0e023388240633ae1f8adb10db67504b21c7800b2",
-      "reportPath": ".claude/orchestration/runs/feat-33b543af86ea/gate-5-run-14/summary.md",
+      "reportHash": "4800f422dee1a768d9da7becd061457047f96ca332dbc7d6927c7fb561c47369",
+      "reportPath": ".claude/orchestration/runs/feat-ef02aa5ba2dc/gate-4-report-14.md",
       "result": "PASS",
       "sequence": 14
+    },
+    "5": {
+      "planHash": "4c6b93265d17c96089ff521d08a3bdbd7cc556fe5fe6d30f33296f4721d394ee",
+      "reason": "READY — PASS: no regressions vs baseline",
+      "reportHash": "7784340896e31d1c3f882d8e94c0c40bc04bb06b1a49683af2d4058eb9a16aac",
+      "reportPath": ".claude/orchestration/runs/feat-ef02aa5ba2dc/gate-5-run-15/summary.md",
+      "result": "PASS",
+      "sequence": 15
     }
   },
   "history": [
     {
       "event": "context_initialized",
-      "hash": "d11237abd116046de7a1fdde31d7900135c726609dedc53bd0bec9db61dabe48",
+      "hash": "37217ee3ae922d0ad71cdfc8454ee3a04a6637f0831b819f27a08de86dcd2fdc",
       "sequence": 1,
       "stage": "macro",
-      "ts": "2026-12-03T18:08:27.401061Z"
+      "ts": "2026-12-03T19:04:23.734237Z"
     },
     {
       "event": "stage_changed",
@@ -69,14 +69,14 @@
       "sequence": 2,
       "stage": "macro_refinement",
       "to": "macro_refinement",
-      "ts": "2026-12-03T18:09:56.723730Z"
+      "ts": "2026-12-03T19:05:38.199647Z"
     },
     {
       "event": "macro_plan_recorded",
-      "hash": "4e1a36c432cd1044be8cc90796b76f5657b084c6c7471ebe244acf76c6cdc491",
+      "hash": "c3368b43109da0cb34ab08bf8dc854e21f11c8a3787a4127880fa54959b504fb",
       "sequence": 3,
       "stage": "macro_refinement",
-      "ts": "2026-12-03T18:09:56.723939Z",
+      "ts": "2026-12-03T19:05:38.200649Z",
       "version": 1
     },
     {
@@ -84,17 +84,17 @@
       "note": "max 3 reviewer iterations",
       "sequence": 4,
       "stage": "macro_refinement",
-      "ts": "2026-12-03T18:09:56.788113Z"
+      "ts": "2026-12-03T19:05:38.264147Z"
     },
     {
       "event": "gate_1",
-      "hash": "4e1a36c432cd1044be8cc90796b76f5657b084c6c7471ebe244acf76c6cdc491",
+      "hash": "c3368b43109da0cb34ab08bf8dc854e21f11c8a3787a4127880fa54959b504fb",
       "reason": "delegated: macro-approver APPROVE (L1, iteration 0 of 3)",
-      "report": ".claude/orchestration/runs/feat-33b543af86ea/gate-1-approval-5.md",
+      "report": ".claude/orchestration/runs/feat-ef02aa5ba2dc/gate-1-approval-5.md",
       "result": "PASS",
       "sequence": 5,
       "stage": "macro_refinement",
-      "ts": "2026-12-03T18:10:36.030954Z"
+      "ts": "2026-12-03T19:06:15.744751Z"
     },
     {
       "event": "stage_changed",
@@ -103,33 +103,33 @@
       "sequence": 6,
       "stage": "micro",
       "to": "micro",
-      "ts": "2026-12-03T18:10:36.030963Z"
+      "ts": "2026-12-03T19:06:15.744758Z"
     },
     {
       "event": "micro_plan_recorded",
-      "hash": "baffa7a2b1daf9dd7cea41d635fda99e94d7d3905f35f7b27dce29966afbc72c",
+      "hash": "4c6b93265d17c96089ff521d08a3bdbd7cc556fe5fe6d30f33296f4721d394ee",
       "sequence": 7,
       "stage": "micro",
-      "ts": "2026-12-03T18:12:16.544740Z",
+      "ts": "2026-12-03T19:10:14.245491Z",
       "version": 1
     },
     {
       "event": "gate_2",
-      "hash": "baffa7a2b1daf9dd7cea41d635fda99e94d7d3905f35f7b27dce29966afbc72c",
-      "reason": "3 rows, 8 columns each, single step (no Execution Steps / EIF); test_file = fixture driven by --self-test; modules within Macro §2 (CI tooling; EventSourcing read/built only)",
+      "hash": "4c6b93265d17c96089ff521d08a3bdbd7cc556fe5fe6d30f33296f4721d394ee",
+      "reason": "13 rows, 8 columns; 2 contiguous steps covering every row once; no EIF; CI/toolchain only (Macro §2); 16 setup-dotnet steps listed",
       "result": "PASS",
       "sequence": 8,
       "stage": "micro",
-      "ts": "2026-12-03T18:12:16.604283Z"
+      "ts": "2026-12-03T19:10:14.302011Z"
     },
     {
       "event": "gate_3",
-      "hash": "baffa7a2b1daf9dd7cea41d635fda99e94d7d3905f35f7b27dce29966afbc72c",
-      "reason": "all rows tier NONE with justification bullets (no .cs)",
+      "hash": "4c6b93265d17c96089ff521d08a3bdbd7cc556fe5fe6d30f33296f4721d394ee",
+      "reason": "all rows NONE with justification bullets",
       "result": "PASS",
       "sequence": 9,
       "stage": "micro",
-      "ts": "2026-12-03T18:12:16.662876Z"
+      "ts": "2026-12-03T19:10:14.359696Z"
     },
     {
       "event": "stage_changed",
@@ -138,71 +138,78 @@
       "sequence": 10,
       "stage": "implementation",
       "to": "implementation",
-      "ts": "2026-12-03T18:12:16.721504Z"
+      "ts": "2026-12-03T19:10:14.418187Z"
     },
     {
       "event": "step_completed",
       "sequence": 11,
       "stage": "implementation",
       "step": 1,
-      "ts": "2026-12-03T18:15:47.128300Z"
+      "ts": "2026-12-03T19:11:41.653241Z"
+    },
+    {
+      "event": "step_completed",
+      "sequence": 12,
+      "stage": "implementation",
+      "step": 2,
+      "ts": "2026-12-03T19:13:04.918421Z"
     },
     {
       "event": "stage_changed",
       "from": "implementation",
       "reason": "advance",
-      "sequence": 12,
+      "sequence": 13,
       "stage": "governance",
       "to": "governance",
-      "ts": "2026-12-03T18:15:47.192257Z"
+      "ts": "2026-12-03T19:13:04.980722Z"
     },
     {
       "event": "gate_4",
-      "hash": "baffa7a2b1daf9dd7cea41d635fda99e94d7d3905f35f7b27dce29966afbc72c",
+      "hash": "4c6b93265d17c96089ff521d08a3bdbd7cc556fe5fe6d30f33296f4721d394ee",
       "reason": "APPROVE",
-      "report": ".claude/orchestration/runs/feat-33b543af86ea/gate-4-report-13.md",
-      "result": "PASS",
-      "sequence": 13,
-      "stage": "governance",
-      "ts": "2026-12-03T18:17:29.561494Z"
-    },
-    {
-      "event": "gate_5",
-      "hash": "baffa7a2b1daf9dd7cea41d635fda99e94d7d3905f35f7b27dce29966afbc72c",
-      "reason": "READY — PASS: no regressions vs baseline",
-      "report": ".claude/orchestration/runs/feat-33b543af86ea/gate-5-run-14/summary.md",
+      "report": ".claude/orchestration/runs/feat-ef02aa5ba2dc/gate-4-report-14.md",
       "result": "PASS",
       "sequence": 14,
       "stage": "governance",
-      "ts": "2026-12-03T18:19:06.991056Z"
+      "ts": "2026-12-03T19:14:43.039110Z"
+    },
+    {
+      "event": "gate_5",
+      "hash": "4c6b93265d17c96089ff521d08a3bdbd7cc556fe5fe6d30f33296f4721d394ee",
+      "reason": "READY — PASS: no regressions vs baseline",
+      "report": ".claude/orchestration/runs/feat-ef02aa5ba2dc/gate-5-run-15/summary.md",
+      "result": "PASS",
+      "sequence": 15,
+      "stage": "governance",
+      "ts": "2026-12-03T19:16:17.495215Z"
     },
     {
       "event": "stage_changed",
       "from": "governance",
       "reason": "advance",
-      "sequence": 15,
+      "sequence": 16,
       "stage": "done",
       "to": "done",
-      "ts": "2026-12-03T18:19:12.383626Z"
+      "ts": "2026-12-03T19:16:33.336199Z"
     }
   ],
-  "lastUpdated": "2026-12-03T18:19:12.383802Z",
+  "lastUpdated": "2026-12-03T19:16:33.336362Z",
   "macroPlan": {
     "approved": true,
-    "approvedAt": "2026-12-03T18:10:36.030754Z",
-    "approvedHash": "4e1a36c432cd1044be8cc90796b76f5657b084c6c7471ebe244acf76c6cdc491",
-    "hash": "4e1a36c432cd1044be8cc90796b76f5657b084c6c7471ebe244acf76c6cdc491",
-    "path": ".claude/orchestration/runs/feat-33b543af86ea/macro-plan-v1.md",
+    "approvedAt": "2026-12-03T19:06:15.744590Z",
+    "approvedHash": "c3368b43109da0cb34ab08bf8dc854e21f11c8a3787a4127880fa54959b504fb",
+    "hash": "c3368b43109da0cb34ab08bf8dc854e21f11c8a3787a4127880fa54959b504fb",
+    "path": ".claude/orchestration/runs/feat-ef02aa5ba2dc/macro-plan-v1.md",
     "version": 1
   },
   "microPlan": {
-    "hash": "baffa7a2b1daf9dd7cea41d635fda99e94d7d3905f35f7b27dce29966afbc72c",
-    "parentMacroHash": "4e1a36c432cd1044be8cc90796b76f5657b084c6c7471ebe244acf76c6cdc491",
-    "path": ".claude/orchestration/runs/feat-33b543af86ea/micro-plan-v1.md",
+    "hash": "4c6b93265d17c96089ff521d08a3bdbd7cc556fe5fe6d30f33296f4721d394ee",
+    "parentMacroHash": "c3368b43109da0cb34ab08bf8dc854e21f11c8a3787a4127880fa54959b504fb",
+    "path": ".claude/orchestration/runs/feat-ef02aa5ba2dc/micro-plan-v1.md",
     "version": 1
   },
   "progress": {
-    "lastCompletedStep": 1
+    "lastCompletedStep": 2
   },
   "schema": "execution-context/v4",
   "stage": "done"

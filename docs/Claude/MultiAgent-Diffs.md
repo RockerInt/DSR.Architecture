@@ -683,3 +683,20 @@ Run `feat-33b543af86ea` (Micro Plan v1, one step). Follow-up to FS-DR-04 after P
 ### Orchestrator-owned (maintainer-directed)
 - `ARCHITECTURE_BACKLOG.md` CORRECTNESS-002: exception and the maintainer's split instruction (commit 5263708).
 <!-- /run:exec-0886abfd-b89b-4c65-beea-accd2fe7ce59 -->
+
+<!-- run:exec-1c96059f-62f5-445e-87a5-93e2c2ea7e6c -->
+## Run FS-DR-04-FIX2 — Implementer Summaries
+
+Run `feat-ef02aa5ba2dc` (Micro Plan v1, two steps). Toolchain determinism after PR #42 CI ran on SDK 11.0.100 / 10.0.404 while local gates used 10.0.103. No `src/` or `tests/` change.
+
+### Step 1
+- `global.json` (new): `{"sdk": {"version": "10.0.103", "rollForward": "patch", "allowPrerelease": false}}`.
+- `.github/scripts/check-sdk-version.py` (new): stdlib; pure `evaluate(global_json_text, reported_version)`; real mode runs `dotnet --version` at the repo root and requires an exact match with `sdk.version`, `rollForward == "patch"`, `allowPrerelease == false`; `--self-test` offline over the fixture.
+
+### Step 2
+- 9 workflows (analyzer-severity-enforcement, architecture-gates, ci, known-defects, outcome-conformance, outcome-round-trip, publish, qgs, result-surface-freeze): all 16 `actions/setup-dotnet@v6` steps use `global-json-file: global.json` and are followed by `SDK version check`; ci.yml `governance-docs` adds `SDK version check self-test`. Job names, triggers and other steps unchanged.
+- `.github/scripts/release/check-release-wiring.sh`: the `10.0.x` assertion on publish.yml replaced by `global-json-file == global.json`, `dotnet-version == null`, a step running `check-sdk-version.py`.
+
+### Orchestrator-owned (maintainer-directed)
+- `ARCHITECTURE_BACKLOG.md` TESTING-DEPS-004 (fidelity test vs SDK package pruning), in the spec commit.
+<!-- /run:exec-1c96059f-62f5-445e-87a5-93e2c2ea7e6c -->
