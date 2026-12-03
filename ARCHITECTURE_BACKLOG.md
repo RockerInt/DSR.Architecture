@@ -296,7 +296,7 @@ target version, and status.
   pruning, packages supplied by a shared framework may be omitted from `deps.json`. Persistence.Conformance.Tests runs on
   `Microsoft.NETCore.App` + `Microsoft.AspNetCore.App` (via `Dsr.Architecture.Api`'s FrameworkReference); EF.Tests and
   Mongo.Tests run on `Microsoft.NETCore.App` only.
-- **Evidence (hypothesis, not proven):**
+- **Evidence (initial hypothesis, superseded by the step 0 result below):**
   - PR #42 CI run 47172992160 (SDK 11.0.100 selected on the runner; no `global.json`): the Conformance copy failed for all
     three providers with `Microsoft.Extensions.Hosting.Abstractions` (EF, Mongo) and
     `Microsoft.Extensions.DependencyInjection.Abstractions` (Dapper) `declared 10.0.15, loaded <not loaded>`. The Mongo.Tests
@@ -307,9 +307,34 @@ target version, and status.
     (`Microsoft.AspNetCore.App.Ref/10.0.3/data/PackageOverrides.txt`) lists them at 10.0.0, so 10.0.15 is above it and not
     pruned. Whether SDK 11.0.100's net10.0 pruning data covers 10.0.15 was not verified (SDK 11 not installed, by maintainer
     decision).
+- **Step 0 result (2026-12-03, SDKs 10.0.103 / 10.0.404 / 11.0.100, throwaway worktree, Persistence.Conformance.Tests):**
+  - SDK 11.0.100 and SDK 10.0.404 produce the same `deps.json` (74 package libraries); SDK 10.0.103 produces 83. The nine
+    missing on 10.0.404/11.0.100 are Microsoft.Extensions.{Configuration.Abstractions, DependencyInjection,
+    DependencyInjection.Abstractions, Diagnostics.Abstractions, FileProviders.Abstractions, Hosting.Abstractions,
+    Logging.Abstractions, Options, Primitives}/10.0.15 — all supplied by `Microsoft.AspNetCore.App`.
+  - **Not package pruning:** on 10.0.404 with `RestoreEnablePackagePruning=false`, `project.assets.json` still contains
+    the packages (restore keeps them), yet `deps.json` still omits them (74). The cause is build-time conflict resolution
+    between the package and the shared framework: SDK 10.0.404 and 11.0.100 resolve `Microsoft.AspNetCore.App` 10.0.15
+    (equal to the packages, so the framework copy wins and the package is dropped from `deps.json`); SDK 10.0.103 uses
+    targeting pack 10.0.3 (lower, so the package wins and stays).
+  - `dotnet test --filter ProviderDependencyFidelityTests` on SDK 10.0.404 fails all three providers exactly as in PR #42 CI
+    run 47172992160. Any pin to 10.0.404 or SDK 11 makes this test fail until it is fixed.
+- **Confirmed cause (maintainer, 2026-12-03):** build-time conflict resolution against `Microsoft.AspNetCore.App` 10.0.15,
+  not package pruning (evidence: `RestoreEnablePackagePruning=false` keeps the packages in `project.assets.json` while
+  `deps.json` still omits them).
 - **Next step (fix):** for an assembly resolved from a shared framework, assert loaded version >= declared and framework origin;
   keep the exact match otherwise; add failing cases (a lower version, a package-resolved mismatch).
   Toolchain pinned by FS-DR-04-FIX2 (`global.json`, SDK 10.0.103) meanwhile.
+- **Status:** Open
+
+### TESTING-HARNESS-003: Three copies of DeclaredProviderDependencies.cs
+- **Priority:** Low
+- **Category:** Test harness
+- **Finding:** FS-DR-04 added `Infrastructure/DeclaredProviderDependencies.cs` to EF.Tests, Mongo.Tests and
+  Persistence.Conformance.Tests (identical logic, duplicated per tests/CLAUDE.md K.7); FS-DR-04-FIX3 changes all three
+  (framework-aware fidelity rule, TESTING-DEPS-004). Three copies must now be kept in step by hand.
+- **Next step:** consolidate into one shared test helper (e.g. a linked source file or a small test-support project). Not in
+  FS-DR-04-FIX3 (maintainer, 2026-12-03).
 - **Status:** Open
 
 ### TESTING-GOVERNANCE-003: FF-T01 scans by folder path, not by type role
@@ -504,6 +529,29 @@ target version, and status.
   `mcr.microsoft.com/mssql/server` references and `mongo:7.0.14` before any test runs. If the failures still appear in CI, the cause is container
   readiness, not the pull: capture the failing test names and the wait-strategy timeout first, then decide.
 - **Status:** Open (watch CI)
+
+### BUILD-DEPS-002: Toolchain vulnerability audit (SDK-bundled packages)
+- **Priority:** High
+- **Category:** Build / supply chain
+- **Finding:** FS-QGS-A's package audit (NuGet audit on restore, NU1902/NU1903) covers PackageReferences of the solution and
+  test projects. Packages the SDK brings implicitly are not covered as a toolchain decision: SDK 10.0.103 makes the
+  file-based release tool `.github/scripts/release/ApiDump.cs` restore `Microsoft.DotNet.ILCompiler` 10.0.3, which has a
+  high-severity advisory (GHSA-p3jp-9v83-76w9). It surfaced only as an NU1903 line that broke the release preflight's stdout
+  parsing (PR #42 CI run 47184904883), not through any audit. FS-DR-04-FIX3 moves the pin to SDK 10.0.404 (ILCompiler 10.0.15,
+  no NU190x on a fresh restore).
+- **Next step:** a CI check that audits the pinned SDK's implicit packages (ILCompiler, targeting/runtime packs, file-based
+  tool restores) on every `global.json` change and on a schedule, failing on NU1902/NU1903 or known advisories.
+- **Status:** Open
+
+### PLATFORM-NET11: Evaluate .NET 11 after 2.0
+- **Priority:** Medium
+- **Category:** Platform (proposal only)
+- **Finding:** Runners preinstall SDK 11.0.100; the repo pins SDK 10.0.404 (FS-DR-04-FIX3) and targets net10.0 (LTS).
+- **Next step:** after 2.0 (or after the critical recovery work), decide via ADR, as two separate decisions:
+  1. Build toolchain -> SDK 11. Prerequisite: TESTING-DEPS-004 resolved. A `global.json` change only.
+  2. Target frameworks -> stay `net10.0` (LTS) or multi-target `net10.0;net11.0`. Not single-target `net11.0` unless the ADR
+     shows no consumer on .NET 10 is affected.
+- **Status:** Open (maintainer, 2026-12-03)
 
 ### BUILD-DEPS-001: Pin the floating `Microsoft.Extensions.DependencyInjection.Abstractions` 10.0.* references
 - **Priority:** Low

@@ -1,0 +1,41 @@
+{
+  "id": "FS-DR-04-FIX3",
+  "title": "SDK pin 10.0.404, release preflight reads ApiDump output from a file, framework-aware provider dependency fidelity test",
+  "summary": "DRAFT (2026-12-03, maintainer instruction after PR #42 CI run 47184904883). Follow-up to FS-DR-04-FIX2 on branch ci/fs-dr-04 (PR #42). With global.json pinning SDK 10.0.103, 'Release preflight (dry run)' failed: `dotnet run .github/scripts/release/ApiDump.cs` restores Microsoft.DotNet.ILCompiler 10.0.3 (implicit for file-based apps on that SDK), which has a high-severity advisory (GHSA-p3jp-9v83-76w9); NuGet printed NU1903 on stdout and preflight.py, which parses ApiDump's stdout, rejected the line. EXECUTED locally (orchestrator, 2026-12-03): a fresh build of ApiDump.cs on SDK 10.0.404 uses ILCompiler 10.0.15 and prints no NU190x; on 10.0.103 it uses 10.0.3 and prints NU1903. Moving to SDK 10.0.404 makes ProviderDependencyFidelityTests (Persistence.Conformance.Tests) fail for all three providers (EXECUTED locally on 10.0.404; same as PR #42 CI run 47172992160): on SDK 10.0.404 and 11.0.100 the test host's deps.json omits nine Microsoft.Extensions.* 10.0.15 packages that Microsoft.AspNetCore.App 10.0.15 also supplies (build-time conflict resolution; not package pruning: RestoreEnablePackagePruning=false keeps them in project.assets.json, deps.json still omits them); on 10.0.103 (targeting pack 10.0.3) they stay listed. ARCHITECTURE_BACKLOG TESTING-DEPS-004. This spec (1) re-pins the SDK to 10.0.404, (2) makes the preflight read ApiDump's dump from a file, and (3) makes the fidelity test framework-aware. CI tooling, test infrastructure and docs; no src/ change. Change level L1; public_surface_delta none; implements no ADR.",
+  "acceptance_criteria": [
+    "a. global.json pins sdk.version 10.0.404 with rollForward \"latestPatch\" and allowPrerelease false (10.0.404 is the latest .NET 10 SDK and is preinstalled on the CI runners). The FS-DR-04-FIX2 version check (.github/scripts/check-sdk-version.py and its fixture) follows global.json: its accepted policy and match rule are updated for latestPatch, stated in the Micro Plan, and its self-test cases are updated without removing any failure mode (a different feature band, a different major, a missing or malformed global.json, an empty dotnet output and a disallowed rollForward still fail). The Micro Plan states what setup-dotnet v6.1.0 installs for latestPatch (it rewrites the version to 10.0.4xx and installs the newest 4xx patch) and how the check's rule matches the SDK actually selected, so that CI cannot pass on an SDK outside 10.0.4xx. Every workflow's version check keeps reading global.json",
+    "b. Precondition shown before any other change: on the pinned SDK, a fresh restore and build of .github/scripts/release/ApiDump.cs (new cache path) reports no NU190x warning and shows which Microsoft.DotNet.ILCompiler version it uses. If NU190x appears, the run stops",
+    "c. Preflight robustness: ApiDump.cs writes its dump to a file whose path is passed as an argument; preflight.py (and the release self-test helper that runs ApiDump, if it parses stdout) reads that file and no longer parses stdout. Build and restore output of `dotnet run` goes to the log (not discarded, not parsed). No regex filtering of warnings. The dump format and its consumers are otherwise unchanged",
+    "d. Preflight self-tests (in the release self-test, run in a required CI job): (1) the tool prints a NuGet warning line (e.g. NU1903) on stdout and writes a valid dump file: the preflight passes and produces the same result as without the warning; (2) the dump file is missing: the preflight fails with exit 1 and a message naming the file; (3) the dump file is empty: the preflight fails with exit 1. Existing release self-test cases keep passing (counts may only grow)",
+    "e. Framework-aware fidelity test (ARCHITECTURE_BACKLOG TESTING-DEPS-004), in all three copies of DeclaredProviderDependencies.cs / ProviderDependencyFidelityTests.cs (EF.Tests, Mongo.Tests, Persistence.Conformance.Tests): an assembly counts as framework-resolved only if the loaded assembly's location is inside a shared framework directory (Microsoft.NETCore.App or Microsoft.AspNetCore.App); absence from deps.json is not proof. Framework-resolved: loaded version >= declared. Otherwise: exact match with the declared version (as today). The test identifies the loaded assembly for each declared package and its version (state in the Micro Plan how a package id maps to its assembly and which version is compared, and that the comparison is not weakened for package-resolved assemblies)",
+    "f. The rule's decision logic is covered by cases that must fail: a framework-resolved assembly with a lower version than declared; a package-resolved assembly whose version differs from the declared one; and a case that must pass for each branch (framework-resolved >= declared; package-resolved exact). The cases run in the same required CI jobs as the fidelity tests",
+    "g. Evidence in the PR: the fidelity tests (all three copies) pass on SDK 10.0.404 and on SDK 10.0.103 (local; for the 10.0.103 run a throwaway global.json override, not committed)",
+    "h. Locally on the pinned SDK 10.0.404: the CI-form build passes (dotnet restore src/Dsr.Architecture.sln, then dotnet build src/Dsr.Architecture.sln -c Release --no-restore -p:TreatWarningsAsErrors=true), check-sdk-version.py passes, consumer-restore.py --no-build passes for 22 packages, the release self-test passes, and the Persistence.Conformance, EF and Mongo test projects pass",
+    "i. Docs (applied by the orchestrator on the maintainer's instruction, not by agents): ARCHITECTURE_BACKLOG.md TESTING-DEPS-004 records the confirmed cause and is closed by this PR; new entries BUILD-DEPS-002 (toolchain vulnerability audit), PLATFORM-NET11 and TESTING-HARNESS-003 (three duplicated DeclaredProviderDependencies.cs copies, consolidation later, not in this PR)",
+    "j. Before merging: each required job's test totals on PR #42 are compared with main explicitly, per test project",
+    "§5.5 No assertion is weakened, no test is skipped without a tracked ID and reason, and every new test runs in a required CI job; no required CI job runs fewer tests than on main"
+  ],
+  "out_of_scope": [
+    "Any src/ change",
+    "Consolidating the three DeclaredProviderDependencies.cs copies (TESTING-HARNESS-003)",
+    "SDK 11 or any TargetFramework change (PLATFORM-NET11)",
+    "Pinning dotnet invocations in temp directories outside the repo (FS-DR-04-FIX2 known gap)",
+    "CLAUDE.md"
+  ],
+  "constraints": {
+    "public_surface_delta": "none",
+    "providers": ["ef", "mongo", "dapper"],
+    "performance": null,
+    "gate1": "Delegable only if the maintainer's message contains DELEGATE GATE 1: L1, CI tooling, test infrastructure and docs; implements no ADR",
+    "branch": "ci/fs-dr-04 (PR #42); FS-DR-04, FS-DR-04-FIX and FS-DR-04-FIX2 are already committed there",
+    "depends_on": ["FS-DR-04-FIX2"]
+  },
+  "references": [
+    "global.json",
+    ".github/scripts/check-sdk-version.py and .github/scripts/fixtures/sdk-version/cases.json",
+    ".github/scripts/release/ApiDump.cs, preflight.py, self_test.py",
+    "tests/*/Infrastructure/DeclaredProviderDependencies.cs and tests/*/Packaging/ProviderDependencyFidelityTests.cs (EF.Tests, Mongo.Tests, Persistence.Conformance.Tests)",
+    "ARCHITECTURE_BACKLOG.md TESTING-DEPS-004, BUILD-DEPS-002, PLATFORM-NET11, TESTING-HARNESS-003",
+    "PR #42 CI runs 47172992160 and 47184904883"
+  ]
+}
