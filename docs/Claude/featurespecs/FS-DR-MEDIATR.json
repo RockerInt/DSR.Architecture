@@ -1,17 +1,17 @@
 {
   "id": "FS-DR-MEDIATR",
   "title": "Replace MediatR with an internal use-case dispatcher (ADR-REL-020 option c)",
-  "summary": "DRAFT (2026-12-02, maintainer resolution C10, docs/Reviews/2026-12-DeepReview/DECISIONS.md §3 item 12 and §4; not initialized). Implements ADR-REL-020's recommended option (c): the framework stops depending on MediatR 14.0.0 (RPL-1.5 or commercial license, license acceptance required) and dispatches use cases through an internal dispatcher behind the framework's own contracts. The ADR's inventory shows narrow use: AddMediatR + RegisterServicesFromAssemblies + 8 AddOpenBehavior calls (Application/DependencyInjection.cs:55-70), IPipelineBehavior/RequestHandlerDelegate in the 8 behaviors, IRequest<T> as the base of IUseCase (Application/UseCases/IUseCase.cs:10), IRequestHandler in IIntegrationEventHandler (Application/Messaging/IIntegrationEventHandler.cs:13), IMediator.Send in Infrastructure.EDA MediatorConsumerDispatcher, and the DSR0005 analyzer type-name match. Contract change: Change level L3, public_surface_delta breaking, Gate 1 manual; ADR-REL-020 must be Accepted first (CLAUDE.md §R.2, including the rule that an ADR is accepted only in the PR that applies the CLAUDE.md edits it requires). FS-REL-02c-APPLICATION depends on this spec. If (c) cannot land before the 2.0 freeze, the ADR's fallback (a) applies and this spec is withdrawn.",
+  "summary": "DRAFT (2026-12-02, maintainer resolution C10, docs/Reviews/2026-12-DeepReview/DECISIONS.md §3 item 12 and §4; not initialized). Implements ADR-REL-020's recommended option (c): the framework stops depending on MediatR 14.0.0 (RPL-1.5 or commercial license, license acceptance required) and dispatches use cases through an internal dispatcher behind the framework's own contracts. The ADR's inventory shows narrow use: AddMediatR + RegisterServicesFromAssemblies + 8 AddOpenBehavior calls (Application/DependencyInjection.cs:55-70), IPipelineBehavior/RequestHandlerDelegate in the 8 behaviors, IRequest<T> as the base of IUseCase (Application/UseCases/IUseCase.cs:10), IRequestHandler in IIntegrationEventHandler (Application/Messaging/IIntegrationEventHandler.cs:13), IMediator.Send in Infrastructure.EDA MediatorConsumerDispatcher, and the DSR0005 analyzer type-name match. Contract change: Change level L3, public_surface_delta breaking, Gate 1 manual. ADR-REL-020 was Accepted on 2026-12-03 (option (c), with amendments: public IUseCaseDispatcher with one SendAsync method; benchmark threshold; 'IRequest → IUseCase' migration section; MediatR removed from Directory.Packages.props). FS-REL-02c-APPLICATION depends on this spec. If (c) cannot land before the 2.0 freeze, the ADR's fallback (a) applies and this spec is withdrawn.",
   "acceptance_criteria": [
-    "No project in src/ references the MediatR or MediatR.Contracts packages; no 'using MediatR' remains in src/; the packed Application and Infrastructure.EDA nuspecs have no MediatR dependency",
-    "IUseCase<TResponse> (and ICommand, IQuery, IIdempotentCommand, MessageEnvelope<T>) no longer derive from MediatR.IRequest; handlers implement the framework's handler interface and behaviors implement the framework's behavior interface, with the names, signatures and CancellationToken placement recorded in ADR-REL-020 at acceptance; every public type and member has XML docs",
+    "No project in src/ references the MediatR or MediatR.Contracts packages and src/Directory.Packages.props has no MediatR entry (ADR-REL-020 decision 6); no 'using MediatR' remains in src/; the packed Application and Infrastructure.EDA nuspecs have no MediatR dependency",
+    "IUseCase<TResponse> (and ICommand, IQuery, IIdempotentCommand, MessageEnvelope<T>) no longer derive from MediatR.IRequest; handlers implement IUseCaseHandler<TUseCase,TResponse> and behaviors implement IUseCaseBehavior<TUseCase,TResponse> (names per ADR-REL-020; signatures and CancellationToken placement fixed at this spec's Gate 1 and recorded in ADR-REL-020); IUseCaseDispatcher is public, one interface with one method, Task<TResponse> SendAsync<TResponse>(IUseCase<TResponse> useCase, CancellationToken cancellationToken = default) (ADR-REL-020 decision 1); every public type and member has XML docs",
     "The dispatcher resolves the handler and the registered behaviors per request from the scope, in registration order, without reflection on the hot path (a cached closed delegate per request type), and with ConfigureAwait(false) throughout (CLAUDE.md §G)",
     "Handler discovery from the assemblies passed to AddApplicationPipeline(configuration, assemblies) registers every handler; a request type with no handler or with two handlers fails at startup with an actionable message (aligns with FS-REL-02c criterion (e))",
     "IIntegrationEventHandler and Infrastructure.EDA's consumer dispatcher (MediatorConsumerDispatcher, renamed if the ADR says so) dispatch through the new dispatcher; the EDA consumer tests pass through the real container",
     "DSR0005 matches the framework's behavior interface (and keeps matching MediatR.IPipelineBehavior`2 for consumers who still use MediatR, if the ADR keeps that); its tests compile against metadata references, not same-assembly stubs",
     "Composition and behavior tests through the real Microsoft.Extensions.DependencyInjection container (ValidateOnBuild=true, ValidateScopes=true): a command and a query reach their handlers through all default behaviors; behavior order is observable and matches IMP-311; an exception in a handler reaches ExceptionHandlingBehavior; cancellation propagates",
-    "A BenchmarkDotNet comparison (send through the 5 default behaviors) against the MediatR-based pipeline on the parent commit is recorded in the PR (hot-path-optimizer evidence rule); a regression beyond the threshold agreed at Gate 1 blocks",
-    "PublicAPI/ApiCompat deltas are recorded for Application, Infrastructure.EDA and Analyzers; the 2.0 release notes carry a migration section (IRequestHandler → the framework handler; IMediator.Send → the framework dispatcher) whose snippets compile in CI; the README license statements no longer need a MediatR disclosure",
+    "A BenchmarkDotNet comparison with [MemoryDiagnoser] (send a command and a query through the default behaviors) against the MediatR 14.0.0 pipeline on the parent commit is recorded in the PR (hot-path-optimizer evidence rule). Acceptance threshold (ADR-REL-020 decision 2): mean time per Send no more than 10% above the MediatR baseline, and allocated bytes per Send no higher; either regression blocks",
+    "PublicAPI/ApiCompat deltas are recorded for Application, Infrastructure.EDA and Analyzers; the 2.0 release notes carry an \"IRequest → IUseCase\" migration section with before/after code (IRequest<T> → IUseCase<T>; IRequestHandler<,> → IUseCaseHandler<,>; IPipelineBehavior<,> → IUseCaseBehavior<,>; IMediator.Send → IUseCaseDispatcher.SendAsync; registration), which states that Application 1.0.5 depended on MediatR 14.0.0, and whose snippets compile in CI; the README license statements no longer need a MediatR disclosure",
     "§5.5 No assertion is weakened, no test is skipped without a tracked ID and reason, and every new test runs in a required CI job",
     "§5.6 docs/Refactors/Reliability/ContractMatrix.md and the backlog (DEBT-306/GAP-408 references) are updated in the same PR"
   ],
@@ -24,10 +24,10 @@
   "constraints": {
     "public_surface_delta": "breaking",
     "providers": [],
-    "performance": "BenchmarkDotNet evidence required (criterion above)",
+    "performance": "BenchmarkDotNet evidence required: per-Send mean time <= 110% of MediatR 14.0.0, allocated bytes <= MediatR (ADR-REL-020 decision 2)",
     "gate1": "Manual (maintainer), never delegated: implements ADR-REL-020 (CLAUDE.md §R.2)",
     "depends_on": [
-      "ADR-REL-020 Accepted",
+      "ADR-REL-020 Accepted (satisfied 2026-12-03)",
       "FS-REL-01c-QUARANTINE-REVIEW"
     ]
   },
@@ -37,6 +37,7 @@
     "docs/Claude/featurespecs/FS-REL-02c-APPLICATION.json",
     "docs/Reviews/2026-12-DeepReview/DECISIONS.md (C10)",
     "docs/Reviews/2026-12-DeepReview/03-Debt-and-Architecture.md (IMP-310, IMP-311)",
-    "CLAUDE.md §R.2, §G, §J (hot-path-optimizer)"
+    "CLAUDE.md §R.2, §G, §J (hot-path-optimizer)",
+    "src/Directory.Packages.props (MediatR entry, removed by this spec)"
   ]
 }

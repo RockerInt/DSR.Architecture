@@ -1,7 +1,7 @@
 # ADR-REL-020: MediatR dependency (license, version, or an internal dispatcher)
 
-- **Status:** Proposed (2026-12-02 draft, from deep review 2026-12 decision D4). Not accepted. Acceptance by the maintainer is required (CLAUDE.md §R.2).
-- **Maintainer resolution C10 (2026-12-02, `docs/Reviews/2026-12-DeepReview/DECISIONS.md` §3 item 12):** FS-DR-MEDIATR (L3, manual Gate 1) is drafted to implement this ADR's internal dispatcher, and FS-REL-02c depends on it. Status stays Proposed; FS-DR-MEDIATR cannot pass Gate 1 until this ADR is accepted.
+- **Status:** Accepted (2026-12-03, RockerInt, maintainer): option (c), with the amendments in "Acceptance". Drafted 2026-12-02 from deep review 2026-12 decision D4.
+- **Maintainer resolution C10 (2026-12-02, `docs/Reviews/2026-12-DeepReview/DECISIONS.md` §3 item 12):** FS-DR-MEDIATR (L3, manual Gate 1) is drafted to implement this ADR's internal dispatcher, and FS-REL-02c depends on it.
 - **Date:** 2026-12-02
 - **Recovery program:** docs/Refactors/Reliability/
 - **Defects / candidates:** review DEBT-306, GAP-408, IMP-310 (no REL entry; licensing is not a defect).
@@ -12,6 +12,23 @@
 - **Must land before 2.0:** The decision, yes. Option c is only possible before 2.0 (after it, a 3.0).
 
 This ADR states package-file facts. It is not a legal assessment.
+
+## Acceptance
+Accepted by the maintainer on 2026-12-03, per CLAUDE.md §R.2, in the PR that applies the CLAUDE.md edit it requires (§E.4).
+Maintainer's message, verbatim (the ADR-REL-020 part; the full messages are in `docs/Reviews/2026-12-DeepReview/DECISIONS.md` §7):
+
+> ADR-REL-020: accept option (c) with these amendments in the ADR:
+> - IUseCaseDispatcher is public, one interface, one SendAsync method.
+> - Benchmark acceptance for FS-DR-MEDIATR: per-Send time no more than 10% above
+>   MediatR 14 and allocations no higher, measured with BenchmarkDotNet.
+> - 2.0 release notes get an "IRequest → IUseCase" migration section with before/after
+>   code; record which MediatR version Application 1.0.5 depended on.
+> - CLAUDE.md §E.4: replace `IMediator` with "any dispatcher".
+> - Amend FS-REL-02c (e) to name the framework handler interface.
+> - Note that accepting (c) later removes MediatR from Directory.Packages.props.
+> - Draft FS-DR-MEDIATR (L3, manual Gate 1); FS-REL-02c depends on it.
+
+The amendments are recorded in "Decision (accepted)" below. The options and the proposed decision above it are kept as history.
 
 ## Inventory: MediatR APIs used in `src/` (STATIC, grep on the working tree, 2026-12-02)
 
@@ -69,6 +86,30 @@ change without a 3.0. **Fallback: (a)** if (c) cannot land before the 2.0 freeze
 README, package description and release notes. (b) is not recommended: it trades a license question for a maintenance one, and does
 not hold for consumers on 14.x.
 
+## Decision (accepted, 2026-12-03)
+**(c) for 2.0: an internal dispatcher behind `IUseCase`.** Implemented by FS-DR-MEDIATR (L3, manual Gate 1), on which
+FS-REL-02c-APPLICATION depends.
+
+1. **`IUseCaseDispatcher` is public:** one interface with one method, `SendAsync`
+   (`Task<TResponse> SendAsync<TResponse>(IUseCase<TResponse> useCase, CancellationToken cancellationToken = default)`).
+   Consumers send commands and queries through it. No `ISender`/`IPublisher` split, no second method. This settles open question 3.
+   The handler and behavior interfaces keep the names in Option (c) (`IUseCaseHandler<TUseCase,TResponse>`,
+   `IUseCaseBehavior<TUseCase,TResponse>`); their exact signatures and `CancellationToken` placement are fixed at FS-DR-MEDIATR's Gate 1.
+2. **Benchmark acceptance for FS-DR-MEDIATR (BenchmarkDotNet, `[MemoryDiagnoser]`):** sending a command and a query through the
+   default behaviors, the new dispatcher's mean time per `Send` is no more than 10% above the MediatR 14.0.0 pipeline on the parent
+   commit, and its allocated bytes per `Send` are no higher. Either regression blocks the spec.
+3. **Release notes:** the 2.0 release notes get an **"IRequest → IUseCase"** migration section with before/after code (handlers,
+   behaviors, `IMediator.Send` → `IUseCaseDispatcher.SendAsync`, registration). **Application 1.0.5 depended on MediatR 14.0.0**
+   (EXECUTED 2026-12-03: the nuget.org nuspec of `Dsr.Architecture.Application` 1.0.5 lists `<dependency id="MediatR" version="14.0.0" />`,
+   and 1.0.5 is the latest published version), so 1.0.5 consumers migrate from MediatR 14 `IRequest<T>`/`IRequestHandler<,>`/`IPipelineBehavior<,>`.
+4. **CLAUDE.md §E.4** names "any dispatcher" instead of `IMediator` (applied in the accepting PR).
+5. **FS-REL-02c-APPLICATION criterion (e)** names the framework handler interface (`IUseCaseHandler<,>`) instead of MediatR's
+   `IRequestHandler` (amended in the accepting PR; its behavior-order criterion (c) is aligned to `IUseCaseBehavior<,>` too).
+6. **Central package versions:** FS-DR-MEDIATR removes the `MediatR` 14.0.0 entry from `src/Directory.Packages.props` (line 24 at
+   acceptance), with the two `PackageReference`s, so no `src/` project or packed nuspec depends on MediatR.
+7. **Fallback (a)** (keep 14.x and disclose it) applies only if FS-DR-MEDIATR cannot land before the 2.0 freeze (ADR-REL-023), by
+   maintainer decision; FS-DR-MEDIATR is then withdrawn.
+
 ## Consequences
 - (c): Application public types change (`IUseCase`, `ICommand`, `IQuery`, `IIntegrationEventHandler`, 8 behaviors); Infrastructure.EDA
   `MediatorConsumerDispatcher` becomes a dispatcher over the new interface; DSR0005 matches the new behavior interface (and keeps
@@ -78,6 +119,7 @@ not hold for consumers on 14.x.
 - Owning work: FS-REL-02c-APPLICATION must not freeze the MediatR-shaped surface before this ADR is decided.
 
 ## Open questions
-1. Confirm (b)'s API parity by building `src/` against 12.2.0 (one command, no code change), if (b) stays on the table.
-2. (c): source generator now, or reflection scan now and a generator later? Recommended: reflection scan now (no new tooling).
-3. Should `IUseCaseDispatcher` be public, or only the ASP.NET/EDA entry points? Recommended: public (consumers send commands).
+1. ~~Confirm (b)'s API parity by building `src/` against 12.2.0.~~ Moot: (b) is not chosen.
+2. (c): source generator now, or reflection scan now and a generator later? Recommended: reflection scan at startup now (no new
+   tooling); decided at FS-DR-MEDIATR's Gate 1.
+3. ~~Should `IUseCaseDispatcher` be public?~~ Settled at acceptance: public, one interface, one `SendAsync` method (decision 1).

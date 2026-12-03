@@ -184,3 +184,92 @@ Context (FS-DR-04, run feat-773c58f6a946): the delegated Gate 1 approver escalat
 `458258d8…`) as L3 under §R.2, because REL-073 has non-test evidence only and the nuspec dependency changes are
 consumer-visible, and because the Architecture review marked C.1, C.3 and C.4 AT_RISK. The maintainer kept the plan
 unrevised and gave these rulings before approving it at Gate 1. They are passed to the Gate 4 auditor.
+
+## 7. Maintainer acceptance of ADR-REL-020, 021, 022 and ADR-REL-013 amendments (5) and (6) (2026-12-03, verbatim)
+
+First message:
+
+> FS-DR-04 is merged (PR #42, main at 9c040fa). Docs-only PR (branch
+> docs/adr-acceptance-020-021-022) to accept three ADRs, each with the CLAUDE.md edits it
+> requires in the same PR (rule C12). Show me every diff before committing; commit only
+> after my OK.
+>
+> ADR-REL-020: accept option (c) with these amendments in the ADR:
+> - IUseCaseDispatcher is public, one interface, one SendAsync method.
+> - Benchmark acceptance for FS-DR-MEDIATR: per-Send time no more than 10% above
+>   MediatR 14 and allocations no higher, measured with BenchmarkDotNet.
+> - 2.0 release notes get an "IRequest → IUseCase" migration section with before/after
+>   code; record which MediatR version Application 1.0.5 depended on.
+> - CLAUDE.md §E.4: replace `IMediator` with "any dispatcher".
+> - Amend FS-REL-02c (e) to name the framework handler interface.
+> - Note that accepting (c) later removes MediatR from Directory.Packages.props.
+> - Draft FS-DR-MEDIATR (L3, manual Gate 1); FS-REL-02c depends on it.
+>
+> ADR-REL-022: accept option 2 with this correction: the rule is one transactional context
+> PER COMMAND, not per container. Each module's context can be transactional; a command
+> commits atomically in exactly one context; a command that writes through a second
+> context fails fast (this settles open question 1). The ADR proposes how a command is
+> mapped to its context and must require an S2 test: two modules with their own contexts,
+> each command atomic in its own context, a cross-context command failing at runtime with
+> an actionable message. Rename MultiContextUnitOfWork and .EnlistInMultiContextUnitOfWork()
+> together to names that match this rule (propose them). Accept ADR-REL-013 amendment (5)
+> in the same PR (C5 + C6: Use* flags removed). Amend FS-REL-02c's two multi-context
+> references. Draft FS-DR-08 as the spec that implements ADR-REL-022.
+> If per-command contexts conflict with anything already accepted, stop and report
+> instead of accepting.
+>
+> ADR-REL-021: accept with the three fixes from your brief: allow
+> M.E.DependencyInjection.Abstractions; state the rule independently of the CI job
+> (C-01 becomes one allowed edge in the FS-DR-04 allowed-edges matrix); rename the package
+> id in DefectRegister entries and release-gate fixtures in the same PR. CLAUDE.md §C.1
+> chain and the Commands bullet as in your brief. Update the FS-ARCH-C draft accordingly.
+>
+> Housekeeping (same PR): update the FS-DR-04-FIX3 spec's SDK criterion from
+> "latestPatch" to the ruled exact pin (10.0.404, rollForward "disable"), referencing my
+> Gate 1 ruling.
+>
+> Then CI (45-minute timeout; close/reopen once if no checks after 3 minutes). Merge only
+> if all required checks pass, the governance docs check passes, and the Known-defects
+> verdict is OK. Stop if any check fails.
+
+Conflict reported before any edit: the per-command rule conflicts with accepted ADR-REL-013 ("If a second provider forwards it,
+registration throws (one transactional unit of work per container)", section "`ITransactionalUnitOfWork` and Application
+behaviors"), which FS-REL-02c criterion 8 repeats. The maintainer's resolution:
+
+> Option 1. Add amendment (6) to ADR-REL-013 in the same PR, with my explicit OK:
+> "one transactional unit of work per container" becomes "one transactional context per
+> command":
+> - Each provider builder may register a transactional unit of work for its own context;
+>   registering one twice for the same context stays idempotent.
+> - TransactionBehavior selects the unit of work per command through the
+>   command-to-context mapping ADR-REL-022 proposes.
+> - Zero-config for S1: if exactly one transactional context is registered, every command
+>   maps to it implicitly; no mapping configuration is required.
+> - With two or more transactional contexts, the mapping is required. A command type with
+>   no mapped context, or mapped to more than one, fails at startup (composition-time
+>   validation over the registered handler assemblies), not on the first request.
+> - A command that writes through a second context at runtime fails fast (ADR-REL-022).
+> - Amend FS-REL-02c criterion 8 and ADR-REL-022 open question 2 to match.
+> Record in DECISIONS.md that amendment (6) supersedes accepted ADR-REL-013 text before
+> any of it shipped (the guard is built by FS-REL-02c), so no consumer is affected.
+>
+> Prepare everything in one PR: ADR-REL-020, ADR-REL-021, ADR-REL-022 with ADR-REL-013
+> amendments (5) and (6), and the FS-DR-04-FIX3 housekeeping, all as in my previous
+> message. Show me every diff before committing; commit only after my OK. Then CI and the
+> same merge conditions.
+
+**Record (amendment (6)):** ADR-REL-013 amendment (6) supersedes accepted ADR-REL-013 text ("one transactional unit of work per
+container"; "a second forwarding throws") before any of it shipped. The guard was to be built by FS-REL-02c; it is not on `main`
+and is in no published package, so no consumer is affected.
+
+**Where applied (this PR):**
+- ADR-REL-020: Accepted, option (c) with the amendments (decision section). Application 1.0.5 depended on MediatR 14.0.0 (nuget.org
+  nuspec, EXECUTED 2026-12-03). CLAUDE.md §E.4. FS-DR-MEDIATR updated; FS-REL-02c (e) and (c) name `IUseCaseHandler<,>` /
+  `IUseCaseBehavior<,>`.
+- ADR-REL-021: Accepted with the three corrections. CLAUDE.md §C.1 and the Cardinal Rule 1 Commands bullet. FS-ARCH-C updated. The
+  register and release-gate renames are scheduled in the rename PR (FS-ARCH-C C-01), because the release gate rejects unknown package
+  ids (see ADR-REL-021 "Acceptance").
+- ADR-REL-022: Accepted, one transactional context per command; mapping, guard, renames (`EfTransactionalUnitOfWork<TContext>`,
+  `.UseAsTransactionalContext(...)`) and the S2 test requirement. ADR-REL-013 amendments (5) and (6) accepted. FS-REL-02c criteria
+  1, 8 and 10 amended. FS-DR-08 drafted.
+- FS-DR-04-FIX3 criterion (a) states the exact pin ruled at its Gate 1.
