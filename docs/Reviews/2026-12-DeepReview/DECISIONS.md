@@ -159,3 +159,28 @@ Context (FS-REL-RELEASE-GATE, Gate 4): ruleset 28406048 on `main` has `require_c
 `.github/release-exceptions.json`. The release preflight still applies an exception only for the exact package version
 and REL, and only if the release notes of that version list the REL as a known issue.
 
+
+## 6. Maintainer rulings, dependency hygiene (2026-12-03, verbatim)
+
+> R-DEP-1 (standing rule): correcting a package's dependency graph (removing unused
+> dependencies, central exact pinning, raising declared floors to the versions already
+> tested) is an L1 defect fix when the package's next version is a major or its first
+> release. It must be listed in that version's release notes. It does not need its own
+> ADR. Any other dependency change follows §R.2 as before.
+>
+> R-DEP-2: the new pack-and-restore check is accepted as REL-073's repro, provided it is
+> shown failing on the parent commit for EVERY package that fails to restore today (not
+> only Application), and passing after the fix.
+>
+> R-DEP-3: Npgsql 10 for Dapper is accepted. It aligns Dapper with EF's PostgreSQL
+> provider (already on Npgsql 10) and with what Dapper's tests already run; Dapper was
+> never published.
+>
+> R-DEP-4: the PR must show that the new allowed-edges matrix reproduces today's
+> allow-lists exactly (a diff or table: old grep rules vs new matrix), plus the three
+> injected-edge self-test failures.
+
+Context (FS-DR-04, run feat-773c58f6a946): the delegated Gate 1 approver escalated Macro Plan v1 (hash
+`458258d8…`) as L3 under §R.2, because REL-073 has non-test evidence only and the nuspec dependency changes are
+consumer-visible, and because the Architecture review marked C.1, C.3 and C.4 AT_RISK. The maintainer kept the plan
+unrevised and gave these rulings before approving it at Gate 1. They are passed to the Gate 4 auditor.

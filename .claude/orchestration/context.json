@@ -2,65 +2,62 @@
   "delegation": {
     "gate1": {
       "baseVersion": 1,
-      "grantedAt": "2026-12-02T20:49:30.929012Z",
+      "grantedAt": "2026-12-03T15:41:41.560731Z",
       "maxIterations": 3,
       "sequence": 4
     }
   },
-  "executionId": "exec-5c3f8788-e2a4-42ee-b26f-1b44712b4c91",
+  "executionId": "exec-c7b8a545-db5c-4f7c-9e5e-fb7ac0bc3685",
   "feature": {
-    "id": "feat-6a0a712b4777",
-    "name": "Release gate: the preflight blocks packages with open CRITICAL defects (CLAUDE.md §R.7 made mechanical)",
-    "specHash": "b715a60760bbe150311c48a3de5272429aa1b744d882e7a610701a7c0a763cbb",
-    "specId": "FS-REL-RELEASE-GATE"
+    "id": "feat-773c58f6a946",
+    "name": "Dependency hygiene and a real Cardinal Rule 1 gate (central package management, ProjectReference-only internal edges, csproj graph check)",
+    "specHash": "8a5dcc4f26d79bd8490d1e587575d24ac6f6d5969c1c1e58a86357fb609c1ccd",
+    "specId": "FS-DR-04"
   },
   "gates": {
     "1": {
-      "approvedBy": "agent:macro-approver",
-      "changeLevel": "L1",
-      "planHash": "e99dab1220780afb4a424ffe6378fd236fd0b4ce57f60c7ba32dc7a0d066ad08",
-      "reason": "delegated: macro-approver APPROVE (L1, iteration 0 of 3)",
-      "reportHash": "55a24c736c7a1046dc3570128a63963396febefe628a123b9e430015302f4d05",
-      "reportPath": ".claude/orchestration/runs/feat-6a0a712b4777/gate-1-approval-5.md",
+      "approvedBy": "user",
+      "planHash": "458258d82af43a9d470fd189a8795df3c2edb1c1a79f4877a38d5cf73edc9378",
+      "reason": "literal APPROVED MACRO PLAN received",
       "result": "PASS",
-      "sequence": 5
+      "sequence": 7
     },
     "2": {
-      "planHash": "95c2e823c409eda5534c0b083a38e0213f75bdda2a92114836daa87c5a320029",
-      "reason": "14 rows, 8 columns, sorted; steps 1-6 contiguous, each file once; interim rows valid; modules within Macro §2",
+      "planHash": "6289fc90025df8abc2ddd6884c28a4c33b5548f6403227e05001ef3d8bf3f6c3",
+      "reason": "v2: 43 rows, 8 columns each; every file in exactly one of steps 1-4; EIF step 1 -> 2 (exact failing set {Application}); test csproj rows accepted under Macro §2 'conformance and provider test suites' per maintainer instruction",
       "result": "PASS",
-      "sequence": 8
+      "sequence": 19
     },
     "3": {
-      "planHash": "95c2e823c409eda5534c0b083a38e0213f75bdda2a92114836daa87c5a320029",
-      "reason": "all rows NONE (non-.cs) with justification bullets",
-      "result": "PASS",
-      "sequence": 9
-    },
-    "4": {
-      "planHash": "95c2e823c409eda5534c0b083a38e0213f75bdda2a92114836daa87c5a320029",
-      "reason": "APPROVE",
-      "reportHash": "3bf1a60d8d9df604633063b01949b193aca7490dfebd32bae1c3d15a8c3e14bc",
-      "reportPath": ".claude/orchestration/runs/feat-6a0a712b4777/gate-4-report-20.md",
+      "planHash": "6289fc90025df8abc2ddd6884c28a4c33b5548f6403227e05001ef3d8bf3f6c3",
+      "reason": "v2: all rows tier NONE with justification bullets",
       "result": "PASS",
       "sequence": 20
     },
-    "5": {
-      "planHash": "95c2e823c409eda5534c0b083a38e0213f75bdda2a92114836daa87c5a320029",
-      "reason": "READY — PASS: no regressions vs baseline",
-      "reportHash": "0c2b7597ecf037fe8f70135539608bd8bc21398701714ffd2f39168758e55f60",
-      "reportPath": ".claude/orchestration/runs/feat-6a0a712b4777/gate-5-run-23/summary.md",
+    "4": {
+      "planHash": "6289fc90025df8abc2ddd6884c28a4c33b5548f6403227e05001ef3d8bf3f6c3",
+      "reason": "APPROVE",
+      "reportHash": "a6fb5fcd81f92359a592a372e709fd729934d1c7723aa931aa89f6c4816d4eb6",
+      "reportPath": ".claude/orchestration/runs/feat-773c58f6a946/gate-4-report-27.md",
       "result": "PASS",
-      "sequence": 23
+      "sequence": 27
+    },
+    "5": {
+      "planHash": "6289fc90025df8abc2ddd6884c28a4c33b5548f6403227e05001ef3d8bf3f6c3",
+      "reason": "READY — PASS: no regressions vs baseline",
+      "reportHash": "f42a98420fed1d0de5a1e8582302c4df490bb7f7ffbc077a25f272c589c6798e",
+      "reportPath": ".claude/orchestration/runs/feat-773c58f6a946/gate-5-run-28/summary.md",
+      "result": "PASS",
+      "sequence": 28
     }
   },
   "history": [
     {
       "event": "context_initialized",
-      "hash": "b715a60760bbe150311c48a3de5272429aa1b744d882e7a610701a7c0a763cbb",
+      "hash": "8a5dcc4f26d79bd8490d1e587575d24ac6f6d5969c1c1e58a86357fb609c1ccd",
       "sequence": 1,
       "stage": "macro",
-      "ts": "2026-12-02T20:44:53.565060Z"
+      "ts": "2026-12-03T15:37:37.331665Z"
     },
     {
       "event": "stage_changed",
@@ -69,14 +66,14 @@
       "sequence": 2,
       "stage": "macro_refinement",
       "to": "macro_refinement",
-      "ts": "2026-12-02T20:49:30.872999Z"
+      "ts": "2026-12-03T15:41:41.504529Z"
     },
     {
       "event": "macro_plan_recorded",
-      "hash": "e99dab1220780afb4a424ffe6378fd236fd0b4ce57f60c7ba32dc7a0d066ad08",
+      "hash": "458258d82af43a9d470fd189a8795df3c2edb1c1a79f4877a38d5cf73edc9378",
       "sequence": 3,
       "stage": "macro_refinement",
-      "ts": "2026-12-02T20:49:30.873171Z",
+      "ts": "2026-12-03T15:41:41.504683Z",
       "version": 1
     },
     {
@@ -84,193 +81,233 @@
       "note": "max 3 reviewer iterations",
       "sequence": 4,
       "stage": "macro_refinement",
-      "ts": "2026-12-02T20:49:30.928833Z"
+      "ts": "2026-12-03T15:41:41.560564Z"
     },
     {
       "event": "gate_1",
-      "hash": "e99dab1220780afb4a424ffe6378fd236fd0b4ce57f60c7ba32dc7a0d066ad08",
-      "reason": "delegated: macro-approver APPROVE (L1, iteration 0 of 3)",
-      "report": ".claude/orchestration/runs/feat-6a0a712b4777/gate-1-approval-5.md",
-      "result": "PASS",
+      "hash": "458258d82af43a9d470fd189a8795df3c2edb1c1a79f4877a38d5cf73edc9378",
+      "reason": "macro-approver ESCALATE (iteration 1): change level L3 per §R.2 (REL-073 has no KnownDefect repro; consumer-visible nuspec dependency changes) and AT_RISK C.1/C.3/C.4; maintainer decision required",
+      "result": "HALT",
       "sequence": 5,
       "stage": "macro_refinement",
-      "ts": "2026-12-02T20:52:07.346582Z"
+      "ts": "2026-12-03T15:42:30.595219Z"
+    },
+    {
+      "event": "maintainer-rulings",
+      "note": "Maintainer kept Macro Plan v1 unrevised and gave rulings R-DEP-1..4 (DECISIONS.md §6): dependency-graph corrections are L1 for a major/first release with release-notes entries; pack-and-restore check accepted as REL-073 repro if failing-first for every package that fails today; Npgsql 10 for Dapper accepted; PR must show matrix reproduces old allow-lists and three self-test failures. Approval phrase to follow in the next message.",
+      "sequence": 6,
+      "stage": "macro_refinement",
+      "ts": "2026-12-03T16:11:07.132388Z"
+    },
+    {
+      "event": "gate_1",
+      "hash": "458258d82af43a9d470fd189a8795df3c2edb1c1a79f4877a38d5cf73edc9378",
+      "reason": "literal APPROVED MACRO PLAN received",
+      "result": "PASS",
+      "sequence": 7,
+      "stage": "macro_refinement",
+      "ts": "2026-12-03T16:23:43.325512Z"
     },
     {
       "event": "stage_changed",
       "from": "macro_refinement",
       "reason": "Gate 1 passed",
-      "sequence": 6,
+      "sequence": 8,
       "stage": "micro",
       "to": "micro",
-      "ts": "2026-12-02T20:52:07.346589Z"
+      "ts": "2026-12-03T16:23:43.325518Z"
     },
     {
       "event": "micro_plan_recorded",
-      "hash": "95c2e823c409eda5534c0b083a38e0213f75bdda2a92114836daa87c5a320029",
-      "sequence": 7,
+      "hash": "95d1ba104370c0b83532e718c224abbb62e6f322e93657e3ddb428cc31dc2b26",
+      "sequence": 9,
       "stage": "micro",
-      "ts": "2026-12-02T20:57:14.828816Z",
+      "ts": "2026-12-03T16:33:07.738015Z",
       "version": 1
     },
     {
       "event": "gate_2",
-      "hash": "95c2e823c409eda5534c0b083a38e0213f75bdda2a92114836daa87c5a320029",
-      "reason": "14 rows, 8 columns, sorted; steps 1-6 contiguous, each file once; interim rows valid; modules within Macro §2",
+      "hash": "95d1ba104370c0b83532e718c224abbb62e6f322e93657e3ddb428cc31dc2b26",
+      "reason": "36 rows, 8 columns each; every file in exactly one of steps 1-4; Expected Interim Failures: step 1 -> resolved_by_step 2; modules in Macro §2",
       "result": "PASS",
-      "sequence": 8,
+      "sequence": 10,
       "stage": "micro",
-      "ts": "2026-12-02T20:57:14.891829Z"
+      "ts": "2026-12-03T16:33:19.277701Z"
     },
     {
       "event": "gate_3",
-      "hash": "95c2e823c409eda5534c0b083a38e0213f75bdda2a92114836daa87c5a320029",
-      "reason": "all rows NONE (non-.cs) with justification bullets",
+      "hash": "95d1ba104370c0b83532e718c224abbb62e6f322e93657e3ddb428cc31dc2b26",
+      "reason": "all rows tier NONE with justification bullets (no src/**/*.cs change, AC-i)",
       "result": "PASS",
-      "sequence": 9,
+      "sequence": 11,
       "stage": "micro",
-      "ts": "2026-12-02T20:57:14.951129Z"
+      "ts": "2026-12-03T16:33:19.340606Z"
     },
     {
       "event": "stage_changed",
       "from": "micro",
       "reason": "advance",
-      "sequence": 10,
-      "stage": "implementation",
-      "to": "implementation",
-      "ts": "2026-12-02T20:57:15.010786Z"
-    },
-    {
-      "event": "step_completed",
-      "sequence": 11,
-      "stage": "implementation",
-      "step": 1,
-      "ts": "2026-12-02T20:58:06.261250Z"
-    },
-    {
-      "event": "step_completed",
       "sequence": 12,
       "stage": "implementation",
-      "step": 2,
-      "ts": "2026-12-02T20:59:04.874097Z"
+      "to": "implementation",
+      "ts": "2026-12-03T16:33:19.404607Z"
     },
     {
       "event": "step_completed",
       "sequence": 13,
       "stage": "implementation",
-      "step": 3,
-      "ts": "2026-12-02T21:01:23.699544Z"
+      "step": 1,
+      "ts": "2026-12-03T16:38:13.511914Z"
     },
     {
-      "event": "step_completed",
+      "event": "step1-evidence",
+      "note": "REL-073 failing-first on parent src (src_clean=true): 22 packages, 1 FAIL = Dsr.Architecture.Application NU1605 (M.E.DI.Abstractions 10.0.15 vs 10.0.3). Infrastructure.EDA PASSES (register guessed it fails). Evidence: runs/feat-773c58f6a946/evidence/consumer-restore-step1.json",
       "sequence": 14,
       "stage": "implementation",
-      "step": 4,
-      "ts": "2026-12-02T21:05:03.192036Z"
+      "ts": "2026-12-03T16:38:13.575457Z"
     },
     {
-      "event": "step_completed",
+      "event": "step2-halt",
+      "note": "BUILD: FAILED at step 2 (CI-form restore): 3x NU1605 in test csproj files not in the Micro Plan (Application.Tests: FluentValidation 12.1.1 vs 12.2.0, M.E.Logging.Abstractions 10.0.3 vs 10.0.15; Mongo.Tests: M.E.Options 10.0.3 vs 10.0.15). Not tester-assigned files -> HALT per pipeline.md Stage 3. Step 2 src edits left in the working tree, unrecorded.",
       "sequence": 15,
       "stage": "implementation",
-      "step": 5,
-      "ts": "2026-12-02T21:11:59.925015Z"
-    },
-    {
-      "event": "step_completed",
-      "sequence": 16,
-      "stage": "implementation",
-      "step": 6,
-      "ts": "2026-12-02T21:13:46.394876Z"
+      "ts": "2026-12-03T16:39:29.658107Z"
     },
     {
       "event": "stage_changed",
       "from": "implementation",
       "reason": "advance",
+      "sequence": 16,
+      "stage": "micro",
+      "to": "micro",
+      "ts": "2026-12-03T16:53:08.618965Z"
+    },
+    {
+      "event": "maintainer-replan",
+      "note": "Maintainer: amend micro plan (test pins: remove if transitively provided, else raise; DOTNET_CLI_UI_LANGUAGE=en in restore check; backlog TESTING-DEPS-003 for CPM in tests/ — ID 002 already used). Step-2 src edits undone; step 1 check re-run on unchanged src: 22 pkgs, 1 FAIL Application NU1605 (evidence consumer-restore-step1-rerun.json; original kept as -original-copy).",
       "sequence": 17,
-      "stage": "governance",
-      "to": "governance",
-      "ts": "2026-12-02T21:13:46.456684Z"
+      "stage": "micro",
+      "ts": "2026-12-03T16:53:08.677661Z"
     },
     {
-      "event": "gate_4",
-      "hash": "95c2e823c409eda5534c0b083a38e0213f75bdda2a92114836daa87c5a320029",
-      "reason": "auditor CONDITIONAL_APPROVE with 2 OPEN maintainer-owned Required Actions: CLAUDE.md §R.7 commit (criterion g); written confirmation that main's ruleset requires code-owner review",
-      "result": "HALT",
+      "event": "micro_plan_recorded",
+      "hash": "6289fc90025df8abc2ddd6884c28a4c33b5548f6403227e05001ef3d8bf3f6c3",
       "sequence": 18,
-      "stage": "governance",
-      "ts": "2026-12-02T21:16:23.675875Z"
+      "stage": "micro",
+      "ts": "2026-12-03T16:59:35.493145Z",
+      "version": 2
     },
     {
-      "event": "maintainer-approval",
-      "note": "Maintainer approved the exact CLAUDE.md §R.7 text and diff (criterion g), applied by the orchestrator on the maintainer's written authorization and committed alone as 857cd5c: replacement sentence (release preflight enforces the register gate) plus the interim sentence 'Until RELEASE-GATE-002 is merged, the maintainer also checks the register before creating any release/* tag.' Maintainer also accepted CODEOWNERS on .github/release-exceptions.json as advisory protection (ruleset require_code_owner_review=false), recorded in docs/Reviews/2026-12-DeepReview/DECISIONS.md §5.",
+      "event": "gate_2",
+      "hash": "6289fc90025df8abc2ddd6884c28a4c33b5548f6403227e05001ef3d8bf3f6c3",
+      "reason": "v2: 43 rows, 8 columns each; every file in exactly one of steps 1-4; EIF step 1 -> 2 (exact failing set {Application}); test csproj rows accepted under Macro §2 'conformance and provider test suites' per maintainer instruction",
+      "result": "PASS",
       "sequence": 19,
-      "stage": "governance",
-      "ts": "2026-12-02T21:38:42.391246Z"
+      "stage": "micro",
+      "ts": "2026-12-03T16:59:41.092131Z"
     },
     {
-      "event": "gate_4",
-      "hash": "95c2e823c409eda5534c0b083a38e0213f75bdda2a92114836daa87c5a320029",
-      "reason": "APPROVE",
-      "report": ".claude/orchestration/runs/feat-6a0a712b4777/gate-4-report-20.md",
+      "event": "gate_3",
+      "hash": "6289fc90025df8abc2ddd6884c28a4c33b5548f6403227e05001ef3d8bf3f6c3",
+      "reason": "v2: all rows tier NONE with justification bullets",
       "result": "PASS",
       "sequence": 20,
-      "stage": "governance",
-      "ts": "2026-12-02T21:40:17.279375Z"
+      "stage": "micro",
+      "ts": "2026-12-03T16:59:41.152629Z"
     },
     {
-      "event": "gate_5",
-      "hash": "95c2e823c409eda5534c0b083a38e0213f75bdda2a92114836daa87c5a320029",
-      "reason": "NEEDS_REMEDIATION — test failed (exit 1)",
-      "report": ".claude/orchestration/runs/feat-6a0a712b4777/gate-5-run-21/summary.md",
-      "result": "HALT",
+      "event": "stage_changed",
+      "from": "micro",
+      "reason": "advance",
       "sequence": 21,
-      "stage": "governance",
-      "ts": "2026-12-02T21:41:16.214864Z"
+      "stage": "implementation",
+      "to": "implementation",
+      "ts": "2026-12-03T16:59:41.213418Z"
     },
     {
-      "event": "gate5-failure-evidence",
-      "note": "gate-5-run-21: dotnet test (solution, KnownDefect!~REL-) exited 1 with all 13 assemblies reporting 0 failures; grep for aborted/Test Run Aborted/crash/exited with code/error MSB/error NU/Data collector/timeout matched only 13 normal Blame collector lines ('all tests finished; no Sequence file'). Manual re-run of the same command: exit 0, 13 assemblies, 0 failures. Logs preserved at .claude/orchestration/runs/feat-6a0a712b4777/gate-5-run-21-evidence/ (01-restore, 02-build, 03-test, manual-rerun-03-test, .log.txt). Maintainer authorized one Gate 5 re-run.",
+      "event": "step_completed",
       "sequence": 22,
+      "stage": "implementation",
+      "step": 1,
+      "ts": "2026-12-03T17:03:50.522523Z"
+    },
+    {
+      "event": "step_completed",
+      "sequence": 23,
+      "stage": "implementation",
+      "step": 2,
+      "ts": "2026-12-03T17:15:14.201411Z"
+    },
+    {
+      "event": "step_completed",
+      "sequence": 24,
+      "stage": "implementation",
+      "step": 3,
+      "ts": "2026-12-03T17:21:47.134306Z"
+    },
+    {
+      "event": "step_completed",
+      "sequence": 25,
+      "stage": "implementation",
+      "step": 4,
+      "ts": "2026-12-03T17:26:05.038861Z"
+    },
+    {
+      "event": "stage_changed",
+      "from": "implementation",
+      "reason": "advance",
+      "sequence": 26,
       "stage": "governance",
-      "ts": "2026-12-02T21:57:45.866641Z"
+      "to": "governance",
+      "ts": "2026-12-03T17:26:05.095113Z"
+    },
+    {
+      "event": "gate_4",
+      "hash": "6289fc90025df8abc2ddd6884c28a4c33b5548f6403227e05001ef3d8bf3f6c3",
+      "reason": "APPROVE",
+      "report": ".claude/orchestration/runs/feat-773c58f6a946/gate-4-report-27.md",
+      "result": "PASS",
+      "sequence": 27,
+      "stage": "governance",
+      "ts": "2026-12-03T17:29:03.504451Z"
     },
     {
       "event": "gate_5",
-      "hash": "95c2e823c409eda5534c0b083a38e0213f75bdda2a92114836daa87c5a320029",
+      "hash": "6289fc90025df8abc2ddd6884c28a4c33b5548f6403227e05001ef3d8bf3f6c3",
       "reason": "READY — PASS: no regressions vs baseline",
-      "report": ".claude/orchestration/runs/feat-6a0a712b4777/gate-5-run-23/summary.md",
+      "report": ".claude/orchestration/runs/feat-773c58f6a946/gate-5-run-28/summary.md",
       "result": "PASS",
-      "sequence": 23,
+      "sequence": 28,
       "stage": "governance",
-      "ts": "2026-12-02T21:59:26.204594Z"
+      "ts": "2026-12-03T17:30:42.502829Z"
     },
     {
       "event": "stage_changed",
       "from": "governance",
       "reason": "advance",
-      "sequence": 24,
+      "sequence": 29,
       "stage": "done",
       "to": "done",
-      "ts": "2026-12-02T21:59:50.719732Z"
+      "ts": "2026-12-03T17:30:50.890410Z"
     }
   ],
-  "lastUpdated": "2026-12-02T21:59:50.719974Z",
+  "lastUpdated": "2026-12-03T17:30:50.890646Z",
   "macroPlan": {
     "approved": true,
-    "approvedAt": "2026-12-02T20:52:07.346418Z",
-    "approvedHash": "e99dab1220780afb4a424ffe6378fd236fd0b4ce57f60c7ba32dc7a0d066ad08",
-    "hash": "e99dab1220780afb4a424ffe6378fd236fd0b4ce57f60c7ba32dc7a0d066ad08",
-    "path": ".claude/orchestration/runs/feat-6a0a712b4777/macro-plan-v1.md",
+    "approvedAt": "2026-12-03T16:23:43.325330Z",
+    "approvedHash": "458258d82af43a9d470fd189a8795df3c2edb1c1a79f4877a38d5cf73edc9378",
+    "hash": "458258d82af43a9d470fd189a8795df3c2edb1c1a79f4877a38d5cf73edc9378",
+    "path": ".claude/orchestration/runs/feat-773c58f6a946/macro-plan-v1.md",
     "version": 1
   },
   "microPlan": {
-    "hash": "95c2e823c409eda5534c0b083a38e0213f75bdda2a92114836daa87c5a320029",
-    "parentMacroHash": "e99dab1220780afb4a424ffe6378fd236fd0b4ce57f60c7ba32dc7a0d066ad08",
-    "path": ".claude/orchestration/runs/feat-6a0a712b4777/micro-plan-v1.md",
-    "version": 1
+    "hash": "6289fc90025df8abc2ddd6884c28a4c33b5548f6403227e05001ef3d8bf3f6c3",
+    "parentMacroHash": "458258d82af43a9d470fd189a8795df3c2edb1c1a79f4877a38d5cf73edc9378",
+    "path": ".claude/orchestration/runs/feat-773c58f6a946/micro-plan-v2.md",
+    "version": 2
   },
   "progress": {
-    "lastCompletedStep": 6
+    "lastCompletedStep": 4
   },
   "schema": "execution-context/v4",
   "stage": "done"

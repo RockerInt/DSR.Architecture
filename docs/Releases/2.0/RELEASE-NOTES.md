@@ -86,6 +86,19 @@ _Pending._
 ## EDA (WP-02d, FS-REL-02d-EDA)
 _Pending._
 
+## Dependencies (FS-DR-04)
+
+Package versions for `src/` are now central (`src/Directory.Packages.props`) and exact. Floating versions (`10.0.*`, `2.5.*`, `12.*`) no longer resolve at pack time, so a package no longer ships a dependency floor that depends on the day it was packed. This fixes REL-073: a consumer that referenced only `Dsr.Architecture.Application` 2.0.0 failed restore with NU1605.
+
+- **TryCatch removed from the providers.** `Dsr.Architecture.TryCatch` is no longer a dependency of `Dsr.Architecture.Infrastructure.Persistence.EntityFramework`, `.Mongo` and `.Dapper`, so `Newtonsoft.Json` no longer flows to their consumers.
+- **Provider -> Utilities.** `Dsr.Architecture.Infrastructure.Provider` now references `Dsr.Architecture.Utilities` as a project built from the same commit. The dependency version does not change (it was 1.0.5).
+- **Raised floors.**
+  - `Microsoft.Extensions.*` 10.0.3 -> 10.0.15: `DependencyInjection.Abstractions`, `Logging.Abstractions` and `Options` in Application; `DependencyInjection.Abstractions` in Persistence.Abstractions; `DependencyInjection`, `Hosting.Abstractions`, `Options` and `Logging.Abstractions` in Infrastructure.Caching; `Logging.Abstractions`, `DependencyInjection.Abstractions` and `Options` in Dapper; `Hosting.Abstractions`, `Logging.Abstractions` and `Options` in Mongo.
+  - `Microsoft.Extensions.Hosting.Abstractions` 10.0.0 -> 10.0.15 in Persistence.EntityFramework.
+  - `FluentValidation` 12.1.1 -> 12.2.0 in Application.
+  - Floating to exact: the `Microsoft.Extensions.*` packages (10.0.*) become 10.0.15 in Observability, Infrastructure.EDA, EDA.Abstractions, EDA.InMemory, EDA.Outbox.EntityFramework and the Kafka and NATS providers; `Confluent.Kafka` 2.5.* becomes 2.5.3; `NATS.Net` 2.5.* becomes 2.5.16; `FluentValidation` 12.* becomes 12.2.0 in Infrastructure.EDA.
+- **Dapper: Npgsql 9.0.0 -> 10.0.0** (R-DEP-3).
+
 ## Known issues (CLAUDE.md §R.7)
 
 - **Mongo unified mode exposes `IRepository` (FS-REL-02a-PERSISTENCE).** `AddMongoPersistence<TContext>(...).AddRepository<TId, TAggregate>()` registers `IRepository`, so the

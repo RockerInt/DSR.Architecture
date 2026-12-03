@@ -31,9 +31,8 @@
     <ProjectReference Include="..\Dsr.Architecture.Persistence.Abstractions\Dsr.Architecture.Persistence.Abstractions.csproj" />
     <!-- RESULT-2026-Q2 Phase 1: V2 Error catalog consumed by Errors/EfErrorTranslator.cs -->
     <ProjectReference Include="..\Dsr.Architecture.Result\Dsr.Architecture.Result.csproj" />
-    <PackageReference Include="Dsr.Architecture.TryCatch" Version="1.0.0" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.3" />
-    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" />
   </ItemGroup>
 
   <ItemGroup>

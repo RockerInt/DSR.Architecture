@@ -786,3 +786,45 @@ None.
 23. Gate 5: PASS — READY — PASS: no regressions vs baseline
 24. [done] stage_changed — advance
 <!-- /run:exec-5c3f8788-e2a4-42ee-b26f-1b44712b4c91 -->
+
+---
+
+<!-- run:exec-c7b8a545-db5c-4f7c-9e5e-fb7ac0bc3685 -->
+## Run feat-773c58f6a946 — Dependency hygiene and a real Cardinal Rule 1 gate (central package management, ProjectReference-only internal edges, csproj graph check)
+
+- feature: Dependency hygiene and a real Cardinal Rule 1 gate (central package management, ProjectReference-only internal edges, csproj graph check) (feat-773c58f6a946)
+- executionId: exec-c7b8a545-db5c-4f7c-9e5e-fb7ac0bc3685
+- final stage: done
+
+### Events
+
+1. [macro] context_initialized
+2. [macro_refinement] stage_changed — macro plan v1 recorded
+3. [macro_refinement] macro_plan_recorded
+4. [macro_refinement] gate1_delegated — max 3 reviewer iterations
+5. Gate 1: HALT — macro-approver ESCALATE (iteration 1): change level L3 per §R.2 (REL-073 has no KnownDefect repro; consumer-visible nuspec dependency changes) and AT_RISK C.1/C.3/C.4; maintainer decision required
+6. [macro_refinement] maintainer-rulings — Maintainer kept Macro Plan v1 unrevised and gave rulings R-DEP-1..4 (DECISIONS.md §6): dependency-graph corrections are L1 for a major/first release with release-notes entries; pack-and-restore check accepted as REL-073 repro if failing-first for every package that fails today; Npgsql 10 for Dapper accepted; PR must show matrix reproduces old allow-lists and three self-test failures. Approval phrase to follow in the next message.
+7. Gate 1: PASS — literal APPROVED MACRO PLAN received
+8. [micro] stage_changed — Gate 1 passed
+9. [micro] micro_plan_recorded
+10. Gate 2: PASS — 36 rows, 8 columns each; every file in exactly one of steps 1-4; Expected Interim Failures: step 1 -> resolved_by_step 2; modules in Macro §2
+11. Gate 3: PASS — all rows tier NONE with justification bullets (no src/**/*.cs change, AC-i)
+12. [implementation] stage_changed — advance
+13. [implementation] step_completed
+14. [implementation] step1-evidence — REL-073 failing-first on parent src (src_clean=true): 22 packages, 1 FAIL = Dsr.Architecture.Application NU1605 (M.E.DI.Abstractions 10.0.15 vs 10.0.3). Infrastructure.EDA PASSES (register guessed it fails). Evidence: runs/feat-773c58f6a946/evidence/consumer-restore-step1.json
+15. [implementation] step2-halt — BUILD: FAILED at step 2 (CI-form restore): 3x NU1605 in test csproj files not in the Micro Plan (Application.Tests: FluentValidation 12.1.1 vs 12.2.0, M.E.Logging.Abstractions 10.0.3 vs 10.0.15; Mongo.Tests: M.E.Options 10.0.3 vs 10.0.15). Not tester-assigned files -> HALT per pipeline.md Stage 3. Step 2 src edits left in the working tree, unrecorded.
+16. [micro] stage_changed — advance
+17. [micro] maintainer-replan — Maintainer: amend micro plan (test pins: remove if transitively provided, else raise; DOTNET_CLI_UI_LANGUAGE=en in restore check; backlog TESTING-DEPS-003 for CPM in tests/ — ID 002 already used). Step-2 src edits undone; step 1 check re-run on unchanged src: 22 pkgs, 1 FAIL Application NU1605 (evidence consumer-restore-step1-rerun.json; original kept as -original-copy).
+18. [micro] micro_plan_recorded
+19. Gate 2: PASS — v2: 43 rows, 8 columns each; every file in exactly one of steps 1-4; EIF step 1 -> 2 (exact failing set {Application}); test csproj rows accepted under Macro §2 'conformance and provider test suites' per maintainer instruction
+20. Gate 3: PASS — v2: all rows tier NONE with justification bullets
+21. [implementation] stage_changed — advance
+22. [implementation] step_completed
+23. [implementation] step_completed
+24. [implementation] step_completed
+25. [implementation] step_completed
+26. [governance] stage_changed — advance
+27. Gate 4: PASS — APPROVE
+28. Gate 5: PASS — READY — PASS: no regressions vs baseline
+29. [done] stage_changed — advance
+<!-- /run:exec-c7b8a545-db5c-4f7c-9e5e-fb7ac0bc3685 -->

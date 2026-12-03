@@ -25,7 +25,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Dsr.Architecture.Domain\Dsr.Architecture.Domain.csproj" />
-    <PackageReference Include="Dsr.Architecture.Utilities" Version="1.0.5" />
+    <ProjectReference Include="..\Dsr.Architecture.Utilities\Dsr.Architecture.Utilities.csproj" />
   </ItemGroup>
 
 </Project>

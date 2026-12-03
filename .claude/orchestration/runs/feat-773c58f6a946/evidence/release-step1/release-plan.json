@@ -1,0 +1,98 @@
+{
+  "schema": 1,
+  "verdict": "blocked",
+  "dry_run": true,
+  "already_published": [],
+  "packages": [
+    {
+      "id": "Dsr.Architecture.Analyzers",
+      "version": "1.0.0",
+      "file": "/private/tmp/claude-502/-Users-jjimenez-Code-DSR-Architecture/fb3f0bd9-1f8b-4ecb-89fc-ed159f3e48cc/scratchpad/dr04-out/release-step1/packages/Dsr.Architecture.Analyzers.1.0.0.nupkg",
+      "sha256": "82ee1fc04eba665062891ae30cb2af741ab16cfc87571f117806648fb355fa14"
+    },
+    {
+      "id": "Dsr.Architecture.Result",
+      "version": "1.0.0",
+      "file": "/private/tmp/claude-502/-Users-jjimenez-Code-DSR-Architecture/fb3f0bd9-1f8b-4ecb-89fc-ed159f3e48cc/scratchpad/dr04-out/release-step1/packages/Dsr.Architecture.Result.1.0.0.nupkg",
+      "sha256": "a31f87971740b6e673fee9f9b606933c5f8f3386a467d6355b3d65c8c50797bb"
+    },
+    {
+      "id": "Dsr.Architecture.Api",
+      "version": "1.0.0",
+      "file": "/private/tmp/claude-502/-Users-jjimenez-Code-DSR-Architecture/fb3f0bd9-1f8b-4ecb-89fc-ed159f3e48cc/scratchpad/dr04-out/release-step1/packages/Dsr.Architecture.Api.1.0.0.nupkg",
+      "sha256": "1e4e25efd8e9cfe016ca994e068feebe48e79f83b90adcb03e02fc8845d005f0"
+    },
+    {
+      "id": "Dsr.Architecture.EventSourcing",
+      "version": "1.0.0",
+      "file": "/private/tmp/claude-502/-Users-jjimenez-Code-DSR-Architecture/fb3f0bd9-1f8b-4ecb-89fc-ed159f3e48cc/scratchpad/dr04-out/release-step1/packages/Dsr.Architecture.EventSourcing.1.0.0.nupkg",
+      "sha256": "3b726721d6bfbc8150f4b0bec07402736dd981e2fecc093c1f25f071d41239f4"
+    },
+    {
+      "id": "Dsr.Architecture.Infrastructure.EDA.Abstractions",
+      "version": "1.0.0",
+      "file": "/private/tmp/claude-502/-Users-jjimenez-Code-DSR-Architecture/fb3f0bd9-1f8b-4ecb-89fc-ed159f3e48cc/scratchpad/dr04-out/release-step1/packages/Dsr.Architecture.Infrastructure.EDA.Abstractions.1.0.0.nupkg",
+      "sha256": "68382b2c32eb6edcb0828bd21264824b042a0e543ce4053962944ee2e3f7c8a0"
+    },
+    {
+      "id": "Dsr.Architecture.Infrastructure.EDA.InMemory",
+      "version": "1.0.0",
+      "file": "/private/tmp/claude-502/-Users-jjimenez-Code-DSR-Architecture/fb3f0bd9-1f8b-4ecb-89fc-ed159f3e48cc/scratchpad/dr04-out/release-step1/packages/Dsr.Architecture.Infrastructure.EDA.InMemory.1.0.0.nupkg",
+      "sha256": "d41c1160461aca2462c6793cc522472c1d4eb29ce2058f729e16e58af103bd34"
+    },
+    {
+      "id": "Dsr.Architecture.Infrastructure.EDA.Outbox.EntityFramework",
+      "version": "1.0.0",
+      "file": "/private/tmp/claude-502/-Users-jjimenez-Code-DSR-Architecture/fb3f0bd9-1f8b-4ecb-89fc-ed159f3e48cc/scratchpad/dr04-out/release-step1/packages/Dsr.Architecture.Infrastructure.EDA.Outbox.EntityFramework.1.0.0.nupkg",
+      "sha256": "1276aab8f594f22581912a2ee1bdf43f39874e6ddf875cddd484d6a34e68da6b"
+    },
+    {
+      "id": "Dsr.Architecture.Observability",
+      "version": "1.0.0",
+      "file": "/private/tmp/claude-502/-Users-jjimenez-Code-DSR-Architecture/fb3f0bd9-1f8b-4ecb-89fc-ed159f3e48cc/scratchpad/dr04-out/release-step1/packages/Dsr.Architecture.Observability.1.0.0.nupkg",
+      "sha256": "3226c588443e2b973a5266561e2f8ea99da7319bc40ef21bc0c30c5b9a781d7e"
+    },
+    {
+      "id": "Dsr.Architecture.Application",
+      "version": "2.0.0",
+      "file": "/private/tmp/claude-502/-Users-jjimenez-Code-DSR-Architecture/fb3f0bd9-1f8b-4ecb-89fc-ed159f3e48cc/scratchpad/dr04-out/release-step1/packages/Dsr.Architecture.Application.2.0.0.nupkg",
+      "sha256": "3f4df3d641f3076ada0d6c129c30aea8c911ffacb45900d7d3502f7ab425e016"
+    },
+    {
+      "id": "Dsr.Architecture.Infrastructure.Caching",
+      "version": "1.0.0",
+      "file": "/private/tmp/claude-502/-Users-jjimenez-Code-DSR-Architecture/fb3f0bd9-1f8b-4ecb-89fc-ed159f3e48cc/scratchpad/dr04-out/release-step1/packages/Dsr.Architecture.Infrastructure.Caching.1.0.0.nupkg",
+      "sha256": "bc610ee77ddd8eb1a42592b68d08cc798e93b4ded6e06828006f0afa1c65a68b"
+    },
+    {
+      "id": "Dsr.Architecture.Infrastructure.EDA",
+      "version": "1.0.5",
+      "file": "/private/tmp/claude-502/-Users-jjimenez-Code-DSR-Architecture/fb3f0bd9-1f8b-4ecb-89fc-ed159f3e48cc/scratchpad/dr04-out/release-step1/packages/Dsr.Architecture.Infrastructure.EDA.1.0.5.nupkg",
+      "sha256": "61812e833c579b6afaf6fe2a4bf2b96c54ae830c0791f9db2d082f2bb1e690ed"
+    },
+    {
+      "id": "Dsr.Architecture.Infrastructure.EDA.Providers.Kafka",
+      "version": "1.0.0",
+      "file": "/private/tmp/claude-502/-Users-jjimenez-Code-DSR-Architecture/fb3f0bd9-1f8b-4ecb-89fc-ed159f3e48cc/scratchpad/dr04-out/release-step1/packages/Dsr.Architecture.Infrastructure.EDA.Providers.Kafka.1.0.0.nupkg",
+      "sha256": "1679ff85e11908826ee41e4cab828df63dcf5951915eab4c304f0049b0586f92"
+    },
+    {
+      "id": "Dsr.Architecture.Infrastructure.EDA.Providers.NATS",
+      "version": "1.0.0",
+      "file": "/private/tmp/claude-502/-Users-jjimenez-Code-DSR-Architecture/fb3f0bd9-1f8b-4ecb-89fc-ed159f3e48cc/scratchpad/dr04-out/release-step1/packages/Dsr.Architecture.Infrastructure.EDA.Providers.NATS.1.0.0.nupkg",
+      "sha256": "3a76e823bf611fd2d4fdd2474045f874959579b6fdc6bea318b3b09ad1351ff7"
+    },
+    {
+      "id": "Dsr.Architecture.Infrastructure.Persistence.Dapper",
+      "version": "1.1.0",
+      "file": "/private/tmp/claude-502/-Users-jjimenez-Code-DSR-Architecture/fb3f0bd9-1f8b-4ecb-89fc-ed159f3e48cc/scratchpad/dr04-out/release-step1/packages/Dsr.Architecture.Infrastructure.Persistence.Dapper.1.1.0.nupkg",
+      "sha256": "f5d9a16f0b76bb79c51e25ad221f1102926c387d6cd9b336d089dd6c5fdf25cd"
+    },
+    {
+      "id": "Dsr.Architecture.Infrastructure.Persistence.Mongo",
+      "version": "1.1.0",
+      "file": "/private/tmp/claude-502/-Users-jjimenez-Code-DSR-Architecture/fb3f0bd9-1f8b-4ecb-89fc-ed159f3e48cc/scratchpad/dr04-out/release-step1/packages/Dsr.Architecture.Infrastructure.Persistence.Mongo.1.1.0.nupkg",
+      "sha256": "2a7287280d6675b913342740c71cf67cfd2836f21437b21f21a25ba98ea49b1f"
+    }
+  ]
+}

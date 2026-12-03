@@ -641,3 +641,32 @@ Run `feat-6a0a712b4777` (Micro Plan v1, six steps). The blocks condense the impl
 ### Maintainer-owned (outside the agents)
 - `CLAUDE.md` §R.7 (commit 857cd5c, criterion g): maintainer-written text applied on the maintainer's written authorization, plus the interim sentence "Until RELEASE-GATE-002 is merged, the maintainer also checks the register before creating any `release/*` tag."
 <!-- /run:exec-5c3f8788-e2a4-42ee-b26f-1b44712b4c91 -->
+
+<!-- run:exec-c7b8a545-db5c-4f7c-9e5e-fb7ac0bc3685 -->
+## Run FS-DR-04 — Implementer Summaries
+
+Run `feat-773c58f6a946` (Micro Plan v2, four steps; v1 halted at step 2 on test-project NU1605 pins and was re-planned on maintainer instruction). The blocks condense the implementer's own `## Implementer Summary` per step; tester rows are listed in the Generated Files section and the Safety Summary. No `src/**/*.cs` or `PublicAPI*.txt` change.
+
+### Step 1
+- `.github/scripts/consumer-restore.py` (new): packs every packable `src/` project (set from `release/discovery.py`) to a temp feed and restores, per package, a fresh `net10.0` consumer referencing only that package (`WarningsAsErrors=NU1605;NU1603;NU1608`, `<clear/>` + local feed + nuget.org, `packageSourceMapping` Dsr.Architecture.* -> local, isolated NUGET_PACKAGES/HTTP cache). One `dotnet_env` function gives every dotnet subprocess `DOTNET_CLI_UI_LANGUAGE=en`. Retries only on NU1301. Per-package PASS/FAIL lines, `--report` JSON (head sha, `src_clean`), `--no-build`, `--self-test`.
+
+### Step 2
+- `src/Directory.Packages.props` (new): `ManagePackageVersionsCentrally=true`, transitive pinning off, 29 exact PackageVersions (highest version restored on the parent; Npgsql 10.0.0 per R-DEP-3); dated `VersionOverride` reason for Utilities' MongoDB.Bson 3.6.0.
+- 18 `src/` csproj (modify): Version attributes removed; TryCatch PackageReference deleted from EF, Mongo and Dapper; Provider -> Utilities is a ProjectReference (Provider `<Version>` 1.0.4, Utilities 1.0.5 unchanged); Utilities MongoDB.Bson `VersionOverride="3.6.0"`.
+- `tests/Dsr.Architecture.Conformance.Core.Tests/…csproj`: comment only.
+
+### Step 3
+- `.github/scripts/dependency-graph/csproj_graph.py` (new): stdlib csproj/props parser (ProjectReference, Dsr.* and third-party PackageReference, Version/VersionOverride, Update=, conditional ItemGroups).
+- `.github/scripts/dependency-graph/allowed-edges.json` (new): default-deny matrix for all 22 projects; no Dsr.* PackageReference allowed; Rule 2 targets and forbidden-provider patterns; exceptions FS-ARCH-C-01 (expires 2027-02-28), DEBT-001 and DEBT-002 (exact ids, tracked, fail when stale).
+- `.github/scripts/dependency-graph/check.py` (new): `rule1`, `rule2`, `cpm`, `newtonsoft`, `legacy-comparison [--check|--write]`, `--self-test`.
+- `.github/scripts/dependency-graph/legacy-comparison.md` (new, generated): old grep rules vs matrix per project (equal for Result, Observability, Domain, Application, TryCatch; tighter elsewhere; none looser) and the three injected-edge failure lines (R-DEP-4).
+- `.github/workflows/ci.yml` (modify): 'Dependency Direction (Cardinal Rule 1)' runs the self-test, `cpm`, `rule1`, `legacy-comparison --check`; 'Provider Leakage (Cardinal Rule 2)' keeps its `.cs` scan and adds `rule2`; 'Build (All Projects)' adds the consumer-restore self-test, the Newtonsoft guard, the consumer restore and its report upload. Job names unchanged; no `dotnet test` step changed.
+
+### Step 4
+- `docs/Refactors/Reliability/DefectRegister.md` (modify): REL-073 FIXED (EXECUTED; FS-DR-04), Affected packages = `Dsr.Architecture.Application` (the earlier Infrastructure.EDA guess superseded by the evidence), step-1 and step-2 per-package tables, totals updated.
+- `docs/Releases/2.0/RELEASE-NOTES.md` (modify): `## Dependencies (FS-DR-04)` before `## Known issues`.
+
+### Orchestrator-owned (maintainer-directed, outside the agents)
+- `docs/Reviews/2026-12-DeepReview/DECISIONS.md` §6: maintainer rulings R-DEP-1..4, verbatim.
+- `ARCHITECTURE_BACKLOG.md`: TESTING-DEPS-003 (CPM for `tests/`) and an update to TESTING-DEPS-002 (Npgsql unified by R-DEP-3).
+<!-- /run:exec-c7b8a545-db5c-4f7c-9e5e-fb7ac0bc3685 -->

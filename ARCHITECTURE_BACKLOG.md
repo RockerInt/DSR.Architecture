@@ -269,6 +269,23 @@ target version, and status.
 - **Next step:** a src change in its own FeatureSpec that unifies the Npgsql version (package-version change in
   a provider; ApiCompat and release notes as required). Once unified, the 2 EF-PostgreSQL repros move back to
   `Persistence.Conformance.Tests`, keeping their traits. Prerequisite of FS-REL-01b-CONTRACTS.
+- **Update (FS-DR-04, 2026-12-03):** maintainer ruling R-DEP-3 (`docs/Reviews/2026-12-DeepReview/DECISIONS.md` §6) raises
+  Dapper's declared Npgsql to 10.0.0 in FS-DR-04, so both providers are on Npgsql 10. What remains is moving the 2
+  EF-PostgreSQL repros (REL-008/009) back to `Persistence.Conformance.Tests`.
+- **Status:** Open
+
+### TESTING-DEPS-003: Extend Central Package Management to tests/
+- **Priority:** Medium
+- **Category:** Test dependencies / build
+- **Finding:** FS-DR-04 (run feat-773c58f6a946) scopes Central Package Management to `src/` (`src/Directory.Packages.props`,
+  Macro Plan option S1). Test projects keep their own `Version` attributes, so a test-only pin can drift from the
+  version `src/` declares. Step 2 of that run hit this: raising the central floors made `Application.Tests`
+  (FluentValidation 12.1.1, M.E.Logging.Abstractions 10.0.3) and `Persistence.Mongo.Tests` (M.E.Options 10.0.3) fail
+  restore with NU1605. FS-DR-04 removes or raises those pins by hand; nothing stops new ones.
+- **Next step:** a FeatureSpec that brings `tests/` (including the out-of-solution EF.Tests and Persistence.Conformance.Tests)
+  under one central manifest, with dated `VersionOverride`s for the deliberate test pins (Testcontainers 4.0.0 vs 4.4.0,
+  SSH.NET 2026.0.0, Pkcs 9.0.21; see TESTING-DEPS-001), and extends the FS-DR-04 `cpm` guard to `tests/`.
+  Not in FS-DR-04: its Macro Plan scopes CPM to `src/`.
 - **Status:** Open
 
 ### TESTING-GOVERNANCE-003: FF-T01 scans by folder path, not by type role

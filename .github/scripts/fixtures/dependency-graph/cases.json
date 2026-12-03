@@ -1,0 +1,357 @@
+{
+  "schema": 1,
+  "legacy_equal": [
+    "Result",
+    "Observability",
+    "Domain",
+    "Application",
+    "TryCatch"
+  ],
+  "injected_edges": [
+    "inject-domain-application",
+    "inject-dsr-package",
+    "inject-provider-package"
+  ],
+  "legacy_rules": [
+    {
+      "project": "Dsr.Architecture.Result",
+      "mode": "allow",
+      "patterns": [],
+      "ignore_case": false,
+      "text": "grep -q '<ProjectReference' fails the job (no ProjectReference allowed)",
+      "ci_lines": "324-327"
+    },
+    {
+      "project": "Dsr.Architecture.Observability",
+      "mode": "allow",
+      "patterns": [
+        "Dsr\\.Architecture\\.Result\\.csproj"
+      ],
+      "ignore_case": false,
+      "text": "grep '<ProjectReference' | grep -v 'Dsr\\.Architecture\\.Result\\.csproj'",
+      "ci_lines": "328-335"
+    },
+    {
+      "project": "Dsr.Architecture.Domain",
+      "mode": "allow",
+      "patterns": [
+        "Dsr\\.Architecture\\.Result\\.csproj"
+      ],
+      "ignore_case": false,
+      "text": "grep '<ProjectReference' | grep -v 'Dsr\\.Architecture\\.Result\\.csproj'",
+      "ci_lines": "337-344"
+    },
+    {
+      "project": "Dsr.Architecture.Application",
+      "mode": "allow",
+      "patterns": [
+        "Persistence\\.Abstractions",
+        "Dsr\\.Architecture\\.Domain\\.csproj",
+        "Dsr\\.Architecture\\.Result\\.csproj",
+        "Dsr\\.Architecture\\.Observability\\.csproj",
+        "Dsr\\.Architecture\\.Infrastructure\\.EDA\\.Abstractions\\.csproj"
+      ],
+      "ignore_case": false,
+      "text": "grep '<ProjectReference' piped through grep -v for Persistence\\.Abstractions, Dsr\\.Architecture\\.{Domain,Result,Observability,Infrastructure\\.EDA\\.Abstractions}\\.csproj",
+      "ci_lines": "357-367"
+    },
+    {
+      "project": "Dsr.Architecture.EventSourcing",
+      "mode": "deny",
+      "patterns": [
+        "Infrastructure",
+        "Persistence\\.(EntityFramework|Mongo|Dapper)"
+      ],
+      "ignore_case": true,
+      "text": "deny-list: grep -i 'Infrastructure\\|Persistence\\.\\(EntityFramework\\|Mongo\\|Dapper\\)'",
+      "ci_lines": "370-375"
+    },
+    {
+      "project": "Dsr.Architecture.TryCatch",
+      "mode": "allow",
+      "patterns": [],
+      "ignore_case": false,
+      "text": "grep -q '<ProjectReference' fails the job (no ProjectReference allowed)",
+      "ci_lines": "378-381"
+    }
+  ],
+  "cases": [
+    {
+      "id": "inject-domain-application",
+      "command": "rule1",
+      "ops": [
+        {
+          "op": "add_project_reference",
+          "from": "Dsr.Architecture.Domain",
+          "to": "Dsr.Architecture.Application"
+        }
+      ],
+      "expect": "fail",
+      "messages": [
+        "Dsr.Architecture.Domain -> Dsr.Architecture.Application (ProjectReference)"
+      ]
+    },
+    {
+      "id": "inject-dsr-package",
+      "command": "rule1",
+      "ops": [
+        {
+          "op": "add_package_reference",
+          "project": "Dsr.Architecture.Infrastructure.Provider",
+          "id": "Dsr.Architecture.Utilities",
+          "version": null
+        }
+      ],
+      "expect": "fail",
+      "messages": [
+        "Dsr.Architecture.Infrastructure.Provider -> Dsr.Architecture.Utilities (PackageReference)"
+      ]
+    },
+    {
+      "id": "inject-provider-package",
+      "command": "rule2",
+      "ops": [
+        {
+          "op": "add_package_reference",
+          "project": "Dsr.Architecture.Persistence.Abstractions",
+          "id": "Microsoft.EntityFrameworkCore"
+        }
+      ],
+      "expect": "fail",
+      "messages": [
+        "Dsr.Architecture.Persistence.Abstractions -> Microsoft.EntityFrameworkCore (PackageReference)"
+      ]
+    },
+    {
+      "id": "base-rule1",
+      "command": "rule1",
+      "expect": "pass"
+    },
+    {
+      "id": "base-rule2",
+      "command": "rule2",
+      "expect": "pass"
+    },
+    {
+      "id": "base-cpm",
+      "command": "cpm",
+      "expect": "pass"
+    },
+    {
+      "id": "base-newtonsoft",
+      "command": "newtonsoft",
+      "expect": "pass"
+    },
+    {
+      "id": "fsarchc-boundary-pass",
+      "command": "rule1",
+      "today": "2027-02-28",
+      "expect": "pass"
+    },
+    {
+      "id": "fsarchc-expired",
+      "command": "rule1",
+      "today": "2027-03-01",
+      "expect": "fail",
+      "messages": [
+        "FS-ARCH-C-01 expired on 2027-02-28"
+      ]
+    },
+    {
+      "id": "unlisted-project",
+      "command": "rule1",
+      "ops": [
+        {
+          "op": "write_file",
+          "path": "src/Dsr.Architecture.Rogue/Dsr.Architecture.Rogue.csproj",
+          "text": "<Project />"
+        }
+      ],
+      "expect": "fail",
+      "messages": [
+        "Dsr.Architecture.Rogue (project) is not listed"
+      ]
+    },
+    {
+      "id": "stale-exception",
+      "command": "rule1",
+      "ops": [
+        {
+          "op": "write_file",
+          "path": "src/Dsr.Architecture.Application/Dsr.Architecture.Application.csproj",
+          "text": "<Project />"
+        }
+      ],
+      "expect": "fail",
+      "messages": [
+        "stale exception FS-ARCH-C-01"
+      ]
+    },
+    {
+      "id": "debt-stale",
+      "command": "rule2",
+      "ops": [
+        {
+          "op": "remove_package_reference",
+          "project": "Dsr.Architecture.Utilities",
+          "id": "MongoDB.Bson"
+        }
+      ],
+      "expect": "fail",
+      "messages": [
+        "stale exception DEBT-002"
+      ]
+    },
+    {
+      "id": "debt-not-extended",
+      "command": "rule2",
+      "ops": [
+        {
+          "op": "add_package_reference",
+          "project": "Dsr.Architecture.Domain.Specifications",
+          "id": "Microsoft.EntityFrameworkCore.Relational"
+        }
+      ],
+      "expect": "fail",
+      "messages": [
+        "Microsoft.EntityFrameworkCore.Relational (PackageReference)"
+      ]
+    },
+    {
+      "id": "provider-only-in-props",
+      "command": "rule2",
+      "ops": [
+        {
+          "op": "write_file",
+          "path": "src/Directory.Packages.props",
+          "text": "<Project><PropertyGroup><ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally></PropertyGroup><ItemGroup><PackageVersion Include=\"MongoDB.Driver\" Version=\"3.9.0\" /><PackageVersion Include=\"MongoDB.Bson\" Version=\"3.9.0\" /><PackageVersion Include=\"Microsoft.EntityFrameworkCore\" Version=\"10.0.3\" /></ItemGroup></Project>"
+        }
+      ],
+      "expect": "pass"
+    },
+    {
+      "id": "cpm-floating",
+      "command": "cpm",
+      "ops": [
+        {
+          "op": "write_file",
+          "path": "src/Directory.Packages.props",
+          "text": "<Project><PropertyGroup><ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally></PropertyGroup><ItemGroup><PackageVersion Include=\"MongoDB.Bson\" Version=\"10.0.*\" /></ItemGroup></Project>"
+        }
+      ],
+      "expect": "fail",
+      "messages": [
+        "non-exact version '10.0.*'"
+      ]
+    },
+    {
+      "id": "cpm-range",
+      "command": "cpm",
+      "ops": [
+        {
+          "op": "write_file",
+          "path": "src/Directory.Packages.props",
+          "text": "<Project><PropertyGroup><ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally></PropertyGroup><ItemGroup><PackageVersion Include=\"MongoDB.Bson\" Version=\"[1.0,2.0)\" /></ItemGroup></Project>"
+        }
+      ],
+      "expect": "fail",
+      "messages": [
+        "non-exact version '[1.0,2.0)'"
+      ]
+    },
+    {
+      "id": "cpm-version-attr",
+      "command": "cpm",
+      "ops": [
+        {
+          "op": "add_package_reference",
+          "project": "Dsr.Architecture.Domain",
+          "id": "Some.Pkg",
+          "version": "1.0.0"
+        }
+      ],
+      "expect": "fail",
+      "messages": [
+        "has a Version (1.0.0)"
+      ]
+    },
+    {
+      "id": "cpm-undated-override",
+      "command": "cpm",
+      "ops": [
+        {
+          "op": "add_package_reference",
+          "project": "Dsr.Architecture.Domain",
+          "id": "Some.Pkg",
+          "version_override": "1.0.0"
+        }
+      ],
+      "expect": "fail",
+      "messages": [
+        "VersionOverride without a dated"
+      ]
+    },
+    {
+      "id": "cpm-dated-override",
+      "command": "cpm",
+      "ops": [
+        {
+          "op": "add_package_reference",
+          "project": "Dsr.Architecture.Domain",
+          "id": "Some.Pkg",
+          "version_override": "1.0.0"
+        },
+        {
+          "op": "write_file",
+          "path": "src/Directory.Packages.props",
+          "text": "<Project>\n<PropertyGroup><ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally></PropertyGroup>\n<!--\n  VersionOverride Dsr.Architecture.Domain Some.Pkg: 2026-12-03 frozen for test\n-->\n<ItemGroup><PackageVersion Include=\"Microsoft.EntityFrameworkCore\" Version=\"1.0.0\" /><PackageVersion Include=\"MongoDB.Bson\" Version=\"1.0.0\" /></ItemGroup></Project>"
+        }
+      ],
+      "expect": "pass"
+    },
+    {
+      "id": "cpm-missing-manage",
+      "command": "cpm",
+      "ops": [
+        {
+          "op": "write_file",
+          "path": "src/Directory.Packages.props",
+          "text": "<Project />"
+        }
+      ],
+      "expect": "fail",
+      "messages": [
+        "ManagePackageVersionsCentrally=true"
+      ]
+    },
+    {
+      "id": "newtonsoft-present",
+      "command": "newtonsoft",
+      "ops": [
+        {
+          "op": "write_file",
+          "path": "src/Dsr.Architecture.Domain/obj/project.assets.json",
+          "text": "{\"libraries\":{\"Newtonsoft.Json/13.0.3\":{}}}"
+        }
+      ],
+      "expect": "fail",
+      "messages": [
+        "Newtonsoft.Json/13.0.3"
+      ]
+    },
+    {
+      "id": "newtonsoft-missing-assets",
+      "command": "newtonsoft",
+      "ops": [
+        {
+          "op": "delete_file",
+          "path": "src/Dsr.Architecture.Domain/obj/project.assets.json"
+        }
+      ],
+      "expect": "fail",
+      "messages": [
+        "project.assets.json is missing"
+      ]
+    }
+  ]
+}

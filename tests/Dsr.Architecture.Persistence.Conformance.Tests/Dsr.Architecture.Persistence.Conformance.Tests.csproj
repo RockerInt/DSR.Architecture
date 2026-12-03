@@ -19,7 +19,7 @@
       FS-REL-01c: test-only references to Infrastructure.EDA (OutcomeIdempotencyStore),
       Api (OutcomeProblemDetailsMapper) and, for the EF PostgreSQL repros,
       Npgsql.EntityFrameworkCore.PostgreSQL 10.0.0. Npgsql then unifies to 10.x in
-      this test process instead of the Dapper provider's 9.0.0 pin.
+      this test process in line with the Dapper provider's declared 10.0.0 (R-DEP-3).
     -->
   </PropertyGroup>
 
@@ -34,8 +34,6 @@
     <!-- GHSA-mggc-4xg6-vcxf, GHSA-q939-rpr3-3284: SSH.NET 2023.0.0 is pulled in transitively by Testcontainers.
          Exact direct test-only pin; remove after the Testcontainers 4.14 migration (TESTING-DEPS-001). -->
     <PackageReference Include="SSH.NET" Version="2026.0.0" />
-    <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.3" />
-    <PackageReference Include="Microsoft.Extensions.Configuration" Version="10.0.3" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.3" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.0" />
     <!-- FS-REL-02a: real IHost for the composition tests (host start validates options) and verbatim README snippet

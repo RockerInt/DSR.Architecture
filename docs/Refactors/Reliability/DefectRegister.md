@@ -11,7 +11,7 @@ FS-REL-01c-QUARANTINE-REVIEW imported those repros (and the REPRODUCES parts of 
 Evidence anchor: the harness snapshot is the local git repository `../dsr-deep-review-harness/` at commit `8149ea4`, a 1:1 snapshot of the scratch
 verify tree plus the feed packed from `7ae88d4`. The ported tests were run against `main` at `352cda4`, where every quarantined test fails and every
 control passes. Workarounds in the tests cite existing entries only (REL-001, REL-036, REL-037, REL-042, REL-051); nothing new was registered.
-Not ported: REL-068 (STATIC, nothing to run) and REL-073 (packaging; see its entry).
+Not ported: REL-068 (STATIC, nothing to run) and REL-073 (packaging; see its entry; fixed later by FS-DR-04).
 
 **Status:**
 - **REPRODUCES**: an executed repro fails on the current commit.
@@ -134,17 +134,17 @@ requires every `Category=Contract` test listed by `--list-tests` to pass, otherw
 | REL-070 | Mongo outbox claim without lease: crash strands messages | HIGH | REPRODUCES (EXECUTED, `S/`) | test | UNKNOWN | Dsr.Architecture.Infrastructure.Persistence.Mongo |
 | REL-071 | `[Obsolete]` analytics replacements fail on Mongo and Dapper | HIGH | REPRODUCES (EXECUTED, `S/`) | test | UNKNOWN | Dsr.Architecture.Infrastructure.Persistence.Dapper, Dsr.Architecture.Infrastructure.Persistence.Mongo |
 | REL-072 | `PublishOptions.ScheduledAtUtc` ignored, `TimeToLive` unenforced | HIGH | REPRODUCES (EXECUTED, `S/`) | test | NO (unpublished) | Dsr.Architecture.Infrastructure.EDA, Dsr.Architecture.Infrastructure.EDA.Abstractions |
-| REL-073 | Application 2.0.0 alone fails restore (NU1605) | HIGH | REPRODUCES (EXECUTED, `S/`) | non-test | UNKNOWN | Dsr.Architecture.Application, Dsr.Architecture.Infrastructure.EDA |
+| REL-073 | Application 2.0.0 alone fails restore (NU1605) | HIGH | FIXED (EXECUTED; FS-DR-04, commit filled at merge) | non-test | UNKNOWN | Dsr.Architecture.Application |
 
 Totals: 73 defects (REL-001 to REL-073) plus one FIXED seed (REL-F01). REL-047 … REL-050 were added after Phase A from the
 open external PRs #1, #3 and #4 (findings not yet on `main`; see their entries). REL-051 was found in FS-REL-01a-QUARANTINE (Stage 3, 2026-11-30). REL-052 was found in FS-REL-02a-PERSISTENCE (Stage 3 step 3, EXECUTED 2026-12-01). REL-053 … REL-073 come from the deep review 2026-12 (CRITICAL and HIGH candidates, decision D1, 2026-12-02).
 
 - By severity: 19 CRITICAL, 43 HIGH, 11 MEDIUM, 0 LOW.
-- REPRODUCES (fully or partly): 57 (35 before D1: +20 new entries, +REL-047 now EXECUTED, +REL-049 TryCatch part EXECUTED; REL-001 and REL-038 are partial closes and still count, on the Mongo outbox path).
-- FIXED: 3 (REL-010, REL-041, REL-052), plus the seed REL-F01.
+- REPRODUCES (fully or partly): 56 (35 before D1: +20 new entries, +REL-047 now EXECUTED, +REL-049 TryCatch part EXECUTED; REL-001 and REL-038 are partial closes and still count, on the Mongo outbox path).
+- FIXED: 4 (REL-010, REL-041, REL-052, REL-073), plus the seed REL-F01.
 - STATIC only: 12 (REL-068 added; REL-047 and REL-049 left). REL-050 also has an executed reflection check, not a harness repro. REL-041 and REL-042 also have STATIC parts, counted under REPRODUCES.
 - CANNOT RUN: 1 (REL-032).
-- By evidence: 58 test (REL-010, REL-041 and REL-052 have required, non-quarantined tests; 21 of them, REL-047, REL-049, REL-053 … REL-067 and REL-069 … REL-072, were imported by FS-REL-01c), 15 non-test (REL-068 and REL-073 among them, not ported; the others are STATIC or packaging entries older than FS-REL-01c).
+- By evidence: 58 test (REL-010, REL-041 and REL-052 have required, non-quarantined tests; 21 of them, REL-047, REL-049, REL-053 … REL-067 and REL-069 … REL-072, were imported by FS-REL-01c), 15 non-test (REL-068 and REL-073 among them, not ported; REL-073 is FIXED by FS-DR-04 with a non-test check, `.github/scripts/consumer-restore.py`; the others are STATIC or packaging entries older than FS-REL-01c).
 
 Final consolidated harness run, `../dsr-reliability-harness/results/final/*.trx` (EXECUTED):
 
@@ -987,11 +987,66 @@ Seed findings verified FIXED (EXECUTED):
 
 ### REL-073: A consumer referencing only Application 2.0.0 fails restore (NU1605)
 - **Evidence:** non-test. Packaging defect: `S/verify/XCHK-B/b14` and 4 other independent runs, commit `7ae88d4`. Like REL-043, it cannot run as a repo unit test; FS-REL-01c did not port it (criterion h). Recommendation, nothing built: cover it with a release-preflight check (`.github/scripts/release/`, FS-RELEASE-SAFETY) or a future pack-and-restore check.
-- **Component:** release (Application, Infrastructure.EDA). **Severity:** HIGH. **Status:** REPRODUCES (EXECUTED)
+- **Component:** release (Application). **Severity:** HIGH. **Status:** FIXED (EXECUTED; FS-DR-04, commit filled at merge)
 - **Source:** CAND-307 (= GAP-407, DEBT-109). Registered by D1.
-- **Observed:** NU1605 (M.E.DependencyInjection.Abstractions 10.0.15 vs 10.0.3). Infrastructure.EDA 1.0.5 has the same trap. Cause: floating `10.0.*` versions resolved at pack time.
+- **Observed:** NU1605 (M.E.DependencyInjection.Abstractions 10.0.15 vs 10.0.3). The review guessed that Infrastructure.EDA 1.0.5 has the same trap; the FS-DR-04 step-1 evidence on the unchanged parent (HEAD 84ef5e2) superseded that guess: Infrastructure.EDA PASSES, and the only failing package is `Dsr.Architecture.Application`. Cause: floating `10.0.*` versions resolved at pack time.
 - **Published impact:** UNKNOWN (the review observed the trap with the locally packed packages; nuget.org not checked).
-- **Covering:** proposed FS-DR-04 (central package management); FS-REL-16-RELEASE-2-0. Related: BUILD-DEPS-001, REL-043.
+- **Covering:** FS-DR-04 (central package management, exact floors; FIXED); FS-REL-16-RELEASE-2-0. Related: BUILD-DEPS-001, REL-043.
+- **Fix (FS-DR-04):** `src/Directory.Packages.props` pins exact versions (no floating or range versions); the Application floor for `Microsoft.Extensions.DependencyInjection.Abstractions` is 10.0.15, so it no longer downgrades against `Dsr.Architecture.Infrastructure.EDA.Abstractions` 1.0.0.
+- **Check:** `.github/scripts/consumer-restore.py` packs the 22 `src/` packages and restores each one alone in a clean consumer project. It runs in the required CI job `Build (All Projects)`.
+- **Step 1 (unchanged `src/`, HEAD 84ef5e2): 22 packages, 1 FAIL.**
+
+  | Package | Version | Result | NU codes |
+  |---|---|---|---|
+  | Dsr.Architecture.Analyzers | 1.0.0 | PASS | none |
+  | Dsr.Architecture.Api | 1.0.0 | PASS | none |
+  | Dsr.Architecture.Application | 2.0.0 | FAIL | NU1605 |
+  | Dsr.Architecture.Domain | 1.0.6 | PASS | none |
+  | Dsr.Architecture.Domain.Specifications | 1.0.5 | PASS | none |
+  | Dsr.Architecture.EventSourcing | 1.0.0 | PASS | none |
+  | Dsr.Architecture.Infrastructure.Caching | 1.0.0 | PASS | none |
+  | Dsr.Architecture.Infrastructure.EDA | 1.0.5 | PASS | none |
+  | Dsr.Architecture.Infrastructure.EDA.Abstractions | 1.0.0 | PASS | none |
+  | Dsr.Architecture.Infrastructure.EDA.InMemory | 1.0.0 | PASS | none |
+  | Dsr.Architecture.Infrastructure.EDA.Outbox.EntityFramework | 1.0.0 | PASS | none |
+  | Dsr.Architecture.Infrastructure.EDA.Providers.Kafka | 1.0.0 | PASS | none |
+  | Dsr.Architecture.Infrastructure.EDA.Providers.NATS | 1.0.0 | PASS | none |
+  | Dsr.Architecture.Infrastructure.Persistence.Dapper | 1.1.0 | PASS | none |
+  | Dsr.Architecture.Infrastructure.Persistence.EntityFramework | 1.0.5 | PASS | none |
+  | Dsr.Architecture.Infrastructure.Persistence.Mongo | 1.1.0 | PASS | none |
+  | Dsr.Architecture.Infrastructure.Provider | 1.0.4 | PASS | none |
+  | Dsr.Architecture.Observability | 1.0.0 | PASS | none |
+  | Dsr.Architecture.Persistence.Abstractions | 1.0.7 | PASS | none |
+  | Dsr.Architecture.Result | 1.0.0 | PASS | none |
+  | Dsr.Architecture.TryCatch | 1.0.0 | PASS | none |
+  | Dsr.Architecture.Utilities | 1.0.5 | PASS | none |
+
+- **Step 2 (fixed): 22 packages, 0 FAIL.** Application restores alone with no NU1605; every other package still passes.
+
+  | Package | Version | Result | NU codes |
+  |---|---|---|---|
+  | Dsr.Architecture.Analyzers | 1.0.0 | PASS | none |
+  | Dsr.Architecture.Api | 1.0.0 | PASS | none |
+  | Dsr.Architecture.Application | 2.0.0 | PASS | none |
+  | Dsr.Architecture.Domain | 1.0.6 | PASS | none |
+  | Dsr.Architecture.Domain.Specifications | 1.0.5 | PASS | none |
+  | Dsr.Architecture.EventSourcing | 1.0.0 | PASS | none |
+  | Dsr.Architecture.Infrastructure.Caching | 1.0.0 | PASS | none |
+  | Dsr.Architecture.Infrastructure.EDA | 1.0.5 | PASS | none |
+  | Dsr.Architecture.Infrastructure.EDA.Abstractions | 1.0.0 | PASS | none |
+  | Dsr.Architecture.Infrastructure.EDA.InMemory | 1.0.0 | PASS | none |
+  | Dsr.Architecture.Infrastructure.EDA.Outbox.EntityFramework | 1.0.0 | PASS | none |
+  | Dsr.Architecture.Infrastructure.EDA.Providers.Kafka | 1.0.0 | PASS | none |
+  | Dsr.Architecture.Infrastructure.EDA.Providers.NATS | 1.0.0 | PASS | none |
+  | Dsr.Architecture.Infrastructure.Persistence.Dapper | 1.1.0 | PASS | none |
+  | Dsr.Architecture.Infrastructure.Persistence.EntityFramework | 1.0.5 | PASS | none |
+  | Dsr.Architecture.Infrastructure.Persistence.Mongo | 1.1.0 | PASS | none |
+  | Dsr.Architecture.Infrastructure.Provider | 1.0.4 | PASS | none |
+  | Dsr.Architecture.Observability | 1.0.0 | PASS | none |
+  | Dsr.Architecture.Persistence.Abstractions | 1.0.7 | PASS | none |
+  | Dsr.Architecture.Result | 1.0.0 | PASS | none |
+  | Dsr.Architecture.TryCatch | 1.0.0 | PASS | none |
+  | Dsr.Architecture.Utilities | 1.0.5 | PASS | none |
 
 ### REL-F01: EF.Tests did not compile (`Ignore<DomainError>` vs `Ignore<Error>`)
 - **Status:** FIXED (EXECUTED: the project builds; 108/108 pass). Fixed in the PR #5 follow-up (dead line removed).

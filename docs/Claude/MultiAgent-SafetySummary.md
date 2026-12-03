@@ -599,3 +599,20 @@ Run `feat-6a0a712b4777`. Release-safety tooling, L1: Python under `.github/scrip
 - With every package treated as NEW, the gate blocks 15 packages (27 blocks), including Utilities through REL-055's Component line.
 - `check-release-wiring.sh` was not run locally (no yq); it runs in CI.
 <!-- /run:exec-5c3f8788-e2a4-42ee-b26f-1b44712b4c91 -->
+
+<!-- run:exec-c7b8a545-db5c-4f7c-9e5e-fb7ac0bc3685 -->
+## Run FS-DR-04 — Safety Summary
+
+Run `feat-773c58f6a946`. Dependency hygiene and a real Cardinal Rule 1 gate: central exact package versions for `src/`, ProjectReference-only internal edges, unused TryCatch (and Newtonsoft.Json) removed from EF/Mongo/Dapper, Dapper on Npgsql 10, csproj graph checks for Rules 1 and 2, a pack-and-restore consumer check. public_surface_delta none; no `src/**/*.cs` change.
+
+### Gates
+- Gate 1: delegated (`DELEGATE GATE 1`); macro-approver ESCALATE on Macro Plan v1 (`458258d8…`): L3 under §R.2 (REL-073 non-test evidence; consumer-visible nuspec changes) and C.1/C.3/C.4 AT_RISK. The maintainer kept the plan unrevised, gave rulings R-DEP-1..4 (DECISIONS.md §6) and approved it with the literal phrase.
+- Gates 2–3 PASS on Micro Plan v1 (36 rows). Stage 3 step 2 HALT: CI-form restore NU1605 in two test csproj files outside the plan. Maintainer instruction: step-2 src edits undone, step 1 re-run on unchanged code, re-plan (remove test pins that arrive transitively, raise otherwise; DOTNET_CLI_UI_LANGUAGE=en; backlog TESTING-DEPS-003). Gates 2–3 PASS on Micro Plan v2 (`6289fc90…`, 43 rows, four steps, all IEG tiers NONE).
+- Stage 3 (v2): step 1 on unchanged `src/` (HEAD 84ef5e2): 22 packages, exactly 1 FAIL — Dsr.Architecture.Application NU1605 (M.E.DependencyInjection.Abstractions 10.0.15 vs 10.0.3); the declared Expected Interim Failure. Step 2: 22/22 PASS; `dotnet nuget why Newtonsoft.Json` empty for EF, Mongo, Dapper, Provider; release dry-run classification unchanged (Provider and Utilities CONFLICT, not NEW); 11 test pins removed, 1 raised (NATS.Tests Roslyn 4.12.0 -> 4.14.0); suites green; fitness guard 113 = floor. Step 3: graph self-test 22 cases OK, rule1/rule2/cpm/newtonsoft PASS, legacy comparison fresh, job names byte-identical, `dotnet test` lines 19 -> 19. Step 4: release self-test 2123/0 (register 526/0), known-defects self-test 35/35, governance docs OK, ObsoleteMessageReleaseNotesTests 5/5.
+- Gate 4: APPROVE, no Required Actions. Conflict breaking-change-pipeline vs §R.2 resolved by R-DEP-1. T2 notes: name the orchestrator-owned docs in the PR; the Persistence API-delta table in the 2.0 release notes still shows 10.0.3 for two dependencies now at 10.0.15; fill REL-073's commit at merge; FS-REL-16 to confirm R-DEP-1's major/first-release condition per package; Rule 1/2 gates are static (transitive reach covered by the Newtonsoft guard only).
+- Gate 5 (run 28): PASS — READY, no regressions vs baseline (strict). Counts HIGH 42 / MEDIUM 143 / LOW 95 / NONE 143, failures 0.
+
+### Open after this run
+- CLAUDE.md lines made stale (Commands bullet on the Rule 1 grep; §J "No centralized package versioning"): replacement text proposed in the PR, maintainer to apply.
+- TESTING-DEPS-003 (CPM for `tests/`).
+<!-- /run:exec-c7b8a545-db5c-4f7c-9e5e-fb7ac0bc3685 -->

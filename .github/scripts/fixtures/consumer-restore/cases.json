@@ -1,0 +1,86 @@
+{
+  "restore_outputs": [
+    {
+      "name": "clean-restore",
+      "exit_code": 0,
+      "output": "  Determining projects to restore...\n  Restored /tmp/consumer/Consumer.csproj (in 1.2 sec).\n",
+      "expect": {"result": "PASS", "codes": [], "packages": []}
+    },
+    {
+      "name": "downgrade-nu1605",
+      "exit_code": 1,
+      "output": "/tmp/consumer/Consumer.csproj : error NU1605: Detected package downgrade: Synthetic.Lib.Alpha from 2.0.0 to 1.0.0. Reference the package directly from the project to select a different version. \n/tmp/consumer/Consumer.csproj : error NU1605:  Synthetic.Consumer -> Synthetic.Pkg.One 1.0.0 -> Synthetic.Lib.Alpha (>= 2.0.0)\n",
+      "expect": {"result": "FAIL", "codes": ["NU1605"], "packages": ["Synthetic.Lib.Alpha"]}
+    },
+    {
+      "name": "downgrade-as-warning-promoted-exit-zero",
+      "exit_code": 0,
+      "output": "/tmp/consumer/Consumer.csproj : warning NU1605: Detected package downgrade: Synthetic.Lib.Beta from 3.1.0 to 3.0.0.\n",
+      "expect": {"result": "FAIL", "codes": ["NU1605"], "packages": ["Synthetic.Lib.Beta"]}
+    },
+    {
+      "name": "unresolved-nu1603",
+      "exit_code": 1,
+      "output": "/tmp/consumer/Consumer.csproj : error NU1603: Synthetic.Pkg.Two 1.0.0 depends on Synthetic.Lib.Gamma (>= 4.0.0) but Synthetic.Lib.Gamma 4.0.0 was not found. An approximate best match of Synthetic.Lib.Gamma 4.1.0 was resolved.\n",
+      "expect": {"result": "FAIL", "codes": ["NU1603"], "packages": ["Synthetic.Lib.Gamma"]}
+    },
+    {
+      "name": "constraint-nu1608",
+      "exit_code": 1,
+      "output": "/tmp/consumer/Consumer.csproj : error NU1608: Detected package version outside of dependency constraint: Synthetic.Pkg.Three 1.0.0 requires Synthetic.Lib.Delta (>= 1.0.0 && < 2.0.0) but version Synthetic.Lib.Delta 2.5.0 was resolved.\n",
+      "expect": {"result": "FAIL", "codes": ["NU1608"], "packages": ["Synthetic.Lib.Delta"]}
+    },
+    {
+      "name": "multiple-codes-sorted",
+      "exit_code": 1,
+      "output": "x : error NU1608: Detected package version outside of dependency constraint: Synthetic.Pkg.Four 1.0.0 requires Synthetic.Lib.Eps (>= 1.0.0) but version Synthetic.Lib.Eps 0.9.0 was resolved.\nx : error NU1605: Detected package downgrade: Synthetic.Lib.Zeta from 2.0.0 to 1.0.0.\n",
+      "expect": {"result": "FAIL", "codes": ["NU1605", "NU1608"], "packages": ["Synthetic.Lib.Eps", "Synthetic.Lib.Zeta"]}
+    },
+    {
+      "name": "network-nu1301",
+      "exit_code": 1,
+      "output": "/tmp/consumer/Consumer.csproj : error NU1301: Unable to load the service index for source https://example.invalid/v3/index.json.\n",
+      "expect": {"result": "FAIL", "codes": ["NU1301"], "packages": []}
+    },
+    {
+      "name": "nonzero-exit-no-code",
+      "exit_code": 1,
+      "output": "MSBUILD : error MSB1009: Project file does not exist.\n",
+      "expect": {"result": "FAIL", "codes": [], "packages": []}
+    },
+    {
+      "name": "unwatched-warning-passes",
+      "exit_code": 0,
+      "output": "/tmp/consumer/Consumer.csproj : warning NU1701: Package 'Synthetic.Old 1.0.0' was restored using a fallback framework.\n",
+      "expect": {"result": "PASS", "codes": ["NU1701"], "packages": []}
+    }
+  ],
+  "retry": [
+    {"name": "nu1301-retryable", "output": "error NU1301: Unable to load the service index", "retryable": true},
+    {"name": "nu1605-not-retryable", "output": "error NU1605: Detected package downgrade: X from 2.0.0 to 1.0.0", "retryable": false},
+    {"name": "nu1603-not-retryable", "output": "error NU1603: Synthetic.Pkg 1.0.0 depends on Synthetic.Lib (>= 2.0.0)", "retryable": false},
+    {"name": "nu1608-not-retryable", "output": "error NU1608: Detected package version outside of dependency constraint", "retryable": false},
+    {"name": "nu1301-with-nu1605-not-retryable", "output": "error NU1301: net\nerror NU1605: downgrade", "retryable": false},
+    {"name": "no-code-not-retryable", "output": "MSBUILD : error MSB1009: Project file does not exist.", "retryable": false},
+    {"name": "empty-not-retryable", "output": "", "retryable": false}
+  ],
+  "nuget_config": {
+    "local_feed": "/synthetic/feed",
+    "expected_sources": {
+      "local": "/synthetic/feed",
+      "nuget.org": "https://api.nuget.org/v3/index.json"
+    },
+    "expected_mapping": {
+      "local": ["Dsr.Architecture.*"],
+      "nuget.org": ["*"]
+    }
+  },
+  "dotnet_env": {
+    "packages_dir": "/synthetic/packages",
+    "http_dir": "/synthetic/http"
+  },
+  "consumer_csproj": {
+    "id": "Synthetic.Pkg.One",
+    "version": "9.8.7"
+  }
+}

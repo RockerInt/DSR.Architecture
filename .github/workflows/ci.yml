@@ -29,8 +29,27 @@ jobs:
       - name: Restore
         run: dotnet restore src/Dsr.Architecture.sln
 
+      - name: Consumer restore self-test
+        run: python3 .github/scripts/consumer-restore.py --self-test
+
+      - name: Newtonsoft.Json guard (restored graphs)
+        run: python3 .github/scripts/dependency-graph/check.py newtonsoft
+
       - name: Build (Release, warnings as errors)
         run: dotnet build src/Dsr.Architecture.sln -c Release --no-restore -p:TreatWarningsAsErrors=true
+
+      # Packs every packable src/ project from the build above and restores each as a
+      # fresh consumer (REL-073 guard). Needs nuget.org.
+      - name: Consumer restore (every package)
+        run: python3 .github/scripts/consumer-restore.py --no-build --report consumer-restore.json
+
+      - name: Upload consumer restore report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: consumer-restore-report
+          path: consumer-restore.json
+          if-no-files-found: ignore
 
   test-unit:
     name: Unit Tests
@@ -312,78 +331,19 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Validate dependency graph
-        run: |
-          set -euo pipefail
-          FAIL=0
+      # Matrix: .github/scripts/dependency-graph/allowed-edges.json (single authority for
+      # Cardinal Rules 1 and 2). Python only; no dotnet needed.
+      - name: Dependency graph self-test
+        run: python3 .github/scripts/dependency-graph/check.py --self-test
 
-          # Leaf packages: Result (no references) and Observability (Result only)
-          # sit below Domain and carry no provider or layer concepts, so any layer
-          # may reference them without reversing the inward flow (CLAUDE.md §C.1).
-          echo "=== Checking leaf packages (Result: none; Observability: Result only) ==="
-          if grep -q '<ProjectReference' src/Dsr.Architecture.Result/Dsr.Architecture.Result.csproj 2>/dev/null; then
-            echo "FAIL: Result is a leaf package and must have no ProjectReference"
-            FAIL=1
-          fi
-          INVALID_OBS=$(grep '<ProjectReference' src/Dsr.Architecture.Observability/Dsr.Architecture.Observability.csproj \
-            | grep -v 'Dsr\.Architecture\.Result\.csproj' || true)
-          if [ -n "$INVALID_OBS" ]; then
-            echo "FAIL: Observability may reference only Result:"
-            echo "$INVALID_OBS"
-            FAIL=1
-          fi
+      - name: Central package management guard (src/)
+        run: python3 .github/scripts/dependency-graph/check.py cpm
 
-          echo "=== Checking Domain (only the Result leaf package allowed) ==="
-          INVALID_DOM=$(grep '<ProjectReference' src/Dsr.Architecture.Domain/Dsr.Architecture.Domain.csproj \
-            | grep -v 'Dsr\.Architecture\.Result\.csproj' || true)
-          if [ -n "$INVALID_DOM" ]; then
-            echo "FAIL: Domain has ProjectReference — Cardinal Rule 1 violation:"
-            echo "$INVALID_DOM"
-            FAIL=1
-          fi
+      - name: Validate dependency graph against the matrix
+        run: python3 .github/scripts/dependency-graph/check.py rule1
 
-          # FS-ARCH-C temporary exceptions (docs/Claude/featurespecs/FS-ARCH-C.json).
-          # After the expiry date the job fails until the exceptions are resolved or renewed.
-          ARCH_C_EXPIRES=2027-02-28
-          if [[ "$(date -u +%F)" > "$ARCH_C_EXPIRES" ]]; then
-            echo "FAIL: FS-ARCH-C exceptions expired on $ARCH_C_EXPIRES"
-            FAIL=1
-          fi
-
-          echo "=== Checking Application (Persistence.Abstractions, Domain + leaf packages Result, Observability) ==="
-          # Domain is allowed: it sits further inward (CLAUDE.md §C.1); main referenced it as a package.
-          # FS-ARCH-C-01 (Application.csproj only): Application -> Infrastructure.EDA.Abstractions breaks
-          # Cardinal Rule 1 (IEventPublisher, IMessageContext, MessageEnvelope, IIntegrationEventHandler).
-          INVALID_APP=$(grep '<ProjectReference' src/Dsr.Architecture.Application/Dsr.Architecture.Application.csproj \
-            | grep -v 'Persistence\.Abstractions' \
-            | grep -v 'Dsr\.Architecture\.Domain\.csproj' \
-            | grep -v 'Dsr\.Architecture\.Result\.csproj' \
-            | grep -v 'Dsr\.Architecture\.Observability\.csproj' \
-            | grep -v 'Dsr\.Architecture\.Infrastructure\.EDA\.Abstractions\.csproj' || true)
-          if [ -n "$INVALID_APP" ]; then
-            echo "FAIL: Application has invalid ProjectReference:"
-            echo "$INVALID_APP"
-            FAIL=1
-          fi
-
-          echo "=== Checking EventSourcing (no infrastructure refs) ==="
-          INVALID_ES=$(grep '<ProjectReference' src/Dsr.Architecture.EventSourcing/Dsr.Architecture.EventSourcing.csproj \
-            | grep -i 'Infrastructure\|Persistence\.\(EntityFramework\|Mongo\|Dapper\)' || true)
-          if [ -n "$INVALID_ES" ]; then
-            echo "FAIL: EventSourcing has infrastructure ProjectReference"
-            FAIL=1
-          fi
-
-          echo "=== Checking TryCatch (zero dependencies) ==="
-          if grep -q '<ProjectReference' src/Dsr.Architecture.TryCatch/Dsr.Architecture.TryCatch.csproj 2>/dev/null; then
-            echo "FAIL: TryCatch has ProjectReference — should be standalone"
-            FAIL=1
-          fi
-
-          if [ "$FAIL" -eq 1 ]; then
-            exit 1
-          fi
-          echo "Dependency direction: ALL CHECKS PASSED"
+      - name: Legacy comparison is current (R-DEP-4)
+        run: python3 .github/scripts/dependency-graph/check.py legacy-comparison --check
 
   provider-leakage:
     name: Provider Leakage (Cardinal Rule 2)
@@ -440,6 +400,9 @@ jobs:
             exit 1
           fi
           echo "Provider leakage scan: ALL CHECKS PASSED"
+
+      - name: Provider packages in Rule 2 targets (matrix)
+        run: python3 .github/scripts/dependency-graph/check.py rule2
 
   forbidden-patterns:
     name: Forbidden Patterns (Section F)

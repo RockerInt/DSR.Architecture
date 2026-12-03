@@ -1,0 +1,20 @@
+{
+  "outcome": "PASS",
+  "mode": "strict",
+  "reasons": [
+    "PASS: no regressions vs baseline"
+  ],
+  "counts": {
+    "high": 42,
+    "medium": 143,
+    "low": 95,
+    "none": 143,
+    "failures": 0
+  },
+  "regressions": {
+    "newNone": [],
+    "downgrades": [],
+    "newGenuineFailures": [],
+    "newEnvironmentalFailures": []
+  }
+}

@@ -11,8 +11,9 @@
       TryCatch, Utilities, Infrastructure.Provider). Holds the quarantined repros (KnownDefect=REL-NNN) and
       the Category=Contract controls that prove the harness works. In-process only: no Testcontainers, and no
       reference to another test project (K.7).
-      Infrastructure.Provider references Utilities as NuGet 1.0.5. The direct ProjectReference to the Utilities
-      project below makes NuGet unify to repo code; the repros must never run the published package.
+      Infrastructure.Provider references Utilities as a ProjectReference (FS-DR-04), so the repros run repo
+      code. The direct ProjectReference to the Utilities project below stays explicit; the repros must never
+      run the published package.
     -->
   </PropertyGroup>
 
