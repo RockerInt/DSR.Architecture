@@ -45,7 +45,10 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '10.x'
+          global-json-file: global.json
+
+      - name: SDK version check
+        run: python3 .github/scripts/check-sdk-version.py
 
       - name: Restore & Build Eda.Tests
         run: dotnet build tests/Dsr.Architecture.Eda.Tests/Dsr.Architecture.Eda.Tests.csproj -c Release
@@ -79,7 +82,10 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '10.x'
+          global-json-file: global.json
+
+      - name: SDK version check
+        run: python3 .github/scripts/check-sdk-version.py
 
       - name: Restore & Build Observability.Tests
         run: dotnet build tests/Dsr.Architecture.Observability.Tests/Dsr.Architecture.Observability.Tests.csproj -c Release

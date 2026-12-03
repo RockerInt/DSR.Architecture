@@ -26,7 +26,7 @@
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="9.0.21" />
     <PackageReference Include="Dapper" Version="2.1.66" />
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.3" />
-    <!-- Npgsql 10 is confined to this project (and the Kafka tests); the Dapper provider pins Npgsql 9.0.0. -->
+    <!-- Npgsql 10 is confined to this project (and the Kafka tests); the Dapper provider declares Npgsql 10.0.0 (R-DEP-3). -->
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.3" />
   </ItemGroup>

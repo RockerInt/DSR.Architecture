@@ -51,16 +51,23 @@ def dump_assemblies(apidump: str, assemblies: Sequence[str]) -> List[List[str]]:
     """One ApiDump invocation for several assemblies; returns the sorted lines per assembly."""
     if not assemblies:
         return []
-    command = ["dotnet", "run", apidump, "--"] + list(assemblies)
-    try:
-        result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                universal_newlines=True, timeout=DUMP_TIMEOUT_SECONDS)
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        raise PreflightError("cannot run ApiDump: %s" % exc)
-    if result.returncode != 0:
-        raise PreflightError("ApiDump failed (exit %d):\n%s" % (result.returncode, result.stderr or result.stdout))
+    with tempfile.TemporaryDirectory() as workdir:
+        out_path = os.path.join(workdir, "apidump.txt")
+        command = ["dotnet", "run", apidump, "--", "--out", out_path] + list(assemblies)
+        try:
+            result = subprocess.run(command, timeout=DUMP_TIMEOUT_SECONDS)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise PreflightError("cannot run ApiDump: %s" % exc)
+        if result.returncode != 0:
+            raise PreflightError("ApiDump failed (exit %d); see the output above" % result.returncode)
+        if not os.path.isfile(out_path):
+            raise PreflightError("ApiDump wrote no dump file: %s" % out_path)
+        with open(out_path, "r", encoding="utf-8", newline="") as handle:
+            dump_text = handle.read()
+    if not dump_text:
+        raise PreflightError("ApiDump dump file is empty: %s" % out_path)
     sections: List[List[str]] = []
-    for line in result.stdout.split("\n"):
+    for line in dump_text.split("\n"):
         if not line:
             continue
         if line.startswith(DUMP_HEADER_PREFIX):

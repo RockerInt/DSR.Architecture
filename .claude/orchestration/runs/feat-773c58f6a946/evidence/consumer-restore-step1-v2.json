@@ -1,0 +1,213 @@
+{
+  "head_sha": "84ef5e248b498fbbd9b1cd368ab6292917caa1da",
+  "src_clean": true,
+  "mode": "build",
+  "packages": [
+    {
+      "result": "PASS",
+      "codes": [],
+      "packages": [],
+      "messages": [],
+      "id": "Dsr.Architecture.Analyzers",
+      "version": "1.0.0",
+      "attempts": 1
+    },
+    {
+      "result": "PASS",
+      "codes": [],
+      "packages": [],
+      "messages": [],
+      "id": "Dsr.Architecture.Api",
+      "version": "1.0.0",
+      "attempts": 1
+    },
+    {
+      "result": "FAIL",
+      "codes": [
+        "NU1605"
+      ],
+      "packages": [
+        "Microsoft.Extensions.DependencyInjection.Abstractions"
+      ],
+      "messages": [
+        "/private/var/folders/c6/ynl03h31021crlnqyp9_wp140000gp/T/consumer-restore-21rys1ii/consumers/Dsr.Architecture.Application/Consumer.csproj : error NU1605: Warning As Error: Detected package downgrade: Microsoft.Extensions.DependencyInjection.Abstractions from 10.0.15 to 10.0.3. Reference the package directly from the project to select a different version.",
+        "/private/var/folders/c6/ynl03h31021crlnqyp9_wp140000gp/T/consumer-restore-21rys1ii/consumers/Dsr.Architecture.Application/Consumer.csproj : error NU1605:  Consumer -> Dsr.Architecture.Application 2.0.0 -> Dsr.Architecture.Infrastructure.EDA.Abstractions 1.0.0 -> Microsoft.Extensions.DependencyInjection.Abstractions (>= 10.0.15)",
+        "/private/var/folders/c6/ynl03h31021crlnqyp9_wp140000gp/T/consumer-restore-21rys1ii/consumers/Dsr.Architecture.Application/Consumer.csproj : error NU1605:  Consumer -> Dsr.Architecture.Application 2.0.0 -> Microsoft.Extensions.DependencyInjection.Abstractions (>= 10.0.3)"
+      ],
+      "id": "Dsr.Architecture.Application",
+      "version": "2.0.0",
+      "attempts": 1
+    },
+    {
+      "result": "PASS",
+      "codes": [],
+      "packages": [],
+      "messages": [],
+      "id": "Dsr.Architecture.Domain",
+      "version": "1.0.6",
+      "attempts": 1
+    },
+    {
+      "result": "PASS",
+      "codes": [],
+      "packages": [],
+      "messages": [],
+      "id": "Dsr.Architecture.Domain.Specifications",
+      "version": "1.0.5",
+      "attempts": 1
+    },
+    {
+      "result": "PASS",
+      "codes": [],
+      "packages": [],
+      "messages": [],
+      "id": "Dsr.Architecture.EventSourcing",
+      "version": "1.0.0",
+      "attempts": 1
+    },
+    {
+      "result": "PASS",
+      "codes": [],
+      "packages": [],
+      "messages": [],
+      "id": "Dsr.Architecture.Infrastructure.Caching",
+      "version": "1.0.0",
+      "attempts": 1
+    },
+    {
+      "result": "PASS",
+      "codes": [],
+      "packages": [],
+      "messages": [],
+      "id": "Dsr.Architecture.Infrastructure.EDA",
+      "version": "1.0.5",
+      "attempts": 1
+    },
+    {
+      "result": "PASS",
+      "codes": [],
+      "packages": [],
+      "messages": [],
+      "id": "Dsr.Architecture.Infrastructure.EDA.Abstractions",
+      "version": "1.0.0",
+      "attempts": 1
+    },
+    {
+      "result": "PASS",
+      "codes": [],
+      "packages": [],
+      "messages": [],
+      "id": "Dsr.Architecture.Infrastructure.EDA.InMemory",
+      "version": "1.0.0",
+      "attempts": 1
+    },
+    {
+      "result": "PASS",
+      "codes": [],
+      "packages": [],
+      "messages": [],
+      "id": "Dsr.Architecture.Infrastructure.EDA.Outbox.EntityFramework",
+      "version": "1.0.0",
+      "attempts": 1
+    },
+    {
+      "result": "PASS",
+      "codes": [],
+      "packages": [],
+      "messages": [],
+      "id": "Dsr.Architecture.Infrastructure.EDA.Providers.Kafka",
+      "version": "1.0.0",
+      "attempts": 1
+    },
+    {
+      "result": "PASS",
+      "codes": [],
+      "packages": [],
+      "messages": [],
+      "id": "Dsr.Architecture.Infrastructure.EDA.Providers.NATS",
+      "version": "1.0.0",
+      "attempts": 1
+    },
+    {
+      "result": "PASS",
+      "codes": [],
+      "packages": [],
+      "messages": [],
+      "id": "Dsr.Architecture.Infrastructure.Persistence.Dapper",
+      "version": "1.1.0",
+      "attempts": 1
+    },
+    {
+      "result": "PASS",
+      "codes": [],
+      "packages": [],
+      "messages": [],
+      "id": "Dsr.Architecture.Infrastructure.Persistence.EntityFramework",
+      "version": "1.0.5",
+      "attempts": 1
+    },
+    {
+      "result": "PASS",
+      "codes": [],
+      "packages": [],
+      "messages": [],
+      "id": "Dsr.Architecture.Infrastructure.Persistence.Mongo",
+      "version": "1.1.0",
+      "attempts": 1
+    },
+    {
+      "result": "PASS",
+      "codes": [],
+      "packages": [],
+      "messages": [],
+      "id": "Dsr.Architecture.Infrastructure.Provider",
+      "version": "1.0.4",
+      "attempts": 1
+    },
+    {
+      "result": "PASS",
+      "codes": [],
+      "packages": [],
+      "messages": [],
+      "id": "Dsr.Architecture.Observability",
+      "version": "1.0.0",
+      "attempts": 1
+    },
+    {
+      "result": "PASS",
+      "codes": [],
+      "packages": [],
+      "messages": [],
+      "id": "Dsr.Architecture.Persistence.Abstractions",
+      "version": "1.0.7",
+      "attempts": 1
+    },
+    {
+      "result": "PASS",
+      "codes": [],
+      "packages": [],
+      "messages": [],
+      "id": "Dsr.Architecture.Result",
+      "version": "1.0.0",
+      "attempts": 1
+    },
+    {
+      "result": "PASS",
+      "codes": [],
+      "packages": [],
+      "messages": [],
+      "id": "Dsr.Architecture.TryCatch",
+      "version": "1.0.0",
+      "attempts": 1
+    },
+    {
+      "result": "PASS",
+      "codes": [],
+      "packages": [],
+      "messages": [],
+      "id": "Dsr.Architecture.Utilities",
+      "version": "1.0.5",
+      "attempts": 1
+    }
+  ]
+}

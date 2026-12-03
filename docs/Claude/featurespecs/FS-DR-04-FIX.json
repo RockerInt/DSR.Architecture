@@ -1,0 +1,41 @@
+{
+  "id": "FS-DR-04-FIX",
+  "title": "Consumer restore check covers packable src/ projects outside the solution (dated exceptions)",
+  "summary": "DRAFT (2026-12-03, maintainer instruction after PR #42 CI). Follow-up to FS-DR-04 (run feat-773c58f6a946, done), on the same branch ci/fs-dr-04 and PR #42. In CI, 'Build (All Projects)' runs `python3 .github/scripts/consumer-restore.py --no-build` after the solution build. Dsr.Architecture.EventSourcing is packable but not in src/Dsr.Architecture.sln (ARCHITECTURE_BACKLOG CORRECTNESS-002), so it has no DLL and `dotnet pack --no-build` fails with NU5026 (EXECUTED: PR #42 CI run 47167959307, job 'Build (All Projects)', step 'Consumer restore (every package)'). Locally the check passed only because an earlier build-mode run had left the DLL on disk. This spec makes the check explicit about out-of-solution projects: a packable src/ project that is not in the solution fails the check unless a versioned exceptions file lists it with an expiry date and a tracking ID; listed projects are built explicitly before packing; a project that still has no DLL fails loudly. CI tooling only; no src/ change. Change level L1; public_surface_delta none; implements no ADR; Gate 1 may be delegated.",
+  "acceptance_criteria": [
+    "a. A versioned exceptions file (e.g. .github/scripts/consumer-restore-exceptions.json) lists out-of-solution packable projects, each with project (path or PackageId), tracking ID, reason and expiry date (YYYY-MM-DD). Its only entry today is Dsr.Architecture.EventSourcing, tracking CORRECTNESS-002 (resolved by FS-DR-05), expires 2027-02-28. Expiry semantics are the same as the other dated exceptions (FS-ARCH-C-01 in .github/scripts/dependency-graph/allowed-edges.json): the entry fails when the UTC date is after the expiry date. A malformed file or entry (missing field, bad date) is a tool error (non-zero exit)",
+    "b. consumer-restore.py determines the packable src/ set (as today, from .github/scripts/release/discovery.py) and the projects in src/Dsr.Architecture.sln. A packable project that is not in the solution and not listed with an unexpired exception makes the check fail with a message naming the project and the remedy (add it to the solution or list it in the exceptions file). An expired exception fails the check naming the project, the tracking ID and the expiry date. An exception that matches no packable out-of-solution project fails as stale",
+    "c. With --no-build, projects listed in the exceptions file are built explicitly in CI form (the same build arguments as release/discovery.py) before any `dotnet pack --no-build`, and the check prints one line per project it built. In the default (build) mode the behaviour is unchanged",
+    "d. Before packing, every packable project's expected output assembly is checked; if any is missing the check fails loudly naming the project and the missing path (no NU5026 surfaces as the first symptom)",
+    "e. The consumer-restore self-test (fixture .github/scripts/fixtures/consumer-restore/cases.json, offline) adds: (1) an out-of-solution project listed in the exceptions with a future expiry is built and packed (the build step is planned/invoked for it before the pack); (2) an out-of-solution project not listed makes the check fail; (3) an expired exception makes the check fail; plus the stale-exception and malformed-file cases from criteria a and b. Existing cases keep passing",
+    "f. On the real tree, `consumer-restore.py --no-build` after the CI-form solution build packs all 22 packages and all 22 consumer restores pass, with EventSourcing reported as built from the exceptions list; this is shown on a clean checkout (no EventSourcing bin/ output beforehand) so the local result matches CI",
+    "g. CI: 'Build (All Projects)' keeps its name and its existing steps; 'Consumer restore (every package)' passes on PR #42",
+    "h. ARCHITECTURE_BACKLOG.md CORRECTNESS-002 records the exception (consumer-restore exceptions file, expires 2027-02-28) and the maintainer's instruction: \"If FS-DR-05 is not scheduled to merge before 2027-02-28, split 'add EventSourcing to the solution' into its own L1 spec ahead of the expiry; the contract fixes stay in FS-DR-05.\"",
+    "§5.5 No assertion is weakened, no test is skipped without a tracked ID and reason, and every new test runs in a required CI job; no required CI job runs fewer tests than on main"
+  ],
+  "out_of_scope": [
+    "Any src/ change, including adding Dsr.Architecture.EventSourcing to the solution (CORRECTNESS-002, FS-DR-05)",
+    "Changes to release/discovery.py, the dependency-graph checks or any other part of FS-DR-04",
+    "CLAUDE.md"
+  ],
+  "constraints": {
+    "public_surface_delta": "none",
+    "providers": [],
+    "performance": null,
+    "gate1": "Delegable (DELEGATE GATE 1): L1, CI tooling only, implements no ADR",
+    "branch": "ci/fs-dr-04 (PR #42); the FS-DR-04 changes are already committed there",
+    "depends_on": [
+      "FS-DR-04"
+    ]
+  },
+  "references": [
+    "docs/Claude/featurespecs/FS-DR-04.json (criterion d)",
+    ".github/scripts/consumer-restore.py",
+    ".github/scripts/fixtures/consumer-restore/cases.json",
+    ".github/scripts/release/discovery.py",
+    ".github/workflows/ci.yml ('Build (All Projects)')",
+    ".github/scripts/dependency-graph/allowed-edges.json (FS-ARCH-C-01 expiry convention)",
+    "ARCHITECTURE_BACKLOG.md CORRECTNESS-002",
+    "PR #42 CI run 47167959307"
+  ]
+}

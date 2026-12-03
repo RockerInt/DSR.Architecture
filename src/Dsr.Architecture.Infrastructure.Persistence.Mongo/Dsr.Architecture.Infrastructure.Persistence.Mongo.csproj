@@ -36,13 +36,12 @@
     <ProjectReference Include="..\Dsr.Architecture.Persistence.Abstractions\Dsr.Architecture.Persistence.Abstractions.csproj" />
     <!-- RESULT-2026-Q2 Phase 1: V2 Error catalog consumed by Errors/MongoErrorTranslator.cs -->
     <ProjectReference Include="..\Dsr.Architecture.Result\Dsr.Architecture.Result.csproj" />
-    <PackageReference Include="Dsr.Architecture.TryCatch" Version="1.0.0" />
-    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.3" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.3" />
-    <PackageReference Include="Microsoft.Extensions.Options" Version="10.0.3" />
-    <PackageReference Include="MongoDB.Bson" Version="3.9.0" />
-    <PackageReference Include="MongoDB.Driver" Version="3.9.0" />
-    <PackageReference Include="Polly" Version="8.5.0" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Options" />
+    <PackageReference Include="MongoDB.Bson" />
+    <PackageReference Include="MongoDB.Driver" />
+    <PackageReference Include="Polly" />
   </ItemGroup>
 
 </Project>

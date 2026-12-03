@@ -599,3 +599,73 @@ Run `feat-6a0a712b4777`. Release-safety tooling, L1: Python under `.github/scrip
 - With every package treated as NEW, the gate blocks 15 packages (27 blocks), including Utilities through REL-055's Component line.
 - `check-release-wiring.sh` was not run locally (no yq); it runs in CI.
 <!-- /run:exec-5c3f8788-e2a4-42ee-b26f-1b44712b4c91 -->
+
+<!-- run:exec-c7b8a545-db5c-4f7c-9e5e-fb7ac0bc3685 -->
+## Run FS-DR-04 — Safety Summary
+
+Run `feat-773c58f6a946`. Dependency hygiene and a real Cardinal Rule 1 gate: central exact package versions for `src/`, ProjectReference-only internal edges, unused TryCatch (and Newtonsoft.Json) removed from EF/Mongo/Dapper, Dapper on Npgsql 10, csproj graph checks for Rules 1 and 2, a pack-and-restore consumer check. public_surface_delta none; no `src/**/*.cs` change.
+
+### Gates
+- Gate 1: delegated (`DELEGATE GATE 1`); macro-approver ESCALATE on Macro Plan v1 (`458258d8…`): L3 under §R.2 (REL-073 non-test evidence; consumer-visible nuspec changes) and C.1/C.3/C.4 AT_RISK. The maintainer kept the plan unrevised, gave rulings R-DEP-1..4 (DECISIONS.md §6) and approved it with the literal phrase.
+- Gates 2–3 PASS on Micro Plan v1 (36 rows). Stage 3 step 2 HALT: CI-form restore NU1605 in two test csproj files outside the plan. Maintainer instruction: step-2 src edits undone, step 1 re-run on unchanged code, re-plan (remove test pins that arrive transitively, raise otherwise; DOTNET_CLI_UI_LANGUAGE=en; backlog TESTING-DEPS-003). Gates 2–3 PASS on Micro Plan v2 (`6289fc90…`, 43 rows, four steps, all IEG tiers NONE).
+- Stage 3 (v2): step 1 on unchanged `src/` (HEAD 84ef5e2): 22 packages, exactly 1 FAIL — Dsr.Architecture.Application NU1605 (M.E.DependencyInjection.Abstractions 10.0.15 vs 10.0.3); the declared Expected Interim Failure. Step 2: 22/22 PASS; `dotnet nuget why Newtonsoft.Json` empty for EF, Mongo, Dapper, Provider; release dry-run classification unchanged (Provider and Utilities CONFLICT, not NEW); 11 test pins removed, 1 raised (NATS.Tests Roslyn 4.12.0 -> 4.14.0); suites green; fitness guard 113 = floor. Step 3: graph self-test 22 cases OK, rule1/rule2/cpm/newtonsoft PASS, legacy comparison fresh, job names byte-identical, `dotnet test` lines 19 -> 19. Step 4: release self-test 2123/0 (register 526/0), known-defects self-test 35/35, governance docs OK, ObsoleteMessageReleaseNotesTests 5/5.
+- Gate 4: APPROVE, no Required Actions. Conflict breaking-change-pipeline vs §R.2 resolved by R-DEP-1. T2 notes: name the orchestrator-owned docs in the PR; the Persistence API-delta table in the 2.0 release notes still shows 10.0.3 for two dependencies now at 10.0.15; fill REL-073's commit at merge; FS-REL-16 to confirm R-DEP-1's major/first-release condition per package; Rule 1/2 gates are static (transitive reach covered by the Newtonsoft guard only).
+- Gate 5 (run 28): PASS — READY, no regressions vs baseline (strict). Counts HIGH 42 / MEDIUM 143 / LOW 95 / NONE 143, failures 0.
+
+### Open after this run
+- CLAUDE.md lines made stale (Commands bullet on the Rule 1 grep; §J "No centralized package versioning"): replacement text proposed in the PR, maintainer to apply.
+- TESTING-DEPS-003 (CPM for `tests/`).
+<!-- /run:exec-c7b8a545-db5c-4f7c-9e5e-fb7ac0bc3685 -->
+
+<!-- run:exec-0886abfd-b89b-4c65-beea-accd2fe7ce59 -->
+## Run FS-DR-04-FIX — Safety Summary
+
+Run `feat-33b543af86ea`. Consumer restore check covers packable `src/` projects outside the solution through dated exceptions. CI tooling only; public_surface_delta none.
+
+### Gates
+- Gate 1: delegated (`DELEGATE GATE 1`); macro-approver APPROVE on Macro Plan v1 (`4e1a36c4…`), L1, iteration 0 of 3.
+- Gates 2–3 PASS on Micro Plan v1 (`baffa7a2…`, 3 rows, one step, all IEG tiers NONE with justification).
+- Stage 3 step 1: implementer BUILD OK (Python only); tester TESTS: PASSED — self-test OK with 19 new cases (mutation of the expired case turns it red); clean-tree run: EventSourcing bin/obj deleted, DLL absent before and after the CI-form solution build, `consumer-restore.py --no-build` printed `build (exception CORRECTNESS-002) …EventSourcing.csproj`, `22 package(s), 0 FAIL`, exit 0.
+- Gate 4: APPROVE, no Required Actions. Ruling on the flagged point: reconciliation runs in both modes (maintainer instruction is mode-independent; §D priority 3); fallback a one-line move if the maintainer reads criterion c strictly. T2: two dated-exception expiry implementations could be unified; module import placement; `..` accepted in register paths (fails as stale); production ordering proven by the clean-tree run; 22 extra `msbuild -getProperty` calls.
+- Gate 5 (run 14): PASS — READY, no regressions vs baseline (strict). Counts HIGH 42 / MEDIUM 143 / LOW 95 / NONE 143, failures 0.
+
+### Open after this run
+- Criterion g (PR #42 'Consumer restore (every package)' green) is confirmed only after push.
+- CORRECTNESS-002 exception expires 2027-02-28.
+<!-- /run:exec-0886abfd-b89b-4c65-beea-accd2fe7ce59 -->
+
+<!-- run:exec-1c96059f-62f5-445e-87a5-93e2c2ea7e6c -->
+## Run FS-DR-04-FIX2 — Safety Summary
+
+Run `feat-ef02aa5ba2dc`. SDK pinned to 10.0.103 for local and CI; every dotnet CI job checks it. CI configuration only; public_surface_delta none.
+
+### Gates
+- Step 0 (maintainer-requested diagnostic, before init): on SDK 10.0.103, package pruning is on by default for net10.0; Persistence.Conformance.Tests deps.json is identical with pruning default/on/off (83 packages, M.E.Hosting.Abstractions and M.E.DependencyInjection.Abstractions at 10.0.15, above the 10.0.0 pruning data of Microsoft.AspNetCore.App.Ref 10.0.3). The pruning hypothesis is not confirmed on 10.0.103; SDK 11 not tested (maintainer decision). Recorded in TESTING-DEPS-004.
+- Gate 1: delegated; macro-approver APPROVE on Macro Plan v1 (`c3368b43…`), L1.
+- Gates 2–3 PASS on Micro Plan v1 (`4c6b9326…`, 13 rows, two steps, all tiers NONE). Criterion a deviation: `rollForward` `patch` instead of `latestPatch`, because setup-dotnet v6.1.0 rewrites `latestPatch` to `10.0.1xx` and installs the newest patch (10.0.115).
+- Stage 3: step 1 self-test 27/27 (mutation turns it red), real-tree check OK, CI-form build OK; step 2 YAML verified (16 setup steps, checkout first, check next, job names/triggers/other steps identical to HEAD, `dotnet test` counts unchanged); check-release-wiring.sh emulated with PyYAML (yq not installed locally).
+- Gate 4: APPROVE, no Required Actions. PROPOSE (system-simplifier): dotnet calls in temp dirs outside the repo (consumer-restore.py, release tooling) are not governed by global.json; follow-up, not claimed fixed. Advisory: the Micro Plan's `disable` fallback would need a script and fixture change.
+- Gate 5 (run 15): PASS — READY, no regressions vs baseline (strict).
+
+### Open after this run
+- TESTING-DEPS-004 (fidelity test under package pruning).
+- Temp-dir dotnet invocations not pinned (Gate 4 PROPOSE).
+<!-- /run:exec-1c96059f-62f5-445e-87a5-93e2c2ea7e6c -->
+
+<!-- run:exec-3253b70d-dd6a-40f0-91d4-c4fd1ff25d06 -->
+## Run FS-DR-04-FIX3 — Safety Summary
+
+Run `feat-f788285592da`. Exact SDK pin 10.0.404, release preflight reads ApiDump's dump from a file, framework-aware provider dependency fidelity test. public_surface_delta none.
+
+### Gates
+- Step 0 (maintainer diagnostic, before init): SDK 11.0.100 and 10.0.404 give the same Conformance deps.json (74 packages; nine Microsoft.Extensions.* 10.0.15 omitted), 10.0.103 gives 83. Not package pruning (`RestoreEnablePackagePruning=false` keeps them in project.assets.json, deps.json still omits them): build-time conflict resolution against `Microsoft.AspNetCore.App` 10.0.15. The fidelity test failed on 10.0.404 locally.
+- Gate 1: Macro Plan v1 halted (no delegation phrase); maintainer feedback (exact pin, rollForward disable) -> v2 (`3f63ebc1…`); maintainer wrote APPROVED MACRO PLAN.
+- Gates 2–3 PASS on Micro Plan v1 (`ca7c0cf4…`, 15 rows, three steps; one Expected Interim Failure: the Conformance fidelity theory, step 1 -> 2).
+- Stage 3: step 1 precondition on a fresh path: ILCompiler 10.0.15, no NU190x; version-check self-test 29/29 (mutation caught); interim failure observed as declared. Step 2: EF 130, Mongo 97, Conformance 172 pass on 10.0.404; fidelity tests pass on 10.0.404 and 10.0.103 (throwaway override); rule mutations caught; copies differ only in namespace (Conformance rule tests also detect AspNetCore.App). Observed deviation: on 10.0.103 the Conformance host also loads the Microsoft.Extensions.* assemblies from AspNetCore.App 10.0.15. Step 3: dump byte-identical before/after; release self-test 2132 checks (from 2123); local release dry run reaches its verdict (blocked, exit 2, accepted by CI) with no ApiDump error; consumer restore 22/0.
+- Gate 4: APPROVE, no Required Actions. Rulings: the 10.0.103 observation does not weaken REL-073 (the live package-resolved branch still runs for the Mongo/EF hosts and all non-framework packages; DI.Abstractions covered by the rule tests); losing stderr from the non-zero-exit message is acceptable (output in the log); criterion a satisfied against the maintainer ruling. T2: name the dump path in the non-zero-exit message.
+- Gate 5: run 19 HALT (5 Mongo repro tests: Testcontainers Mongo container stopped during replica-set init, `container ... is not running`; environmental); run 20 PASS — READY, no regressions vs baseline (strict).
+
+### Open after this run
+- BUILD-DEPS-002, PLATFORM-NET11, TESTING-HARNESS-003 (backlog).
+- Temp-dir dotnet invocations not pinned (FS-DR-04-FIX2 gap).
+<!-- /run:exec-3253b70d-dd6a-40f0-91d4-c4fd1ff25d06 -->

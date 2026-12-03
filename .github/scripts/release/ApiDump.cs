@@ -1,9 +1,10 @@
 // ApiDump.cs - public API surface dumper for the release preflight.
 //
 // .NET 10 file-based program, in-box System.Reflection.Metadata only (no #:package).
-//   dotnet run .github/scripts/release/ApiDump.cs -- <assembly> [<assembly> ...]
+//   dotnet run .github/scripts/release/ApiDump.cs -- --out <path> <assembly> [<assembly> ...]
 //
-// Output (UTF-8, LF, stdout): a format header, then one section "=== <index>" per
+// Output (UTF-8, LF, written once, at the end, to the file named by --out; nothing is
+// written to stdout, so build or SDK noise on stdout can never reach the dump): a format header, then one section "=== <index>" per
 // argument (the index of the argument, never its path). Within a section the lines are
 // sorted ordinally. The dump covers the public and protected surface: types, members,
 // signatures, generic parameters and constraints, parameter defaults, [Obsolete]
@@ -25,20 +26,24 @@ using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 using System.Text;
 
-if (args.Length == 0)
+const string Usage = "usage: dotnet run ApiDump.cs -- --out <path> <assembly> [<assembly> ...]";
+if (args.Length < 3 || args[0] != "--out" || args[1].Length == 0)
 {
-    Console.Error.WriteLine("usage: dotnet run ApiDump.cs -- <assembly> [<assembly> ...]");
+    Console.Error.WriteLine(Usage);
     return 2;
 }
 
+var outPath = args[1];
+var assemblies = args[2..];
+
 var output = new StringBuilder();
 output.Append("# apidump-format ").Append(SurfaceDumper.DumpFormatVersion).Append('\n');
-for (var i = 0; i < args.Length; i++)
+for (var i = 0; i < assemblies.Length; i++)
 {
     output.Append("=== ").Append(i).Append('\n');
     try
     {
-        foreach (var line in SurfaceDumper.Dump(args[i]))
+        foreach (var line in SurfaceDumper.Dump(assemblies[i]))
         {
             output.Append(line).Append('\n');
         }
@@ -51,10 +56,7 @@ for (var i = 0; i < args.Length; i++)
 }
 
 var bytes = new UTF8Encoding(false).GetBytes(output.ToString());
-using (var stdout = Console.OpenStandardOutput())
-{
-    stdout.Write(bytes, 0, bytes.Length);
-}
+File.WriteAllBytes(outPath, bytes);
 
 return 0;
 

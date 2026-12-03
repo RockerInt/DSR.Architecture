@@ -11,7 +11,9 @@ temporary directory; the repository tree is snapshotted before and after and any
 difference fails the run. Exit 0 only when every check passed, every case in
 cases.json ran, and no required case is missing.
 """
+import contextlib
 import hashlib
+import io
 import json
 import os
 import re
@@ -20,6 +22,7 @@ import subprocess
 import sys
 import tempfile
 import traceback
+import types
 import zipfile
 from xml.sax.saxutils import quoteattr
 
@@ -419,10 +422,20 @@ def api_dump(dll_bytes_list, tmp_root, label):
         with open(path, "wb") as handle:
             handle.write(data)
         paths.append(path)
-    completed = run_cmd(["dotnet", "run", APIDUMP_CS, "--"] + paths, cwd=work)
+    out_path = os.path.join(work, "apidump.txt")
+    completed = run_cmd(["dotnet", "run", APIDUMP_CS, "--", "--out", out_path] + paths, cwd=work)
+    for stream in (completed.stdout, completed.stderr):  # the tool's build output stays in the self-test log
+        if stream:
+            print(stream, end="" if stream.endswith("\n") else "\n", flush=True)
     if completed.returncode != 0:
-        raise RuntimeError("ApiDump failed: %s" % completed.stderr[-500:])
-    return completed.stdout
+        raise RuntimeError("ApiDump failed (exit %d): %s" % (completed.returncode, completed.stderr[-500:]))
+    if not os.path.isfile(out_path):
+        raise RuntimeError("ApiDump wrote no dump file: %s" % out_path)
+    with open(out_path, "r", encoding="utf-8", newline="") as handle:
+        text = handle.read()
+    if not text:
+        raise RuntimeError("ApiDump dump file is empty: %s" % out_path)
+    return text
 
 
 def test_nullability(dlls, tmp_root, results):
@@ -880,6 +893,68 @@ def test_exit_code_mapping(tmp_root, results):
         results.check(actual == expected, "exit code: " + label, "expected %d got %d" % (expected, actual))
 
 
+def test_dump_file_channel(case_by_name, dlls, tmp_root, results):
+    """Criterion d: ApiDump's dump travels through --out, so tool output on stdout (a NuGet warning)
+    cannot change the outcome, and a missing or empty dump file fails naming the file."""
+    import release as release_module
+    case = case_by_name["identical_bytes_differ"]
+    real_run = subprocess.run
+    dump_paths = []
+
+    def out_path_of(command):
+        return command[command.index("--out") + 1]
+
+    def warned(command, **kwargs):
+        completed = real_run(command, **kwargs)
+        print("warning NU1903: Package 'Fake.Package' 1.0.0 has a known high severity vulnerability", flush=True)
+        return completed
+
+    def no_file(command, **kwargs):
+        dump_paths.append(out_path_of(command))
+        return subprocess.CompletedProcess(command, 0)
+
+    def empty_file(command, **kwargs):
+        dump_paths.append(out_path_of(command))
+        with open(out_path_of(command), "wb"):
+            pass
+        return subprocess.CompletedProcess(command, 0)
+
+    def run_with(label, runner):
+        work = tempfile.mkdtemp(prefix="dumpch-" + label + "-", dir=tmp_root)
+        repo_dir, stub, out_dir = lay_out_case(case, dlls, work)
+        original = preflight.subprocess
+        preflight.subprocess = types.SimpleNamespace(run=runner, TimeoutExpired=subprocess.TimeoutExpired)
+        err = io.StringIO()
+        try:
+            with contextlib.redirect_stderr(err):
+                code = release_module.main(["run", "--dry-run", "--packages-dir", repo_dir, "--feed", stub, "--out-dir", out_dir])
+        finally:
+            preflight.subprocess = original
+        report_path = os.path.join(out_dir, "release-report.json")
+        document = None
+        if os.path.isfile(report_path):
+            with open(report_path, "r", encoding="utf-8") as handle:
+                document = json.load(handle)
+        return code, err.getvalue(), document
+
+    control_code, control_err, control_doc = run_with("control", real_run)
+    results.check(control_code == EXIT_OK and control_doc is not None, "dump channel: control run exits 0 with a report", control_err[-300:])
+    warn_code, warn_err, warn_doc = run_with("warn", warned)
+    results.check(warn_code == EXIT_OK, "dump channel: a NuGet warning line on stdout does not fail the run", warn_err[-300:])
+    results.check(warn_doc is not None and warn_doc == control_doc, "dump channel: report with the warning equals the control report")
+    missing_code, missing_err, missing_doc = run_with("missing", no_file)
+    results.check(missing_code == EXIT_FAIL, "dump channel: no dump file exits 1", "got %d" % missing_code)
+    results.check(bool(dump_paths) and dump_paths[0] in missing_err and "no dump file" in missing_err,
+                  "dump channel: missing-file message names the path", missing_err[-300:])
+    results.check(missing_doc is None, "dump channel: no report when the dump file is missing")
+    dump_paths.clear()
+    empty_code, empty_err, empty_doc = run_with("empty", empty_file)
+    results.check(empty_code == EXIT_FAIL, "dump channel: empty dump file exits 1", "got %d" % empty_code)
+    results.check(bool(dump_paths) and dump_paths[0] in empty_err and "empty" in empty_err,
+                  "dump channel: empty-file message contains 'empty' and the path", empty_err[-300:])
+    results.check(empty_doc is None, "dump channel: no report when the dump file is empty")
+
+
 # ------------------------------------------------------------------ push
 def parse_pushed(stdout):
     return [line[len("pushing "):] for line in stdout.splitlines() if line.startswith("pushing ")]
@@ -1301,6 +1376,10 @@ def main(argv=None):
                 results.guarded("push", test_push, by_name, dlls, tmp_root, results)
         else:
             results.check(False, "all variants built; cases cannot run")
+        if "identical_bytes_differ" in {c["name"]: c for c in cases} and set(dlls) == set(variants):
+            results.guarded("dump channel", test_dump_file_channel, {c["name"]: c for c in cases}, dlls, tmp_root, results)
+        else:
+            results.check(False, "dump channel: fixture case and variants available")
         results.guarded("nullability", test_nullability, dlls, tmp_root, results)
         results.guarded("nullability mixed", test_nullability_mixed, dlls, tmp_root, results)
         results.guarded("preflight members", test_preflight_members, results)

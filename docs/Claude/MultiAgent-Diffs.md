@@ -641,3 +641,83 @@ Run `feat-6a0a712b4777` (Micro Plan v1, six steps). The blocks condense the impl
 ### Maintainer-owned (outside the agents)
 - `CLAUDE.md` §R.7 (commit 857cd5c, criterion g): maintainer-written text applied on the maintainer's written authorization, plus the interim sentence "Until RELEASE-GATE-002 is merged, the maintainer also checks the register before creating any `release/*` tag."
 <!-- /run:exec-5c3f8788-e2a4-42ee-b26f-1b44712b4c91 -->
+
+<!-- run:exec-c7b8a545-db5c-4f7c-9e5e-fb7ac0bc3685 -->
+## Run FS-DR-04 — Implementer Summaries
+
+Run `feat-773c58f6a946` (Micro Plan v2, four steps; v1 halted at step 2 on test-project NU1605 pins and was re-planned on maintainer instruction). The blocks condense the implementer's own `## Implementer Summary` per step; tester rows are listed in the Generated Files section and the Safety Summary. No `src/**/*.cs` or `PublicAPI*.txt` change.
+
+### Step 1
+- `.github/scripts/consumer-restore.py` (new): packs every packable `src/` project (set from `release/discovery.py`) to a temp feed and restores, per package, a fresh `net10.0` consumer referencing only that package (`WarningsAsErrors=NU1605;NU1603;NU1608`, `<clear/>` + local feed + nuget.org, `packageSourceMapping` Dsr.Architecture.* -> local, isolated NUGET_PACKAGES/HTTP cache). One `dotnet_env` function gives every dotnet subprocess `DOTNET_CLI_UI_LANGUAGE=en`. Retries only on NU1301. Per-package PASS/FAIL lines, `--report` JSON (head sha, `src_clean`), `--no-build`, `--self-test`.
+
+### Step 2
+- `src/Directory.Packages.props` (new): `ManagePackageVersionsCentrally=true`, transitive pinning off, 29 exact PackageVersions (highest version restored on the parent; Npgsql 10.0.0 per R-DEP-3); dated `VersionOverride` reason for Utilities' MongoDB.Bson 3.6.0.
+- 18 `src/` csproj (modify): Version attributes removed; TryCatch PackageReference deleted from EF, Mongo and Dapper; Provider -> Utilities is a ProjectReference (Provider `<Version>` 1.0.4, Utilities 1.0.5 unchanged); Utilities MongoDB.Bson `VersionOverride="3.6.0"`.
+- `tests/Dsr.Architecture.Conformance.Core.Tests/…csproj`: comment only.
+
+### Step 3
+- `.github/scripts/dependency-graph/csproj_graph.py` (new): stdlib csproj/props parser (ProjectReference, Dsr.* and third-party PackageReference, Version/VersionOverride, Update=, conditional ItemGroups).
+- `.github/scripts/dependency-graph/allowed-edges.json` (new): default-deny matrix for all 22 projects; no Dsr.* PackageReference allowed; Rule 2 targets and forbidden-provider patterns; exceptions FS-ARCH-C-01 (expires 2027-02-28), DEBT-001 and DEBT-002 (exact ids, tracked, fail when stale).
+- `.github/scripts/dependency-graph/check.py` (new): `rule1`, `rule2`, `cpm`, `newtonsoft`, `legacy-comparison [--check|--write]`, `--self-test`.
+- `.github/scripts/dependency-graph/legacy-comparison.md` (new, generated): old grep rules vs matrix per project (equal for Result, Observability, Domain, Application, TryCatch; tighter elsewhere; none looser) and the three injected-edge failure lines (R-DEP-4).
+- `.github/workflows/ci.yml` (modify): 'Dependency Direction (Cardinal Rule 1)' runs the self-test, `cpm`, `rule1`, `legacy-comparison --check`; 'Provider Leakage (Cardinal Rule 2)' keeps its `.cs` scan and adds `rule2`; 'Build (All Projects)' adds the consumer-restore self-test, the Newtonsoft guard, the consumer restore and its report upload. Job names unchanged; no `dotnet test` step changed.
+
+### Step 4
+- `docs/Refactors/Reliability/DefectRegister.md` (modify): REL-073 FIXED (EXECUTED; FS-DR-04), Affected packages = `Dsr.Architecture.Application` (the earlier Infrastructure.EDA guess superseded by the evidence), step-1 and step-2 per-package tables, totals updated.
+- `docs/Releases/2.0/RELEASE-NOTES.md` (modify): `## Dependencies (FS-DR-04)` before `## Known issues`.
+
+### Orchestrator-owned (maintainer-directed, outside the agents)
+- `docs/Reviews/2026-12-DeepReview/DECISIONS.md` §6: maintainer rulings R-DEP-1..4, verbatim.
+- `ARCHITECTURE_BACKLOG.md`: TESTING-DEPS-003 (CPM for `tests/`) and an update to TESTING-DEPS-002 (Npgsql unified by R-DEP-3).
+<!-- /run:exec-c7b8a545-db5c-4f7c-9e5e-fb7ac0bc3685 -->
+
+<!-- run:exec-0886abfd-b89b-4c65-beea-accd2fe7ce59 -->
+## Run FS-DR-04-FIX — Implementer Summaries
+
+Run `feat-33b543af86ea` (Micro Plan v1, one step). Follow-up to FS-DR-04 after PR #42 CI failed (`Build (All Projects)`, step 'Consumer restore (every package)': NU5026, `pack --no-build` of Dsr.Architecture.EventSourcing, which is not in the solution). No `src/` change.
+
+### Step 1
+- `.github/scripts/consumer-restore-exceptions.json` (new): version 1; one entry, `src/Dsr.Architecture.EventSourcing/Dsr.Architecture.EventSourcing.csproj`, tracking CORRECTNESS-002, expires 2027-02-28.
+- `.github/scripts/consumer-restore.py` (modify): register loading/validation (malformed = tool error, exit 1), `.sln` membership parsing, reconciliation of packable-but-out-of-solution projects (unlisted, expired when UTC today > expires, stale), explicit restore + CI-form build of excepted projects in `--no-build` mode (`build (exception <tracking>) <path>` line each), pre-pack output-assembly verification, `--today`; self-test drives the new `exception_cases` fixture section. Default build mode's build/pack flow unchanged; reconciliation runs in both modes (Gate 4 ruling).
+
+### Orchestrator-owned (maintainer-directed)
+- `ARCHITECTURE_BACKLOG.md` CORRECTNESS-002: exception and the maintainer's split instruction (commit 5263708).
+<!-- /run:exec-0886abfd-b89b-4c65-beea-accd2fe7ce59 -->
+
+<!-- run:exec-1c96059f-62f5-445e-87a5-93e2c2ea7e6c -->
+## Run FS-DR-04-FIX2 — Implementer Summaries
+
+Run `feat-ef02aa5ba2dc` (Micro Plan v1, two steps). Toolchain determinism after PR #42 CI ran on SDK 11.0.100 / 10.0.404 while local gates used 10.0.103. No `src/` or `tests/` change.
+
+### Step 1
+- `global.json` (new): `{"sdk": {"version": "10.0.103", "rollForward": "patch", "allowPrerelease": false}}`.
+- `.github/scripts/check-sdk-version.py` (new): stdlib; pure `evaluate(global_json_text, reported_version)`; real mode runs `dotnet --version` at the repo root and requires an exact match with `sdk.version`, `rollForward == "patch"`, `allowPrerelease == false`; `--self-test` offline over the fixture.
+
+### Step 2
+- 9 workflows (analyzer-severity-enforcement, architecture-gates, ci, known-defects, outcome-conformance, outcome-round-trip, publish, qgs, result-surface-freeze): all 16 `actions/setup-dotnet@v6` steps use `global-json-file: global.json` and are followed by `SDK version check`; ci.yml `governance-docs` adds `SDK version check self-test`. Job names, triggers and other steps unchanged.
+- `.github/scripts/release/check-release-wiring.sh`: the `10.0.x` assertion on publish.yml replaced by `global-json-file == global.json`, `dotnet-version == null`, a step running `check-sdk-version.py`.
+
+### Orchestrator-owned (maintainer-directed)
+- `ARCHITECTURE_BACKLOG.md` TESTING-DEPS-004 (fidelity test vs SDK package pruning), in the spec commit.
+<!-- /run:exec-1c96059f-62f5-445e-87a5-93e2c2ea7e6c -->
+
+<!-- run:exec-3253b70d-dd6a-40f0-91d4-c4fd1ff25d06 -->
+## Run FS-DR-04-FIX3 — Implementer Summaries
+
+Run `feat-f788285592da` (Macro Plan v2 approved by the maintainer; Micro Plan v1, three steps). No `src/` change.
+
+### Step 1
+- `global.json`: SDK `10.0.404`, `rollForward: "disable"`, `allowPrerelease: false` (maintainer ruling: exact pin, overriding the spec's latestPatch).
+- `.github/scripts/check-sdk-version.py`: policy requires `rollForward == "disable"`; exact string match unchanged. Fixture (tester): 29 cases (same-band 10.0.405 and 10.0.403 added; `patch` now rejected).
+
+### Step 2 (tester rows)
+- Three `DeclaredProviderDependencies.cs` copies (EF.Tests, Mongo.Tests, Persistence.Conformance.Tests): framework-aware fidelity rule (location-based framework detection; framework >= declared, otherwise exact). Three new `ProviderDependencyFidelityRuleTests.cs`; live fidelity tests delegate to the same decision function and log branch/version/directory per package.
+
+### Step 3
+- `.github/scripts/release/ApiDump.cs`: required `--out <path>`; dump written once to the file (format unchanged, byte-identical); nothing on stdout.
+- `.github/scripts/release/preflight.py`: runs ApiDump with `--out` in a temp dir, tool output inherited into the log, reads the file; missing/empty dump file -> PreflightError (exit 1).
+- `.github/scripts/release/self_test.py` (tester): `api_dump` uses the file; new `dump channel` group (warning on stdout passes; missing/empty dump fails), 2132 checks.
+
+### Orchestrator-owned (maintainer-directed)
+- `ARCHITECTURE_BACKLOG.md`: TESTING-DEPS-004 cause confirmed and closed; BUILD-DEPS-002, PLATFORM-NET11, TESTING-HARNESS-003 added.
+<!-- /run:exec-3253b70d-dd6a-40f0-91d4-c4fd1ff25d06 -->

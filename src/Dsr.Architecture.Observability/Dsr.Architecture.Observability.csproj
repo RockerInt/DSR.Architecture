@@ -23,7 +23,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Dsr.Architecture.Result\Dsr.Architecture.Result.csproj" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.*" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
   </ItemGroup>
 
 </Project>

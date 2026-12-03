@@ -1,0 +1,176 @@
+{
+  "schema": 1,
+  "description": "Single versioned allow-list for Cardinal Rules 1 and 2 (FS-DR-04). Default-deny per edge. Read by .github/scripts/dependency-graph/check.py.",
+  "projects": {
+    "Dsr.Architecture.Analyzers": {
+      "project_references": []
+    },
+    "Dsr.Architecture.Api": {
+      "project_references": [
+        "Dsr.Architecture.Result"
+      ]
+    },
+    "Dsr.Architecture.Application": {
+      "project_references": [
+        "Dsr.Architecture.Domain",
+        "Dsr.Architecture.Observability",
+        "Dsr.Architecture.Persistence.Abstractions",
+        "Dsr.Architecture.Result"
+      ]
+    },
+    "Dsr.Architecture.Domain": {
+      "project_references": [
+        "Dsr.Architecture.Result"
+      ]
+    },
+    "Dsr.Architecture.Domain.Specifications": {
+      "project_references": [
+        "Dsr.Architecture.Domain"
+      ]
+    },
+    "Dsr.Architecture.EventSourcing": {
+      "project_references": [
+        "Dsr.Architecture.Domain"
+      ]
+    },
+    "Dsr.Architecture.Infrastructure.Caching": {
+      "project_references": [
+        "Dsr.Architecture.Domain",
+        "Dsr.Architecture.Domain.Specifications",
+        "Dsr.Architecture.Persistence.Abstractions"
+      ]
+    },
+    "Dsr.Architecture.Infrastructure.EDA": {
+      "project_references": [
+        "Dsr.Architecture.Application",
+        "Dsr.Architecture.Domain",
+        "Dsr.Architecture.Infrastructure.EDA.Abstractions"
+      ]
+    },
+    "Dsr.Architecture.Infrastructure.EDA.Abstractions": {
+      "project_references": [
+        "Dsr.Architecture.Domain",
+        "Dsr.Architecture.Result"
+      ]
+    },
+    "Dsr.Architecture.Infrastructure.EDA.InMemory": {
+      "project_references": [
+        "Dsr.Architecture.Infrastructure.EDA.Abstractions"
+      ]
+    },
+    "Dsr.Architecture.Infrastructure.EDA.Outbox.EntityFramework": {
+      "project_references": [
+        "Dsr.Architecture.Infrastructure.EDA.Abstractions"
+      ]
+    },
+    "Dsr.Architecture.Infrastructure.EDA.Providers.Kafka": {
+      "project_references": [
+        "Dsr.Architecture.Infrastructure.EDA",
+        "Dsr.Architecture.Infrastructure.EDA.Abstractions"
+      ]
+    },
+    "Dsr.Architecture.Infrastructure.EDA.Providers.NATS": {
+      "project_references": [
+        "Dsr.Architecture.Infrastructure.EDA",
+        "Dsr.Architecture.Infrastructure.EDA.Abstractions"
+      ]
+    },
+    "Dsr.Architecture.Infrastructure.Persistence.Dapper": {
+      "project_references": [
+        "Dsr.Architecture.Persistence.Abstractions",
+        "Dsr.Architecture.Result"
+      ]
+    },
+    "Dsr.Architecture.Infrastructure.Persistence.EntityFramework": {
+      "project_references": [
+        "Dsr.Architecture.Domain.Specifications",
+        "Dsr.Architecture.Persistence.Abstractions",
+        "Dsr.Architecture.Result"
+      ]
+    },
+    "Dsr.Architecture.Infrastructure.Persistence.Mongo": {
+      "project_references": [
+        "Dsr.Architecture.Persistence.Abstractions",
+        "Dsr.Architecture.Result"
+      ]
+    },
+    "Dsr.Architecture.Infrastructure.Provider": {
+      "project_references": [
+        "Dsr.Architecture.Domain",
+        "Dsr.Architecture.Utilities"
+      ]
+    },
+    "Dsr.Architecture.Observability": {
+      "project_references": [
+        "Dsr.Architecture.Result"
+      ]
+    },
+    "Dsr.Architecture.Persistence.Abstractions": {
+      "project_references": [
+        "Dsr.Architecture.Domain.Specifications"
+      ]
+    },
+    "Dsr.Architecture.Result": {
+      "project_references": []
+    },
+    "Dsr.Architecture.TryCatch": {
+      "project_references": []
+    },
+    "Dsr.Architecture.Utilities": {
+      "project_references": []
+    }
+  },
+  "dsr_package_references": {
+    "prefix": "Dsr.Architecture.",
+    "allowed": []
+  },
+  "rule2": {
+    "targets": [
+      "Dsr.Architecture.Domain",
+      "Dsr.Architecture.Domain.Specifications",
+      "Dsr.Architecture.Application",
+      "Dsr.Architecture.Persistence.Abstractions",
+      "Dsr.Architecture.Infrastructure.EDA.Abstractions",
+      "Dsr.Architecture.Result",
+      "Dsr.Architecture.Observability",
+      "Dsr.Architecture.Utilities"
+    ],
+    "forbidden_packages": [
+      "Microsoft.EntityFrameworkCore*",
+      "MongoDB.*",
+      "Dapper*",
+      "*StackExchange*Redis*",
+      "Npgsql*",
+      "Microsoft.Data.SqlClient*",
+      "Microsoft.Data.Sqlite*",
+      "Confluent.Kafka*",
+      "NATS.*"
+    ]
+  },
+  "exceptions": [
+    {
+      "id": "FS-ARCH-C-01",
+      "from": "Dsr.Architecture.Application",
+      "to": "Dsr.Architecture.Infrastructure.EDA.Abstractions",
+      "kind": "ProjectReference",
+      "reason": "Application uses IEventPublisher, IMessageContext, MessageEnvelope, IIntegrationEventHandler from EDA.Abstractions (docs/Claude/featurespecs/FS-ARCH-C.json)",
+      "expires": "2027-02-28"
+    },
+    {
+      "id": "DEBT-001",
+      "from": "Dsr.Architecture.Domain.Specifications",
+      "to": "Microsoft.EntityFrameworkCore",
+      "kind": "PackageReference",
+      "reason": "Known architectural debt: Domain.Specifications -> EF Core",
+      "tracking": "CLAUDE.md section J, Known Architectural Debt"
+    },
+    {
+      "id": "DEBT-002",
+      "from": "Dsr.Architecture.Utilities",
+      "to": "MongoDB.Bson",
+      "kind": "PackageReference",
+      "reason": "Known architectural debt: Utilities -> MongoDB.Bson",
+      "tracking": "CLAUDE.md section J, Known Architectural Debt"
+    }
+  ]
+}
