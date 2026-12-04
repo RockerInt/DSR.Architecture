@@ -92,7 +92,8 @@ question itself, and `macro-approver` lists every business-logic decision the pl
 
 A level or delta in `draftPr`, or `## Maintainer Ack: REQUIRED` (e.g. a FeatureSpec that
 implements a recovery ADR, CLAUDE.md §R.2), passes Gate 1 but marks the run: Gate 6 opens
-the PR as a draft labelled `maintainer-ack-required` (CLAUDE.md §B.1).
+the PR labelled `delivery.ackLabel` (`maintainer-ack-required`), as a draft only if
+`delivery.draftWhenAckRequired` is `true` (CLAUDE.md §B.1).
 
 **If FALSE:** `ctx.py` exits 4 (`ESCALATE`): HALT and show the user the approver report,
 the panel outcome and the Macro Plan. The user may approve with `APPROVED MACRO PLAN`
@@ -302,7 +303,7 @@ No agent is involved: the orchestrator runs `ctx.py deliver --body <pr.md>`.
 Micro Plan; the branch is a feature branch, not the base branch; nothing changed after the
 Gate 5 commit outside `docs/Claude/`; the push succeeds; the PR is opened (or
 `delivery.openPr = false`). `deliver` commits the output files, pushes, opens the PR
-(draft + `ackLabel` when the run needs the maintainer's ack) and records Gate 6 PASS and
+(labelled `ackLabel` when the run needs the maintainer's ack; a draft only if `draftWhenAckRequired` is `true`) and records Gate 6 PASS and
 stage `done`. It never merges. A later delivery of the same run (after `reopen`) edits the open PR instead
 of opening a second one, and a run that came from an issue gets `Closes #<issue>` in the PR body.
 

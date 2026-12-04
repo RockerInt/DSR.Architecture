@@ -149,7 +149,7 @@ Then:
 
 1. Write the output files (`ctx.py render-log`, then the other three; contracts §10.6).
 2. `pr-author` — input: FeatureSpec path, Macro Plan path, Micro Plan lineage paths, saved implementer/tester artifact paths, the Gate 1 approver report path, the auditor report path, the final panel report paths of each phase, Gate 5 `summary.md` path, and the maintainer-ack reasons from `ctx.py status`. Save its output.
-3. `ctx.py deliver --body <pr.md>` (Gate 6): commits the output files, pushes the feature branch and opens the PR with `gh` (a draft, with the label set in `autonomy.json` `delivery.ackLabel`, when the run needs the maintainer's ack). It never merges.
+3. `ctx.py deliver --body <pr.md>` (Gate 6): commits the output files, pushes the feature branch and opens the PR with `gh`. When the run needs the maintainer's ack, the PR carries the label set in `autonomy.json` `delivery.ackLabel`, and it is opened as a draft only if `delivery.draftWhenAckRequired` is `true`. It never merges.
 4. Report the PR URL to the user. The feature worktree can be removed after merge with `git worktree remove <path>`.
 
 ## After the PR: feedback loop
