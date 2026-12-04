@@ -19,8 +19,16 @@ public static class DependencyInjection
     /// <summary>
     /// Registers the Application pipeline. Scans <paramref name="scanAssemblies"/>
     /// (default: the Application assembly) for use cases and
-    /// <see cref="IUseCaseHandler{TUseCase, TResponse}"/> implementations and fails
-    /// at startup when a use case has no handler or more than one. Registers
+    /// <see cref="IUseCaseHandler{TUseCase, TResponse}"/> implementations and enforces
+    /// the one-handler guarantee across all calls on the same container: every
+    /// use case has exactly one handler, counting every scanned assembly of every call.
+    /// A duplicate handler throws <see cref="InvalidOperationException"/> at the
+    /// <c>AddDsrApplication</c> call that introduces it. A use case without a handler
+    /// throws <c>OptionsValidationException</c> at host start (options startup
+    /// validation, before any hosted service starts); without a host it throws
+    /// <see cref="InvalidOperationException"/>, with the same text, at the first
+    /// resolution of <see cref="IUseCaseDispatcher"/>. <c>ValidateOnBuild</c> alone does
+    /// not run the missing-handler check. Registers
     /// <see cref="IUseCaseDispatcher"/>, the handlers and the default behaviors as
     /// transient; the order of the behavior registrations determines the order of
     /// execution, outermost first. A handler registered by hand outside the scan is

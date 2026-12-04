@@ -1,0 +1,48 @@
+{
+  "id": "FS-DR-MEDIATR-FIX",
+  "title": "Close the PR #44 review findings for the internal use-case dispatcher (FS-DR-MEDIATR follow-up)",
+  "summary": "Follow-up to FS-DR-MEDIATR on the same branch (feat/fs-dr-mediatr, PR #44), requested by the maintainer on 2026-12-04 after the independent multi-role review of PR #44 (0 CRITICAL, 0 HIGH, 7 MEDIUM, 26 LOW). The maintainer classifies the scope as defect fixes and docs: ADR-REL-020 already promises 'exactly one handler per use case, startup fails otherwise', and the implementation only validates per AddDsrApplication call (UseCaseHandlerRegistration validates the current call's assemblies while the registry is merged across calls and TryAddTransient keeps the first handler), so a duplicate handler in a later call is silently ignored and a use case and its handler registered in different calls fail at startup (review C-1: INFRA-01 MEDIUM; ARCH-01, DATA-01, SEC-03, QA-05 LOW). The remaining MEDIUM findings are docs and test gaps: DX-01 (1.x MediatR IPipelineBehavior implementations still compile but no longer run, release notes silent), DX-02 (two docs still describe the MediatR pipeline), DX-03 (Application README has no handler/dispatch/behavior section; added by the orchestrator so that every MEDIUM finding of the review is addressed), PERF-01 (benchmark verdict worded with more precision than one run per side supports), QA-01 (no short-circuit test through the dispatcher), QA-02 (two untested failure branches). No public type, member or signature changes; no change to behavior order, handler resolution timing (ADR-REL-020 decision 13) or any quarantined KnownDefect repro. No DefectRegister REL entry exists for C-1 (the 2.0 surface is unreleased).",
+  "acceptance_criteria": [
+    "Handler registration is cumulative across AddDsrApplication calls and handler validation runs over the combined registry of all calls: exactly one handler per use case across the whole container. A use case found in one call and its handler found in another call is valid and dispatches to that handler. A second handler for the same use case found in a later call fails at startup (before any handler runs) with an exception message that names the use case, both handler types and both registration sources (the scanned assemblies of each call); nothing is silently ignored. Where in composition the combined validation runs (for example, duplicates at the call that introduces them and missing handlers once all calls are known) is decided in the plan and recorded in ADR-REL-020; it adds no package or project reference to Application (Cardinal Rule 1 allow-list) and no public type or member",
+    "Regression tests through the real Microsoft.Extensions.DependencyInjection container (ValidateOnBuild=true, ValidateScopes=true): (a) two AddDsrApplication calls that together register two handlers for one use case fail with the message of the previous criterion, shown failing on the unfixed code; (b) two calls that split a use case and its handler compose and dispatch to the handler, shown failing on the unfixed code; (c) a single call keeps its current behavior (existing single-call tests unchanged and passing)",
+    "ADR-REL-020 states that the one-handler guarantee covers the whole container across AddDsrApplication calls, and when the validation runs; the XML docs of AddDsrApplication say the same",
+    "DX-01: the 2.0 release notes 'IRequest → IUseCase' migration section warns that 1.x MediatR IPipelineBehavior<,> implementations still compile when the consumer references MediatR directly but are no longer executed by the framework dispatcher, shows the IUseCaseBehavior<,> equivalent, and gives a migration checklist item to search for IPipelineBehavior, IRequestHandler and IMediator. ARCHITECTURE_BACKLOG.md gains an FS-DR-03 entry: a DSR0005-family diagnostic that flags MediatR behaviors as not executed by the framework dispatcher",
+    "DX-02: docs/Application-Layer-Patterns.md and docs/Observability/OutcomeTelemetrySchema.md no longer describe the MediatR pipeline; they name IUseCase, IUseCaseHandler, IUseCaseBehavior and IUseCaseDispatcher",
+    "DX-03: the Application package README gains a short section on declaring a use case and handler, dispatching through IUseCaseDispatcher.SendAsync and adding a custom IUseCaseBehavior (including where a behavior added before or after AddDsrApplication runs relative to the defaults); any code in it compiles in a required CI job or is explicitly marked illustrative",
+    "PERF-01: the benchmark verdict in ADR-REL-020, the PR evidence and any other place that cites it says the decision-2 threshold is met in one run per side built with different SDKs on the same 10.0.15 runtime, with allocations lower (−176 B per Send, reproduced); no timing percentage is presented as precise",
+    "QA-01: a composition test through the real container shows that a short-circuiting behavior (a validation or authorization failure) returns its failure through IUseCaseDispatcher.SendAsync and the handler is never constructed",
+    "QA-02: the reachable failure branch (dispatcher response-type mismatch, reachable when one type implements IUseCase<T> for two response types) is covered by a test; the branch that is unreachable by construction (handler missing at the innermost step after startup validation) is documented as a defensive guard in code and in ADR-REL-020, not tested",
+    "Every LOW finding of the PR #44 review that this spec does not close is added to ARCHITECTURE_BACKLOG.md with its review ID(s): ARCH-02/DX-05, C-2 (ARCH-03, INFRA-04), C-3 (INFRA-02, SEC-02), C-4 (ARCH-04, DX-07; closed by the DX-03 README section if it documents ordering, else backlog), INFRA-03, INFRA-05, SEC-01, DSO-01, DSO-02, DSO-03, QA-03, QA-04, PERF-02, PERF-03, DX-04, DX-06, DX-08, DX-09. ARCH-01, DATA-01, SEC-03 and QA-05 are recorded as closed by the C-1 fix",
+    "Behavior-preserving outside C-1: behavior order (Validation, Authorization, Logging, Metrics, ExceptionHandling, Idempotency, Transaction, DomainEventDispatch), handler resolution timing (decision 13) and every quarantined KnownDefect repro are unchanged (all 126 quarantined tests still fail); no KnownDefect trait is added or removed",
+    "§5.5 No assertion is weakened, no test is skipped without a tracked ID and reason, and every new test runs in a required CI job"
+  ],
+  "out_of_scope": [
+    "Behavior order changes (FS-REL-02c criterion (c))",
+    "Handler resolution timing (ADR-REL-020 decision 13)",
+    "AddApplicationPipeline and the no-assemblies startup gap (FS-REL-02c)",
+    "Registering UseCaseConsumerDispatcher in the framework (FS-REL-02d)",
+    "Implementing the DSR0005 MediatR-behavior diagnostic (backlog, FS-DR-03)",
+    "Fixing LOW findings beyond recording them in the backlog",
+    "Any public type, member or signature change"
+  ],
+  "constraints": {
+    "public_surface_delta": "none",
+    "providers": [],
+    "performance": "No hot-path change: the cumulative validation runs at composition, not per Send",
+    "gate1": "Delegated by the maintainer (DELEGATE GATE 1, 2026-12-04); escalation stops the run",
+    "depends_on": [
+      "FS-DR-MEDIATR (same branch, PR #44)"
+    ]
+  },
+  "references": [
+    "docs/Claude/featurespecs/FS-DR-MEDIATR.json",
+    "docs/Refactors/Reliability/ADR/ADR-REL-020-mediatr-dependency.md",
+    "docs/Releases/2.0/RELEASE-NOTES.md (IRequest → IUseCase section)",
+    "src/Dsr.Architecture.Application/Dispatching/UseCaseHandlerRegistration.cs",
+    "src/Dsr.Architecture.Application/DependencyInjection.cs",
+    "docs/Application-Layer-Patterns.md",
+    "docs/Observability/OutcomeTelemetrySchema.md",
+    "ARCHITECTURE_BACKLOG.md",
+    "PR #44 independent review, 2026-12-04 (findings quoted in this spec by ID)"
+  ]
+}

@@ -152,12 +152,20 @@ public sealed class GetOrderHandler : IUseCaseHandler<GetOrder, Outcome<OrderDto
 }
 ```
 
-Exactly one handler per use case type is required. `AddDsrApplication` fails at startup, naming the use case and the handler types (sorted by full name),
-when a use case in the scanned assemblies has no handler or has more than one.
+Exactly one handler per use case type is required, counted across every scanned assembly of every `AddDsrApplication` call on the same container. Where a violation surfaces, and with which exception type:
+- **Duplicate handlers:** `InvalidOperationException` at the `AddDsrApplication` call that introduces the second handler. The message names the use case, both handler types and the scanned assemblies of both calls.
+- **Missing handler, in a generic host:** `OptionsValidationException` at host start, before any hosted service starts and before any request.
+- **Missing handler, without a host:** `InvalidOperationException` at the first resolution of `IUseCaseDispatcher`.
+
+The exception type depends on which check point fires first; the message text is the same. `ValidateOnBuild` alone does not run the missing-handler check.
 
 **IPipelineBehavior → IUseCaseBehavior (`RequestHandlerDelegate<TResponse>` → `Func<CancellationToken, Task<TResponse>>`).** The continuation
-is a plain `Func` that takes the cancellation token: pass your token to `next`. Behaviors run outermost-first in registration order, after
-the eight default behaviors that `AddDsrApplication` registers.
+is a plain `Func` that takes the cancellation token: pass your token to `next`. Behaviors run outermost-first in registration order. A behavior
+registered after `AddDsrApplication` runs innermost, after the eight default behaviors; one registered before it runs outermost.
+
+**Warning: a 1.x `IPipelineBehavior<,>` still compiles but is no longer executed.** If your application references MediatR directly, a custom `IPipelineBehavior<,>` keeps compiling,
+but the framework dispatcher never runs it, and nothing fails at startup. Convert each one to `IUseCaseBehavior<,>` with the before/after pair below. Migration checklist: search your code for
+`IPipelineBehavior`, `IRequestHandler` and `IMediator`, and convert or remove every hit.
 
 <!-- dsr:illustrative -->
 ```csharp

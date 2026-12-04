@@ -32,7 +32,7 @@ Everything in this document builds on that responsibility.
 
 **Existing types**
 
-- `IUseCase<TResponse>` / `IUseCase<TRequest, TResponse>` and base classes `UseCase<TResponse>` / `UseCase<TRequest, TResponse>` (MediatR `IRequest<TResponse>`).
+- `IUseCase<TResponse>` / `IUseCase<TRequest, TResponse>` and base classes `UseCase<TResponse>` / `UseCase<TRequest, TResponse>` (framework contract, no MediatR dependency since 2.0: handled by `IUseCaseHandler<TUseCase, TResponse>` and sent through `IUseCaseDispatcher.SendAsync`).
 - `ICommand<TResponse>` / `ICommand<TRequest, TResponse>`: mark **write** operations.
 - `IQuery<TResponse>` / `IQuery<TRequest, TResponse>`: mark **read-only** operations.
 
@@ -54,7 +54,10 @@ This explicit CQRS style makes it very clear **where you can apply transactions,
 
 ### 2.2 Pipeline Behaviors (Cross‑Cutting Concerns)
 
-The Application layer uses MediatR **pipeline behaviors** to centralize cross-cutting concerns around every use case.
+The Application layer runs **use-case behaviors** (`IUseCaseBehavior<TUseCase, TResponse>`) to centralize cross-cutting concerns around every use case.
+`IUseCaseDispatcher.SendAsync` resolves the behaviors registered for the use case and composes them outermost-first in registration order. The handler (`IUseCaseHandler<,>`) is resolved only at the innermost step, after every behavior has run, so it is constructed inside the transaction behavior's unit of work.
+`AddDsrApplication(configuration, assemblies)` registers the handlers it scans and the default behaviors in a pinned order (Validation, Authorization, Logging, Metrics, ExceptionHandling, Idempotency, Transaction, DomainEventDispatch). A behavior you register before `AddDsrApplication` runs outermost; one you register after runs innermost.
+A handler registered by hand outside the scan is not dispatched. Exactly one handler per use case is required across all `AddDsrApplication` calls on the same container.
 
 Current behaviors:
 

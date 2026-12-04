@@ -2,14 +2,15 @@ using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Dsr.Architecture.Application.UseCases;
+using Microsoft.Extensions.Options;
 
 namespace Dsr.Architecture.Application.Dispatching;
 
 /// <summary>
-/// Scans assemblies for use cases and their handlers, fails fast on a missing
-/// or duplicate handler, registers handlers as transient, and builds the
-/// per-type invoker registry.
+/// Scans assemblies for use cases and their handlers, merges each call into the
+/// per-collection state, fails fast on a duplicate handler at the introducing
+/// call, registers handlers as transient, and defers the missing-handler check to
+/// host start (or first dispatcher resolution without a host).
 /// </summary>
 internal static class UseCaseHandlerRegistration
 {
@@ -17,102 +18,24 @@ internal static class UseCaseHandlerRegistration
     [RequiresDynamicCode("Builds closed generic invokers at registration.")]
     public static void AddUseCaseHandlers(IServiceCollection services, IReadOnlyCollection<Assembly> assemblies)
     {
-        var types = assemblies
-            .Distinct()
-            .SelectMany(LoadTypes)
-            .Where(IsConcreteClosedType)
-            .ToArray();
+        var state = GetOrAddState(services);
+        var registrations = state.Merge(assemblies);
 
-        var handlersByInterface = new Dictionary<Type, List<Type>>();
-        var useCaseTypes = new HashSet<Type>();
-
-        foreach (var type in types)
-        {
-            foreach (var implemented in type.GetInterfaces())
-            {
-                if (!implemented.IsGenericType) continue;
-                var definition = implemented.GetGenericTypeDefinition();
-
-                if (definition == typeof(IUseCaseHandler<,>))
-                {
-                    if (!handlersByInterface.TryGetValue(implemented, out var list))
-                        handlersByInterface[implemented] = list = [];
-                    list.Add(type);
-                }
-                else if (definition == typeof(IUseCase<>))
-                {
-                    useCaseTypes.Add(type);
-                }
-            }
-        }
-
-        ThrowOnInvalidHandlers(handlersByInterface, useCaseTypes);
-
-        var invokers = new Dictionary<Type, object>();
-        foreach (var (handlerInterface, handlerTypes) in handlersByInterface)
-        {
-            services.TryAddTransient(handlerInterface, handlerTypes[0]);
-            var arguments = handlerInterface.GetGenericArguments();
-            invokers[arguments[0]] = Activator.CreateInstance(
-                typeof(UseCaseInvoker<,>).MakeGenericType(arguments))!;
-        }
-
-        PublishRegistry(services, invokers);
+        foreach (var (service, implementation) in registrations)
+            services.TryAddTransient(service, implementation);
     }
 
-    private static void ThrowOnInvalidHandlers(
-        Dictionary<Type, List<Type>> handlersByInterface,
-        HashSet<Type> useCaseTypes)
+    private static UseCaseRegistrationState GetOrAddState(IServiceCollection services)
     {
-        var errors = new List<string>();
+        var existing = services.LastOrDefault(d => d.ServiceType == typeof(UseCaseRegistrationState));
+        if (existing?.ImplementationInstance is UseCaseRegistrationState previous) return previous;
 
-        var handled = handlersByInterface.Keys.Select(i => i.GetGenericArguments()[0]).ToHashSet();
-        foreach (var useCase in useCaseTypes.Where(u => !handled.Contains(u)).OrderBy(Name, StringComparer.Ordinal))
-            errors.Add($"Use case '{Name(useCase)}' has no IUseCaseHandler in the scanned assemblies.");
-
-        foreach (var (handlerInterface, handlerTypes) in handlersByInterface)
-        {
-            if (handlerTypes.Count < 2) continue;
-            var names = handlerTypes.Select(Name).OrderBy(n => n, StringComparer.Ordinal);
-            errors.Add(
-                $"Use case '{Name(handlerInterface.GetGenericArguments()[0])}' has more than one handler: " +
-                string.Join(", ", names) + ".");
-        }
-
-        if (errors.Count == 0) return;
-
-        errors.Sort(StringComparer.Ordinal);
-        throw new InvalidOperationException(
-            "AddDsrApplication found invalid use case handler registrations. " + string.Join(" ", errors));
+        var state = new UseCaseRegistrationState();
+        services.AddSingleton(state);
+        services.AddSingleton<IValidateOptions<UseCaseHandlerStartupOptions>>(
+            new UseCaseHandlerStartupValidation(state));
+        services.AddOptions<UseCaseHandlerStartupOptions>().ValidateOnStart();
+        services.AddSingleton(_ => state.BuildRegistry());
+        return state;
     }
-
-    private static void PublishRegistry(IServiceCollection services, Dictionary<Type, object> invokers)
-    {
-        var existing = services.LastOrDefault(d => d.ServiceType == typeof(UseCaseInvokerRegistry));
-        if (existing?.ImplementationInstance is UseCaseInvokerRegistry previous)
-        {
-            foreach (var (useCase, invoker) in previous.Invokers)
-                invokers.TryAdd(useCase, invoker);
-            services.Remove(existing);
-        }
-
-        services.AddSingleton(new UseCaseInvokerRegistry(invokers));
-    }
-
-    private static Type[] LoadTypes(Assembly assembly)
-    {
-        try
-        {
-            return assembly.GetTypes();
-        }
-        catch (ReflectionTypeLoadException ex)
-        {
-            return ex.Types.Where(t => t is not null).Select(t => t!).ToArray();
-        }
-    }
-
-    private static bool IsConcreteClosedType(Type type) =>
-        type is { IsAbstract: false, IsInterface: false, ContainsGenericParameters: false };
-
-    private static string Name(Type type) => type.FullName ?? type.Name;
 }

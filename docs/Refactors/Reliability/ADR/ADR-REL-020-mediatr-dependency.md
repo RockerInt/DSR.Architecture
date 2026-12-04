@@ -174,7 +174,7 @@ public interface IUseCaseDispatcher
 
 - **Reflection scan at startup, no source generator** (open question 2 settled as recommended). It scans the assemblies passed (default: the Application assembly) for concrete closed types, finds every `IUseCaseHandler<,>`
   implementation (including `IIntegrationEventHandler<T>` implementers) and every use-case type, and registers the handlers as transient.
-- **Fail fast at startup.** A use case in the scanned assemblies with no handler, or with more than one, makes `AddDsrApplication` throw `InvalidOperationException`; the message names the use case and, for duplicates,
+- **Fail fast at startup.** *(Superseded by the 2026-12-04 amendment below: the guarantee is container-wide and the failure points differ for duplicates and missing handlers.)* A use case in the scanned assemblies with no handler, or with more than one, makes `AddDsrApplication` throw `InvalidOperationException`; the message names the use case and, for duplicates,
   the handler types sorted by full name. A message with several problems is sorted, so it is deterministic.
 - **`RequiresUnreferencedCode` and `RequiresDynamicCode`** are on `AddDsrApplication` (the scan uses reflection and builds closed generic invokers). The no-assemblies startup gap stays with FS-REL-02c criterion (e).
 - **Registry built at registration.** The scan builds one closed invoker per use case type and publishes them as a singleton `UseCaseInvokerRegistry`. `SendAsync` only looks the invoker up by the use case's runtime type: no reflection on the
@@ -210,8 +210,8 @@ handler was never registered. The XML docs of `IUseCaseDispatcher.SendAsync` and
 
 ### Evidence
 
-- **Benchmark (decision 2): PASS.** BenchmarkDotNet 0.15.8, Release defaults, `[MemoryDiagnoser]`, Apple M1 Pro, .NET 10.0.15, back to back, same scenario (one command and one query through the eight default behaviors, in-memory seams):
-  command 1,990.1 ns / 6,056 B against 2,088.1 ns / 6,232 B for MediatR 14.0.0 (95.3% of the mean, 176 B fewer); query 848.2 ns / 3,712 B against 929.3 ns / 3,888 B (91.3%, 176 B fewer). Thresholds: at most 110% and no more bytes.
+- **Benchmark (decision 2): PASS (wording amended 2026-12-04, see the amendment below).** BenchmarkDotNet 0.15.8, Release defaults, `[MemoryDiagnoser]`, Apple M1 Pro, back to back, same scenario (one command and one query through the eight default behaviors, in-memory seams):
+  threshold met in one run per side, different SDKs, same 10.0.15 runtime, allocations lower (−176 B per Send, reproduced). Thresholds: at most 110% of the MediatR 14.0.0 mean and no more bytes.
   Reports: `docs/Refactors/Reliability/Evidence/FS-DR-MEDIATR/benchmark-mediatr-14-baseline.md` and `benchmark-usecase-dispatcher.md`. The harness is `benchmarks/Dsr.Architecture.Benchmarks/` (framework-only, outside the solution, never packed, not in CI).
 - **Package validation.** `package-validation.md` in the same folder. Application was compared with published 1.0.5 (which depended on MediatR 14.0.0): breaking deltas, expected and accepted under §R.1 through this ADR; the packed 2.0.0 nuspec has no
   MediatR dependency. Analyzers and Infrastructure.EDA were **never published on nuget.org**, so there is no baseline (the version in the EDA csproj is not a publication); the DSR0005 descriptor delta is described by hand.
@@ -223,3 +223,22 @@ handler was never registered. The XML docs of `IUseCaseDispatcher.SendAsync` and
 DEBT-306 and GAP-408 (MediatR 14 license: RPL-1.5 or commercial, license acceptance required, mandatory transitive dependency) are **resolved** by this implementation: no `src/` package depends on MediatR any longer. Recorded in
 `docs/Reviews/2026-12-DeepReview/DECISIONS.md` §8. IMP-310's narrow-use assumption was confirmed by the inventory above and is moot.
 
+## Amendment (2026-12-04): container-wide one-handler guarantee (L3)
+
+Approved by the maintainer at Gate 1 of the FS-DR-MEDIATR-FIX remediation (2026-12-04). Raised by the PR #44 review: C-1 (INFRA-01; ARCH-01, DATA-01, SEC-03, QA-05). It is an L3 contract change under CLAUDE.md §R.2
+and needs no `DefectRegister.md` REL entry. No CLAUDE.md edit is required. The accepted decision above is unchanged; this amendment replaces the "Fail fast at startup" bullet of "Implementation" and the per-call reading of "Repeated registration merges the registries".
+
+1. **The guarantee is container-wide.** Every use case has exactly one handler, counting every scanned assembly of every `AddDsrApplication` call on the same `IServiceCollection`. A use case scanned in one call and its handler scanned in another is valid. The state is
+   keyed to the collection, never static.
+2. **Duplicate handlers** throw `InvalidOperationException` at the `AddDsrApplication` call that introduces the second handler. The message names the use case, both handler types and the scanned assemblies of both contributing calls (ordinal-sorted, so deterministic).
+3. **Missing handlers** are checked once over the cumulative state through Options startup validation (an internal options type registered once with `ValidateOnStart`). In a generic host the failure is an `OptionsValidationException` at host start,
+   before any hosted service starts and before any request. Without a host, the same check runs once at the first resolution of `IUseCaseDispatcher` and throws `InvalidOperationException` with the same text. The exception type depends on which check point fires first;
+   the text does not. The text names every use case without a handler and the scanned assemblies of every call.
+4. **`ValidateOnBuild` alone does not run the missing-handler check.** The check runs at host start or at first dispatcher resolution, not at provider build. `AddDsrApplication` itself no longer throws for a missing handler.
+5. **Ordering claim and evidence.** "Before any hosted service starts, and before any request" has no hosted-service caveat: the test `Missing_Handler_Fails_At_Host_Start_Before_Any_Hosted_Service_Starts` asserts that a hosted service inserted at index 0, an `IHostedLifecycleService` inserted first and a normally added hosted service
+   are all not started. It runs against a real generic host. The duplicate, split, repeated-call and no-host paths run through the real container in `UseCaseCrossCallCompositionTests`.
+6. **Defensive guard.** The innermost-step `GetRequiredService<IUseCaseHandler<,>>` in `UseCaseInvoker` is unreachable by construction once the check has passed. It is kept as a guard, documented in a code comment, and deliberately not tested. Handler resolution timing (decision 13) is unchanged.
+7. **No new dependency.** Options is already referenced by Application (pinned 10.0.15); no package or project reference is added.
+8. **PERF-01 rewording.** The benchmark evidence is restated as: threshold met in one run per side, different SDKs, same 10.0.15 runtime, allocations lower (−176 B per Send, reproduced). The precise timing percentages formerly quoted are removed from this ADR. The decision 2 thresholds (time at most 110%, allocations not higher) are unchanged and met.
+9. **Single-call test adaptation (ruling E-1).** `Missing_Handler_Fails_At_Startup_And_Names_The_Use_Case` was introduced by commit 9277aba (this PR #44) and was never on main, so acceptance criterion 2(c) ("existing single-call tests unchanged") is not violated in spirit. Its Act moves to the new failure point
+   (register, build with `ValidateOnBuild`/`ValidateScopes`, resolve `IUseCaseDispatcher`). The assertion stays identical (`InvalidOperationException`, message naming `Fx.Orphan`) and it adds the assertion that `AddDsrApplication` itself does not throw.

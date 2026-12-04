@@ -890,6 +890,147 @@ target version, and status.
 
 ---
 
+## PR #44 Review Follow-ups (FS-DR-MEDIATR)
+
+Source: the independent multi-role review of PR #44, consolidated 2026-12-04. Review IDs are kept in each entry. Raised by the FS-DR-MEDIATR-FIX remediation (spec criterion 10).
+
+### FS-DR-03-DSR0005: DSR0005-family diagnostic: MediatR `IPipelineBehavior<,>` is not executed by the framework dispatcher
+- **Priority:** Medium (before 2.0 release; DX-01 follow-up)
+- **Category:** Consumer DX / analyzers
+- **Finding:** DX-01 (PR #44 review): a 1.x custom `MediatR.IPipelineBehavior<,>` still compiles when the consumer references MediatR directly, but the framework dispatcher never runs it and nothing fails. The release notes now warn and carry a checklist, but a compile-time signal is missing.
+- **Next step:** FS-DR-03: add a DSR0005-family diagnostic (new ID, not a change to DSR0005's meaning) that flags any type implementing `MediatR.IPipelineBehavior<,>` as not executed by the framework dispatcher, matching by metadata name so Analyzers needs no MediatR reference.
+- **Status:** Open
+
+### PR44-ARCH-02-DX-05: Covariant `IUseCase<out T>` call shape fails at runtime; mismatch message gives no remedy (ARCH-02 / DX-05)
+- **Priority:** Low (Tier 2 advisory)
+- **Category:** API usability
+- **Finding:** Covariant `IUseCase<out T>` permits a call shape that fails at runtime (as in MediatR). Step-3 observation: the response-type-mismatch message names the use case and the requested response type but not the registered one, and gives no remedy.
+- **Next step:** Name the registered response type in the message and say which `SendAsync<TResponse>` to call; consider an analyzer for the shape.
+- **Status:** Open
+
+### PR44-C-2: `RequiresUnreferencedCode`/`RequiresDynamicCode` on `AddDsrApplication` not in the release notes (C-2: ARCH-03, INFRA-04)
+- **Priority:** Low (Tier 2 advisory)
+- **Category:** Documentation / trimming
+- **Finding:** Consumers who run the trim or AOT analyzers get IL2026/IL3050. The README now mentions the attributes; the release-notes registration paragraph does. FS-REL-02c's `AddApplicationPipeline` must carry the same attributes.
+- **Next step:** Confirm the 2.0 release notes call out the trim/AOT impact; carry the attributes on `AddApplicationPipeline` in FS-REL-02c.
+- **Status:** Open
+
+### PR44-C-3: `ReflectionTypeLoadException` in a scanned assembly is swallowed and blamed on a missing handler (C-3: INFRA-02, SEC-02)
+- **Priority:** Low (Tier 2 advisory)
+- **Category:** Failure-mode clarity
+- **Finding:** A `ReflectionTypeLoadException` in a scanned assembly is swallowed, and the resulting error blames a missing handler.
+- **Next step:** Include `LoaderExceptions` in the startup error text.
+- **Status:** Open
+
+### PR44-INFRA-03: `SendAsync` throws synchronously instead of returning a faulted Task (INFRA-03)
+- **Priority:** Low (Tier 2 advisory)
+- **Category:** Dispatcher semantics
+- **Finding:** `SendAsync` throws synchronously instead of returning a faulted Task. MediatR did the same.
+- **Next step:** Decide whether to keep MediatR parity or return a faulted Task; document the choice.
+- **Status:** Open
+
+### PR44-INFRA-05: `UseCaseConsumerDispatcher` registered nowhere; log text change (INFRA-05)
+- **Priority:** Low (Tier 2 advisory)
+- **Category:** Messaging / release notes
+- **Finding:** `UseCaseConsumerDispatcher` is registered nowhere (owned by FS-REL-02d). Its XML doc should say "resolve per message scope". The log text changed from "Mediator dispatch threw" to "Use case dispatch threw", which could be an alert key.
+- **Next step:** Update the XML doc in FS-REL-02d and add a release-notes line about the log text change.
+- **Status:** Open
+
+### PR44-SEC-01: Wiring-error exception names types and must not reach clients (SEC-01)
+- **Priority:** Low (Tier 2 advisory)
+- **Category:** Security
+- **Finding:** The wiring-error exception names types and must not be surfaced to clients. Not a regression (REL-060 / FS-REL-05 tracks the general leak).
+- **Next step:** Covered by FS-REL-05; verify the dispatcher exceptions are in its scope.
+- **Status:** Open
+
+### PR44-DSO-01: Committed run artifacts contain local absolute paths and machine info (DSO-01)
+- **Priority:** Low (Tier 2 advisory)
+- **Category:** DevSecOps
+- **Finding:** Committed run artifacts and evidence contain local absolute paths and machine info. No secrets. Same as earlier runs already on main.
+- **Next step:** Scrub or stop committing absolute paths in evidence.
+- **Status:** Open
+
+### PR44-DSO-02: Benchmarks project is not built in CI and can rot (DSO-02)
+- **Priority:** Low (Tier 2 advisory)
+- **Category:** DevSecOps
+- **Finding:** The benchmarks project is not built in CI and can rot.
+- **Next step:** Add a build-only CI step for `benchmarks/Dsr.Architecture.Benchmarks/`.
+- **Status:** Open
+
+### PR44-DSO-03: `Microsoft.CodeAnalysis.CSharp 4.14.0` pinned in a test csproj and in CPM (DSO-03)
+- **Priority:** Low (Tier 2 advisory)
+- **Category:** Dependency hygiene
+- **Finding:** `Microsoft.CodeAnalysis.CSharp 4.14.0` is pinned in a test csproj and in CPM.
+- **Next step:** Remove the duplicate pin.
+- **Status:** Open
+
+### PR44-QA-03: Composition host scans the whole Application.Tests assembly (QA-03)
+- **Priority:** Low (Tier 2 advisory)
+- **Category:** Testing
+- **Finding:** The composition host scans the whole Application.Tests assembly, so any handler-less command record in that assembly breaks unrelated tests.
+- **Next step:** Scan a dedicated fixture namespace or assembly.
+- **Status:** Open
+
+### PR44-QA-04: No pre-cancelled command test through Idempotency and Transaction (QA-04)
+- **Priority:** Low (Tier 2 advisory)
+- **Category:** Testing
+- **Finding:** No pre-cancelled command test through Idempotency and Transaction. Only a query test exists.
+- **Next step:** Add a pre-cancelled command test through the real dispatcher.
+- **Status:** Open
+
+### PR44-PERF-02: No concurrency or tail-latency benchmark scenario (PERF-02)
+- **Priority:** Low (Tier 2 advisory)
+- **Category:** Performance
+- **Finding:** No concurrency or tail-latency benchmark scenario.
+- **Next step:** Add a concurrent-dispatch scenario to the benchmark harness.
+- **Status:** Open
+
+### PR44-PERF-03: About 9 `Step` objects and 8 delegates per Send (PERF-03)
+- **Priority:** Low (Tier 2 advisory)
+- **Category:** Performance
+- **Finding:** About 9 `Step` objects and 8 delegates per Send. Optional tuning.
+- **Next step:** Only if a benchmark shows it matters.
+- **Status:** Open
+
+### PR44-DX-04: Startup errors say what is wrong, not what to do (DX-04)
+- **Priority:** Low (Tier 2 advisory)
+- **Category:** Consumer DX
+- **Finding:** Startup errors say what is wrong but not what to do: no expected interface, no "pass the assembly".
+- **Next step:** Add the remedy to the duplicate and missing-handler messages.
+- **Status:** Open
+
+### PR44-DX-06: Snippet test never calls `SendAsync` on the notes' handler (DX-06)
+- **Priority:** Low (Tier 2 advisory)
+- **Category:** Testing / docs
+- **Finding:** The snippet test proves compile and registration but never calls `SendAsync` on the notes' handler.
+- **Next step:** Dispatch the compiled release-notes handler in the snippet test.
+- **Status:** Open
+
+### PR44-DX-08: Sample README still names `IUseCaseV2`/`ValidationBehaviorV2` (DX-08)
+- **Priority:** Low (Tier 2 advisory)
+- **Category:** Consumer DX
+- **Finding:** The sample README still names `IUseCaseV2`/`ValidationBehaviorV2` (FS-DR-02 / AIX-612 scope). The handler parameter is named `request`.
+- **Next step:** Fix in FS-DR-02.
+- **Status:** Open
+
+### PR44-DX-09: `IIdempotentCommand` has no XML doc (DX-09)
+- **Priority:** Low (Tier 2 advisory)
+- **Category:** Consumer DX
+- **Finding:** `IIdempotentCommand` has no XML doc. This existed before the PR.
+- **Next step:** Add XML docs.
+- **Status:** Open
+
+### PR44-CLOSED: Findings closed by the FS-DR-MEDIATR-FIX remediation
+- **Priority:** n/a
+- **Category:** Closure record
+- **Finding:** C-1 (INFRA-01) and its duplicates ARCH-01, DATA-01, SEC-03 and QA-05 are closed by the C-1 fix: the one-handler guarantee is container-wide (ADR-REL-020 amendment, 2026-12-04), proven by the cross-call regressions in `UseCaseCrossCallCompositionTests`.
+  C-4 (ARCH-04, DX-07, behavior ordering undocumented) is closed by the README section "Behavior order: before and after `AddDsrApplication`", verified by `Behavior_Registered_Before_AddDsrApplication_Runs_Outermost_And_After_Runs_Innermost`.
+  DX-01, DX-02, DX-03, QA-01, QA-02 and PERF-01 are addressed in the same remediation (release notes, docs, README, new tests, ADR wording).
+- **Next step:** none.
+- **Status:** Closed (C-4 conditional on the ordering test passing)
+
+---
+
 ## Future-Regret Flags
 
 *(None yet — populated by `architecture/future-proofing` as T2+ changes are evaluated)*

@@ -162,6 +162,32 @@ public sealed class ReleaseNotesSnippetTests
         section.Should().Contain("AddDsrApplication(configuration, assemblies)");
     }
 
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void Section_Warns_That_MediatR_Pipeline_Behaviors_Compile_But_Are_Not_Executed()
+    {
+        var section = Flatten(ReleaseNotesSnippetExtractor.Section(Markdown));
+
+        section.Should().Contain("a 1.x `IPipelineBehavior<,>` still compiles but is no longer executed");
+        section.Should().Contain("the framework dispatcher never runs it");
+        section.Should().Contain("search your code for `IPipelineBehavior`, `IRequestHandler` and `IMediator`");
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void Section_States_Where_Handler_Registration_Failures_Surface_And_Their_Exception_Types()
+    {
+        var section = Flatten(ReleaseNotesSnippetExtractor.Section(Markdown));
+
+        section.Should().Contain("**Duplicate handlers:** `InvalidOperationException` at the `AddDsrApplication` call that introduces the second handler");
+        section.Should().Contain("**Missing handler, in a generic host:** `OptionsValidationException` at host start, before any hosted service starts");
+        section.Should().Contain("**Missing handler, without a host:** `InvalidOperationException` at the first resolution of `IUseCaseDispatcher`");
+        section.Should().Contain("`ValidateOnBuild` alone does not run the missing-handler check");
+    }
+
+    private static string Flatten(string text) =>
+        System.Text.RegularExpressions.Regex.Replace(text, @"\s+", " ");
+
     private static IReadOnlyList<string> CompileAfterBlocks(string markdown, out byte[]? assemblyBytes)
     {
         var trees = ReleaseNotesSnippetExtractor.Extract(markdown, "RELEASE-NOTES.md")

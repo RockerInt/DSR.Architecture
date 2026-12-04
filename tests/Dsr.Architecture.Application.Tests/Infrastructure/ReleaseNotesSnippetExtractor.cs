@@ -28,31 +28,34 @@ internal static class ReleaseNotesSnippetExtractor
     private const string CSharpFence = "```csharp";
     private const string FenceClose = "```";
 
-    public static string Section(string markdown)
+    public static string Section(string markdown) => Section(markdown, SectionHeading);
+
+    public static string Section(string markdown, string sectionHeading)
     {
         ArgumentNullException.ThrowIfNull(markdown);
+        ArgumentException.ThrowIfNullOrEmpty(sectionHeading);
         var lines = Normalize(markdown);
-        var start = Array.FindIndex(lines, l => l.StartsWith(SectionHeading, StringComparison.Ordinal));
+        var (start, end) = FindSection(lines, sectionHeading);
         if (start < 0)
         {
-            throw new InvalidOperationException($"Section '{SectionHeading}' not found in the release notes.");
+            throw new InvalidOperationException($"Section '{sectionHeading}' not found in the release notes.");
         }
 
-        var end = Array.FindIndex(lines, start + 1, l => l.StartsWith("## ", StringComparison.Ordinal) || l.StartsWith("### ", StringComparison.Ordinal));
-        return string.Join('\n', lines[start..(end < 0 ? lines.Length : end)]);
+        return string.Join('\n', lines[start..end]);
     }
 
-    public static IReadOnlyList<ReleaseNotesSnippet> Extract(string markdown, string source)
+    public static IReadOnlyList<ReleaseNotesSnippet> Extract(string markdown, string source) =>
+        Extract(markdown, source, SectionHeading);
+
+    public static IReadOnlyList<ReleaseNotesSnippet> Extract(string markdown, string source, string sectionHeading)
     {
+        ArgumentException.ThrowIfNullOrEmpty(sectionHeading);
         var lines = Normalize(markdown);
-        var start = Array.FindIndex(lines, l => l.StartsWith(SectionHeading, StringComparison.Ordinal));
+        var (start, end) = FindSection(lines, sectionHeading);
         if (start < 0)
         {
-            throw new InvalidOperationException($"{source}: section '{SectionHeading}' not found.");
+            throw new InvalidOperationException($"{source}: section '{sectionHeading}' not found.");
         }
-
-        var end = Array.FindIndex(lines, start + 1, l => l.StartsWith("## ", StringComparison.Ordinal) || l.StartsWith("### ", StringComparison.Ordinal));
-        end = end < 0 ? lines.Length : end;
 
         var snippets = new List<ReleaseNotesSnippet>();
         for (var i = start + 1; i < end; i++)
@@ -98,6 +101,29 @@ internal static class ReleaseNotesSnippetExtractor
 
     public static string ReleaseNotesPath() =>
         Path.Combine(RepositoryRoot(), "docs", "Releases", "2.0", "RELEASE-NOTES.md");
+
+    public static string ApplicationReadmePath() =>
+        Path.Combine(RepositoryRoot(), "src", "Dsr.Architecture.Application", "README.md");
+
+    /// <summary>Section bounds: from the heading line up to the next heading of the same or a higher level (fences are not scanned).</summary>
+    private static (int Start, int End) FindSection(string[] lines, string sectionHeading)
+    {
+        var start = Array.FindIndex(lines, l => l.StartsWith(sectionHeading, StringComparison.Ordinal));
+        if (start < 0)
+        {
+            return (-1, -1);
+        }
+
+        var level = sectionHeading.TakeWhile(c => c == '#').Count();
+        var end = Array.FindIndex(lines, start + 1, l => IsHeadingAtOrAbove(l, level));
+        return (start, end < 0 ? lines.Length : end);
+    }
+
+    private static bool IsHeadingAtOrAbove(string line, int level)
+    {
+        var hashes = line.TakeWhile(c => c == '#').Count();
+        return hashes > 0 && hashes <= level && hashes < line.Length && line[hashes] == ' ';
+    }
 
     private static string[] Normalize(string markdown) =>
         markdown.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');

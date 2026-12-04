@@ -57,7 +57,16 @@ public sealed class UseCaseHandlerRegistrationTests
             public sealed record Orphan() : IQuery<Outcome<string>>;
             """);
 
-        var act = () => Register(fixture.Assembly);
+        ServiceCollection? services = null;
+        var register = () => services = Register(fixture.Assembly);
+        register.Should().NotThrow("the missing-handler check runs at provider build/first resolve, not in AddDsrApplication");
+
+        var act = () =>
+        {
+            using var provider = services!.BuildServiceProvider(
+                new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
+            provider.GetRequiredService<IUseCaseDispatcher>();
+        };
 
         act.Should().Throw<InvalidOperationException>().WithMessage("*Fx.Orphan*");
     }

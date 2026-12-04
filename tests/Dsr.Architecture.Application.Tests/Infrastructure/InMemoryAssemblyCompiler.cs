@@ -17,11 +17,14 @@ internal sealed class CompiledAssembly : IDisposable
 {
     private readonly FixtureLoadContext _context;
 
-    private CompiledAssembly(FixtureLoadContext context, Assembly assembly)
+    private CompiledAssembly(FixtureLoadContext context, Assembly assembly, byte[] image)
     {
         _context = context;
         Assembly = assembly;
+        Image = image;
     }
+
+    private byte[] Image { get; }
 
     public Assembly Assembly { get; }
 
@@ -31,12 +34,26 @@ internal sealed class CompiledAssembly : IDisposable
 
     public void Dispose() => _context.Unload();
 
-    public static CompiledAssembly Compile(string assemblyName, string source)
+    public static CompiledAssembly Compile(string assemblyName, string source) =>
+        Compile(assemblyName, source, []);
+
+    /// <summary>
+    /// Compiles a fixture that references previously compiled fixtures. The new load
+    /// context resolves those references by name to the already loaded fixture assemblies,
+    /// so type identity is shared. Dispose dependents before the fixtures they reference.
+    /// </summary>
+    public static CompiledAssembly Compile(
+        string assemblyName,
+        string source,
+        IReadOnlyCollection<CompiledAssembly> references)
     {
+        var allReferences = BuildReferences();
+        allReferences.AddRange(references.Select(r => MetadataReference.CreateFromImage(r.Image)));
+
         var compilation = CSharpCompilation.Create(
             assemblyName,
             [CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Latest))],
-            BuildReferences(),
+            allReferences,
             new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,
                 nullableContextOptions: NullableContextOptions.Enable));
@@ -52,9 +69,10 @@ internal sealed class CompiledAssembly : IDisposable
                 $"Fixture '{assemblyName}' did not compile: {string.Join(Environment.NewLine, errors)}");
         }
 
-        stream.Position = 0;
-        var context = new FixtureLoadContext(assemblyName);
-        return new CompiledAssembly(context, context.LoadFromStream(stream));
+        var image = stream.ToArray();
+        var context = new FixtureLoadContext(assemblyName, references.Select(r => r.Assembly).ToArray());
+        using var loadStream = new MemoryStream(image);
+        return new CompiledAssembly(context, context.LoadFromStream(loadStream), image);
     }
 
     private static List<MetadataReference> BuildReferences()
@@ -76,9 +94,12 @@ internal sealed class CompiledAssembly : IDisposable
         return references;
     }
 
-    private sealed class FixtureLoadContext(string name) : AssemblyLoadContext(name, isCollectible: true)
+    private sealed class FixtureLoadContext(string name, Assembly[] fixtureReferences)
+        : AssemblyLoadContext(name, isCollectible: true)
     {
-        // Returning null defers to the default context, which already holds the framework assemblies.
-        protected override Assembly? Load(AssemblyName assemblyName) => null;
+        // Referenced fixtures resolve by name; anything else defers to the default context,
+        // which already holds the framework assemblies.
+        protected override Assembly? Load(AssemblyName assemblyName) =>
+            fixtureReferences.FirstOrDefault(a => a.GetName().Name == assemblyName.Name);
     }
 }

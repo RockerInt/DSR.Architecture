@@ -283,3 +283,20 @@ entry is removed from `src/Directory.Packages.props`, and no project in the tree
 "IRequest → IUseCase" migration section, which records that Application 1.0.5 depended on MediatR 14.0.0. PR: #44 (FS-DR-MEDIATR, branch
 `feat/fs-dr-mediatr`). Evidence: `docs/Refactors/Reliability/Evidence/FS-DR-MEDIATR/` and the implementation section of
 ADR-REL-020. No backlog entries are created for these items.
+
+## 9. ADR-REL-020 amendment: container-wide one-handler guarantee (2026-12-04)
+
+Raised by the independent review of PR #44 (finding C-1: INFRA-01, with ARCH-01, DATA-01, SEC-03 and QA-05). Maintainer rulings, recorded here and in the amendment section of
+`docs/Refactors/Reliability/ADR/ADR-REL-020-mediatr-dependency.md`:
+
+1. **L3 amendment to ADR-REL-020, approved by the maintainer at Gate 1 (2026-12-04).** The one-handler guarantee is container-wide, not per `AddDsrApplication` call. No `DefectRegister.md` REL entry is needed.
+   Check points and exception types:
+   - Duplicate handlers: `InvalidOperationException` at the `AddDsrApplication` call that introduces the duplicate (names the use case, both handlers and both scanned-assembly sources).
+   - Missing handlers: `OptionsValidationException` at host start (Options startup validation), before any hosted service starts and before any request. Without a host: `InvalidOperationException` with the same text at the first resolution of `IUseCaseDispatcher`.
+   - The exception type depends on which check point fires first; the text does not. `ValidateOnBuild` alone does not run the missing-handler check.
+2. **Ruling E-1 (verbatim intent).** The test `Missing_Handler_Fails_At_Startup_And_Names_The_Use_Case` was introduced by this PR (9277aba) and was never on main, so criterion 2(c) is not violated in spirit. Its Act moves to the new failure
+   point (register, build with `ValidateOnBuild`/`ValidateScopes`, resolve `IUseCaseDispatcher`). The assertion stays identical (`InvalidOperationException`, message naming `Fx.Orphan`), and it adds the assertion that `AddDsrApplication` itself does not throw.
+3. PERF-01 (benchmark wording) is restated in the ADR as: threshold met in one run per side, different SDKs, same 10.0.15 runtime, allocations lower (−176 B per Send, reproduced).
+
+Open LOW findings of the review are tracked in `ARCHITECTURE_BACKLOG.md` (section "PR #44 review follow-ups").
+

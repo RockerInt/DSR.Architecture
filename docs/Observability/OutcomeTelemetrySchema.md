@@ -11,8 +11,9 @@ Any change to this document requires an ADR and a bump of
 - **Instrument:** `Counter<long>`
 - **Unit:** `{outcomes}` (one increment per handled outcome).
 - **Description:** Count of Application-pipeline outcomes produced by the
-  MediatR behavior chain. Emitted at exactly one seam (the outermost
-  behavior) to prevent double-counting.
+  `IUseCaseBehavior<,>` chain that `IUseCaseDispatcher.SendAsync` runs. Emitted at
+  exactly one seam (the outermost default behavior) to prevent double-counting. The
+  Logging and Metrics behaviors emit the outcome log fields and the metric below.
 
 ### Tag set (bounded, closed catalog)
 

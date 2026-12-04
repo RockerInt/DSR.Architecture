@@ -691,3 +691,16 @@ Run `feat-bb9203a99b1d`. Replaces MediatR 14.0.0 with an internal use-case dispa
 - Package validation: Application vs published 1.0.5 nupkg, 89 breaking errors, attributed (MediatR part plus earlier 2.0 work). Analyzers and Infrastructure.EDA were never published on nuget.org; recorded, deltas described in ADR-REL-020.
 - After merge no project or package references MediatR and no CI job restores it.
 <!-- /run:exec-e54942cb-0b78-4c1b-bacd-ce9c768c5517 -->
+
+<!-- run:exec-00aacd08-5b4c-4f6b-922d-5264c846039e -->
+## Run FS-DR-MEDIATR-FIX — Safety Summary
+
+Run `feat-3cc2dbe28c55`. Closes the PR #44 review MEDIUM findings (C-1/INFRA-01, DX-01, DX-02, DX-03, PERF-01, QA-01, QA-02). Change level L3 (behavioral; no public type or member change), accepted by the maintainer as an ADR-REL-020 amendment.
+
+### Gates
+- Gate 1: DELEGATE GATE 1 granted; macro-approver iteration 1 ESCALATE (L3, C.3 AT_RISK, no REL entry). Maintainer feedback: L3 amendment accepted, duplicates at the introducing call, missing handlers at host start (v2 hosted service, then v3 Options `ValidateOnStart` — no new package; orchestrator probe on Hosting 10.0.15 showed startup validators run before every hosted service, including ones inserted first and lifecycle StartingAsync). APPROVED MACRO PLAN bound to v3 `bcf7b7bd…`.
+- Gates 2–3 PASS on Micro Plan v1 (`67a4c58a…`, 20 rows, 4 steps). Escalation E-1 (existing PR-introduced test asserting the old throw site) resolved by maintainer ruling: Act moved, assertion identical, plus NotThrow on registration.
+- Stage 3: step 1 five cross-call regressions failed on the unfixed code for the expected reasons; resolved at step 2. Application.Tests 74/74; Eda.Tests 59; Persistence.Conformance 172 (89/89 quarantined still failing); Conformance.Eda 2 (13/13 quarantined still failing); Greenfield 3; Api 19.
+- Gate 4: APPROVE, no Required Actions. Advisory: single-call dual-response handler pair not reported and first invoker kept (pre-existing, backlog ARCH-02/DX-05); stale PR44-C-2 wording; README ordering test observes "after Validation" only; duplicated compile helper.
+- Gate 5: run 22 PASS — READY, no regressions vs baseline (strict). IEG step exit 2 against the stored baseline (HIGH 42, MEDIUM 154, LOW 94, NONE 143); QGS judged no regression.
+<!-- /run:exec-00aacd08-5b4c-4f6b-922d-5264c846039e -->

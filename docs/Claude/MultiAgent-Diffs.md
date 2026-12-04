@@ -754,3 +754,18 @@ Run `feat-bb9203a99b1d` (Macro Plan R2 `88310adf…` approved by the maintainer 
 - `AddDsrApplication`: `TryAddTransient` for the dispatcher, `TryAddEnumerable` for the 8 behaviors in pinned order (repeated calls register each once). MediatR 14.0.0 on ed0db43 confirmed by execution outside the repo: 8 behavior descriptors after 1 call and after 2; recorded in ADR-REL-020.
 - `/// <inheritdoc />` on the public `HandleAsync` of the 8 behaviors.
 <!-- /run:exec-e54942cb-0b78-4c1b-bacd-ce9c768c5517 -->
+
+<!-- run:exec-00aacd08-5b4c-4f6b-922d-5264c846039e -->
+## Run FS-DR-MEDIATR-FIX — Implementer Summaries
+
+Run `feat-3cc2dbe28c55` (Macro Plan v3 `bcf7b7bd…` approved by the maintainer at Gate 1 after a delegated macro-approver ESCALATE; Micro Plan v1 `67a4c58a…`, four steps). Follow-up to FS-DR-MEDIATR on PR #44, closing the PR #44 review MEDIUM findings.
+
+### Step 2 (Application)
+- New internal `UseCaseRegistrationState` (per-IServiceCollection, never static, lock-guarded): use cases and handlers merged across every `AddDsrApplication` call; eager duplicate check throws `InvalidOperationException` at the introducing call naming the use case, both handlers and both scanned-assembly sources (ordinal-sorted, state untouched on failure); one shared `FindMissingHandlers` routine; `BuildRegistry` runs the no-host fallback check once (`InvalidOperationException`, same text).
+- New internal `UseCaseHandlerStartupOptions` + `IValidateOptions<>`: registered once with `ValidateOnStart`; at host start fails with `OptionsValidationException` before any hosted service starts.
+- `UseCaseHandlerRegistration`: merges into the state; `TryAddTransient` only after the duplicate check; validation, `ValidateOnStart` and the registry singleton factory registered on the first call only; per-call missing-handler throw and `PublishRegistry` removed.
+- `UseCaseInvoker`: comment marking the innermost `GetRequiredService` as a defensive guard (timing unchanged, decision 13). `AddDsrApplication`: XML docs only (check points, exception types, ValidateOnBuild note).
+
+### Step 4 (docs)
+- ADR-REL-020 amendment (2026-12-04, L3, maintainer-approved, raised by the PR #44 review, no REL entry; ruling E-1; PERF-01 rewording). DECISIONS.md §9. 2.0 release notes: DX-01 warning and checklist, failure surface and exception type per check point. DX-02: Application-Layer-Patterns.md, OutcomeTelemetrySchema.md. DX-03: Application README section "Use cases, handlers and dispatch" (4 CI-compiled blocks, before/after ordering). ARCHITECTURE_BACKLOG.md: FS-DR-03 DSR0005 entry, open LOW findings with review IDs, closures.
+<!-- /run:exec-00aacd08-5b4c-4f6b-922d-5264c846039e -->

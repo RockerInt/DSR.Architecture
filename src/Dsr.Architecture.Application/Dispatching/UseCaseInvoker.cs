@@ -46,6 +46,10 @@ internal sealed class UseCaseInvoker<TUseCase, TResponse> : UseCaseInvoker<TResp
         {
             if (index == behaviors.Length)
             {
+                // Defensive guard: unreachable by construction. The missing-handler
+                // check (host-start validation, or first dispatcher resolution) has
+                // already run. Resolution stays here so the handler is constructed
+                // inside the transaction's unit of work.
                 var handler = services.GetRequiredService<IUseCaseHandler<TUseCase, TResponse>>();
                 return handler.HandleAsync(useCase, cancellationToken);
             }

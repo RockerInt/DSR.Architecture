@@ -414,3 +414,15 @@ Run `feat-bb9203a99b1d`, Micro Plan rows with change_type `new`, plus new test f
 - `tests/Dsr.Architecture.Application.Tests/ReleaseNotes/ReleaseNotesSnippetTests.cs`
 - `tests/Dsr.Architecture.Eda.Tests/Consumers/UseCaseConsumerDispatcherTests.cs`
 <!-- /run:exec-e54942cb-0b78-4c1b-bacd-ce9c768c5517 -->
+
+<!-- run:exec-00aacd08-5b4c-4f6b-922d-5264c846039e -->
+## Run FS-DR-MEDIATR-FIX — Generated Files
+
+Run `feat-3cc2dbe28c55`, Micro Plan rows with change_type `new`:
+
+- `src/Dsr.Architecture.Application/Dispatching/UseCaseRegistrationState.cs`
+- `src/Dsr.Architecture.Application/Dispatching/UseCaseHandlerStartupValidation.cs`
+- `tests/Dsr.Architecture.Application.Tests/Dispatching/UseCaseCrossCallCompositionTests.cs`
+- `tests/Dsr.Architecture.Application.Tests/Dispatching/UseCaseDispatcherFailurePathTests.cs`
+- `tests/Dsr.Architecture.Application.Tests/Readme/ApplicationReadmeSnippetTests.cs`
+<!-- /run:exec-00aacd08-5b4c-4f6b-922d-5264c846039e -->
