@@ -23,7 +23,8 @@ Finding id prefix: **`DSO-`**.
 ## Checklist — `macro` phase
 
 - The feature keeps the CI-form build green (`TreatWarningsAsErrors`, `--no-restore` gotcha, CA2007 as error).
-- New or upgraded packages: justified, licensed, no known advisories (NU1902/NU1903), no `Newtonsoft.Json` (F.3); central package versioning debt not worsened.
+- New or upgraded packages: justified, licensed, no known advisories (NU1902/NU1903), no `Newtonsoft.Json` (F.3).
+- Package versions: `src/` uses central package management (`src/Directory.Packages.props`, exact versions only). A package for a `src/` project gets a `PackageVersion` there and a `PackageReference` without `Version`; a `VersionOverride` needs an exact version and a dated `<!-- VersionOverride <project> <package>: YYYY-MM-DD <reason> -->` entry in that file (the CI step `check.py cpm` enforces all of this). `tests/` and `tools/` are not centrally managed: they keep exact versions in their own `.csproj`.
 - Release impact: packages affected, versioning (E.3), release gate §R.7 (DefectRegister CRITICAL entries), release notes.
 - New test projects: run in CI and in Gate 5 (in the solution or discovered as out-of-solution).
 
