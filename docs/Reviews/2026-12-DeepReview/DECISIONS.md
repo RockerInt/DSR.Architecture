@@ -300,3 +300,13 @@ Raised by the independent review of PR #44 (finding C-1: INFRA-01, with ARCH-01,
 
 Open LOW findings of the review are tracked in `ARCHITECTURE_BACKLOG.md` (section "PR #44 review follow-ups").
 
+## 10. PR #44 round-2 review rulings (2026-12-04)
+
+Maintainer rulings after the round-2 re-review of PR #44 (Infrastructure Architect, Quality and Consumer DX reviewers, head `24d4a38`). They close the review cycle for PR #44; no further pipeline run on it.
+
+1. **QA-02 is closed per the approved plan.** The reachable response-type-mismatch branch is tested; the innermost-step handler guard is documented as unreachable, by design (FS-DR-MEDIATR-FIX criterion 9, Macro Plan A.5).
+2. **DX-201 is accepted as a tracked before-2.0 item, folded into FS-DR-02's scope.** README and release-notes wording becomes "before the first `AddDsrApplication` call", and the README snippet registers its behavior with `TryAddEnumerable`. The same FS-DR-02 item notes the host-start exception-type caveats INFRA-201 (`InvalidOperationException` when a hosted service's constructor resolves the dispatcher) and DX-202 (`AggregateException` when another startup validation also fails). Backlog: PR44-DX-201.
+3. **All other new LOW findings go to the backlog with their IDs:** INFRA-201, INFRA-202, DX-202, QA-201, QA-202, QA-203, DX-203, DX-204, DX-205 (`ARCHITECTURE_BACKLOG.md`, section "PR #44 Review Follow-ups").
+4. **TESTING-DEPS-003** (central package management for `tests/`) is the correct reference for the test-only `Microsoft.Extensions.Hosting` 10.0.15 vs 10.0.3 split; it stays as cited in the PR description.
+
+With these rulings the reviewer merge condition for PR #44 is satisfied.

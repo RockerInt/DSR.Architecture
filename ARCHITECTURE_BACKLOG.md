@@ -1020,12 +1020,82 @@ Source: the independent multi-role review of PR #44, consolidated 2026-12-04. Re
 - **Next step:** Add XML docs.
 - **Status:** Open
 
+### PR44-DX-201: Behavior ordering rule holds only for the first `AddDsrApplication` call (DX-201, round 2)
+- **Priority:** Medium (before 2.0, FS-DR-02)
+- **Category:** Consumer DX / docs
+- **Finding:** Round-2 review of PR #44 (EXECUTED probe). The README and release-notes rule "registered before `AddDsrApplication` runs outermost" holds only before the first call on the container, because the defaults are added with `TryAddEnumerable`. A behavior registered before a later module's call runs innermost (inside the transaction), and a module extension method called twice registers it twice, so it runs twice per Send. Nothing reports either case.
+- **Next step:** Before 2.0, in FS-DR-02 scope (maintainer ruling, DECISIONS.md §10): reword to "before the first `AddDsrApplication` call" and register the README snippet's behavior with `TryAddEnumerable`. Also state the host-start exception-type caveats of PR44-INFRA-201 and PR44-DX-202.
+- **Status:** Open
+
+### PR44-INFRA-201: Host start can throw `InvalidOperationException` instead of `OptionsValidationException` (INFRA-201)
+- **Priority:** Low (Tier 2 advisory)
+- **Category:** Contract docs / startup
+- **Finding:** When constructing a hosted service resolves `IUseCaseDispatcher` (for example a `BackgroundService` with the dispatcher in its constructor), `Host.StartAsync` builds the hosted services before running startup validators, so the no-host fallback fires first and throws `InvalidOperationException` with the same text. No hosted service starts. The ADR-REL-020 amendment, README, release notes and XML docs state `OptionsValidationException` at host start. EXECUTED probe.
+- **Next step:** Document the case (noted in FS-DR-02 with PR44-DX-201) and add a test with a constructor-injected hosted service, or make the fallback throw `OptionsValidationException` (contract choice).
+- **Status:** Open
+
+### PR44-DX-202: Host start throws `AggregateException` when another startup validation also fails (DX-202)
+- **Priority:** Low (Tier 2 advisory)
+- **Category:** Contract docs / startup
+- **Finding:** If the application's own `ValidateOnStart` options also fail, the BCL startup validator aggregates the failures and `Host.StartAsync` throws `AggregateException`; the inner exception carries the full missing-handler text. The docs state `OptionsValidationException`. EXECUTED probe.
+- **Next step:** Add "(wrapped in `AggregateException` when other startup validations also fail)" to the docs (noted in FS-DR-02 with PR44-DX-201).
+- **Status:** Open
+
+### PR44-INFRA-202: A copied `IServiceCollection` shares the handler registration state (INFRA-202)
+- **Priority:** Low (Tier 2 advisory)
+- **Category:** Composition
+- **Finding:** The cumulative registration state is one mutable instance held by a descriptor in the collection; copying the descriptors into a new `ServiceCollection` shares it. A later `AddDsrApplication` on the copy changes the original's state (can make the innermost-step guard reachable, or produce false cross-copy duplicates). Pre-existing in shape (the round-1 registry was also an instance in the collection).
+- **Next step:** Document "one state per `IServiceCollection`; do not clone after `AddDsrApplication`", or detect the clone.
+- **Status:** Open
+
+### PR44-QA-201: Use case implementing two `IUseCase<>` gives call-split-dependent results (QA-201)
+- **Priority:** Low (Tier 2 advisory)
+- **Category:** Composition / validation
+- **Finding:** With one handler per response type in a single call, registration and startup pass but the second handler is unreachable (Send throws "different response type"); the same handlers split across two calls fail as duplicates. With one handler, the second response type passes startup unhandled. The check is keyed by use-case type, not (use case, response). Also raised by the Gate 4 auditor (single-call pair kept first instead of last).
+- **Next step:** Reject a use-case type implementing more than one `IUseCase<>` at registration with an actionable message, and test it; or record the shape as unsupported in ADR-REL-020.
+- **Status:** Open
+
+### PR44-QA-202: E-1 test reason text names the wrong failure point (QA-202)
+- **Priority:** Low (Tier 2 advisory)
+- **Category:** Testing
+- **Finding:** `UseCaseHandlerRegistrationTests.Missing_Handler_Fails_At_Startup_And_Names_The_Use_Case`: the `because` text says the check runs at provider build; provider build does not run it (first dispatcher resolution does). Build and resolve share one lambda, so the test does not pin which throws (the no-host cross-call test does).
+- **Next step:** Change the reason to "first dispatcher resolution"; optionally split build and resolve.
+- **Status:** Open
+
+### PR44-QA-203: No test asserts the host-start and no-host messages are identical (QA-203)
+- **Priority:** Low (Tier 2 advisory)
+- **Category:** Testing
+- **Finding:** Both check points call the same private message builder, so the texts agree by construction, but no test pins it (Macro Plan A.3.3).
+- **Next step:** Compare both messages for the same fixture.
+- **Status:** Open
+
+### PR44-DX-203: Application-Layer-Patterns.md lists non-existent types and 4 behaviors (DX-203)
+- **Priority:** Low (Tier 2 advisory)
+- **Category:** Docs
+- **Finding:** Lines 35-37 list `IUseCase<TRequest,TResponse>`, `UseCase<…>` and two-argument `ICommand`/`IQuery`, which do not exist; "Current behaviors" lists 4 while the pinned order has 8. Pre-existing text on a line this PR edited.
+- **Next step:** List only the existing types and the 8-behavior order.
+- **Status:** Open
+
+### PR44-DX-204: Telemetry doc names the wrong emitting behavior (DX-204)
+- **Priority:** Low (Tier 2 advisory)
+- **Category:** Docs / observability
+- **Finding:** `OutcomeTelemetrySchema.md` says `dsr.application.outcome` is emitted at "the outermost default behavior"; it is `MetricsBehavior` (4th), so Validation/Authorization short-circuits are not counted. The `request` tag is documented as `FullName` but the code uses `Name`.
+- **Next step:** Correct the seam and tag description, or route to the observability owner if counting short-circuits is intended.
+- **Status:** Open
+
+### PR44-DX-205: Release notes say the dispatch registry is built at registration (DX-205)
+- **Priority:** Low (Tier 2 advisory)
+- **Category:** Docs
+- **Finding:** Invokers are created at registration, but the registry singleton is built at first dispatcher resolution (where the no-host check runs). `RELEASE-NOTES.md` and the `UseCaseInvokerRegistry` summary say "at registration".
+- **Next step:** Reword: "creates the invokers at registration; the registry is built on first dispatcher resolution".
+- **Status:** Open
+
 ### PR44-CLOSED: Findings closed by the FS-DR-MEDIATR-FIX remediation
 - **Priority:** n/a
 - **Category:** Closure record
 - **Finding:** C-1 (INFRA-01) and its duplicates ARCH-01, DATA-01, SEC-03 and QA-05 are closed by the C-1 fix: the one-handler guarantee is container-wide (ADR-REL-020 amendment, 2026-12-04), proven by the cross-call regressions in `UseCaseCrossCallCompositionTests`.
   C-4 (ARCH-04, DX-07, behavior ordering undocumented) is closed by the README section "Behavior order: before and after `AddDsrApplication`", verified by `Behavior_Registered_Before_AddDsrApplication_Runs_Outermost_And_After_Runs_Innermost`.
-  DX-01, DX-02, DX-03, QA-01, QA-02 and PERF-01 are addressed in the same remediation (release notes, docs, README, new tests, ADR wording).
+  DX-01, DX-02, DX-03, QA-01, QA-02 and PERF-01 are addressed in the same remediation (release notes, docs, README, new tests, ADR wording). QA-02 is closed per the approved plan by maintainer ruling (DECISIONS.md §10): the reachable branch is tested and the unreachable guard is documented by design.
 - **Next step:** none.
 - **Status:** Closed (C-4 conditional on the ordering test passing)
 
