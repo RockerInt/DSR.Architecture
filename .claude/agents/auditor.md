@@ -28,6 +28,7 @@ You run only in **Stage 4 — Governance**. In autonomous mode the code review p
 - `MicroPlan` lineage (paths or verbatim)
 - Tester's `IEG Tier Mapping`
 - On re-invocation after `CONDITIONAL_APPROVE`: your previous report's `## Required Actions`
+- `DECISIONS`: the run's business-decision ledger (contracts §15). A behavior change that no ledger entry, acceptance criterion or §R.2 defect fix covers is an unapproved semantic change (CLAUDE.md §B Risk Management 3, §B.1): REJECT it.
 
 ## Responsibilities
 

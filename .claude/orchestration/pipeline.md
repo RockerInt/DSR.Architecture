@@ -14,7 +14,7 @@ Authority order: **Constitution (CLAUDE.md §A–D, §B.1) > Skills (CLAUDE.md �
 
 Two modes, chosen by `autonomy.json` `mode` (contracts §14):
 
-- **autonomous** (default in this repository): specialist review panels plan, review and refine in loops; the user is asked only on an escalation; steps run in parallel worktrees; the run ends with a pull request. The maintainer's review moves to the PR.
+- **autonomous** (default in this repository): specialist review panels plan, review and refine in loops and decide every technical matter; the user is asked **only for business-logic decisions** (CLAUDE.md §B.1) and for the few constitutional or environmental stops below; steps run in parallel worktrees; the run ends with a pull request that the maintainer merges.
 - **manual**: the v4 pipeline (literal `APPROVED MACRO PLAN`, sequential steps, no PR). The rest of this file describes autonomous mode; manual-mode differences are marked *(manual)*.
 
 ```text
@@ -28,7 +28,8 @@ FeatureSpec ─► feature-start (worktree + branch)
              └► verify-build after each wave
   Stage 4    auditor ‖ code panel ─► Gate 4 ─► qgs-gate (Gate 5)      ── findings ─► Remediation Loop
   Stage 5    output files ─► pr-author ─► deliver (Gate 6: push + PR)
-ESCALATE anywhere (exit 4) ─► HALT, show the user, wait.
+Business-logic decision anywhere ─► ledger BD-n ─► ask the user ─► decision-record ─► resume.
+Technical deadlock ─► arbitration (review-synthesizer) ─► binding ruling ─► resume.
 ```
 
 ---
@@ -43,7 +44,11 @@ ESCALATE anywhere (exit 4) ─► HALT, show the user, wait.
 3. Run `ctx.py validate`; on any `PROBLEM`, report it and do not advance.
 4. Follow the `next` line, and **keep going in the same turn** through every stage that needs no user input, until the run is `done` or something escalates.
 
-**Escalation.** Any `ctx.py` exit code 4 (`ESCALATE: …`), a reviewer or approver `ESCALATE`, an implementer `HALT`, a `DEGRADED` tier, a scope violation that recurs after one re-dispatch, or a Gate 5 `BLOCK` ends the turn: show the user the reason and the relevant report paths, and wait. The user's next message is a decision: feedback (record it with `ctx.py panel-reset --phase <p> --reason "<decision>"` and continue the loop with the feedback as reviser input), `APPROVED MACRO PLAN` (human Gate 1), or a stop.
+**What goes to the user, and what does not.**
+
+- **Business-logic decisions** (CLAUDE.md §B.1, contracts §15) are the only *design* questions the user answers. They reach the ledger from a reviewer's `business:` escalation, an arbitration `BUSINESS` ruling, `macro-approver`'s `## Business Decisions`, or an implementer/micro-planner `HALT: business decision` (record those with `ctx.py decision-add --file <output> --source <agent>`). `ctx.py` then exits 4 and blocks every forward command. Ask **all pending questions at once** (`ctx.py decisions` lists them), each with its options and recommendation — use the AskUserQuestion tool when available, recommended option first. Record each answer verbatim with `ctx.py decision-record --id BD-n --answer "<the user's words>"`; when none is pending, escalated panels reopen by themselves and the run continues in the same turn. If an answer changes an already approved plan, feed it to the reviser (`macro-reviewer`, or `micro-planner` remediation) as feedback.
+- **Technical deadlocks are never the user's job.** `panel-close` returns `ARBITRATE`: dispatch `review-synthesizer` in arbitration mode with the round's report paths and the `blocking` list, save its `## Rulings`, and record them with `ctx.py panel-arbitrate`. The ruling is binding (contracts §12).
+- **Stops that remain** (show the reason and report paths, then wait): a `constitutional:` escalation or L4; a finding still open after arbitration's extra round; the remediation-loop limit or an auditor `REJECT` beyond `rejectPolicy` (safety brakes against endless loops); a `DEGRADED` tier, a repeated scope or contract violation; Gate 5 `BLOCK` or a `deliver` failure (environment); a destructive action the pipeline does not define. The user may answer with feedback (`ctx.py panel-reset --phase <p> --reason "<decision>"`), `APPROVED MACRO PLAN`, or a stop.
 
 **Dispatching agents.** Use the Agent tool, `subagent_type` = the agent's `name`. Pass every input listed under the agent's **Inputs**, state which gates have passed, and pass recorded artifacts **by path** (contracts §10.1), never pasted. Independent agents of the same step (all reviewers of a panel round; the auditor and the code panel; implementers of different steps of one wave) are dispatched **in one message**, so they run in parallel. Save every agent output that `ctx.py` consumes to a temp file first.
 
@@ -61,7 +66,9 @@ A panel round for phase `P` (`macro`, `micro`, `code`):
 4. `ctx.py panel-close --phase P` → JSON with `outcome`:
    - `PASS` — no OPEN BLOCKER/MAJOR. Continue the stage.
    - `REVISE` — if `synthesisRequired`, dispatch `review-synthesizer` with the round's report paths and the `blocking` list, and record its output with `ctx.py panel-synthesis` (a conflict it marks `UNRESOLVED` escalates). Then dispatch the phase's **reviser** with the synthesis path (or, with a single revising reviewer, its report path) as feedback, record the revised artifact, and start the next round. Revisers: `macro-reviewer` (macro), `micro-planner` in revise mode (micro), the Remediation Loop (code).
-   - `ESCALATE` (exit 4) — a reviewer escalated, a finding survived two revisions, or the round limit was reached. HALT.
+   - `ARBITRATE` — a blocking finding survived two revisions or the round limit was reached: arbitration (above), then continue with the outcome `panel-arbitrate` prints (`PASS`, `REVISE` with one extra round, or business decisions).
+   - `ESCALATE` (exit 4) — `business:` escalations became ledger entries: ask the user, record the answers, the panel reopens. `constitutional:` or a deadlock after arbitration: stop.
+   Every reviewer, reviser and approver prompt includes `DECISIONS` (the ledger path from `panel-start`).
 
 Later rounds re-run only the reviewers that did not approve, the `always` reviewers and newly triggered ones (`panel.rerunApproved: false`). Advisory findings (MINOR/INFO) never block; they go to the PR.
 
@@ -81,7 +88,7 @@ Autonomous: continue directly with Stage 1.1. *(manual)* Show the plan and **HAL
 2. On panel `PASS`: `macro-approver` — input: FeatureSpec path, plan path, version and hash (`ctx.py status`), the macro panel's final report paths, and its own earlier reports of this run. It is the constitutional check (change level, cardinal rules, scope), independent of the panel.
    - `APPROVE` → save the report → `ctx.py approve-macro --panel --report <report> --spec <FeatureSpec>` (Gate 1). `ctx.py` applies `autonomy.json` levels: `auto` passes, `draftPr` passes and marks the PR as needing the maintainer's ack, anything else escalates.
    - `REVISE` → its Required Revisions go to `macro-reviewer` as feedback; record; then a new panel round (the approver's revisions are re-checked by the panel).
-   - `ESCALATE` → HALT.
+   - `ESCALATE` → only for a constitutional problem: stop. Open business decisions in its `## Business Decisions` are recorded by `approve-macro --panel` itself (exit 4: ask the user, record, re-run `macro-approver`).
 
 *(manual)* Gate 1 needs the user's literal `APPROVED MACRO PLAN`; feedback goes to `macro-reviewer`; `DELEGATE GATE 1` keeps working as described in `stage-gates.md`. In autonomous mode the user may still type `APPROVED MACRO PLAN` to approve the current plan directly (`ctx.py approve-macro`).
 
@@ -114,7 +121,7 @@ Halt rules (checked per step after both agents have finished it):
 - `ctx.py step` reports a **SCOPE VIOLATION**: re-dispatch the agent that wrote the stray file once, telling it to revert it (the worktree is kept); a second violation halts.
 - Any agent output violates its contract (contracts §9).
 
-A halt in autonomous mode is not the end: if the cause is inside the plan (a wrong file list, two steps that were not independent, a missing file), `ctx.py step-abandon` any open step and take the **Remediation Loop** (re-plan). A `DEGRADED` tier, a repeated scope violation or an implementer `HALT: re-planning required` that the micro panel already approved escalates.
+A halt in autonomous mode is not the end: if the cause is inside the plan (a wrong file list, two steps that were not independent, a missing file), `ctx.py step-abandon` any open step and take the **Remediation Loop** (re-plan). An implementer `HALT: business decision` goes to the ledger (`decision-add`), the user answers, and the answer feeds the remediation plan. A `DEGRADED` tier or a repeated scope violation stops the run.
 
 When every step is merged and `verify-build` is green on HEAD: `ctx.py advance --to governance`.
 
@@ -152,7 +159,7 @@ Used after a Gate 4 HALT, a Gate 5 `NEEDS_REMEDIATION`, a Stage 3 halt that need
 
 - **Fix fits the approved Macro Plan** (same scope, same modules, no new public surface): `ctx.py advance --to micro --reason "<why>"`, run `micro-planner` in **remediation mode** with the findings, record the delta plan (with `## Remediation Of`, contracts §3), Gates 2 → 3 → micro panel (fresh round budget) → Stage 3 (only the delta's steps) → Stage 4 (the auditor and the code panel re-check every open item).
 - **Fix changes scope, modules or public surface:** treat it as Macro Plan feedback: `macro-reviewer` with the findings, `record-plan --kind macro` (this revokes Gate 1), then Stage 1.1 again.
-- **Gate 5 `BLOCK`, an escalation, or a `REJECT` under `rejectPolicy`:** HALT; the user decides.
+- **Gate 5 `BLOCK`, a constitutional escalation, or a `REJECT` under `rejectPolicy`:** HALT; the user decides. Business decisions are asked and the loop continues (above).
 
 New work that is not a fix needs a new FeatureSpec.
 

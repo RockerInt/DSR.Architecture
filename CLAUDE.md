@@ -116,9 +116,10 @@ They apply to the 2.0 surface from the moment 2.0 is published.
 - When unsure which applies, treat it as a contract change.
 - Under `DELEGATE GATE 1`, `macro-approver` may approve defect fixes (L1). It may not
   accept an ADR: a FeatureSpec that implements a recovery ADR escalates Gate 1 to the
-  maintainer. In autonomous mode (§B.1) such a FeatureSpec may proceed to a **draft** PR
-  marked `maintainer-ack-required`; the ADR is accepted only when the maintainer approves
-  that PR, which applies the CLAUDE.md edits it requires (next bullet).
+  maintainer. In autonomous mode (§B.1) such a FeatureSpec may proceed to a PR marked
+  `maintainer-ack-required`; the ADR is accepted only when the maintainer approves that PR,
+  which applies the CLAUDE.md edits it requires (next bullet). Any business-logic decision
+  the ADR leaves open is asked first (§B.1).
 - An ADR is accepted only in the same PR that applies the CLAUDE.md edits it requires.
 
 ### R.3 Removal and simplification
@@ -235,23 +236,45 @@ Default autonomy: medium-low. Frameworks have asymmetric error costs.
 
 ### B.1 Autonomous pipeline mode
 
-When the governed pipeline runs with `autonomy.json` `mode = autonomous`, the authority
-column above is exercised like this. Nothing ever merges without the maintainer: every run
-ends in a pull request, and the PR review is where "OK" and "ack" are given.
+When the governed pipeline runs with `autonomy.json` `mode = autonomous`, it decides
+**technical** matters on its own and asks the maintainer only for **business-logic
+decisions**. Nothing ever merges without the maintainer: every run ends in a pull request.
 
-| Level | Who decides in autonomous mode |
-|-------|--------------------------------|
-| L0–L1 | Specialist review panel + `macro-approver` + auditor; maintainer reviews the PR |
-| L2    | Same; the PR is the "await OK": the maintainer approves or rejects it |
-| L3    | The pipeline may implement, but the PR is opened as a **draft** labelled `maintainer-ack-required`; the ack is the maintainer's written approval on that PR (§I.5). §B Risk Management 2 is stated in the PR body |
-| L4    | Halt. The pipeline escalates to the maintainer before any code |
+| Decision | Who decides in autonomous mode |
+|----------|--------------------------------|
+| L0–L3 technical choices (structure, layering, naming, internal types, algorithms, performance, tests, tooling, CI, dependency versions, refactors) | Specialist review panels in refinement loops, `macro-approver`, the auditor (§J) and the gates. A technical deadlock is settled by binding arbitration under §D |
+| Business-logic decision (any level, definition below) | The maintainer's explicit answer, asked before the pipeline commits to it and recorded in the run's decision ledger; the pipeline does not guess |
+| L4 (cardinal rule territory) | Halt; refuse and counter-propose (§B) |
+| Merge | Always the maintainer, on the PR |
+
+**Business-logic decision**: a choice that changes *what* the framework, or a system built
+with it, does for its consumers or users rather than *how* it does it, and that is not
+already settled by the FeatureSpec, an accepted ADR, the documented contract of a defect
+being fixed (§R.2), or an earlier answer in the run's decision ledger. It includes:
+
+- domain rules, invariants, validations, calculations, state transitions and workflows;
+- semantics consumers rely on: return values, success/failure results and error codes,
+  exception types, null/empty behavior, ordering and paging, defaults, idempotency,
+  delivery, consistency and transaction guarantees visible to callers;
+- data meaning and lifecycle: what is stored, migrated, retained or deleted;
+- authorization, tenancy and security policy visible to users;
+- interpreting an ambiguous, conflicting or missing acceptance criterion, and adding,
+  dropping or reshaping scope;
+- removing or changing behavior existing consumers depend on (breaking changes).
+
+Not business logic: anything that preserves observable behavior, and defect fixes that only
+make behavior match its documented or evidently intended contract (§R.2). When unsure
+whether a choice is business logic, it is.
 
 - Review panels never replace the skill evaluation (§J): the auditor still runs it, and a
-  governance REJECT still vetoes.
-- Gates, limits and escalations are enforced by `.claude/orchestration/scripts/ctx.py`, not
-  by the agents' judgment.
-- `autonomy.json` may move a level to a stricter row (e.g. L2 → draft, L3 → halt); it may
-  not move L4 out of halt.
+  governance REJECT still vetoes. Arbitration may never waive a BLOCKER, a cardinal rule
+  (§C) or a Tier 0 invariant (§D.1).
+- L3 changes and recovery ADRs (§R.2) are labelled `maintainer-ack-required` on the PR; the
+  maintainer's approval of that PR is the ack (§B table, §I.5).
+- Gates, limits, the decision ledger and escalations are enforced by
+  `.claude/orchestration/scripts/ctx.py`, not by the agents' judgment.
+- `autonomy.json` may make the pipeline stricter (move a level to draft or halt); it may not
+  move L4 out of halt or let the pipeline decide business logic.
 
 ### When to Act vs Ask
 

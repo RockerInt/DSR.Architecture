@@ -273,6 +273,8 @@ If any agent output fails its schema:
   "remediation": { "count": 0 },
   "build": { "commit": "sha", "result": "OK|FAILED" },
   "delivery": { "requiresAck": false, "ackReasons": [], "branch": "string", "prUrl": "string" },
+  "decisions": [ { "id": "BD-1", "status": "PENDING|DECIDED", "question": "string", "source": "string",
+                   "options": "string|null", "recommended": "string|null", "answer": "the maintainer's words" } ],
   "git": { "featureBranch": "string", "baseBranch": "string", "startCommit": "sha", "worktree": "abs path" },
   "gates": { "<n>": { "result": "PASS|HALT", "planHash": "sha256|null", "sequence": 0, "reason": "string",
                       "commit": "sha (Gates 4-6)", "reportPath": "string", "reportHash": "sha256" } },
@@ -295,6 +297,7 @@ Invariants (all enforced by `ctx.py`):
 - A Gate 4 PASS requires `--report <file>`: `ctx.py` reads the verdict from it (`## Final Decision` is `APPROVE`, or `CONDITIONAL_APPROVE` with no `status: OPEN` action) and refuses otherwise. In autonomous mode it also requires P-code PASS on the same HEAD.
 - Gate 5 is recorded only by `qgs-gate` (§7), on a clean tree at the Gate 4 commit. Gate 6 is recorded only by `deliver`.
 - `advance --to micro` from `implementation` or `governance` counts one remediation loop; past `remediationLoops` it escalates (exit 4).
+- While any business decision is `PENDING`, `ctx.py` refuses `panel-start`, Gate 1, `advance`, `step-start`, a Gate 4 PASS and `deliver` (exit 4).
 
 ### 10.3 Hashing and storage
 
@@ -367,15 +370,19 @@ APPROVE | REVISE | ESCALATE
 (or `None`)
 
 ## Escalation
-- <why the user must decide> | None
+- business: <question> — options: A) … / B) … — recommended: <A|B> — impact: <who sees what>
+- constitutional: <reason>
+- None
 ```
+(exactly one of the three lines)
 
 Rules (`ctx.py panel-record` enforces the mechanical ones):
 
 - `id` = the reviewer's prefix from `autonomy.json` + `-<n>`, numbered from 1 per feature and never reused.
 - `severity`: `BLOCKER` (violates a cardinal rule, a Tier 0 invariant, an acceptance criterion, or is a security/data-loss defect), `MAJOR` (a real defect or risk that must be fixed before the next stage), `MINOR` (should be fixed; does not block), `INFO` (observation).
 - `status`: `OPEN`, `RESOLVED` (the revision fixed it), `WITHDRAWN` (the reviewer was wrong). From round 2 on, every finding the reviewer had `OPEN` appears again with its new status.
-- Verdict: `REVISE` iff at least one `OPEN` `BLOCKER`/`MAJOR`; `APPROVE` iff none; `ESCALATE` only with a reason — something no revision inside the FeatureSpec can fix (scope contradiction, L4, a trade-off the constitution leaves to the maintainer).
+- Verdict: `REVISE` iff at least one `OPEN` `BLOCKER`/`MAJOR`; `APPROVE` iff none; `ESCALATE` only with a `business:` (an unsettled business-logic decision, CLAUDE.md §B.1, §15) or `constitutional:` (L4 / unavoidable cardinal-rule violation) escalation. Technical disagreement is never an escalation.
+- No `|` inside a cell or the escalation text (it breaks the table).
 - Anti-churn: from round 2 on, a **new** `BLOCKER`/`MAJOR` is allowed only for a problem the revision introduced or for a missed defect with concrete evidence (`where` points at it). Style preferences are `MINOR` at most.
 - At most 12 findings per report; one finding per distinct problem; no finding without a `where`.
 
@@ -399,10 +406,25 @@ Required when a panel round ends `REVISE` with two or more reviewers holding ope
 
 Every `OPEN` `BLOCKER`/`MAJOR` id appears in `## Required Revisions` or as the loser of a `## Conflicts` line (`ctx.py panel-synthesis` refuses a synthesis that drops one). No silent merges: a row may group several ids only when one change resolves all of them.
 
+### Arbitration (technical deadlock)
+
+When `panel-close` returns `ARBITRATE` (a blocking finding survived two revisions, or the round limit was reached, with `technicalDeadlock = arbiter`), `review-synthesizer` in **arbitration mode** returns:
+
+```
+## Rulings
+| finding_id | ruling | reason |
+|------------|--------|--------|
+| SA-3 | WAIVE | <why the cost of fixing outweighs the finding, citing CLAUDE.md §D priority> |
+| QA-2 | ACCEPT | <why it must be fixed; the concrete change> |
+| DA-1 | BUSINESS | <the business question behind the deadlock — options — recommendation> |
+```
+
+One row per open blocking id. `WAIVE` only for `MAJOR` findings that cite no cardinal rule or Tier 0 invariant (`ctx.py panel-arbitrate` refuses otherwise); waived findings stay listed in the PR. `ACCEPT` gives the reviser one extra round. `BUSINESS` adds a ledger entry and asks the maintainer. A finding still open after the extra round halts the run.
+
 ## 13. PR Body (`pr-author`)
 
 Markdown. The first line is `# <title>` (Conventional Commits style, ≤ 72 chars). Then, in order:
-`## Summary`, `## FeatureSpec`, `## Change Level and Compatibility` (affected packages, consumer surface, binary compatibility — CLAUDE.md §B Risk Management 2; maintainer-ack reasons when present), `## Changes` (per module, from the implementer summaries), `## Tests` (IEG tier mapping, interim failures resolved, KnownDefect traits removed), `## Governance` (auditor decision and skill table summary, panel rounds per phase, remediation loops, Gate 5 verdict), `## Advisory Findings` (open MINOR/INFO ids, one line each), `## Rollback`, `## Reviewer Checklist`.
+`## Summary`, `## FeatureSpec`, `## Change Level and Compatibility` (affected packages, consumer surface, binary compatibility — CLAUDE.md §B Risk Management 2; maintainer-ack reasons when present), `## Changes` (per module, from the implementer summaries), `## Tests` (IEG tier mapping, interim failures resolved, KnownDefect traits removed), `## Governance` (auditor decision and skill table summary, panel rounds per phase, remediation loops, Gate 5 verdict), `## Business Decisions` (each ledger entry: question, the maintainer's answer, where it shaped the change), `## Advisory Findings` (open MINOR/INFO ids and waived findings with the arbitration reason, one line each), `## Rollback`, `## Reviewer Checklist`.
 Facts only from the artifacts named in the prompt; no claim without a source artifact.
 
 ## 14. Autonomy Policy (`.claude/orchestration/autonomy.json`)
@@ -419,5 +441,36 @@ Committed in the repository; changing it is a maintainer decision. `ctx.py` read
 | `rejectPolicy` | `remediate-once`: an auditor `REJECT` gets one automatic remediation loop whose Micro Plan must address every REJECT finding; a second `REJECT` halts. `halt`: every `REJECT` halts. |
 | `parallel.worktrees` / `maxConcurrentSteps` / `worktreeRoot` | Step worktrees under `<repo>/<worktreeRoot>/` (added to `.git/info/exclude`). |
 | `delivery.*` | Base branch, remote, branch prefix, whether to open the PR (`gh`), labels, ack label, draft when ack is required. |
+| `businessDecisions` | Must be `human`: business-logic decisions always go to the maintainer (CLAUDE.md §B.1). |
+| `technicalDeadlock` | `arbiter`: a technical deadlock gets binding arbitration (§12); `escalate`: it goes to the maintainer. |
 | `panel.rerunApproved` | `false`: later rounds re-run only reviewers that did not approve, `always` reviewers and newly triggered ones. |
 | `panel.reviewers.<name>` | `prefix` (finding ids), `phases`, `always`, `triggers.{modules,keywords,paths}`. Selection is deterministic (`ctx.py panel-start`): a reviewer joins when `always`, when a keyword/module matches the FeatureSpec or `## 2. Modules Involved` at a word start, or when a path glob matches a planned or changed file. |
+
+## 15. Business Decisions (ledger)
+
+The definition of a business-logic decision is CLAUDE.md §B.1. Agents that can meet one
+report it in a `## Business Decisions` table; `ctx.py` turns every `OPEN` row into a ledger
+entry `BD-<n>` and stops the run (exit 4) until the maintainer answers.
+
+```
+## Business Decisions
+| decision | settled_by | options | recommended |
+|----------|------------|---------|-------------|
+| <the question, one line> | OPEN | A) … ; B) … | A |
+| <a decision the plan takes> | FeatureSpec AC-2 / BD-1 / REL-012 / ADR-REL-020 | - | - |
+(or `None`)
+```
+
+- `settled_by` names what already decides it (an acceptance criterion, a ledger id, a
+  DefectRegister entry for a §R.2 fix, an accepted ADR), or `OPEN`.
+- Produced by: `macro-approver` (always, every report), an `implementer` HALT, a
+  `micro-planner` that meets one; reviewers use `## Escalation` `business:` instead, and the
+  arbiter uses the `BUSINESS` ruling.
+- Commands: `ctx.py decision-add --file <f> --source <who>`, `ctx.py decision-record --id BD-n
+  --answer "<the maintainer's words, verbatim>"`, `ctx.py decisions` (prints the ledger path).
+- The ledger is written to `runs/<feature.id>/decisions.md` and passed by path (`DECISIONS`)
+  to every planner, reviewer, approver, implementer, auditor and the PR author. Decided
+  entries are binding for the whole run; an agent that disagrees with one escalates a new
+  `business:` question, it never overrides the answer.
+- When the last pending entry is answered, panels that escalated for business reasons
+  reopen with a fresh round budget.

@@ -5,19 +5,18 @@
     "auto": [
       "L0",
       "L1",
-      "L2"
-    ],
-    "draftPr": [
+      "L2",
       "L3"
     ],
+    "draftPr": [],
     "halt": [
       "L4"
     ]
   },
   "publicSurfaceDelta": {
     "none": "auto",
-    "additive": "draftPr",
-    "breaking": "draftPr"
+    "additive": "auto",
+    "breaking": "auto"
   },
   "rounds": {
     "macro": 3,
@@ -26,6 +25,8 @@
   },
   "remediationLoops": 3,
   "rejectPolicy": "remediate-once",
+  "businessDecisions": "human",
+  "technicalDeadlock": "arbiter",
   "parallel": {
     "worktrees": true,
     "maxConcurrentSteps": 3,
@@ -40,7 +41,7 @@
       "pipeline"
     ],
     "ackLabel": "maintainer-ack-required",
-    "draftWhenAckRequired": true
+    "draftWhenAckRequired": false
   },
   "panel": {
     "rerunApproved": false,

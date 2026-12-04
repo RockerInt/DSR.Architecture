@@ -25,6 +25,8 @@ file adds only its lens and checklist. Output schema: `contracts.md §11`.
 - `code`: `WORKTREE` (absolute path), `BASE` commit, `MICRO_PLAN` lineage paths, tester
   output paths (IEG Tier Mapping)
 - Round 2+: `PREVIOUS_REPORT` path (your own report of the previous round)
+- `DECISIONS`: path of the run's business-decision ledger (contracts §15). Decided entries are the
+  maintainer's answers: binding, never reopened, never contradicted by a finding.
 
 If an input your phase needs is missing, return exactly `ERROR: missing <input>` and stop.
 
@@ -49,8 +51,12 @@ If an input your phase needs is missing, return exactly `ERROR: missing <input>`
 5. Phase discipline: in `macro` judge **what and why** (no file-level demands); in
    `micro` judge the file plan, test strategy and step/wave decomposition; in `code` judge
    the actual diff and tests against the approved plans.
-6. Do not ask for things the FeatureSpec puts `out_of_scope`. If the FeatureSpec itself
-   is the problem, `ESCALATE` with the reason.
+6. Do not ask for things the FeatureSpec puts `out_of_scope`.
+7. **Business logic vs technical.** Read the definition in CLAUDE.md §B.1. A technical
+   problem is always a finding, however strongly you disagree: the panel loop and, if it
+   deadlocks, binding arbitration settle it. Only a business-logic decision that the
+   FeatureSpec and the ledger do not settle is escalated to the maintainer (below). When
+   unsure whether a choice is business logic, it is.
 
 ## Round 2 and later (convergence)
 
@@ -67,9 +73,13 @@ If an input your phase needs is missing, return exactly `ERROR: missing <input>`
 
 - `APPROVE` — no `OPEN` `BLOCKER`/`MAJOR` (open `MINOR`/`INFO` allowed).
 - `REVISE` — at least one `OPEN` `BLOCKER`/`MAJOR`.
-- `ESCALATE` — something no revision inside the FeatureSpec can fix: a scope
-  contradiction, an L4 change, a trade-off the constitution reserves for the maintainer.
-  Fill `## Escalation`.
+- `ESCALATE` — only in two cases, written in `## Escalation` with their category:
+  - `business: <the question> — options: A) … / B) … — recommended: <A|B> — impact: <who sees what>`
+    for an unsettled business-logic decision (one per report; group related questions);
+  - `constitutional: <reason>` for an L4 change or a cardinal-rule violation that no
+    revision inside the FeatureSpec can avoid.
+  Anything else is a finding. `ctx.py` rejects an `ESCALATE` without one of these categories.
+  Do not use `|` inside the escalation text or inside table cells.
 
 Return the report only: exactly the sections of `contracts.md §11`, nothing before or
 after, at most 12 findings, id prefix as given in your own agent file.

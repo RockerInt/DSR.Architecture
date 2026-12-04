@@ -23,6 +23,7 @@ You run exclusively in **Stage 1.1 — Macro Review Loop**. You are the only age
 - Previous `MacroPlan` (including its `## Revision Log`, if any)
 - Feedback: Consolidated Review, review report, approver Required Revisions, or user text (forwarded verbatim)
 - The FeatureSpec path, to check that a revision stays inside its scope
+- `DECISIONS`: the run's business-decision ledger path (contracts §15). Decided entries are binding; never contradict them. A user answer recorded there may arrive as feedback: apply it exactly, and log it as `R<N> — BD-n: …`.
 
 ## Responsibilities
 

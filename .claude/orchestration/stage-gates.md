@@ -45,13 +45,33 @@ and no reviewer's latest report has an `OPEN` `BLOCKER` or `MAJOR` finding.
   the subject changes.
 - `REVISE` — open blocking findings, rounds left, no finding open for three consecutive
   rounds. The loop continues with the phase's reviser (`pipeline.md` Review panels).
-- `ESCALATE` (exit 4) — a reviewer escalated, a blocking finding stayed open after two
-  revisions, or `rounds.<phase>` was reached. HALT and show the user. After the user's
-  decision: `panel-reset --phase <p> --reason "<decision>"` (fresh round budget).
+- `ARBITRATE` — a blocking finding stayed open after two revisions, or `rounds.<phase>` was
+  reached, and `technicalDeadlock = arbiter`. The arbiter's rulings, recorded with
+  `panel-arbitrate`, give `PASS` (all waived), `REVISE` (one extra round) or business
+  decisions. `ctx.py` refuses to waive a BLOCKER or a finding citing a cardinal rule or
+  Tier 0 invariant.
+- `ESCALATE` (exit 4) — a reviewer escalated with `business:` (the question becomes a
+  ledger entry; the panel reopens once the user answers) or `constitutional:` (HALT), or a
+  deadlock persisted after arbitration (HALT). After a HALT and the user's decision:
+  `panel-reset --phase <p> --reason "<decision>"` (fresh round budget).
 
 **Where they are required:** P-macro before Gate 1 (autonomous), P-micro before
 `advance --to implementation`, P-code before a Gate 4 PASS. `ctx.py` refuses those
 transitions without the PASS on the current subject.
+
+---
+
+## Business Decision Gate (autonomous mode)
+
+**Trigger:** any `ctx.py` command that would move the run forward (`panel-start`,
+`approve-macro`, `advance`, `step-start`, a Gate 4 PASS, `deliver`).
+
+**Predicate:** the run's decision ledger (contracts §15) has no `PENDING` entry.
+
+**If FALSE:** exit 4. Ask the user every pending question at once, record each answer
+verbatim with `ctx.py decision-record`, and continue. The pipeline never answers a business
+question itself, and `macro-approver` lists every business-logic decision the plan takes
+(`## Business Decisions`), so none passes Gate 1 unseen.
 
 ---
 
@@ -66,6 +86,7 @@ transitions without the PASS on the current subject.
 - P-macro is `PASS` on the current Macro Plan hash.
 - `macro-approver` returned `APPROVE` for that hash (`## Plan Hash` equal to it).
 - Its `## Change Level` is in `levels.auto` or `levels.draftPr` of `autonomy.json`.
+- Its `## Business Decisions` has no `OPEN` row, and the ledger has no `PENDING` entry.
 - Its `## Cardinal Rule Review` has no `AT_RISK` or `VIOLATION`.
 - The FeatureSpec is the run's, and its `public_surface_delta` is not `halt` in `publicSurfaceDelta`.
 

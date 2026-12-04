@@ -216,6 +216,7 @@ def migrate(ctx):
     ctx.setdefault("panels", {})
     ctx.setdefault("remediation", {"count": 0})
     ctx.setdefault("delivery", {"requiresAck": False, "ackReasons": []})
+    ctx.setdefault("decisions", [])
     ctx["schema"] = SCHEMA
     append(ctx, "context_migrated", note="%s -> %s" % (old, SCHEMA))
 
@@ -234,6 +235,8 @@ DEFAULT_POLICY = {
     "delivery": {"baseBranch": "main", "remote": "origin", "branchPrefix": "pipeline/", "openPr": False,
                  "labels": [], "ackLabel": "maintainer-ack-required", "draftWhenAckRequired": True},
     "panel": {"rerunApproved": False, "reviewers": {}},
+    "businessDecisions": "human",
+    "technicalDeadlock": "escalate",
 }
 
 
@@ -263,6 +266,10 @@ def load_policy(store):
     for lv in LEVELS:
         if sum(lv in pol["levels"][k] for k in ("auto", "draftPr", "halt")) != 1:
             raise Fail("autonomy.json: level %s must appear in exactly one of levels.auto/draftPr/halt" % lv)
+    if pol["businessDecisions"] != "human":
+        raise Fail("autonomy.json: businessDecisions must be `human` (CLAUDE.md §B.1)")
+    if pol["technicalDeadlock"] not in ("arbiter", "escalate"):
+        raise Fail("autonomy.json: technicalDeadlock must be arbiter|escalate")
     if "L4" not in pol["levels"]["halt"]:
         raise Fail("autonomy.json: L4 must stay in levels.halt (CLAUDE.md §B.1)")
     return pol
@@ -375,7 +382,8 @@ RESERVED_EVENTS = {"gate1_delegated", "gate1_delegation_revoked", "context_initi
                    "stage_changed", "approval_revoked", "macro_plan_recorded", "micro_plan_recorded",
                    "step_started", "step_completed", "context_migrated", "panel_round_started", "panel_report",
                    "panel_closed", "panel_synthesis", "panel_reset", "build_verified", "artifact_saved",
-                   "remediation_started", "pr_created", "branch_pushed", "feature_started"}
+                   "remediation_started", "pr_created", "branch_pushed", "feature_started",
+                   "panel_arbitrated", "decision_requested", "decision_recorded", "step_abandoned"}
 GATE_EVENT = re.compile(r"^gate_[1-6]$")
 
 
@@ -520,6 +528,7 @@ def new_context(spec, fid, spec_hash):
         "panels": {},
         "remediation": {"count": 0},
         "delivery": {"requiresAck": False, "ackReasons": []},
+        "decisions": [],
         "gates": {},
         "history": [],
     }
@@ -697,6 +706,129 @@ def cmd_record_plan(store, args):
     return 0
 
 
+# --------------------------------------------------------------- decisions
+
+ESC_CATEGORIES = ("business", "constitutional")
+
+
+def pending_decisions(ctx):
+    return [d for d in ctx.get("decisions", []) if d["status"] == "PENDING"]
+
+
+def require_no_pending(ctx, what):
+    pend = pending_decisions(ctx)
+    if pend:
+        raise Escalate("%s waits for the user's business decisions: %s" % (
+            what, "; ".join("%s %s" % (d["id"], d["question"][:80]) for d in pend)))
+
+
+def write_ledger(store, ctx):
+    lines = ["# Business Decisions (contracts §15)", "",
+             "Binding for every agent of this run. Decided entries are the user's answers, verbatim;",
+             "do not reopen them. Pending entries block the pipeline until the user answers.", ""]
+    for d in ctx.get("decisions", []):
+        lines += ["## %s — %s" % (d["id"], d["status"]), "", "- question: %s" % d["question"],
+                  "- source: %s" % d["source"]]
+        if d.get("options"):
+            lines.append("- options: %s" % d["options"])
+        if d.get("recommended"):
+            lines.append("- recommended: %s" % d["recommended"])
+        if d["status"] == "DECIDED":
+            lines += ["- answer (user): %s" % d["answer"], "- decidedAt: %s" % d["decidedAt"]]
+        lines.append("")
+    if not ctx.get("decisions"):
+        lines.append("None.")
+    path = store.run_dir(ctx) / "decisions.md"
+    atomic_write(path, canonical_text("\n".join(lines)))
+    return store.rel(path)
+
+
+def add_decision(ctx, question, source, options=None, recommended=None):
+    question = " ".join(question.split())
+    for d in ctx.setdefault("decisions", []):
+        if d["question"] == question:
+            return d["id"]
+    did = "BD-%d" % (len(ctx["decisions"]) + 1)
+    ctx["decisions"].append({"id": did, "status": "PENDING", "question": question, "source": source,
+                             "options": options, "recommended": recommended, "requestedAt": now()})
+    append(ctx, "decision_requested", note="%s: %s" % (did, question[:120]))
+    return did
+
+
+def parse_business_decisions(text):
+    """`## Business Decisions` table (contracts §15): returns [(question, settled_by, options, recommended)]."""
+    body = _section(text, r"Business Decisions")
+    if body is None:
+        return None
+    header, rows = _table(body)
+    if not rows:
+        return []
+    need = ["decision", "settled_by"]
+    if any(c not in header for c in need):
+        raise Fail("ContractViolation: `## Business Decisions` needs columns decision | settled_by | options | recommended")
+    ix = {c: header.index(c) for c in header}
+    out = []
+    for r in rows:
+        cell = lambda c: r[ix[c]].strip() if c in ix and ix[c] < len(r) else ""
+        out.append((cell("decision"), cell("settled_by"), cell("options"), cell("recommended")))
+    return out
+
+
+def record_open_decisions(ctx, text, source):
+    found = parse_business_decisions(text) or []
+    ids = []
+    for q, settled, opts, rec in found:
+        if settled.strip("` ").upper().startswith("OPEN"):
+            ids.append(add_decision(ctx, q, source, opts or None, rec or None))
+    return ids
+
+
+def cmd_decision_add(store, args):
+    ctx = store.load()
+    text = read_text(args.file)
+    ids = record_open_decisions(ctx, text, args.source)
+    if parse_business_decisions(text) is None:
+        raise Fail("ContractViolation: the file has no `## Business Decisions` section (contracts §15)")
+    path = write_ledger(store, ctx)
+    store.save(ctx)
+    print(json.dumps({"added": ids, "pending": [d["id"] for d in pending_decisions(ctx)], "ledger": path}, indent=2))
+    return 4 if pending_decisions(ctx) else 0
+
+
+def cmd_decision_record(store, args):
+    ctx = store.load()
+    d = next((x for x in ctx.get("decisions", []) if x["id"] == args.id), None)
+    if not d:
+        raise Fail("no business decision %s" % args.id)
+    if d["status"] == "DECIDED" and not args.amend:
+        raise Fail("%s is already decided; pass --amend to replace the user's answer" % args.id)
+    if not args.answer.strip():
+        raise Fail("--answer must hold the user's answer, verbatim")
+    d.update({"status": "DECIDED", "answer": args.answer.strip(), "decidedAt": now()})
+    append(ctx, "decision_recorded", note="%s: %s" % (args.id, args.answer.strip()[:120]))
+    resumed = []
+    if not pending_decisions(ctx):
+        for ph, p in sorted(ctx.get("panels", {}).items()):
+            if p.get("outcome") == "ESCALATE" and p.get("escalation") == "business":
+                p.update({"base": p["round"], "outcome": None, "subject": None, "synthesis": None,
+                          "escalation": None, "arbitrated": False})
+                append(ctx, "panel_reset", reason="business decisions answered")
+                resumed.append(ph)
+    path = write_ledger(store, ctx)
+    store.save(ctx)
+    print(json.dumps({"recorded": args.id, "pending": [x["id"] for x in pending_decisions(ctx)],
+                      "panelsResumed": resumed, "ledger": path}, indent=2))
+    return 0
+
+
+def cmd_decisions(store, args):
+    ctx = store.load()
+    path = write_ledger(store, ctx)
+    store.save(ctx)
+    print(json.dumps({"ledger": path, "decisions": ctx.get("decisions", [])}, indent=2, ensure_ascii=False))
+    return 0
+
+
 # ------------------------------------------------------------------ panels
 
 def _panel(ctx, phase):
@@ -774,17 +906,24 @@ def parse_review(text):
             raise Fail("ContractViolation: Findings table needs columns %s (contracts §11)" % need)
         ix = {c: header.index(c) for c in need}
         for r in rows:
+            if len(r) < len(header):
+                raise Fail("ContractViolation: Findings row has %d cells, the header has %d (a `|` inside a cell?): %r"
+                           % (len(r), len(header), " | ".join(r)[:120]))
             fid = r[ix["id"]].strip("` ")
             sev, st = r[ix["severity"]].upper(), r[ix["status"]].upper()
             if sev not in SEVERITIES or st not in FINDING_STATUS:
                 raise Fail("ContractViolation: finding %s has severity %r / status %r (contracts §11)" % (fid, sev, st))
             if fid in findings:
                 raise Fail("ContractViolation: finding id %s appears twice" % fid)
-            findings[fid] = {"severity": sev, "status": st}
+            rule = r[header.index("rule")].strip() if "rule" in header and header.index("rule") < len(r) else ""
+            findings[fid] = {"severity": sev, "status": st, "rule": rule}
     esc = (_section(text, r"Escalation") or "").strip().lstrip("- ").strip()
+    esc = "" if esc.lower().startswith("none") else esc
+    m = re.match(r"^(business|constitutional)\s*:\s*(.*)$", esc, re.I | re.S)
     return {"reviewer": get("Reviewer"), "phase": get("Phase"), "subject": get("Subject"),
-            "verdict": get("Verdict"), "findings": findings,
-            "escalation": "" if esc.lower().startswith("none") else esc}
+            "verdict": get("Verdict"), "findings": findings, "escalation": esc,
+            "escalationCategory": m.group(1).lower() if m else None,
+            "escalationText": " ".join((m.group(2) if m else esc).split())}
 
 
 def cmd_panel_start(store, args):
@@ -792,8 +931,11 @@ def cmd_panel_start(store, args):
     phase = args.phase
     if not policy["panel"]["reviewers"]:
         raise Fail("autonomy.json defines no reviewers")
+    require_no_pending(ctx, "the %s panel" % phase)
     subject = panel_subject(store, ctx, phase)
     p = _panel(ctx, phase)
+    if p["outcome"] == "ARBITRATE":
+        raise Fail("the %s panel waits for arbitration: record it with `panel-arbitrate`" % phase)
     if p["outcome"] == "OPEN_ROUND":
         raise Fail("%s panel round %d is still open; record the reports and `panel-close`" % (phase, p["round"]))
     if p["outcome"] == "ESCALATE":
@@ -809,8 +951,9 @@ def cmd_panel_start(store, args):
             raise Fail("round %d had %d reviewers asking for revisions; record the review-synthesizer "
                        "output with `panel-synthesis` first" % (p["round"], len(revising)))
     used = p["round"] - p["base"]
-    if used >= policy["rounds"][phase]:
-        raise Escalate("%s panel used %d of %d rounds" % (phase, used, policy["rounds"][phase]))
+    limit = policy["rounds"][phase] + (1 if p.get("arbitrated") else 0)
+    if used >= limit:
+        raise Escalate("%s panel used %d of %d rounds" % (phase, used, limit))
     selected = select_reviewers(store, ctx, policy, phase)
     if not selected:
         raise Fail("no reviewer matches phase %s; check autonomy.json" % phase)
@@ -827,7 +970,8 @@ def cmd_panel_start(store, args):
            hash=subject)
     store.save(ctx)
     prev = {n: p["latest"][n]["path"] for n in reviewers if n in p["latest"]}
-    print(json.dumps({"phase": phase, "round": p["round"], "roundLimit": policy["rounds"][phase] + p["base"],
+    print(json.dumps({"phase": phase, "round": p["round"], "roundLimit": limit + p["base"],
+                      "decisionsLedger": write_ledger(store, ctx),
                       "subject": subject, "reviewers": reviewers, "previousReports": prev}, indent=2))
     return 0
 
@@ -861,8 +1005,9 @@ def cmd_panel_record(store, args):
         open_blocking = [f for f, v in r["findings"].items() if v["status"] == "OPEN" and v["severity"] in BLOCKING]
         v = r["verdict"]
         if v == "ESCALATE":
-            if not r["escalation"]:
-                raise Fail("ContractViolation: %s returned ESCALATE without an `## Escalation` reason" % who)
+            if r["escalationCategory"] not in ESC_CATEGORIES:
+                raise Fail("ContractViolation: %s returned ESCALATE without `## Escalation` "
+                           "`business: …` or `constitutional: …` (contracts §11); technical disagreements are findings" % who)
         elif v == "REVISE" and not open_blocking:
             raise Fail("ContractViolation: %s returned REVISE without an OPEN BLOCKER/MAJOR finding" % who)
         elif v == "APPROVE" and open_blocking:
@@ -874,7 +1019,7 @@ def cmd_panel_record(store, args):
         rel = store.rel(dest)
         p["reports"][who] = {"verdict": v, "path": rel, "hash": sha256(body)}
         p["latest"][who] = {"verdict": v, "path": rel, "round": p["round"], "findings": r["findings"],
-                            "escalation": r["escalation"] or None}
+                            "escalation": r["escalationText"] or None, "escalationCategory": r["escalationCategory"]}
         append(ctx, "panel_report", note="%s r%d %s: %s (%d open blocking)" % (phase, p["round"], who, v, len(open_blocking)))
         print("%s: %s (%d open blocking)" % (who, v, len(open_blocking)))
     store.save(ctx)
@@ -891,24 +1036,43 @@ def cmd_panel_close(store, args):
     if missing:
         raise Fail("round %d is missing reports from %s" % (p["round"], missing))
     blocking, advisory, escalations = [], [], []
+    waived = set(p.get("waived", []))
     for who, r in sorted(p["latest"].items()):
         for fid, f in sorted(r["findings"].items()):
             if f["status"] == "OPEN":
-                (blocking if f["severity"] in BLOCKING else advisory).append(
-                    {"id": fid, "reviewer": who, "severity": f["severity"]})
+                blk = f["severity"] in BLOCKING and fid not in waived
+                (blocking if blk else advisory).append(
+                    {"id": fid, "reviewer": who, "severity": f["severity"], "waived": fid in waived})
         if r["verdict"] == "ESCALATE" and who in p["reports"]:
-            escalations.append({"reviewer": who, "reason": r.get("escalation")})
+            escalations.append({"reviewer": who, "category": r.get("escalationCategory"),
+                                "reason": r.get("escalation")})
     open_ids = [b["id"] for b in blocking]
     p["history"].append({"round": p["round"], "subject": p["subject"], "open": open_ids})
     recent = [set(h["open"]) for h in p["history"] if h["round"] > p["base"]][-3:]
     stagnant = sorted(set.intersection(*recent)) if len(recent) == 3 else []
     used = p["round"] - p["base"]
+    limit = policy["rounds"][phase] + (1 if p.get("arbitrated") else 0)
+    deadlock = None
+    if blocking and stagnant:
+        deadlock = "findings still open after two revisions: %s" % ", ".join(stagnant)
+    elif blocking and used >= limit:
+        deadlock = "round limit %d reached with %d blocking findings" % (limit, len(blocking))
+    p["escalation"] = None
+    decisions = []
     if escalations:
-        outcome, reason = "ESCALATE", "; ".join("%s: %s" % (e["reviewer"], e["reason"]) for e in escalations)
-    elif blocking and stagnant:
-        outcome, reason = "ESCALATE", "findings still open after two revisions: %s" % ", ".join(stagnant)
-    elif blocking and used >= policy["rounds"][phase]:
-        outcome, reason = "ESCALATE", "round limit %d reached with %d blocking findings" % (policy["rounds"][phase], len(blocking))
+        kinds = {e["category"] for e in escalations}
+        outcome = "ESCALATE"
+        p["escalation"] = "constitutional" if "constitutional" in kinds else "business"
+        reason = "; ".join("%s (%s): %s" % (e["reviewer"], e["category"], e["reason"]) for e in escalations)
+        for e in escalations:
+            if e["category"] == "business":
+                decisions.append(add_decision(ctx, e["reason"], "%s panel r%d %s" % (phase, p["round"], e["reviewer"])))
+        write_ledger(store, ctx)
+    elif deadlock and policy["technicalDeadlock"] == "arbiter" and not p.get("arbitrated"):
+        outcome, reason = "ARBITRATE", deadlock
+    elif deadlock:
+        outcome, reason = "ESCALATE", deadlock + (" (after arbitration)" if p.get("arbitrated") else "")
+        p["escalation"] = "deadlock"
     elif blocking:
         outcome, reason = "REVISE", "%d blocking findings" % len(blocking)
     else:
@@ -919,6 +1083,7 @@ def cmd_panel_close(store, args):
     revising = sorted({b["reviewer"] for b in blocking})
     print(json.dumps({"phase": phase, "round": p["round"], "outcome": outcome, "reason": reason,
                       "blocking": blocking, "advisory": advisory, "escalations": escalations,
+                      "businessDecisions": decisions, "arbitrationRequired": outcome == "ARBITRATE",
                       "synthesisRequired": outcome == "REVISE" and len(revising) >= 2,
                       "reports": {n: r["path"] for n, r in sorted(p["reports"].items())}}, indent=2))
     return 4 if outcome == "ESCALATE" else 0
@@ -948,12 +1113,73 @@ def cmd_panel_synthesis(store, args):
     return 0
 
 
+RULINGS = ("ACCEPT", "WAIVE", "BUSINESS")
+TIER0_RULE = re.compile(r"\bC\.[1-5]\b|Tier[ -]?0", re.I)
+
+
+def cmd_panel_arbitrate(store, args):
+    """Binding ruling on a technical deadlock (contracts §12, Arbitration)."""
+    ctx = store.load()
+    p = _panel(ctx, args.phase)
+    if p["outcome"] != "ARBITRATE":
+        raise Fail("arbitration is recorded only after an ARBITRATE outcome (now %s)" % p["outcome"])
+    body = canonical_text(read_text(args.file))
+    text = body.decode("utf-8")
+    header, rows = _table(_section(text, r"Rulings") or "")
+    if not rows or any(c not in header for c in ("finding_id", "ruling", "reason")):
+        raise Fail("ContractViolation: arbitration needs `## Rulings` | finding_id | ruling | reason | (contracts §12)")
+    ix = {c: header.index(c) for c in ("finding_id", "ruling", "reason")}
+    rulings = {r[ix["finding_id"]].strip("` "): (r[ix["ruling"]].strip("` ").upper(), r[ix["reason"]].strip()) for r in rows}
+    open_blk = {fid: (who, f) for who, rep_ in p["latest"].items() for fid, f in rep_["findings"].items()
+                if f["status"] == "OPEN" and f["severity"] in BLOCKING and fid not in set(p.get("waived", []))}
+    missing = sorted(set(open_blk) - set(rulings))
+    if missing:
+        raise Fail("ContractViolation: arbitration has no ruling for %s" % missing)
+    accept, waive, business = [], [], []
+    for fid, (who, f) in sorted(open_blk.items()):
+        ruling, reason = rulings[fid]
+        if ruling not in RULINGS:
+            raise Fail("ContractViolation: ruling for %s must be ACCEPT|WAIVE|BUSINESS (got %r)" % (fid, ruling))
+        if ruling == "WAIVE":
+            if f["severity"] == "BLOCKER":
+                raise Fail("%s is a BLOCKER; a BLOCKER cannot be waived (ACCEPT or BUSINESS)" % fid)
+            if TIER0_RULE.search(f.get("rule", "")):
+                raise Fail("%s cites a cardinal rule / Tier 0 invariant (%s); it cannot be waived" % (fid, f["rule"]))
+            if not reason:
+                raise Fail("WAIVE of %s needs a reason" % fid)
+            waive.append(fid)
+        elif ruling == "BUSINESS":
+            business.append(add_decision(ctx, reason or "decision behind %s (%s)" % (fid, who),
+                                         "%s panel arbitration (%s)" % (args.phase, fid)))
+        else:
+            accept.append(fid)
+    dest = store.run_dir(ctx) / ("panel-%s-r%d-arbitration.md" % (args.phase, p["round"]))
+    atomic_write(dest, body)
+    p["waived"] = sorted(set(p.get("waived", [])) | set(waive))
+    p["arbitrated"] = True
+    p["arbitration"] = store.rel(dest)
+    if business:
+        p["outcome"], p["escalation"] = "ESCALATE", "business"
+    elif accept:
+        p["outcome"], p["synthesis"] = "REVISE", store.rel(dest)
+    else:
+        p["outcome"] = "PASS"
+    append(ctx, "panel_arbitrated", note="%s r%d: accept %s, waive %s, business %s" % (
+        args.phase, p["round"], accept, waive, business))
+    write_ledger(store, ctx)
+    store.save(ctx)
+    print(json.dumps({"phase": args.phase, "outcome": p["outcome"], "accepted": accept, "waived": waive,
+                      "businessDecisions": business, "arbitration": p["arbitration"]}, indent=2))
+    return 4 if business else 0
+
+
 def cmd_panel_reset(store, args):
     ctx = store.load()
     p = _panel(ctx, args.phase)
     if p["outcome"] != "ESCALATE" and not args.force:
         raise Fail("panel-reset is for an escalated panel (now %s)" % p["outcome"])
-    p.update({"base": p["round"], "outcome": None, "subject": None, "synthesis": None})
+    p.update({"base": p["round"], "outcome": None, "subject": None, "synthesis": None,
+              "escalation": None, "arbitrated": False})
     append(ctx, "panel_reset", reason=args.reason)
     store.save(ctx)
     print("%s panel reset after round %d: %s" % (args.phase, p["round"], args.reason))
@@ -1017,6 +1243,14 @@ def cmd_approve_macro(store, args):
     if ctx["stage"] != "macro_refinement" or not macro["hash"]:
         raise Fail("approve-macro needs a recorded macro plan in stage macro_refinement (now %s)" % ctx["stage"])
     entry_extra, reason, approved_by = {}, "literal APPROVED MACRO PLAN received", "user"
+    if args.panel and args.report:
+        rtext = read_text(args.report)
+        if parse_business_decisions(rtext) is None:
+            raise Fail("ContractViolation: macro-approver report lacks `## Business Decisions` (contracts §15)")
+        if record_open_decisions(ctx, rtext, "macro-approver (macro plan v%d)" % macro["version"]):
+            write_ledger(store, ctx)
+            store.save(ctx)
+    require_no_pending(ctx, "Gate 1")
     if args.delegated or args.panel:
         if not args.report or not args.spec:
             raise Fail("--delegated/--panel need --report <macro-approver output> and --spec <FeatureSpec>")
@@ -1103,6 +1337,7 @@ def cmd_gate(store, args):
         raise Fail("Gate %d needs a recorded plan; none is recorded" % n)
     report_path = report_hash = commit = None
     if args.result == "PASS" and n == 4:
+        require_no_pending(ctx, "Gate 4")
         if not args.report:
             raise Fail("Gate 4 PASS needs --report <file> with the auditor output")
         policy = load_policy(store)
@@ -1476,6 +1711,7 @@ def cmd_step_start(store, args):
         raise Fail("steps run in stage implementation (now %s)" % ctx["stage"])
     if not worktree_mode(store, policy):
         raise Fail("step-start is only used in autonomous worktree mode; run implementer/tester in place")
+    require_no_pending(ctx, "step-start")
     steps = plan_steps(store, ctx)
     n, prog = args.n, ctx["progress"]
     if n not in steps:
@@ -1606,6 +1842,8 @@ def cmd_step_abandon(store, args):
 def cmd_advance(store, args):
     ctx, policy = store.load(), load_policy(store)
     to, macro, micro = args.to, ctx["macroPlan"], ctx["microPlan"]
+    if to in ("implementation", "governance", "delivery", "done"):
+        require_no_pending(ctx, "advance --to %s" % to)
     if to == "implementation":
         if not (macro["approved"] and macro["approvedHash"] == macro["hash"]):
             raise Fail("Gate 1 approval does not match the current macro plan")
@@ -1694,6 +1932,7 @@ def cmd_deliver(store, args):
     micro = ctx["microPlan"]["hash"]
     if ctx["stage"] != "delivery":
         raise Fail("deliver runs in stage delivery (now %s)" % ctx["stage"])
+    require_no_pending(ctx, "deliver")
     for n in (4, 5):
         if not gate_ok(ctx, n, micro):
             raise Fail("Gate %d has no PASS" % n)
@@ -1796,7 +2035,8 @@ NEXT_AUTO = {
     "macro_refinement": "Macro panel loop: `panel-start --phase macro` -> reviewers in parallel -> `panel-record` -> "
                         "`panel-close`. REVISE: [review-synthesizer -> `panel-synthesis`] -> macro-reviewer -> "
                         "`record-plan --kind macro` -> next round. PASS: macro-approver -> `approve-macro --panel`. "
-                        "ESCALATE (exit 4): HALT and show the user.",
+                        "ARBITRATE: review-synthesizer (arbitration) -> `panel-arbitrate`. ESCALATE (exit 4): "
+                        "business decisions -> ask the user, `decision-record`; constitutional -> HALT.",
     "micro": "micro-planner -> `record-plan --kind micro` -> Gates 2/3 -> micro panel loop (as for macro, reviser "
              "= micro-planner) -> `advance --to implementation`.",
     "implementation": "`waves`; for each ready step (parallel up to maxConcurrentSteps): `step-start` -> implementer "
@@ -1829,6 +2069,10 @@ def cmd_status(store, args):
         if p:
             print("panel %-5s: round %d (base %d) %s" % (ph, p["round"], p["base"], p["outcome"]))
     print("remediation: %d loop(s)" % ctx.get("remediation", {}).get("count", 0))
+    pend = pending_decisions(ctx)
+    decided = [d for d in ctx.get("decisions", []) if d["status"] == "DECIDED"]
+    print("decisions : %d decided, %d pending%s" % (len(decided), len(pend),
+          (" — " + "; ".join("%s %s" % (d["id"], d["question"][:60]) for d in pend)) if pend else ""))
     if ctx.get("delivery", {}).get("requiresAck"):
         print("ack       : maintainer ack required — %s" % "; ".join(ctx["delivery"]["ackReasons"]))
     if ctx.get("git"):
@@ -1949,11 +2193,11 @@ def main(argv=None):
     s.add_argument("--file", required=True); s.set_defaults(fn=cmd_record_plan)
     for name, fn in (("panel-start", cmd_panel_start), ("panel-record", cmd_panel_record),
                      ("panel-close", cmd_panel_close), ("panel-synthesis", cmd_panel_synthesis),
-                     ("panel-reset", cmd_panel_reset)):
+                     ("panel-arbitrate", cmd_panel_arbitrate), ("panel-reset", cmd_panel_reset)):
         s = sub.add_parser(name); s.add_argument("--phase", choices=PHASES, required=True)
         if name == "panel-record":
             s.add_argument("--report", action="append", required=True)
-        if name == "panel-synthesis":
+        if name in ("panel-synthesis", "panel-arbitrate"):
             s.add_argument("--file", required=True)
         if name == "panel-reset":
             s.add_argument("--reason", required=True); s.add_argument("--force", action="store_true")
@@ -1987,6 +2231,13 @@ def main(argv=None):
     s.set_defaults(fn=cmd_save_artifact)
     s = sub.add_parser("deliver"); s.add_argument("--body", required=True); s.add_argument("--title")
     s.add_argument("--dry-run", action="store_true"); s.set_defaults(fn=cmd_deliver)
+    s = sub.add_parser("decision-add", help="record OPEN business decisions from a `## Business Decisions` table")
+    s.add_argument("--file", required=True); s.add_argument("--source", required=True)
+    s.set_defaults(fn=cmd_decision_add)
+    s = sub.add_parser("decision-record", help="record the user's answer to a business decision")
+    s.add_argument("--id", required=True); s.add_argument("--answer", required=True)
+    s.add_argument("--amend", action="store_true"); s.set_defaults(fn=cmd_decision_record)
+    s = sub.add_parser("decisions"); s.set_defaults(fn=cmd_decisions)
     s = sub.add_parser("event"); s.add_argument("--name", required=True); s.add_argument("--note")
     s.set_defaults(fn=cmd_event)
     s = sub.add_parser("status"); s.set_defaults(fn=cmd_status)

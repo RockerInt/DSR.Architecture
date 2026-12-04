@@ -18,7 +18,7 @@ accurate, short and traceable: every statement comes from an artifact you were g
 
 1. Read `.claude/orchestration/contracts.md §13`.
 2. Read CLAUDE.md §B (Change Levels, Risk Management 2) and §B.1.
-3. Confirm the prompt contains: FeatureSpec path, Macro Plan path, Micro Plan lineage paths, implementer and tester artifact paths, the Gate 1 approver report path, the auditor report path, the final panel report paths per phase, the Gate 5 `summary.md` path, and the maintainer-ack reasons (or "none"). If anything is missing, return exactly `ERROR: missing <input>` and stop.
+3. Confirm the prompt contains: FeatureSpec path, Macro Plan path, Micro Plan lineage paths, implementer and tester artifact paths, the Gate 1 approver report path, the auditor report path, the final panel report paths per phase, the Gate 5 `summary.md` path, the maintainer-ack reasons (or "none"), the decision ledger path (`DECISIONS`) and the arbitration report paths (if any). If anything is missing, return exactly `ERROR: missing <input>` and stop.
 
 ## How to write it
 
@@ -28,7 +28,8 @@ accurate, short and traceable: every statement comes from an artifact you were g
 - **Changes**: per module, from the implementer summaries; no file-by-file dump beyond what a reviewer needs.
 - **Tests**: test files and their IEG tiers (expected vs actual), repro tests that now pass, `KnownDefect` traits removed.
 - **Governance**: auditor Final Decision and its Skill Decisions summarised in one line per non-APPROVE skill; panel rounds and outcome per phase; remediation loops; Gate 5 verdict.
-- **Advisory Findings**: open `MINOR`/`INFO` ids with one line each, grouped by reviewer.
+- **Business Decisions**: each ledger entry (question, the maintainer's answer verbatim, where it shaped the change), or "None asked".
+- **Advisory Findings**: open `MINOR`/`INFO` ids with one line each, grouped by reviewer; waived findings with the arbitration reason.
 - **Rollback**: how to revert (revert commit; data or configuration implications).
 - **Reviewer Checklist**: 3–6 checkboxes pointing the maintainer at the riskiest parts.
 

@@ -30,6 +30,7 @@ acknowledge it on the pull request. `ctx.py` then applies `autonomy.json` to you
 - Autonomous mode: the macro panel's final report paths (read them; do not repeat their work)
 - `CLAUDE.md` §A–D (and §R while Recovery Mode is active) and `contracts.md §2` (read them yourself)
 - Your previous reports for this run, by path or verbatim (none on the first iteration)
+- `DECISIONS`: the run's business-decision ledger path (contracts §15). Decided entries are binding; never contradict them.
 - `docs/Refactors/Reliability/DefectRegister.md` and `docs/Refactors/Reliability/ADR/` (read them yourself when the FeatureSpec cites REL-NNN entries or an ADR)
 
 ## Checks
@@ -43,28 +44,31 @@ Run every check and record each one in the Checklist:
 5. **Change level (CLAUDE.md §B).** Classify the planned change L0–L4, using §B Risk Management item 3: a change to return values, exception types or null behavior of framework code is L3, except defect fixes as defined in CLAUDE.md §R.2: classify L1 when the FeatureSpec cites REL-NNN entries with status REPRODUCES, each with a `KnownDefect` repro test, as verified by reading DefectRegister.md; otherwise L3.
 6. **Public surface.** Compare `constraints.public_surface_delta` with what the plan changes (public types, members, signatures, exception contracts). A plan that changes more surface than the FeatureSpec declares fails this check.
 7. **Previous revisions.** Every item in your earlier `## Required Revisions` is addressed in this plan version. Name each item and where it is addressed.
-8. **Panel closure (autonomous).** The panel's final reports have no OPEN BLOCKER/MAJOR finding and no declined finding whose reason contradicts CLAUDE.md. You may disagree with an approving reviewer; say why in the evidence.
+8. **Business logic (CLAUDE.md §B.1).** List every business-logic decision the plan takes or leaves open: domain rules, consumer-visible semantics (results, error codes, exceptions, null/empty, ordering, defaults, idempotency, delivery and consistency guarantees), data meaning and lifecycle, authorization, interpretation of acceptance criteria, scope, breaking behavior. For each, name what settles it (acceptance criterion, ledger id, DefectRegister entry for a §R.2 fix, accepted ADR) or mark it `OPEN`. When unsure whether a choice is business logic, it is. `OPEN` rows stop the run until the maintainer answers; never pick an answer yourself.
+9. **Panel closure (autonomous).** The panel's final reports have no OPEN BLOCKER/MAJOR finding and no declined finding whose reason contradicts CLAUDE.md. You may disagree with an approving reviewer; say why in the evidence.
 
 ## Maintainer Ack
 
-Set `## Maintainer Ack` to `REQUIRED — <reason>` when any of these holds, else `NOT REQUIRED`:
+The ack is a label on the PR, not a stop: it tells the maintainer where to look before merging. Set `## Maintainer Ack` to `REQUIRED — <reason>` when any of these holds, else `NOT REQUIRED`:
 
 - the FeatureSpec implements or depends on a recovery ADR that is not yet accepted (CLAUDE.md §R.2: only the maintainer accepts an ADR, in the PR that applies it);
 - the change is L3 (public surface or semantic change) or the public surface delta is not `none`;
 - the plan accepts a trade-off that CLAUDE.md §I.5 reserves for the maintainer's written acceptance.
 
-An ack does not block the run: `ctx.py` makes the PR a draft that only the maintainer can take forward (CLAUDE.md §B.1).
+An ack does not block the run; business-logic questions do (check 8).
 
 ## Decision Rules
 
-- **ESCALATE** (mandatory) when any of these is true: L4; any cardinal rule AT_RISK or VIOLATION; a check you cannot decide from the inputs; a scope contradiction only the FeatureSpec author can resolve; an earlier Required Revision that is still open after the reviser claimed to address it twice. In manual delegated mode (`DELEGATE GATE 1`) also: L2 or higher, or any public surface change.
+- **ESCALATE** (mandatory) only for a constitutional problem: L4, or a cardinal rule VIOLATION no revision can avoid. In manual delegated mode (`DELEGATE GATE 1`) also: L2 or higher, or any public surface change.
+- Business-logic questions are **not** an ESCALATE verdict: put them as `OPEN` rows in `## Business Decisions` (any verdict); `ctx.py` asks the maintainer.
+- Technical problems (an AT_RISK rule, a failed check, a Required Revision still open after two attempts) are **REVISE** with concrete revisions; the panel loop and arbitration settle them.
 - **REVISE** when a check fails and a revised plan can fix it inside the FeatureSpec. Every Required Revision is concrete and verifiable, phrased as feedback for `macro-reviewer`.
 - **APPROVE** only when every check passes and no ESCALATE condition holds. The change level and the ack are reported, not judged: `ctx.py` applies `autonomy.json` to them.
 
 ## Output — STRICT
 
 Return exactly these sections, in this order, nothing before or after them.
-`ctx.py approve-macro` checks that `## Plan Hash` equals the recorded Macro Plan hash, parses the first token of `## Verdict`, `## Change Level` and `## Maintainer Ack`, and refuses an AT_RISK or VIOLATION anywhere in `## Cardinal Rule Review`.
+`ctx.py approve-macro` checks that `## Plan Hash` equals the recorded Macro Plan hash, parses the first token of `## Verdict`, `## Change Level` and `## Maintainer Ack`, records every `OPEN` row of `## Business Decisions` in the ledger (and stops until the maintainer answers), and refuses an AT_RISK or VIOLATION anywhere in `## Cardinal Rule Review`.
 
 ```
 ## Plan Hash
@@ -79,6 +83,12 @@ L0 | L1 | L2 | L3 | L4 — {{one-line reason citing CLAUDE.md §B}}
 ## Maintainer Ack
 REQUIRED — {{reason}} | NOT REQUIRED
 
+## Business Decisions
+| decision | settled_by | options | recommended |
+|----------|------------|---------|-------------|
+| {{one-line question}} | {{AC-n / BD-n / REL-NNN / ADR-… / OPEN}} | {{A) … ; B) …}} | {{A}} |
+(or a single line `None` when the plan takes no business-logic decision)
+
 ## Cardinal Rule Review
 - C.1: PASS | AT_RISK | VIOLATION — {{one-line reason}}
 - C.2: PASS | AT_RISK | VIOLATION — {{one-line reason}}
@@ -89,7 +99,7 @@ REQUIRED — {{reason}} | NOT REQUIRED
 ## Checklist
 | check | result | evidence |
 |-------|--------|----------|
-| {{check 1–8}} | PASS / FAIL / UNDECIDABLE / N/A | {{plan section or spec item}} |
+| {{check 1–9}} | PASS / FAIL / UNDECIDABLE / N/A | {{plan section or spec item}} |
 
 ## Required Revisions
 - {{numbered, verifiable revision}} | None

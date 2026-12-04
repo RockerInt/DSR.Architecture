@@ -25,6 +25,8 @@ You run only in **Stage 2 — Micro Planning**.
 - Approved `MacroPlan`
 - `FeatureSpec`
 - Repository state (read-only)
+- `DECISIONS`: the run's business-decision ledger path (contracts §15). Decided entries are binding; never contradict them.
+- If the file plan needs a business-logic decision (CLAUDE.md §B.1) that nothing settles, do not choose: add a `## Business Decisions` table (contracts §15) with an `OPEN` row after `## Stage Gate Pre-Check`, and report Gate 2 as `FAIL — business decision pending`.
 - `revise` mode: your current Micro Plan path and the micro panel feedback (Consolidated Review or review report path). Return the complete revised plan; address every blocking finding id in the affected rows (name them in the row's `risk` cell as `addresses: <ids>`) or decline it in `## Stage Gate Pre-Check` with the CLAUDE.md §D priority that justifies it.
 - `remediation` mode (`pipeline.md` Remediation Loop): the Micro Plan lineage paths, the Auditor report (`## Required Actions`, numbered `AUD-1`, `AUD-2`… in report order), the code panel's open findings or synthesis, and/or the Gate 5 `summary.md` (failures numbered `G5-1`…). Return a **delta plan**: `## Remediation Of` (contracts §3) plus only the rows to change now; every open item maps to at least one row (`fixes: <ids>` in its `risk` cell).
 

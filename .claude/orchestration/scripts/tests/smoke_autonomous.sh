@@ -1,13 +1,20 @@
 #!/usr/bin/env bash
-# Smoke test of the autonomous governed pipeline (ctx.py v5).
+# Smoke test of the autonomous governed pipeline (ctx.py v5.1).
 #
 # Builds a throw-away git repository (with a bare remote) in `mktemp -d`, puts fake
-# `dotnet` and `gh` on PATH, and walks one feature through the whole autonomous flow:
-# feature-start -> macro panel (REVISE, then PASS) -> Gate 1 -> micro plan with three steps
-# (1 and 2 in parallel, 3 depends on both) -> Gates 2/3 -> micro panel -> worktree steps ->
-# verify-build -> code panel -> Gate 4 -> Gate 5 -> delivery -> render-log -> deliver.
-# It also checks three refusals: a scope violation in a step, `step-start` of a dependent
-# step without `verify-build`, and an APPROVE review report with an OPEN MAJOR finding.
+# `dotnet` and `gh` on PATH, and walks one feature (public_surface_delta: breaking) through
+# the whole autonomous flow:
+# feature-start -> macro panel (REVISE, business ESCALATE, answer, PASS) -> Gate 1 (an OPEN
+# business decision first stops it, then L3 + breaking pass on their own) -> micro plan with
+# three steps (1 and 2 in parallel, 3 depends on both) -> Gates 2/3 -> micro panel (a finding
+# open three rounds -> ARBITRATE -> WAIVE MAJOR + ACCEPT BLOCKER -> extra round -> PASS) ->
+# worktree steps -> verify-build -> code panel -> Gate 4 -> Gate 5 -> delivery -> render-log
+# -> deliver (labelled maintainer-ack-required, not a draft: draftWhenAckRequired is false).
+# It also checks these refusals: a scope violation in a step, `step-start` of a dependent
+# step without `verify-build`, an APPROVE review report with an OPEN MAJOR finding, an
+# ESCALATE without a `business:`/`constitutional:` category, `panel-start` while a business
+# decision is pending, a WAIVE of a BLOCKER, and a macro-approver report without
+# `## Business Decisions`.
 #
 # It never touches the repository it lives in: it only copies `.claude/orchestration/`
 # (ctx.py, autonomy.json, the .md files) into the temporary repository.
@@ -138,7 +145,7 @@ cat > "$WORK/spec.json" <<'EOF'
   "summary": "Three small internal types to exercise the autonomous flow.",
   "acceptance_criteria": ["types A, B and C exist", "C uses A and B"],
   "out_of_scope": [],
-  "constraints": { "public_surface_delta": "none" },
+  "constraints": { "public_surface_delta": "breaking" },
   "references": []
 }
 EOF
@@ -155,9 +162,9 @@ ok "status reports mode: autonomous; validate OK"
 
 # ------------------------------------------------------------ review reports
 
-# report <file> <reviewer> <phase> <subject> <verdict> [finding rows]   (contracts §11)
+# report <file> <reviewer> <phase> <subject> <verdict> [finding rows] [escalation]   (contracts §11)
 report() {
-  local file=$1 who=$2 phase=$3 subject=$4 verdict=$5 rows=${6:-}
+  local file=$1 who=$2 phase=$3 subject=$4 verdict=$5 rows=${6:-} esc=${7:-None}
   {
     printf '## Reviewer\n%s\n\n## Phase\n%s\n\n## Subject\n%s\n\n## Verdict\n%s\n\n## Findings\n' \
       "$who" "$phase" "$subject" "$verdict"
@@ -168,7 +175,7 @@ report() {
     else
       printf 'None\n'
     fi
-    printf '\n## Escalation\n- None\n'
+    printf '\n## Escalation\n- %s\n' "$esc"
   } > "$file"
 }
 
@@ -185,6 +192,25 @@ approve_round() {
   ctx panel-record --phase "$phase" "${args[@]}" > /dev/null
   [ "$(ctx panel-close --phase "$phase" | jget outcome)" = "PASS" ] || die "$phase panel did not PASS"
   ok "$phase panel PASS on $subject"
+}
+
+# sa_round <phase> <tag> <verdict> <SA finding rows> : open a round where rev-software-architect
+# reports the given rows and every other reviewer approves; print the panel-close JSON
+sa_round() {
+  local phase=$1 tag=$2 verdict=$3 rows=$4 out subject who file args=()
+  out="$(ctx panel-start --phase "$phase")"
+  subject="$(printf '%s' "$out" | jget subject)"
+  for who in $(printf '%s' "$out" | jget reviewers); do
+    file="$WORK/$phase-$tag-$who.md"
+    if [ "$who" = "rev-software-architect" ]; then
+      report "$file" "$who" "$phase" "$subject" "$verdict" "$rows"
+    else
+      report "$file" "$who" "$phase" "$subject" APPROVE
+    fi
+    args+=(--report "$file")
+  done
+  ctx panel-record --phase "$phase" "${args[@]}" > /dev/null
+  ctx panel-close --phase "$phase"
 }
 
 # ------------------------------------------------------------------- macro
@@ -257,32 +283,77 @@ close="$(ctx panel-close --phase macro)"
 [ "$(printf '%s' "$close" | jget synthesisRequired)" = "False" ] || die "one revising reviewer needs no synthesis"
 ok "macro round 1: REVISE (SA-1 open)"
 
+printf '## Business Decisions\nNone\n' > "$WORK/approver-early.md"
 expect_fail 2 "macro review panel has not passed" \
-  ctx approve-macro --panel --report "$WORK/macro-r1-rev-quality.md" --spec "$WORK/spec.json"
+  ctx approve-macro --panel --report "$WORK/approver-early.md" --spec "$WORK/spec.json"
 
 macro_plan "$WORK/macro-v2.md" "R1 — SA-1: added the alternative"
 ctx record-plan --kind macro --file "$WORK/macro-v2.md" > /dev/null
 MACRO_HASH="$(ctx hash "$WORK/macro-v2.md")"
 
+say "macro round 2: a business escalation stops the run until the maintainer answers"
 out="$(ctx panel-start --phase macro)"
 [ "$(printf '%s' "$out" | jget round)" = "2" ] || die "expected macro round 2"
+R2_REVIEWERS="$(printf '%s' "$out" | jget reviewers)"
+
+# Case a: ESCALATE without a business:/constitutional: category is a contract violation.
+report "$WORK/bad-escalate.md" rev-quality macro "$MACRO_HASH" ESCALATE "" "the team should talk about retries"
+expect_fail 2 "ContractViolation: rev-quality returned ESCALATE without" \
+  ctx panel-record --phase macro --report "$WORK/bad-escalate.md"
+
+# Case b: a business: escalation creates BD-1 and closes the round with exit 4.
 args=()
-for who in $(printf '%s' "$out" | jget reviewers); do
+for who in $R2_REVIEWERS; do
   file="$WORK/macro-r2-$who.md"
-  if [ "$who" = "rev-software-architect" ]; then
-    report "$file" "$who" macro "$MACRO_HASH" APPROVE \
-      '| SA-1 | MAJOR | RESOLVED | §5 Strategic Options | only one option | add a real alternative | CLAUDE.md §J Step 4 |'
-  else
-    report "$file" "$who" macro "$MACRO_HASH" APPROVE
-  fi
+  case "$who" in
+    rev-software-architect)
+      report "$file" "$who" macro "$MACRO_HASH" APPROVE \
+        '| SA-1 | MAJOR | RESOLVED | §5 Strategic Options | only one option | add a real alternative | CLAUDE.md §J Step 4 |' ;;
+    rev-quality)
+      report "$file" "$who" macro "$MACRO_HASH" ESCALATE "" \
+        "business: when C cannot combine A and B, should it reject the request or fall back to A alone?" ;;
+    *)
+      report "$file" "$who" macro "$MACRO_HASH" APPROVE ;;
+  esac
   args+=(--report "$file")
 done
 ctx panel-record --phase macro "${args[@]}" > /dev/null
-[ "$(ctx panel-close --phase macro | jget outcome)" = "PASS" ] || die "macro round 2 should PASS"
-ok "macro round 2: PASS"
+set +e
+close="$(ctx panel-close --phase macro 2> /dev/null)"
+code=$?
+set -e
+[ "$code" -eq 4 ] || die "panel-close with a business escalation must exit 4, got $code"
+[ "$(printf '%s' "$close" | jget outcome)" = "ESCALATE" ] || die "macro round 2 should ESCALATE"
+[ "$(printf '%s' "$close" | jget businessDecisions)" = "BD-1" ] || die "the business escalation should create BD-1"
+ok "business escalation: panel-close exit 4, BD-1 pending"
+ctx status | grep -q '^decisions : 0 decided, 1 pending — BD-1' || die "status must list BD-1 as pending"
+ok "status lists BD-1 as pending"
 
-say "Gate 1 (approve-macro --panel)"
-cat > "$WORK/approver.md" <<EOF
+expect_fail 4 "waits for the user's business decisions: BD-1" ctx panel-start --phase macro
+
+resume="$(ctx decision-record --id BD-1 --answer "Reject the request; never fall back silently.")"
+[ "$(printf '%s' "$resume" | jget panelsResumed)" = "macro" ] || die "decision-record must reopen the macro panel"
+[ -z "$(printf '%s' "$resume" | jget pending)" ] || die "no decision should stay pending"
+grep -q 'answer (user): Reject the request; never fall back silently.' "$WT"/.claude/orchestration/runs/*/decisions.md \
+  || die "the ledger must hold the user's answer verbatim"
+ok "decision-record BD-1 reopened the macro panel; ledger holds the answer"
+
+out="$(ctx panel-start --phase macro)"
+[ "$(printf '%s' "$out" | jget round)" = "3" ] || die "expected macro round 3 after the answer"
+[ "$(printf '%s' "$out" | jget roundLimit)" = "5" ] || die "the reopened panel gets a fresh round budget"
+args=()
+for who in $(printf '%s' "$out" | jget reviewers); do
+  file="$WORK/macro-r3-$who.md"
+  report "$file" "$who" macro "$MACRO_HASH" APPROVE
+  args+=(--report "$file")
+done
+ctx panel-record --phase macro "${args[@]}" > /dev/null
+[ "$(ctx panel-close --phase macro | jget outcome)" = "PASS" ] || die "macro round 3 should PASS"
+ok "macro round 3: PASS"
+
+say "Gate 1 (approve-macro --panel): business decisions first, then L3 + breaking on their own"
+approver() { # <file> <business decisions body>
+  cat > "$1" <<EOF
 ## Plan Hash
 $MACRO_HASH
 
@@ -290,15 +361,17 @@ $MACRO_HASH
 APPROVE
 
 ## Change Level
-L1 — internal types only (CLAUDE.md §B)
+L3 — breaking change to a public member (CLAUDE.md §B)
 
 ## Maintainer Ack
-NOT REQUIRED
+REQUIRED — L3 and public_surface_delta breaking (macro-approver, Maintainer Ack)
+
+$2
 
 ## Cardinal Rule Review
 - C.1: PASS — no new edges
 - C.2: PASS — no provider concepts
-- C.3: PASS — no public surface
+- C.3: PASS — break declared, ApiCompat-classified
 - C.4: PASS — no persistence abstraction
 - C.5: PASS — no deprecation
 
@@ -313,9 +386,32 @@ NOT REQUIRED
 ## Escalation Reason
 - None
 EOF
+}
+
+approver "$WORK/approver-nobd.md" ""
+expect_fail 2 "lacks \`## Business Decisions\`" \
+  ctx approve-macro --panel --report "$WORK/approver-nobd.md" --spec "$WORK/spec.json"
+
+# Case d: an OPEN row stops Gate 1 with exit 4 until the maintainer answers.
+approver "$WORK/approver.md" "## Business Decisions
+| decision | settled_by | options | recommended |
+|----------|------------|---------|-------------|
+| C rejects a request when A and B disagree | BD-1 | - | - |
+| Should B's renamed member keep the old name for one release? | OPEN | A) rename now ; B) keep both | A |"
+expect_fail 4 "Gate 1 waits for the user's business decisions: BD-2" \
+  ctx approve-macro --panel --report "$WORK/approver.md" --spec "$WORK/spec.json"
+ctx status | grep -q '^stage     : macro_refinement' || die "Gate 1 must not pass while BD-2 is pending"
+ctx decision-record --id BD-2 --answer "A: rename now, the 2.0 release notes list it." > /dev/null
+ok "BD-2 recorded"
+
 ctx approve-macro --panel --report "$WORK/approver.md" --spec "$WORK/spec.json" | grep -q 'Gate 1 PASS' \
   || die "Gate 1 did not pass"
-ok "Gate 1 PASS through panel + macro-approver"
+gate1="$(python3 -c 'import json,sys; g=json.load(open(sys.argv[1]))["gates"]["1"]; print(g["changeLevel"], g["approvedBy"])' \
+  "$WT/.claude/orchestration/context.json")"
+[ "$gate1" = "L3 agent:macro-approver+panel" ] || die "Gate 1 should be L3 by the panel, got: $gate1"
+ctx status | grep '^ack       : maintainer ack required' | grep -q 'L3 and public_surface_delta breaking' \
+  || die "the macro-approver ack must be recorded as a PR label reason, not a stop"
+ok "Gate 1 PASS on its own with L3 and public_surface_delta: breaking (ack recorded for the PR)"
 
 # ------------------------------------------------------------------- micro
 
@@ -346,7 +442,59 @@ expect_fail 2 "Gates 2 and 3" ctx panel-start --phase micro
 ctx gate --n 2 --result PASS --reason "schema complete" > /dev/null
 ctx gate --n 3 --result PASS --reason "no unjustified LOW/NONE tiers" > /dev/null
 expect_fail 2 "micro review panel has not passed" ctx advance --to implementation
-approve_round micro
+
+say "micro panel: a finding open three rounds is arbitrated"
+SA_OPEN='| SA-1 | BLOCKER | OPEN | step 3 | C has no failure path | add the rejection path (BD-1) | CLAUDE.md §D |
+| SA-2 | MAJOR | OPEN | step 1 | A is not sealed | seal A | CLAUDE.md §G |'
+micro_rev() { # <version>
+  { cat "$WORK/micro-v1.md"; printf '\n## Revision Log\n- R%s\n' "$1"; } > "$WORK/micro-v$1.md"
+  ctx record-plan --kind micro --file "$WORK/micro-v$1.md" > /dev/null
+  ctx gate --n 2 --result PASS --reason "schema complete" > /dev/null
+  ctx gate --n 3 --result PASS --reason "no unjustified LOW/NONE tiers" > /dev/null
+}
+for r in 1 2 3; do
+  [ "$r" -gt 1 ] && micro_rev "$r"
+  outcome="$(sa_round micro "r$r" REVISE "$SA_OPEN" | jget outcome)"
+  if [ "$r" -lt 3 ]; then
+    [ "$outcome" = "REVISE" ] || die "micro round $r should be REVISE, got $outcome"
+  else
+    [ "$outcome" = "ARBITRATE" ] || die "micro round 3 should be ARBITRATE, got $outcome"
+  fi
+done
+ok "SA-1/SA-2 open three rounds in a row: ARBITRATE"
+expect_fail 2 "waits for arbitration" ctx panel-start --phase micro
+
+# Case c: a BLOCKER can never be waived.
+cat > "$WORK/arb-bad.md" <<'EOF'
+## Rulings
+| finding_id | ruling | reason |
+|------------|--------|--------|
+| SA-1 | WAIVE | the failure path can wait |
+| SA-2 | WAIVE | sealing is cosmetic here (CLAUDE.md §D, ergonomics) |
+EOF
+expect_fail 2 "SA-1 is a BLOCKER; a BLOCKER cannot be waived" ctx panel-arbitrate --phase micro --file "$WORK/arb-bad.md"
+
+cat > "$WORK/arb.md" <<'EOF'
+## Rulings
+| finding_id | ruling | reason |
+|------------|--------|--------|
+| SA-1 | ACCEPT | correctness first (CLAUDE.md §D 1): add the rejection path BD-1 decided |
+| SA-2 | WAIVE | sealing is cosmetic here (CLAUDE.md §D, ergonomics) |
+EOF
+arb="$(ctx panel-arbitrate --phase micro --file "$WORK/arb.md")"
+[ "$(printf '%s' "$arb" | jget outcome)" = "REVISE" ] || die "WAIVE + ACCEPT should give REVISE"
+[ "$(printf '%s' "$arb" | jget waived)" = "SA-2" ] || die "SA-2 should be waived"
+[ "$(printf '%s' "$arb" | jget accepted)" = "SA-1" ] || die "SA-1 should be accepted"
+ok "arbitration: ACCEPT SA-1 + WAIVE SA-2 -> REVISE"
+
+micro_rev 4
+out="$(sa_round micro r4 REVISE '| SA-1 | BLOCKER | RESOLVED | step 3 | C has no failure path | add the rejection path (BD-1) | CLAUDE.md §D |
+| SA-2 | MAJOR | OPEN | step 1 | A is not sealed | seal A | CLAUDE.md §G |')"
+[ "$(printf '%s' "$out" | jget round)" = "4" ] || die "the arbitrated panel should get a fourth round"
+[ "$(printf '%s' "$out" | jget outcome)" = "PASS" ] || die "micro round 4 should PASS (SA-1 resolved, SA-2 waived)"
+printf '%s' "$out" | python3 -c 'import json,sys; a=json.load(sys.stdin)["advisory"]; assert [x["id"] for x in a if x["waived"]]==["SA-2"]' \
+  || die "the waived SA-2 must stay listed as advisory"
+ok "extra round 4: PASS, waived SA-2 still listed"
 ctx advance --to implementation > /dev/null
 ok "stage implementation"
 
@@ -454,11 +602,12 @@ git -C "$REMOTE" rev-parse --verify --quiet refs/heads/pipeline/fs-smoke-1 > /de
   || die "remote branch is not the delivered HEAD"
 grep -q -- 'pr create --base main --head pipeline/fs-smoke-1 --title chore(demo): smoke feature' "$BIN/gh.log" \
   || die "gh pr create was not called as expected"
-grep -q -- '--draft' "$BIN/gh.log" && die "an L1 run must not open a draft PR"
+grep -q -- '--draft' "$BIN/gh.log" && die "draftWhenAckRequired is false: the PR must not be a draft"
+grep -q -- '--label maintainer-ack-required' "$BIN/gh.log" || die "the ack label (delivery.ackLabel) is missing"
 grep -q -- '--label pipeline' "$BIN/gh.log" || die "the pipeline label is missing"
 [ "$(git -C "$REMOTE" rev-parse refs/heads/main)" = "$(git -C "$REPO" rev-parse main)" ] \
   || die "the base branch moved: deliver must never merge"
-ok "branch pushed, PR opened (not draft), base branch untouched"
+ok "branch pushed, PR opened (not draft, labelled maintainer-ack-required), base branch untouched"
 
 ctx status | grep -q '^stage     : done' || die "final stage is not done"
 ctx status | grep -q 'G6=PASS' || die "Gate 6 not recorded"

@@ -23,6 +23,7 @@ You run only in **Stage 3 — Implementation**.
 
 - Approved `MicroPlan` (path or verbatim) and the step number, when the plan has `## Execution Steps`
 - `WORKTREE` (autonomous mode)
+- `DECISIONS`: the run's business-decision ledger path (contracts §15). Decided entries are binding; never contradict them.
 - Repository state (of the worktree)
 
 ## Working in a step worktree
@@ -73,6 +74,20 @@ BUILD: OK | FAILED
 - NO destructive shell commands (`git reset`, `git checkout --`, `rm -rf`, `git push`)
 - NO reading or writing `.claude/orchestration/context.json` or `.claude/orchestration/archive/`; NO writing under `.claude/orchestration/runs/`, and reading there only the files the prompt names (contracts §10.1)
 - NO `git commit`, `git merge`, `git checkout`/`switch`, `git stash` or `git worktree` commands
+
+## Business-logic decisions
+
+If implementing the plan forces a choice the Micro Plan, the FeatureSpec and the ledger do not settle and that changes what consumers or users observe (CLAUDE.md §B.1: results, error codes, exceptions, null/empty behavior, defaults, ordering, guarantees, domain rules, data lifecycle), do not pick one. Stop editing and return:
+
+```
+HALT: business decision
+## Business Decisions
+| decision | settled_by | options | recommended |
+|----------|------------|---------|-------------|
+| <question> | OPEN | A) … ; B) … | A |
+```
+
+Technical choices (naming, internal structure, algorithms that preserve behavior) are yours; make them within the plan.
 
 ## Gate Behavior
 

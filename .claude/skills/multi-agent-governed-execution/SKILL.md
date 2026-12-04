@@ -55,23 +55,33 @@ Halt rules of `implementation` (`pipeline.md` Stage 3): at step X, a failing tes
 
 In `mode: manual`, follow the `next` line of `ctx.py status`: Gate 1 needs the user's literal `APPROVED MACRO PLAN`, steps run in place, and the run ends at `done` without a PR.
 
-## When to stop and ask the user (escalation)
+## When to ask the user
 
-Only these end the turn before `done`:
+The user decides **business logic only** (definition: CLAUDE.md §B.1). Every technical
+question is settled by the panels, `macro-approver`, the auditor and, on deadlock, binding
+arbitration (`review-synthesizer` in arbitration mode → `ctx.py panel-arbitrate`). Never
+ask the user a technical question and never ask for confirmation to continue.
 
-- any `ctx.py` exit code **4** (`ESCALATE: …`): panel escalation or stagnation, round or remediation limits, a change level or surface delta that `autonomy.json` sends to `halt`, an auditor `REJECT` beyond `rejectPolicy`;
-- `macro-approver` `ESCALATE`, a reviewer `ESCALATE`, or a `review-synthesizer` conflict marked `UNRESOLVED`;
-- an implementer `HALT` the micro panel already approved, a `DEGRADED` IEG tier, a repeated scope violation or contract violation;
-- Gate 5 `BLOCK` (environment), a `deliver` failure you cannot fix by re-running it;
-- a destructive or irreversible action the pipeline does not define.
+- **Business decisions:** when `ctx.py` exits 4 because decisions are pending, run
+  `ctx.py decisions`, ask **all** pending questions in one message (AskUserQuestion when
+  available: one question per `BD-n`, its options, recommended first, plus the impact),
+  record every answer verbatim with `ctx.py decision-record --id BD-n --answer "…"`, and
+  continue in the same turn. Implementer or micro-planner `HALT: business decision` →
+  `ctx.py decision-add --file <output> --source <agent>` first.
+- **The only other stops:** a `constitutional:` escalation or L4; a finding still open
+  after arbitration's extra round; the remediation-loop limit or an auditor `REJECT` beyond
+  `rejectPolicy`; a `DEGRADED` IEG tier, a repeated scope or contract violation; Gate 5
+  `BLOCK` or a `deliver` failure you cannot fix by re-running it; a destructive or
+  irreversible action the pipeline does not define. Show the reason and the report paths in
+  a few lines, then wait; record the answer (`panel-reset --phase <p> --reason "…"` or as
+  reviser feedback) and resume.
 
-Show the reason, the report paths and the options in a few lines. The user's answer is a
-decision: record it (`panel-reset --phase <p> --reason "<decision>"` for a panel, or as the
-reviser's feedback) and resume.
+Pass the ledger path (`DECISIONS`) to every planner, reviewer, approver, implementer,
+auditor and the PR author.
 
 ## Gate 1 in each mode
 
-- **Autonomous:** passes only through `ctx.py approve-macro --panel` (panel PASS + `macro-approver` APPROVE within `autonomy.json` levels). An L3 / ADR / non-`none` surface delta passes as "maintainer ack required": the PR becomes a draft (CLAUDE.md §B.1).
+- **Autonomous:** passes only through `ctx.py approve-macro --panel` (panel PASS + `macro-approver` APPROVE within `autonomy.json` levels, no pending business decision). L3 / ADR work passes labelled "maintainer ack required" on the PR (CLAUDE.md §B.1).
 - **User:** the user's own message contains the exact, case-sensitive `APPROVED MACRO PLAN` (not quoted, not fenced, not inside quoted assistant text, not together with change requests) → `ctx.py approve-macro`. Valid in both modes. Do not demand it again while `status` shows the plan approved.
 - **Delegated (manual):** `DELEGATE GATE 1` as described in `stage-gates.md`.
 
