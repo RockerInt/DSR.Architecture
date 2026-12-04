@@ -442,13 +442,13 @@ Committed in the repository; changing it is a maintainer decision. `ctx.py` read
 | Key | Meaning |
 |-----|---------|
 | `mode` | `autonomous` (panels replace the user at Gate 1, worktrees, PR) or `manual` (pipeline as before: literal `APPROVED MACRO PLAN`). A missing file means `manual`. |
-| `levels.auto` / `levels.draftPr` / `levels.halt` | CLAUDE.md §B levels. `auto`: proceed. `draftPr`: proceed; the PR is a draft labelled `ackLabel` and needs the maintainer's written ack (CLAUDE.md §B.1). `halt`: Gate 1 escalates. Each level in exactly one list. |
+| `levels.auto` / `levels.draftPr` / `levels.halt` | CLAUDE.md §B levels. `auto`: proceed. `draftPr`: proceed; the run is marked as needing the maintainer's ack, so the PR carries `delivery.ackLabel` and is opened as a draft only if `delivery.draftWhenAckRequired` is `true` (CLAUDE.md §B.1). `halt`: Gate 1 escalates. Each level in exactly one list. |
 | `publicSurfaceDelta` | `auto` / `draftPr` / `halt` per FeatureSpec `public_surface_delta`. |
 | `rounds.{macro,micro,code}` | Panel rounds before escalation. |
 | `remediationLoops` | `advance --to micro` loops from Stage 3/4 before escalation. |
 | `rejectPolicy` | `remediate-once`: an auditor `REJECT` gets one automatic remediation loop whose Micro Plan must address every REJECT finding; a second `REJECT` halts. `halt`: every `REJECT` halts. |
 | `parallel.worktrees` / `maxConcurrentSteps` / `worktreeRoot` | Step worktrees under `<repo>/<worktreeRoot>/` (added to `.git/info/exclude`). |
-| `delivery.*` | Base branch, remote, branch prefix, whether to open the PR (`gh`), labels, ack label, draft when ack is required. |
+| `delivery.*` | Base branch, remote, branch prefix, whether to open the PR (`gh`), labels, ack label (`ackLabel`), whether a PR that needs the maintainer's ack is opened as a draft (`draftWhenAckRequired`). |
 | `businessDecisions` | Must be `human`: business-logic decisions always go to the maintainer (CLAUDE.md §B.1). |
 | `technicalDeadlock` | `arbiter`: a technical deadlock gets binding arbitration (§12); `escalate`: it goes to the maintainer. |
 | `github.trustedAuthors` | GitHub logins whose issues may start a run and whose PR reviews and comments `reopen --from-pr` applies. Everyone else's text is counted and ignored. |
