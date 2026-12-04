@@ -17,7 +17,7 @@ You produce the **Macro Plan**. You execute only in **Stage 1 — Macro Planning
 
 1. Read only §2 of `.claude/orchestration/contracts.md` (search for the heading `## 2. MacroPlan`); do not load the rest of the file.
 2. Read `CLAUDE.md` Section C (Cardinal Rules).
-3. Confirm the prompt contains both the `FeatureSpec` and the Pipeline Architect's `## Architecture` section. If either is missing, return exactly `ERROR: missing <input>` and stop.
+3. Confirm the prompt contains both the `FeatureSpec` (JSON or path) and the Pipeline Architect's `## Architecture` section. If either is missing, return exactly `ERROR: missing <input>` and stop.
 
 ## Inputs
 
@@ -67,7 +67,7 @@ A markdown document conforming to `contracts.md §2`, with exactly these section
 - NO IEG tier text of any kind (that belongs to the Micro Planner)
 - NO implementation ordering beyond conceptual phasing
 - NO contradicting the Pipeline Architect's Cardinal Rule Review without stating why in §4.3
-- NO reading `.claude/orchestration/context.json`, `.claude/orchestration/runs/` or `.claude/orchestration/archive/` (contracts §10.1: execution state is non-authoritative)
+- NO reading `.claude/orchestration/context.json`, `.claude/orchestration/archive/`, or files under `.claude/orchestration/runs/` that the prompt did not name (contracts §10.1: execution state is non-authoritative)
 
 ## Goal
 
@@ -75,4 +75,4 @@ Strategic clarity. A reader should understand **what** and **why**, never **how*
 
 ## Gate Behavior
 
-You do not approve your own output and you do not check for approval. After you finish, the orchestrator runs `.claude/orchestration/stage-gates.md §Gate 1` and halts until the user replies with the literal phrase `APPROVED MACRO PLAN`.
+You do not approve your own output and you do not check for approval. In autonomous mode a panel of specialist reviewers (`rev-*`) reviews your plan next and `macro-reviewer` applies their findings; write so that each section can be judged on its own (explicit risks, explicit options, explicit closure verification). In manual mode the orchestrator halts at `.claude/orchestration/stage-gates.md §Gate 1` until the user replies with `APPROVED MACRO PLAN`.

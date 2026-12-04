@@ -20,6 +20,8 @@ with this file. In this repository:
   percentage, mandatory E2E tests or mandatory TDD (recovery work: see §R.5).
 - Review verdicts are `APPROVE`, `REJECT` and `CONDITIONAL_APPROVE` (§J), not BLOCK/WARN.
 - `architect` is the user-level agent; the pipeline uses `pipeline-architect`.
+- The governed pipeline's autonomy (who decides at Gate 1, limits, reviewer roster) is set by
+  `.claude/orchestration/autonomy.json` within §B.1; it can narrow §B.1, never widen it.
 
 ---
 
@@ -70,7 +72,9 @@ with this file. In this repository:
 - `Old CLAUDE.md` and `OldREADME.md` are superseded. `docs/Wiki/01-11` are historical audit
   docs (pre-recovery): useful background, not evidence of current behavior (§R.4). Current
   evidence lives in `docs/Refactors/Reliability/` and in tests run against the current commit.
-  Governed-pipeline agents live in `.claude/agents/`.
+  Governed-pipeline agents live in `.claude/agents/`; the pipeline's policy is
+  `.claude/orchestration/autonomy.json` (§B.1). Autonomous runs work in git worktrees under
+  `.worktrees/` (locally excluded from git) on `pipeline/<spec-id>` branches and end with a PR.
 
 ---
 
@@ -112,7 +116,9 @@ They apply to the 2.0 surface from the moment 2.0 is published.
 - When unsure which applies, treat it as a contract change.
 - Under `DELEGATE GATE 1`, `macro-approver` may approve defect fixes (L1). It may not
   accept an ADR: a FeatureSpec that implements a recovery ADR escalates Gate 1 to the
-  maintainer.
+  maintainer. In autonomous mode (§B.1) such a FeatureSpec may proceed to a **draft** PR
+  marked `maintainer-ack-required`; the ADR is accepted only when the maintainer approves
+  that PR, which applies the CLAUDE.md edits it requires (next bullet).
 - An ADR is accepted only in the same PR that applies the CLAUDE.md edits it requires.
 
 ### R.3 Removal and simplification
@@ -226,6 +232,26 @@ means enforcement severity only (§D.1: Tier 0 invariant, Tier 1 strong rule,
 Tier 2 advisory).
 
 Default autonomy: medium-low. Frameworks have asymmetric error costs.
+
+### B.1 Autonomous pipeline mode
+
+When the governed pipeline runs with `autonomy.json` `mode = autonomous`, the authority
+column above is exercised like this. Nothing ever merges without the maintainer: every run
+ends in a pull request, and the PR review is where "OK" and "ack" are given.
+
+| Level | Who decides in autonomous mode |
+|-------|--------------------------------|
+| L0–L1 | Specialist review panel + `macro-approver` + auditor; maintainer reviews the PR |
+| L2    | Same; the PR is the "await OK": the maintainer approves or rejects it |
+| L3    | The pipeline may implement, but the PR is opened as a **draft** labelled `maintainer-ack-required`; the ack is the maintainer's written approval on that PR (§I.5). §B Risk Management 2 is stated in the PR body |
+| L4    | Halt. The pipeline escalates to the maintainer before any code |
+
+- Review panels never replace the skill evaluation (§J): the auditor still runs it, and a
+  governance REJECT still vetoes.
+- Gates, limits and escalations are enforced by `.claude/orchestration/scripts/ctx.py`, not
+  by the agents' judgment.
+- `autonomy.json` may move a level to a stricter row (e.g. L2 → draft, L3 → halt); it may
+  not move L4 out of halt.
 
 ### When to Act vs Ask
 

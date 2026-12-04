@@ -17,6 +17,10 @@ Every gate outcome is recorded with
   later edits. `--reason` is optional here and defaults to the verdict.
 - Gate 5 (PASS or HALT): `qgs-gate`, which runs the real checks and records the
   result itself. `gate --n 5 --result PASS` is refused.
+- Gate 6 (autonomous mode): `deliver`, which pushes and opens the PR and records the
+  result itself. `gate --n 6 --result PASS` is refused.
+- Panel outcomes (autonomous mode): `panel-close`, which computes PASS / REVISE /
+  ESCALATE from the recorded reports (Panel Gates below).
 - Anything else, including every other HALT: `gate --n N --result PASS|HALT --reason "<reason>"`.
 
 The
@@ -27,9 +31,55 @@ The orchestrator MUST evaluate gates in the order declared here.
 
 ---
 
+## Panel Gates — P-macro, P-micro, P-code (autonomous mode)
+
+**Trigger:** every `ctx.py panel-close --phase <p>`. Input: the review reports of the
+round (contracts §11), recorded with `panel-record`.
+
+**Predicate (PASS):** every report of the round is recorded for the round's subject,
+and no reviewer's latest report has an `OPEN` `BLOCKER` or `MAJOR` finding.
+
+**Outcomes (computed by `ctx.py`, never by the orchestrator):**
+
+- `PASS` — bound to the subject (plan hash or HEAD commit). It stops counting as soon as
+  the subject changes.
+- `REVISE` — open blocking findings, rounds left, no finding open for three consecutive
+  rounds. The loop continues with the phase's reviser (`pipeline.md` Review panels).
+- `ESCALATE` (exit 4) — a reviewer escalated, a blocking finding stayed open after two
+  revisions, or `rounds.<phase>` was reached. HALT and show the user. After the user's
+  decision: `panel-reset --phase <p> --reason "<decision>"` (fresh round budget).
+
+**Where they are required:** P-macro before Gate 1 (autonomous), P-micro before
+`advance --to implementation`, P-code before a Gate 4 PASS. `ctx.py` refuses those
+transitions without the PASS on the current subject.
+
+---
+
 ## Gate 1 — Macro Approval
 
 **Trigger:** End of Stage 1 (Macro Planning) or any Stage 1.1 iteration.
+
+### Autonomous approval (autonomy.json `mode = autonomous`)
+
+**Predicate (all, checked by `ctx.py approve-macro --panel --report <r> --spec <s>`):**
+
+- P-macro is `PASS` on the current Macro Plan hash.
+- `macro-approver` returned `APPROVE` for that hash (`## Plan Hash` equal to it).
+- Its `## Change Level` is in `levels.auto` or `levels.draftPr` of `autonomy.json`.
+- Its `## Cardinal Rule Review` has no `AT_RISK` or `VIOLATION`.
+- The FeatureSpec is the run's, and its `public_surface_delta` is not `halt` in `publicSurfaceDelta`.
+
+A level or delta in `draftPr`, or `## Maintainer Ack: REQUIRED` (e.g. a FeatureSpec that
+implements a recovery ADR, CLAUDE.md §R.2), passes Gate 1 but marks the run: Gate 6 opens
+the PR as a draft labelled `maintainer-ack-required` (CLAUDE.md §B.1).
+
+**If FALSE:** `ctx.py` exits 4 (`ESCALATE`): HALT and show the user the approver report,
+the panel outcome and the Macro Plan. The user may approve with `APPROVED MACRO PLAN`
+(below) or give feedback.
+
+The user's literal approval below is always accepted, in either mode.
+
+### User approval
 
 **Predicate:**
 
@@ -108,6 +158,8 @@ approval, and it is revoked the same way when the plan changes.
 - If `## Execution Steps` is present, every file appears in exactly one step and steps are contiguous from 1.
 - If `## Expected Interim Failures` is present (`contracts.md §3`): the plan has `## Execution Steps`, every row names an existing `step` and an existing `resolved_by_step`, `resolved_by_step > step`, and no check appears twice for the same step. A plan with `## Expected Interim Failures` and no `## Execution Steps` fails the gate. `ctx.py` does not validate this table; the orchestrator evaluates it from this predicate.
 - Every module in the rows belongs to `## 2. Modules Involved` of the approved Macro Plan.
+- If `## Execution Steps` has a `depends_on` column: every entry names only earlier steps, and every `resolved_by_step` of `## Expected Interim Failures` depends on its `step` (directly or transitively). `ctx.py advance --to implementation` re-checks the step table mechanically.
+- If `## Remediation Of` is present (remediation delta): it names the base plan version, and every finding ID it lists appears in at least one row's `risk` cell as `fixes: <ids>`; every open Auditor action, open blocking code-panel finding and Gate 5 failure handed to the planner is listed.
 
 **If FALSE:** halt; record the HALT; return to Stage 2 for Micro Plan revision.
 
@@ -129,18 +181,27 @@ approval, and it is revoked the same way when the plan changes.
 
 ## Gate 4 — Audit Verdict
 
-**Trigger:** End of every `auditor` run in Stage 4. Input: auditor report.
+**Trigger:** End of every `auditor` run in Stage 4 (in autonomous mode, together with the
+code panel round). Input: auditor report (and the P-code outcome).
 
 **Predicate:**
 
 - `Final Decision = APPROVE`, or
-- `Final Decision = CONDITIONAL_APPROVE` and every item in `## Required Actions` is marked `DONE`.
+- `Final Decision = CONDITIONAL_APPROVE` and every item in `## Required Actions` is marked `DONE`;
+- and, in autonomous mode, P-code is `PASS` on the current HEAD with a clean working tree.
 
 **If TRUE:** save the auditor report to a temp file, then `ctx.py gate --n 4 --result PASS --report <auditor-report.md>`. If `ctx.py` refuses, the predicate is false: HALT.
 
-**If `CONDITIONAL_APPROVE` with any `OPEN` action:** HALT (pause). Show the Required Actions to the user. When they are addressed (via the remediation loop in `pipeline.md`), run the auditor again; it re-checks each action.
+**If FALSE:** `ctx.py gate --n 4 --result HALT --report <auditor-report.md> --reason "<why>"`.
 
-**If `REJECT`:** HALT; return the audit report to the user. Do not run Gate 5.
+- `CONDITIONAL_APPROVE` with any `OPEN` action, or P-code `REVISE`: autonomous → Remediation
+  Loop (`pipeline.md`) with the Required Actions (`AUD-<n>`) and the open code findings;
+  the auditor and the code panel re-check every item on the next pass. *(manual)* HALT and
+  show the Required Actions to the user.
+- `REJECT`: autonomous → `rejectPolicy` (`remediate-once`: one Remediation Loop; a second
+  `REJECT` escalates; `halt`: escalate). `ctx.py advance --to micro` enforces it.
+  *(manual)* HALT; return the audit report to the user. Do not run Gate 5.
+- P-code `ESCALATE`: HALT.
 
 ---
 
@@ -200,17 +261,38 @@ anything else → HALT).
 **Predicate:** `qgs-gate` prints `Gate 5: PASS` (exit 0). Exit 1 means the gate
 halted (`NEEDS_REMEDIATION` or `BLOCK`), not a script error.
 
-**If TRUE:** `ctx.py advance --to done`, then write the output files.
+**If TRUE:** autonomous → `ctx.py advance --to delivery` (Stage 5). *(manual)* `ctx.py advance --to done`, then write the output files.
 
-**If `NEEDS_REMEDIATION`:** HALT (already recorded); return `summary.md` and `gate.json`; the user may start the remediation loop.
+`qgs-gate` also requires a clean working tree at the Gate 4 commit, so the commit that
+Gate 5 tested is the commit the PR carries.
+
+**If `NEEDS_REMEDIATION`:** HALT (already recorded). Autonomous → Remediation Loop with the failures of `summary.md` as `G5-<n>`. *(manual)* return `summary.md` and `gate.json`; the user may start the remediation loop.
 
 **If `BLOCK`:** HALT (already recorded); return `summary.md` to the user. Fix the environment or tooling, not the change, then run `qgs-gate` again.
+
+---
+
+## Gate 6 — Delivery (autonomous mode)
+
+**Trigger:** Stage 5, after the output files and the `pr-author` body are written.
+No agent is involved: the orchestrator runs `ctx.py deliver --body <pr.md>`.
+
+**Predicate (checked by `deliver`):** stage `delivery`; Gates 4 and 5 PASS on the current
+Micro Plan; the branch is a feature branch, not the base branch; nothing changed after the
+Gate 5 commit outside `docs/Claude/`; the push succeeds; the PR is opened (or
+`delivery.openPr = false`). `deliver` commits the output files, pushes, opens the PR
+(draft + `ackLabel` when the run needs the maintainer's ack) and records Gate 6 PASS and
+stage `done`. It never merges.
+
+**If FALSE:** `deliver` exits non-zero and records nothing. A `gh` failure after the push
+leaves the branch pushed: fix `gh` (or open the PR by hand) and re-run `deliver`.
 
 ---
 
 ## Orchestrator Responsibilities
 
 - Re-read this file before each stage transition.
-- A gate result is valid only for the plan hash it was recorded against. `ctx.py` clears Gates 2–5 whenever a new Micro Plan is recorded, and Gates 1–5 whenever a new Macro Plan is recorded.
+- A gate result is valid only for the plan hash it was recorded against. `ctx.py` clears Gates 2–6 whenever a new Micro Plan is recorded, and Gates 1–6 and the micro and code panels whenever a new Macro Plan is recorded.
+- A panel outcome is valid only for the subject it reviewed.
 - Never short-circuit a later gate because an earlier one passed.
 - Never skip recording a HALT.
