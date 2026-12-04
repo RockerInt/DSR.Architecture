@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T23:08:09Z",
+  "generatedAt": "2026-12-04T15:15:07Z",
   "counts": {
     "high": 42,
-    "medium": 143,
+    "medium": 155,
     "low": 95,
-    "none": 143,
+    "none": 139,
     "failures": 0
   },
   "timeSeries": [
@@ -238,6 +238,16 @@
       "none": 143,
       "failures": 0,
       "gate": "PASS"
+    },
+    {
+      "date": "2026-12-04",
+      "sha": "3596b3df8fcb8a54ee1291ec310c563181972529",
+      "high": 42,
+      "medium": 155,
+      "low": 95,
+      "none": 139,
+      "failures": 0,
+      "gate": "PASS"
     }
   ],
   "perProject": [
@@ -258,9 +268,9 @@
     {
       "project": "Dsr.Architecture.Application",
       "high": 0,
-      "medium": 15,
-      "low": 9,
-      "none": 14
+      "medium": 25,
+      "low": 11,
+      "none": 10
     },
     {
       "project": "Dsr.Architecture.Domain",
@@ -293,8 +303,8 @@
     {
       "project": "Dsr.Architecture.Infrastructure.EDA",
       "high": 0,
-      "medium": 6,
-      "low": 11,
+      "medium": 7,
+      "low": 10,
       "none": 12
     },
     {
@@ -377,8 +387,8 @@
     {
       "project": "Dsr.Architecture.Result",
       "high": 0,
-      "medium": 8,
-      "low": 1,
+      "medium": 9,
+      "low": 0,
       "none": 2
     },
     {
@@ -408,12 +418,12 @@
       "confidence": 0.4
     },
     {
-      "source": "src/Dsr.Architecture.Application/Behaviors/AuthorizationBehavior.cs",
+      "source": "src/Dsr.Architecture.Application/Abstractions/IUseCaseAuthorizer.cs",
       "tier": "LOW",
       "confidence": 0.4
     },
     {
-      "source": "src/Dsr.Architecture.Application/Behaviors/DomainEventDispatchBehavior.cs",
+      "source": "src/Dsr.Architecture.Application/Behaviors/AuthorizationBehavior.cs",
       "tier": "LOW",
       "confidence": 0.4
     },
@@ -443,7 +453,17 @@
       "confidence": 0.4
     },
     {
-      "source": "src/Dsr.Architecture.Application/Messaging/MessageDispatchResult.cs",
+      "source": "src/Dsr.Architecture.Application/Dispatching/UseCaseHandlerRegistration.cs",
+      "tier": "LOW",
+      "confidence": 0.3
+    },
+    {
+      "source": "src/Dsr.Architecture.Application/Dispatching/UseCaseHandlerStartupValidation.cs",
+      "tier": "LOW",
+      "confidence": 0.3
+    },
+    {
+      "source": "src/Dsr.Architecture.Application/Messaging/MessageEnvelope.cs",
       "tier": "LOW",
       "confidence": 0.4
     },
@@ -588,11 +608,6 @@
       "confidence": 0.4
     },
     {
-      "source": "src/Dsr.Architecture.Infrastructure.EDA/Consumers/MediatorConsumerDispatcher.cs",
-      "tier": "LOW",
-      "confidence": 0.4
-    },
-    {
       "source": "src/Dsr.Architecture.Infrastructure.EDA/Dispatch/OutboxDispatcher.cs",
       "tier": "LOW",
       "confidence": 0.4
@@ -639,11 +654,6 @@
     },
     {
       "source": "src/Dsr.Architecture.Infrastructure.Persistence.Dapper/DapperRepository.cs",
-      "tier": "LOW",
-      "confidence": 0.4
-    },
-    {
-      "source": "src/Dsr.Architecture.Infrastructure.Persistence.Dapper/DapperWriteRepository.cs",
       "tier": "LOW",
       "confidence": 0.4
     }

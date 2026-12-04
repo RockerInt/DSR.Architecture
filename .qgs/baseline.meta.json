@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "commitSha": "1044024b172ac15ad255f7e8ca43e2124705221c",
-  "lastUpdated": "2026-12-03T23:08:10Z",
-  "lastScore": 36.95,
+  "commitSha": "3596b3df8fcb8a54ee1291ec310c563181972529",
+  "lastUpdated": "2026-12-04T15:15:08Z",
+  "lastScore": 37.94,
   "lastHigh": 42,
-  "lastMedium": 143,
+  "lastMedium": 155,
   "lastLow": 95,
-  "lastNone": 143,
+  "lastNone": 139,
   "lastGenuineFailures": 0,
-  "likeForLikeScore": 36.95,
-  "enteringCount": 0,
-  "leavingCount": 0
+  "likeForLikeScore": 37.75,
+  "enteringCount": 9,
+  "leavingCount": 1
 }

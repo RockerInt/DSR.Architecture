@@ -1,15 +1,15 @@
 # QGS Dashboard
 
-_Generated: 2026-12-03 23:08:09Z_
+_Generated: 2026-12-04 15:15:07Z_
 
 ## Tier distribution
 
 | Tier | Count | % |
 |------|------:|--:|
-| HIGH   | 42 | 9.9% |
-| MEDIUM | 143 | 33.8% |
-| LOW    | 95 | 22.5% |
-| NONE   | 143 | 33.8% |
+| HIGH   | 42 | 9.7% |
+| MEDIUM | 155 | 36.0% |
+| LOW    | 95 | 22.0% |
+| NONE   | 139 | 32.3% |
 | Failures | 0 | — |
 
 ## Per-project rollup
@@ -18,12 +18,12 @@ _Generated: 2026-12-03 23:08:09Z_
 |---------|-----:|-------:|----:|-----:|
 | Dsr.Architecture.Analyzers | 0 | 2 | 0 | 4 |
 | Dsr.Architecture.Api | 2 | 2 | 1 | 0 |
-| Dsr.Architecture.Application | 0 | 15 | 9 | 14 |
+| Dsr.Architecture.Application | 0 | 25 | 11 | 10 |
 | Dsr.Architecture.Domain | 0 | 6 | 1 | 6 |
 | Dsr.Architecture.Domain.Specifications | 0 | 1 | 1 | 16 |
 | Dsr.Architecture.EventSourcing | 0 | 0 | 0 | 4 |
 | Dsr.Architecture.Infrastructure.Caching | 12 | 17 | 9 | 2 |
-| Dsr.Architecture.Infrastructure.EDA | 0 | 6 | 11 | 12 |
+| Dsr.Architecture.Infrastructure.EDA | 0 | 7 | 10 | 12 |
 | Dsr.Architecture.Infrastructure.EDA.Abstractions | 0 | 22 | 7 | 8 |
 | Dsr.Architecture.Infrastructure.EDA.InMemory | 0 | 2 | 3 | 0 |
 | Dsr.Architecture.Infrastructure.EDA.Outbox.EntityFramework | 0 | 2 | 1 | 3 |
@@ -35,7 +35,7 @@ _Generated: 2026-12-03 23:08:09Z_
 | Dsr.Architecture.Infrastructure.Provider | 0 | 1 | 0 | 1 |
 | Dsr.Architecture.Observability | 2 | 0 | 0 | 1 |
 | Dsr.Architecture.Persistence.Abstractions | 0 | 7 | 0 | 1 |
-| Dsr.Architecture.Result | 0 | 8 | 1 | 2 |
+| Dsr.Architecture.Result | 0 | 9 | 0 | 2 |
 | Dsr.Architecture.TryCatch | 0 | 2 | 0 | 0 |
 | Dsr.Architecture.Utilities | 0 | 1 | 0 | 3 |
 
@@ -43,6 +43,7 @@ _Generated: 2026-12-03 23:08:09Z_
 
 | Date | SHA | Gate | HIGH | MEDIUM | LOW | NONE | Failures |
 |------|-----|------|-----:|-------:|----:|-----:|---------:|
+| 2026-12-04 | `3596b3df` | PASS | 42 | 155 | 95 | 139 | 0 |
 | 2026-12-03 | `1044024b` | PASS | 42 | 143 | 95 | 143 | 0 |
 | 2026-12-03 | `ac8a8bf5` | PASS | 42 | 143 | 95 | 143 | 0 |
 | 2026-12-02 | `56cec102` | PASS | 42 | 143 | 95 | 143 | 0 |
@@ -62,4 +63,3 @@ _Generated: 2026-12-03 23:08:09Z_
 | 2026-11-30 | `6ec853c1` | WARN | 42 | 91 | 115 | 111 | 59 |
 | 2026-11-30 | `8e036692` | WARN | 42 | 91 | 115 | 111 | 59 |
 | 2026-11-30 | `de327c38` | WARN | 42 | 91 | 115 | 111 | 59 |
-| 2026-11-30 | `0f06ce21` | WARN | 42 | 91 | 115 | 111 | 59 |
