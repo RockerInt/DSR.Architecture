@@ -280,6 +280,6 @@ DEBT-306 (`03-Debt-and-Architecture.md`) and GAP-408 (`04-Architectural-Range.md
 `requireLicenseAcceptance`, and was a mandatory transitive dependency of Application and Infrastructure.EDA) are **resolved** by FS-DR-MEDIATR,
 which implements ADR-REL-020 option (c) (accepted 2026-12-03, §7). Application and Infrastructure.EDA no longer reference MediatR, the `MediatR`
 entry is removed from `src/Directory.Packages.props`, and no project in the tree references the package. The 2.0 release notes carry the
-"IRequest → IUseCase" migration section, which records that Application 1.0.5 depended on MediatR 14.0.0. PR: the FS-DR-MEDIATR pull request from branch
-`feat/fs-dr-mediatr` (number to be filled in at merge). Evidence: `docs/Refactors/Reliability/Evidence/FS-DR-MEDIATR/` and the implementation section of
+"IRequest → IUseCase" migration section, which records that Application 1.0.5 depended on MediatR 14.0.0. PR: #44 (FS-DR-MEDIATR, branch
+`feat/fs-dr-mediatr`). Evidence: `docs/Refactors/Reliability/Evidence/FS-DR-MEDIATR/` and the implementation section of
 ADR-REL-020. No backlog entries are created for these items.
