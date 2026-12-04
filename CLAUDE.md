@@ -238,7 +238,10 @@ Default autonomy: medium-low. Frameworks have asymmetric error costs.
 
 When the governed pipeline runs with `autonomy.json` `mode = autonomous`, it decides
 **technical** matters on its own and asks the maintainer only for **business-logic
-decisions**. Nothing ever merges without the maintainer: every run ends in a pull request.
+decisions**. In that mode this section replaces the Authority column of the table above and
+"When to Act vs Ask": ambiguity that is business logic goes to the maintainer through the
+decision ledger; any other ambiguity is settled by the review panels and arbitration.
+Nothing ever merges without the maintainer: every run ends in a pull request.
 
 | Decision | Who decides in autonomous mode |
 |----------|--------------------------------|
@@ -262,9 +265,13 @@ being fixed (§R.2), or an earlier answer in the run's decision ledger. It inclu
   dropping or reshaping scope;
 - removing or changing behavior existing consumers depend on (breaking changes).
 
-Not business logic: anything that preserves observable behavior, and defect fixes that only
-make behavior match its documented or evidently intended contract (§R.2). When unsure
-whether a choice is business logic, it is.
+Not business logic: anything that preserves observable behavior; new behavior that follows
+an established framework convention (the `Result` pattern and the reserved `dsr.*` error
+codes, `AddDsr*` registration with `TryAdd*`, existing null and paging conventions, the
+same semantics across providers); and defect fixes that meet §R.2 (a REL-NNN entry with
+status REPRODUCES and its `KnownDefect` repro test), which only make behavior match its
+contract. A choice is business logic when no convention or settled source decides it, or
+when it departs from one. When unsure whether a choice is business logic, it is.
 
 - Review panels never replace the skill evaluation (§J): the auditor still runs it, and a
   governance REJECT still vetoes. Arbitration may never waive a BLOCKER, a cardinal rule
@@ -275,6 +282,9 @@ whether a choice is business logic, it is.
   `.claude/orchestration/scripts/ctx.py`, not by the agents' judgment.
 - `autonomy.json` may make the pipeline stricter (move a level to draft or halt); it may not
   move L4 out of halt or let the pipeline decide business logic.
+- A consumer-visible behavior change that no acceptance criterion, ledger answer, accepted
+  ADR or §R.2 fix covers is an unapproved semantic change: the auditor rejects it
+  (§B Risk Management 3).
 
 ### When to Act vs Ask
 
