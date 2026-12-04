@@ -20,6 +20,8 @@ with this file. In this repository:
   percentage, mandatory E2E tests or mandatory TDD (recovery work: see §R.5).
 - Review verdicts are `APPROVE`, `REJECT` and `CONDITIONAL_APPROVE` (§J), not BLOCK/WARN.
 - `architect` is the user-level agent; the pipeline uses `pipeline-architect`.
+- The governed pipeline's autonomy (who decides at Gate 1, limits, reviewer roster) is set by
+  `.claude/orchestration/autonomy.json` within §B.1; it can narrow §B.1, never widen it.
 
 ---
 
@@ -70,7 +72,9 @@ with this file. In this repository:
 - `Old CLAUDE.md` and `OldREADME.md` are superseded. `docs/Wiki/01-11` are historical audit
   docs (pre-recovery): useful background, not evidence of current behavior (§R.4). Current
   evidence lives in `docs/Refactors/Reliability/` and in tests run against the current commit.
-  Governed-pipeline agents live in `.claude/agents/`.
+  Governed-pipeline agents live in `.claude/agents/`; the pipeline's policy is
+  `.claude/orchestration/autonomy.json` (§B.1). Autonomous runs work in git worktrees under
+  `.worktrees/` (locally excluded from git) on `pipeline/<spec-id>` branches and end with a PR.
 
 ---
 
@@ -112,7 +116,10 @@ They apply to the 2.0 surface from the moment 2.0 is published.
 - When unsure which applies, treat it as a contract change.
 - Under `DELEGATE GATE 1`, `macro-approver` may approve defect fixes (L1). It may not
   accept an ADR: a FeatureSpec that implements a recovery ADR escalates Gate 1 to the
-  maintainer.
+  maintainer. In autonomous mode (§B.1) such a FeatureSpec may proceed to a PR marked
+  `maintainer-ack-required`; the ADR is accepted only when the maintainer approves that PR,
+  which applies the CLAUDE.md edits it requires (next bullet). Any business-logic decision
+  the ADR leaves open is asked first (§B.1).
 - An ADR is accepted only in the same PR that applies the CLAUDE.md edits it requires.
 
 ### R.3 Removal and simplification
@@ -226,6 +233,58 @@ means enforcement severity only (§D.1: Tier 0 invariant, Tier 1 strong rule,
 Tier 2 advisory).
 
 Default autonomy: medium-low. Frameworks have asymmetric error costs.
+
+### B.1 Autonomous pipeline mode
+
+When the governed pipeline runs with `autonomy.json` `mode = autonomous`, it decides
+**technical** matters on its own and asks the maintainer only for **business-logic
+decisions**. In that mode this section replaces the Authority column of the table above and
+"When to Act vs Ask": ambiguity that is business logic goes to the maintainer through the
+decision ledger; any other ambiguity is settled by the review panels and arbitration.
+Nothing ever merges without the maintainer: every run ends in a pull request.
+
+| Decision | Who decides in autonomous mode |
+|----------|--------------------------------|
+| L0–L3 technical choices (structure, layering, naming, internal types, algorithms, performance, tests, tooling, CI, dependency versions, refactors) | Specialist review panels in refinement loops, `macro-approver`, the auditor (§J) and the gates. A technical deadlock is settled by binding arbitration under §D |
+| Business-logic decision (any level, definition below) | The maintainer's explicit answer, asked before the pipeline commits to it and recorded in the run's decision ledger; the pipeline does not guess |
+| L4 (cardinal rule territory) | Halt; refuse and counter-propose (§B) |
+| Merge | Always the maintainer, on the PR |
+
+**Business-logic decision**: a choice that changes *what* the framework, or a system built
+with it, does for its consumers or users rather than *how* it does it, and that is not
+already settled by the FeatureSpec, an accepted ADR, the documented contract of a defect
+being fixed (§R.2), or an earlier answer in the run's decision ledger. It includes:
+
+- domain rules, invariants, validations, calculations, state transitions and workflows;
+- semantics consumers rely on: return values, success/failure results and error codes,
+  exception types, null/empty behavior, ordering and paging, defaults, idempotency,
+  delivery, consistency and transaction guarantees visible to callers;
+- data meaning and lifecycle: what is stored, migrated, retained or deleted;
+- authorization, tenancy and security policy visible to users;
+- interpreting an ambiguous, conflicting or missing acceptance criterion, and adding,
+  dropping or reshaping scope;
+- removing or changing behavior existing consumers depend on (breaking changes).
+
+Not business logic: anything that preserves observable behavior; new behavior that follows
+an established framework convention (the `Result` pattern and the reserved `dsr.*` error
+codes, `AddDsr*` registration with `TryAdd*`, existing null and paging conventions, the
+same semantics across providers); and defect fixes that meet §R.2 (a REL-NNN entry with
+status REPRODUCES and its `KnownDefect` repro test), which only make behavior match its
+contract. A choice is business logic when no convention or settled source decides it, or
+when it departs from one. When unsure whether a choice is business logic, it is.
+
+- Review panels never replace the skill evaluation (§J): the auditor still runs it, and a
+  governance REJECT still vetoes. Arbitration may never waive a BLOCKER, a cardinal rule
+  (§C) or a Tier 0 invariant (§D.1).
+- L3 changes and recovery ADRs (§R.2) are labelled `maintainer-ack-required` on the PR; the
+  maintainer's approval of that PR is the ack (§B table, §I.5).
+- Gates, limits, the decision ledger and escalations are enforced by
+  `.claude/orchestration/scripts/ctx.py`, not by the agents' judgment.
+- `autonomy.json` may make the pipeline stricter (move a level to draft or halt); it may not
+  move L4 out of halt or let the pipeline decide business logic.
+- A consumer-visible behavior change that no acceptance criterion, ledger answer, accepted
+  ADR or §R.2 fix covers is an unapproved semantic change: the auditor rejects it
+  (§B Risk Management 3).
 
 ### When to Act vs Ask
 

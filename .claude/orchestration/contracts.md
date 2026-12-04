@@ -27,6 +27,7 @@ Format: JSON object.
 | `constraints.providers` | array of `"ef"` \| `"mongo"` \| `"dapper"` | no |
 | `constraints.performance` | string or `null` | no |
 | `references` | array of string | no |
+| `review_panel.include` / `review_panel.exclude` | array of reviewer names (§14) | no — forces a reviewer in or out of every panel; `always` reviewers cannot be excluded |
 
 Example:
 
@@ -65,7 +66,7 @@ Format: Markdown. Must contain these top-level sections verbatim, in this order:
 6. `## 5. Strategic Options`
 7. `## 6. Recommended Path`
 8. `## Architecture` — the `pipeline-architect` output, embedded verbatim
-9. `## Revision Log` — required from the first Stage 1.1 iteration on
+9. `## Revision Log` — required from the first Stage 1.1 iteration on. In autonomous mode every entry names the finding IDs (§11) it addresses, e.g. `- R2 — SA-1, QA-1: …`, and a finding the reviser declines is listed as `declined: <id> — <reason>`.
 
 Validation rules:
 
@@ -103,11 +104,14 @@ Rules:
 
 - Optional `## Execution Steps` section, when the work must land in several steps:
 
-| step | file_paths |
-|------|------------|
-| 1    | `src/<Project>/A.cs`, `tests/<Project>.Tests/ATests.cs` |
+| step | file_paths | depends_on |
+|------|------------|------------|
+| 1    | `src/<Project>/A.cs`, `tests/<Project>.Tests/ATests.cs` | — |
+| 2    | `src/<Project>/B.cs`, `tests/<Project>.Tests/BTests.cs` | — |
+| 3    | `src/<Project>/C.cs`, `tests/<Project>.Tests/CTests.cs` | 1, 2 |
 
   If present, every `file_path` and every `test_file` (except `none — …`) appears in exactly one step, and steps are numbered 1, 2, 3… without gaps.
+  `depends_on` lists earlier steps whose code this step needs (`—` for none). Steps whose dependencies are done form a **wave** and run in parallel, each in its own git worktree (`pipeline.md` Stage 3). Without the column, each step depends on the previous one (sequential). Two steps may share a wave only if neither needs the other's code to build or to pass its tests.
 
 - Optional `## Expected Interim Failures` section, for a tester check that cannot pass in an early step because it depends on a later step:
 
@@ -126,6 +130,17 @@ Rules:
   - One row per check and step.
   - A row never masks a failure in the files of its own step: the check must fail only because of a later step.
   - At step X the orchestrator halts on any failing tester check unless a row lists it with `step <= X < resolved_by_step` (`pipeline.md` Stage 3).
+  - `resolved_by_step` must depend on `step`, directly or transitively, through `depends_on`.
+
+- Optional `## Remediation Of` section, only in a remediation plan (`pipeline.md` Remediation Loop):
+
+```
+## Remediation Of
+- base: micro-plan-v<N>
+- findings: SEC-2, QA-4, AUD-1, G5-1
+```
+
+  A remediation plan is a **delta**: its `## Files` table holds only the files to change now. Every finding ID listed maps to at least one row (named in the row's `risk` cell as `fixes: <ids>`). Auditor Required Actions use the IDs `AUD-<n>` in their order in the report; Gate 5 failures use `G5-<n>`.
 
 - `## Stage Gate Pre-Check` summarizing Gate 2 and Gate 3.
 
@@ -174,6 +189,8 @@ APPROVE | REJECT | CONDITIONAL_APPROVE
 - <action> — status: OPEN | DONE     (or "None" if APPROVE)
 ```
 
+The auditor checks touched files against the union of the Micro Plan lineage it is given (the base plan and every remediation delta since Gate 1).
+
 ---
 
 ## 7. QGS Result (Stage 4)
@@ -204,11 +221,14 @@ All gates are evaluated by the **orchestrator**, using the source named in "Inpu
 | Gate | Input                 | Predicate (summary)                                         |
 |------|-----------------------|-------------------------------------------------------------|
 | 1    | user message          | Turn contains literal `APPROVED MACRO PLAN`, bound to the current macro plan hash |
+| 1 (autonomous) | panel + `macro-approver` | P-macro PASS on the plan hash; approver `APPROVE`; change level in `levels.auto` or `levels.draftPr` (§14); no AT_RISK/VIOLATION; `public_surface_delta` not `halt` (`ctx.py approve-macro --panel`) |
 | 1 (delegated) | `macro-approver` | User wrote literal `DELEGATE GATE 1` (`ctx.py delegate-gate1`); report `## Verdict` `APPROVE`, `## Change Level` L0–L1, no AT_RISK/VIOLATION, `public_surface_delta: none`, within the iteration limit (`ctx.py approve-macro --delegated`) |
 | 2    | `micro-planner`       | MicroPlan schema complete (§3)                              |
 | 3    | `micro-planner`       | No unjustified `LOW`/`NONE` IEG tiers                       |
-| 4    | `auditor`             | `APPROVE`, or `CONDITIONAL_APPROVE` with every action `DONE`|
+| 4    | `auditor` + code panel | `APPROVE`, or `CONDITIONAL_APPROVE` with every action `DONE`; in autonomous mode also P-code PASS on HEAD |
 | 5    | `ctx.py qgs-gate`     | `READY` (build, tests, IEG, QGS strict; §7)                 |
+| 6    | `ctx.py deliver`      | Gates 4 and 5 PASS, no change after Gate 5 outside `docs/Claude/`, branch pushed, PR opened (autonomous mode) |
+| P-macro / P-micro / P-code | review panel (§11) | `ctx.py panel-close` outcome `PASS` on the current subject (autonomous mode; required by Gate 1, by `advance --to implementation` and by Gate 4) |
 
 ---
 
@@ -226,49 +246,64 @@ If any agent output fails its schema:
 
 ### 10.1 Purpose and non-authority
 
-`.claude/orchestration/context.json` records where a feature is in the pipeline so that work can resume across turns, sessions and `/clear`.
+`.claude/orchestration/context.json` records where a feature is in the pipeline so that work can resume across turns, sessions, `/clear` and context compaction.
 
 - It is **non-authoritative**: no agent, skill, gate predicate, IEG tier or QGS score may read it. Removing it must not change any decision.
 - Only the orchestrator touches it, and only through `.claude/orchestration/scripts/ctx.py`. Never edit it by hand.
+- **Artifacts are not state.** Agents may read a file under `runs/<feature.id>/` (a recorded plan, a review report, a synthesis, a saved artifact) only when the orchestrator names its exact path in the prompt. They never read `context.json`, `archive/`, other features' runs, or files they were not given. Passing paths instead of pasting content keeps the orchestrator's context small during long autonomous runs.
+- In autonomous mode each feature runs in its own git worktree (`ctx.py feature-start`), so each worktree has its own `context.json` and `runs/`. Keep `context.json`, `runs/` and `archive/` out of git (`.gitignore`); `ctx.py` never commits them.
 - The previous Execution Artifact System (v2 – v3.3.4) is retired; its text is kept, non-authoritative, in `retired/contracts-execution-artifacts-v2-v3.3.4.md`. `archive/` holds only context snapshots written by `ctx.py init --reset`.
 
-### 10.2 Schema (`execution-context/v4`)
+### 10.2 Schema (`execution-context/v5`)
 
 ```json
 {
-  "schema": "execution-context/v4",
+  "schema": "execution-context/v5",
   "executionId": "exec-<uuid4>",
   "feature": { "id": "feat-<first12 sha256(FeatureSpec.id)>", "specId": "string", "name": "string", "specHash": "sha256" },
-  "stage": "macro | macro_refinement | micro | implementation | governance | done",
+  "stage": "macro | macro_refinement | micro | implementation | governance | delivery | done",
   "macroPlan": { "version": 0, "hash": "sha256|null", "path": "string|null",
                  "approved": false, "approvedHash": "sha256|null", "approvedAt": "ISO-8601|null" },
-  "microPlan": { "version": 0, "hash": "sha256|null", "path": "string|null", "parentMacroHash": "sha256|null" },
-  "progress": { "lastCompletedStep": 0 },
+  "microPlan": { "version": 0, "hash": "sha256|null", "path": "string|null", "parentMacroHash": "sha256|null",
+                 "lineage": [ { "version": 1, "hash": "sha256", "path": "string", "remediation": false } ] },
+  "progress": { "lastCompletedStep": 0, "completedSteps": [1, 2],
+                "startedSteps": { "3": { "worktree": "abs path", "branch": "string", "base": "commit" } } },
+  "panels": { "macro|micro|code": { "round": 2, "base": 0, "subject": "plan hash | commit", "reviewers": ["..."],
+              "outcome": "OPEN_ROUND|PASS|REVISE|ESCALATE", "reports": {}, "latest": {}, "history": [], "synthesis": "path|null" } },
+  "remediation": { "count": 0 },
+  "build": { "commit": "sha", "result": "OK|FAILED" },
+  "delivery": { "requiresAck": false, "ackReasons": [], "branch": "string", "prUrl": "string" },
+  "decisions": [ { "id": "BD-1", "status": "PENDING|DECIDED", "question": "string", "source": "string",
+                   "options": "string|null", "recommended": "string|null", "answer": "the maintainer's words" } ],
+  "git": { "featureBranch": "string", "baseBranch": "string", "startCommit": "sha", "worktree": "abs path" },
   "gates": { "<n>": { "result": "PASS|HALT", "planHash": "sha256|null", "sequence": 0, "reason": "string",
-                      "reportPath": "string (Gate 4 PASS; every Gate 5 run)", "reportHash": "sha256 (same)" } },
+                      "commit": "sha (Gates 4-6)", "reportPath": "string", "reportHash": "sha256" } },
   "history": [ { "sequence": 1, "ts": "ISO-8601 UTC", "stage": "string", "event": "string", "...": "event fields" } ],
-  "legacy": { "...": "optional, informational only" },
   "lastUpdated": "ISO-8601 UTC"
 }
 ```
 
+A v4 context is migrated in place on first load (`context_migrated` event).
+
 Invariants (all enforced by `ctx.py`):
 
 - `history` is append-only; `sequence` is 1, 2, 3… with no gaps. `ts` is informational only.
-- `approved == true` only while `approvedHash == macroPlan.hash`. Recording a different macro plan revokes the approval.
+- `approved == true` only while `approvedHash == macroPlan.hash`. Recording a different macro plan revokes the approval and drops the micro and code panels.
 - `microPlan.parentMacroHash == macroPlan.hash` before entering `implementation`.
 - A plan whose canonical text is unchanged does not bump its version.
-- Gates 2–5 can only be recorded, and only count as PASS, against a non-null Micro Plan hash.
-- `step --n X` requires X = last + 1 and X ≤ the number of steps in the recorded Micro Plan (1 if it has no `## Execution Steps`); `advance --to governance` requires all of them.
-- Free-form `event` names cannot start with `gate_` or reuse a reserved event name.
-- A Gate 4 PASS requires `--report <file>`: the orchestrator first saves the auditor report (§6), verbatim, to a temp file. `ctx.py` reads the verdict from it (`## Final Decision` is `APPROVE`, or `CONDITIONAL_APPROVE` with no `status: OPEN` action) and refuses otherwise. `--reason` is optional and defaults to the verdict.
-- Gate 5 is recorded only by `qgs-gate` (§7), as PASS or HALT. It requires stage `governance`, a recorded Micro Plan and Gate 4 PASS on it. `gate --n 5 --result PASS` is refused.
+- Gates 2–6 can only be recorded, and only count as PASS, against a non-null Micro Plan hash.
+- A panel outcome counts only for the subject it reviewed: the Macro Plan hash, the Micro Plan hash, or the feature branch HEAD (code panel, clean tree).
+- Steps: `step-start --n X` requires every `depends_on` step completed and, when X has dependencies, a green `verify-build` on the current HEAD. `step --n X` refuses any changed file outside step X (**scope check**), commits the step, merges it into the feature branch (`--no-ff`) and removes its worktree. `advance --to governance` requires every step completed, no open worktree and (autonomous) a green `verify-build` on HEAD.
+- A Gate 4 PASS requires `--report <file>`: `ctx.py` reads the verdict from it (`## Final Decision` is `APPROVE`, or `CONDITIONAL_APPROVE` with no `status: OPEN` action) and refuses otherwise. In autonomous mode it also requires P-code PASS on the same HEAD.
+- Gate 5 is recorded only by `qgs-gate` (§7), on a clean tree at the Gate 4 commit. Gate 6 is recorded only by `deliver`.
+- `advance --to micro` from `implementation` or `governance` counts one remediation loop; past `remediationLoops` it escalates (exit 4).
+- While any business decision is `PENDING`, `ctx.py` refuses `panel-start`, Gate 1, `advance`, `step-start`, a Gate 4 PASS and `deliver` (exit 4).
 
 ### 10.3 Hashing and storage
 
 - Plan hash = `sha256` of the canonical text: UTF-8 without BOM, NFC, LF line endings, no trailing whitespace, exactly one trailing LF.
-- FeatureSpec hash = `sha256` of compact JSON with sorted keys, NFC strings, no NaN/Infinity.
-- Every recorded plan version is stored at `.claude/orchestration/runs/<feature.id>/{macro|micro}-plan-v<N>.md`, and every Gate 4 PASS report at `runs/<feature.id>/gate-4-report-<seq>.md`, and every Gate 5 run at `runs/<feature.id>/gate-5-run-<seq>/{summary.md,gate.json}`. `ctx.py validate` detects later edits to plans, Gate 4 reports and Gate 5 `summary.md`.
+- FeatureSpec hash = `sha256` of compact JSON with sorted keys, NFC strings, no NaN/Infinity. `init` stores the FeatureSpec at `runs/<feature.id>/feature-spec.json`.
+- Stored under `.claude/orchestration/runs/<feature.id>/`: every plan version (`{macro|micro}-plan-v<N>.md`), every panel report (`panel-<phase>-r<round>-<reviewer>.md`) and synthesis, every Gate 1 approver report, Gate 4 PASS report, Gate 5 run (`gate-5-run-<seq>/`), `verify-build` logs (`build-<seq>/`), saved artifacts (`artifacts/<seq>-<name>.md`) and the PR body. `ctx.py validate` detects later edits to plans, gate reports and panel reports.
 - `context.json` is written atomically: temp file in the same folder → flush → fsync → rename → fsync of the folder (skipped on Windows).
 
 ### 10.4 Stage transitions
@@ -276,11 +311,13 @@ Invariants (all enforced by `ctx.py`):
 ```text
 macro            → macro_refinement            (first Macro Plan recorded)
 macro_refinement → micro                       (Gate 1 PASS)
-micro            → implementation              (Gates 2 and 3 PASS on the current Micro Plan)
-implementation   → governance
-governance       → done                        (Gates 4 and 5 PASS)
-implementation   → micro                       (re-plan after a Stage 3 halt; completed steps reset)
-governance       → micro                       (remediation: new Micro Plan, same approved Macro Plan)
+micro            → implementation              (Gates 2 and 3 PASS; autonomous: P-micro PASS)
+implementation   → governance                  (all steps merged; autonomous: green verify-build on HEAD)
+governance       → delivery                    (autonomous: Gates 4 and 5 PASS)
+governance       → done                        (manual: Gates 4 and 5 PASS)
+delivery         → done                        (Gate 6 PASS, recorded by `deliver`)
+implementation   → micro                       (re-plan after a Stage 3 halt; counts a remediation loop)
+governance       → micro                       (remediation; counts a remediation loop)
 micro | implementation | governance → macro_refinement   (Macro Plan changed; approval revoked)
 ```
 
@@ -288,22 +325,13 @@ Any other transition is rejected. A different FeatureSpec (`specHash` mismatch) 
 
 ### 10.5 Resume
 
-At the start of every turn the orchestrator runs `ctx.py status` and follows its `next` line:
+At the start of every turn, and after any context compaction, the orchestrator runs `ctx.py status` and follows its `next` line (it differs between manual and autonomous mode). Open panel rounds, open step worktrees and the last build are all in the state, so a run resumes exactly where it stopped.
 
-| `stage`            | Resume point |
-|--------------------|--------------|
-| `macro`            | Run pipeline-architect + macro-planner; record; HALT at Gate 1 |
-| `macro_refinement` | Approval phrase present → `approve-macro`; otherwise macro-reviewer; record; HALT |
-| `micro`            | Run micro-planner; record; Gates 2 and 3; advance |
-| `implementation`   | Resume at step `lastCompletedStep + 1` |
-| `governance`       | auditor → Gate 4 → `ctx.py qgs-gate` (Gate 5) → `advance --to done` |
-| `done`             | Nothing; new work needs a new FeatureSpec |
-
-If `context.json` is missing, unreadable or fails `ctx.py validate`, report the problems to the user and do not advance. Governance (Gates 1–5) is never relaxed because of context problems.
+If `context.json` is missing, unreadable or fails `ctx.py validate`, report the problems to the user and do not advance. Governance (Gates 1–6) is never relaxed because of context problems.
 
 ### 10.6 Output files (pipeline end only)
 
-Written by the orchestrator after `advance --to done`, **appended per run, never overwritten**.
+Written by the orchestrator in stage `delivery` (autonomous) or after `advance --to done` (manual), **appended per run, never overwritten**, and committed by `ctx.py deliver` as part of the PR.
 Each run's content sits between `<!-- run:<executionId> -->` and `<!-- /run:<executionId> -->`;
 a re-run of the same execution replaces only its own section, and everything outside the markers
 (earlier runs, corrected historical records) is preserved byte for byte. `ctx.py render-log` does
@@ -312,6 +340,137 @@ this for the ExecutionLog; the orchestrator appends the other three files the sa
 | File | Source |
 |------|--------|
 | `docs/Claude/MultiAgent-ExecutionLog.md` | `ctx.py render-log` (history, including every gate as `Gate N: PASS|HALT — <reason>`) |
-| `docs/Claude/MultiAgent-Diffs.md` | the `## Implementer Summary` blocks, in step order |
-| `docs/Claude/MultiAgent-GeneratedFiles.md` | `new` rows of the Micro Plan plus new test files |
-| `docs/Claude/MultiAgent-SafetySummary.md` | Auditor Final Decision + Tier Mapping, Gate 5 verdict and `gate.json` outcome/counts |
+| `docs/Claude/MultiAgent-Diffs.md` | the saved `implementer-step-*` artifacts, in step order |
+| `docs/Claude/MultiAgent-GeneratedFiles.md` | `new` rows of the Micro Plan lineage plus new test files |
+| `docs/Claude/MultiAgent-SafetySummary.md` | Auditor Final Decision + Tier Mapping, panel outcomes and advisory findings, Gate 5 verdict and `gate.json` outcome/counts, maintainer-ack reasons |
+
+---
+
+## 11. Review Report (review panels, all phases)
+
+Every `rev-*` agent returns exactly these sections, in this order, nothing before or after:
+
+```
+## Reviewer
+<agent name, e.g. rev-security>
+
+## Phase
+macro | micro | code
+
+## Subject
+<the subject given in the prompt, verbatim: plan hash or commit>
+
+## Verdict
+APPROVE | REVISE | ESCALATE
+
+## Findings
+| id | severity | status | where | finding | required_change | rule |
+|----|----------|--------|-------|---------|-----------------|------|
+| SEC-1 | MAJOR | OPEN | §3 Data Flow | <what is wrong, with evidence> | <verifiable change> | <CLAUDE.md §, skill, OWASP id…> |
+(or `None`)
+
+## Escalation
+- business: <question> — options: A) … / B) … — recommended: <A|B> — impact: <who sees what>
+- constitutional: <reason>
+- None
+```
+(exactly one of the three lines)
+
+Rules (`ctx.py panel-record` enforces the mechanical ones):
+
+- `id` = the reviewer's prefix from `autonomy.json` + `-<n>`, numbered from 1 per feature and never reused.
+- `severity`: `BLOCKER` (violates a cardinal rule, a Tier 0 invariant, an acceptance criterion, or is a security/data-loss defect), `MAJOR` (a real defect or risk that must be fixed before the next stage), `MINOR` (should be fixed; does not block), `INFO` (observation).
+- `status`: `OPEN`, `RESOLVED` (the revision fixed it), `WITHDRAWN` (the reviewer was wrong). From round 2 on, every finding the reviewer had `OPEN` appears again with its new status.
+- Verdict: `REVISE` iff at least one `OPEN` `BLOCKER`/`MAJOR`; `APPROVE` iff none; `ESCALATE` only with a `business:` (an unsettled business-logic decision, CLAUDE.md §B.1, §15) or `constitutional:` (L4 / unavoidable cardinal-rule violation) escalation. Technical disagreement is never an escalation.
+- No `|` inside a cell or the escalation text (it breaks the table).
+- Anti-churn: from round 2 on, a **new** `BLOCKER`/`MAJOR` is allowed only for a problem the revision introduced or for a missed defect with concrete evidence (`where` points at it). Style preferences are `MINOR` at most.
+- At most 12 findings per report; one finding per distinct problem; no finding without a `where`.
+
+## 12. Consolidated Review (`review-synthesizer`)
+
+Required when a panel round ends `REVISE` with two or more reviewers holding open blocking findings (`panel-close` prints `synthesisRequired`). Sections, in order:
+
+```
+## Required Revisions
+| # | finding_ids | change | owner_section |
+|---|-------------|--------|---------------|
+| 1 | SA-1, DA-2 | <one verifiable change that resolves all listed findings> | <plan section / file> |
+
+## Conflicts
+- <id A> vs <id B> — winner: <rule> (CLAUDE.md §D priority <n>) — <why>
+  (or `None`)
+
+## Advisory
+- <MINOR/INFO id> — <one line>   (or `None`)
+```
+
+Every `OPEN` `BLOCKER`/`MAJOR` id appears in `## Required Revisions` or as the loser of a `## Conflicts` line (`ctx.py panel-synthesis` refuses a synthesis that drops one). No silent merges: a row may group several ids only when one change resolves all of them.
+
+### Arbitration (technical deadlock)
+
+When `panel-close` returns `ARBITRATE` (a blocking finding survived two revisions, or the round limit was reached, with `technicalDeadlock = arbiter`), `review-synthesizer` in **arbitration mode** returns:
+
+```
+## Rulings
+| finding_id | ruling | reason |
+|------------|--------|--------|
+| SA-3 | WAIVE | <why the cost of fixing outweighs the finding, citing CLAUDE.md §D priority> |
+| QA-2 | ACCEPT | <why it must be fixed; the concrete change> |
+| DA-1 | BUSINESS | <the business question behind the deadlock — options — recommendation> |
+```
+
+One row per open blocking id. `WAIVE` only for `MAJOR` findings that cite no cardinal rule or Tier 0 invariant (`ctx.py panel-arbitrate` refuses otherwise); waived findings stay listed in the PR. `ACCEPT` gives the reviser one extra round. `BUSINESS` adds a ledger entry and asks the maintainer. A finding still open after the extra round halts the run.
+
+## 13. PR Body (`pr-author`)
+
+Markdown. The first line is `# <title>` (Conventional Commits style, ≤ 72 chars). Then, in order:
+`## Summary`, `## FeatureSpec`, `## Change Level and Compatibility` (affected packages, consumer surface, binary compatibility — CLAUDE.md §B Risk Management 2; maintainer-ack reasons when present), `## Changes` (per module, from the implementer summaries), `## Tests` (IEG tier mapping, interim failures resolved, KnownDefect traits removed), `## Governance` (auditor decision and skill table summary, panel rounds per phase, remediation loops, Gate 5 verdict), `## Business Decisions` (each ledger entry: question, the maintainer's answer, where it shaped the change), `## Advisory Findings` (open MINOR/INFO ids and waived findings with the arbitration reason, one line each), `## Rollback`, `## Reviewer Checklist`.
+Facts only from the artifacts named in the prompt; no claim without a source artifact.
+
+## 14. Autonomy Policy (`.claude/orchestration/autonomy.json`)
+
+Committed in the repository; changing it is a maintainer decision. `ctx.py` reads it on every command.
+
+| Key | Meaning |
+|-----|---------|
+| `mode` | `autonomous` (panels replace the user at Gate 1, worktrees, PR) or `manual` (pipeline as before: literal `APPROVED MACRO PLAN`). A missing file means `manual`. |
+| `levels.auto` / `levels.draftPr` / `levels.halt` | CLAUDE.md §B levels. `auto`: proceed. `draftPr`: proceed; the PR is a draft labelled `ackLabel` and needs the maintainer's written ack (CLAUDE.md §B.1). `halt`: Gate 1 escalates. Each level in exactly one list. |
+| `publicSurfaceDelta` | `auto` / `draftPr` / `halt` per FeatureSpec `public_surface_delta`. |
+| `rounds.{macro,micro,code}` | Panel rounds before escalation. |
+| `remediationLoops` | `advance --to micro` loops from Stage 3/4 before escalation. |
+| `rejectPolicy` | `remediate-once`: an auditor `REJECT` gets one automatic remediation loop whose Micro Plan must address every REJECT finding; a second `REJECT` halts. `halt`: every `REJECT` halts. |
+| `parallel.worktrees` / `maxConcurrentSteps` / `worktreeRoot` | Step worktrees under `<repo>/<worktreeRoot>/` (added to `.git/info/exclude`). |
+| `delivery.*` | Base branch, remote, branch prefix, whether to open the PR (`gh`), labels, ack label, draft when ack is required. |
+| `businessDecisions` | Must be `human`: business-logic decisions always go to the maintainer (CLAUDE.md §B.1). |
+| `technicalDeadlock` | `arbiter`: a technical deadlock gets binding arbitration (§12); `escalate`: it goes to the maintainer. |
+| `panel.rerunApproved` | `false`: later rounds re-run only reviewers that did not approve, `always` reviewers and newly triggered ones. |
+| `panel.reviewers.<name>` | `prefix` (finding ids), `phases`, `always`, `triggers.{modules,keywords,paths}`. Selection is deterministic (`ctx.py panel-start`): a reviewer joins when `always`, when a keyword/module matches the FeatureSpec or `## 2. Modules Involved` at a word start, or when a path glob matches a planned or changed file. |
+
+## 15. Business Decisions (ledger)
+
+The definition of a business-logic decision is CLAUDE.md §B.1. Agents that can meet one
+report it in a `## Business Decisions` table; `ctx.py` turns every `OPEN` row into a ledger
+entry `BD-<n>` and stops the run (exit 4) until the maintainer answers.
+
+```
+## Business Decisions
+| decision | settled_by | options | recommended |
+|----------|------------|---------|-------------|
+| <the question, one line> | OPEN | A) … ; B) … | A |
+| <a decision the plan takes> | FeatureSpec AC-2 / BD-1 / REL-012 / ADR-REL-020 | - | - |
+(or `None`)
+```
+
+- `settled_by` names what already decides it (an acceptance criterion, a ledger id, a
+  DefectRegister entry for a §R.2 fix, an accepted ADR), or `OPEN`.
+- Produced by: `macro-approver` (always, every report), an `implementer` HALT, a
+  `micro-planner` that meets one; reviewers use `## Escalation` `business:` instead, and the
+  arbiter uses the `BUSINESS` ruling.
+- Commands: `ctx.py decision-add --file <f> --source <who>`, `ctx.py decision-record --id BD-n
+  --answer "<the maintainer's words, verbatim>"`, `ctx.py decisions` (prints the ledger path).
+- The ledger is written to `runs/<feature.id>/decisions.md` and passed by path (`DECISIONS`)
+  to every planner, reviewer, approver, implementer, auditor and the PR author. Decided
+  entries are binding for the whole run; an agent that disagrees with one escalates a new
+  `business:` question, it never overrides the answer.
+- When the last pending entry is answered, panels that escalated for business reasons
+  reopen with a fresh round budget.

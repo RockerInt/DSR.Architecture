@@ -15,8 +15,14 @@
 # Release notes are documentation, not build output
 !docs/Releases/
 
-# Gate 5 step logs (ctx.py qgs-gate); summary.md and gate.json are committed
-.claude/orchestration/runs/*/gate-5-run-*/*.log
+# Governed pipeline execution state (contracts.md §10.1): local, never committed.
+# archive/pre-v5/ is the versioned backup taken when pipeline v5 was installed.
+.claude/orchestration/context.json
+.claude/orchestration/runs/
+.claude/orchestration/archive/*
+!.claude/orchestration/archive/pre-v5/
+# Autonomous pipeline worktrees (ctx.py feature-start / step-start)
+/.worktrees/
 
 x64/
 x86/

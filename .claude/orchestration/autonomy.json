@@ -1,0 +1,370 @@
+{
+  "schema": "autonomy/v1",
+  "mode": "autonomous",
+  "levels": {
+    "auto": [
+      "L0",
+      "L1",
+      "L2",
+      "L3"
+    ],
+    "draftPr": [],
+    "halt": [
+      "L4"
+    ]
+  },
+  "publicSurfaceDelta": {
+    "none": "auto",
+    "additive": "auto",
+    "breaking": "auto"
+  },
+  "rounds": {
+    "macro": 3,
+    "micro": 3,
+    "code": 3
+  },
+  "remediationLoops": 3,
+  "rejectPolicy": "remediate-once",
+  "businessDecisions": "human",
+  "technicalDeadlock": "arbiter",
+  "parallel": {
+    "worktrees": true,
+    "maxConcurrentSteps": 3,
+    "worktreeRoot": ".worktrees"
+  },
+  "delivery": {
+    "baseBranch": "main",
+    "remote": "origin",
+    "branchPrefix": "pipeline/",
+    "openPr": true,
+    "labels": [
+      "pipeline"
+    ],
+    "ackLabel": "maintainer-ack-required",
+    "draftWhenAckRequired": false
+  },
+  "panel": {
+    "rerunApproved": false,
+    "reviewers": {
+      "rev-software-architect": {
+        "prefix": "SA",
+        "phases": [
+          "macro",
+          "micro",
+          "code"
+        ],
+        "always": true
+      },
+      "rev-quality": {
+        "prefix": "QA",
+        "phases": [
+          "macro",
+          "micro",
+          "code"
+        ],
+        "always": true
+      },
+      "rev-security": {
+        "prefix": "SEC",
+        "phases": [
+          "macro",
+          "micro",
+          "code"
+        ],
+        "triggers": {
+          "keywords": [
+            "auth",
+            "token",
+            "secret",
+            "credential",
+            "password",
+            "crypto",
+            "encrypt",
+            "signature",
+            "serializ",
+            "deserializ",
+            "json",
+            "input",
+            "validation",
+            "sql",
+            "query",
+            "http",
+            "header",
+            "tenant",
+            "permission",
+            "claim",
+            "pii",
+            "logging",
+            "redis",
+            "nats",
+            "kafka",
+            "message",
+            "event",
+            "outbox",
+            "inbox",
+            "cache",
+            "dispatcher",
+            "pipeline behavior",
+            "reflection"
+          ],
+          "paths": [
+            "*.cs",
+            "*.json",
+            "*.yml",
+            "*.yaml",
+            "Dockerfile*"
+          ]
+        }
+      },
+      "rev-data-architect": {
+        "prefix": "DA",
+        "phases": [
+          "macro",
+          "micro",
+          "code"
+        ],
+        "triggers": {
+          "modules": [
+            "Persistence",
+            "Specifications",
+            "EntityFramework",
+            "Mongo",
+            "Dapper",
+            "Redis",
+            "Caching",
+            "Outbox",
+            "Inbox"
+          ],
+          "keywords": [
+            "database",
+            "repository",
+            "transaction",
+            "unit of work",
+            "savechanges",
+            "migration",
+            "schema",
+            "query",
+            "index",
+            "specification",
+            "aggregate",
+            "consistency",
+            "idempot"
+          ],
+          "paths": [
+            "src/*Persistence*/*",
+            "src/*Specifications*/*",
+            "src/*Caching*/*",
+            "*Migrations*",
+            "*.sql"
+          ]
+        }
+      },
+      "rev-infra-architect": {
+        "prefix": "IA",
+        "phases": [
+          "macro",
+          "micro",
+          "code"
+        ],
+        "triggers": {
+          "modules": [
+            "Infrastructure",
+            "EDA",
+            "Messaging",
+            "Nats",
+            "Kafka",
+            "RabbitMq",
+            "Caching",
+            "Observability",
+            "Hosting"
+          ],
+          "keywords": [
+            "retry",
+            "resilien",
+            "timeout",
+            "circuit",
+            "dead letter",
+            "dlq",
+            "broker",
+            "consumer",
+            "publisher",
+            "hosted service",
+            "background",
+            "health",
+            "telemetry",
+            "opentelemetry",
+            "metrics",
+            "tracing",
+            "container",
+            "testcontainers",
+            "docker",
+            "scalab",
+            "throughput",
+            "dependency injection",
+            "service collection"
+          ],
+          "paths": [
+            "src/*Infrastructure*/*",
+            "src/*Observability*/*",
+            "*.csproj",
+            "Dockerfile*",
+            "docker-compose*"
+          ]
+        }
+      },
+      "rev-devsecops": {
+        "prefix": "DSO",
+        "phases": [
+          "macro",
+          "micro",
+          "code"
+        ],
+        "triggers": {
+          "keywords": [
+            "ci",
+            "workflow",
+            "pipeline job",
+            "release",
+            "nuget",
+            "package",
+            "version",
+            "dependency",
+            "sbom",
+            "analyzer",
+            "build",
+            "publish",
+            "signing",
+            "github action"
+          ],
+          "paths": [
+            ".github/*",
+            "*.csproj",
+            "*.props",
+            "*.targets",
+            "Directory.*",
+            "*.sln",
+            "global.json",
+            "nuget.config",
+            "*.yml",
+            "*.yaml",
+            ".qgs/*",
+            "tools/*"
+          ]
+        }
+      },
+      "rev-performance": {
+        "prefix": "PERF",
+        "phases": [
+          "macro",
+          "micro",
+          "code"
+        ],
+        "triggers": {
+          "keywords": [
+            "performance",
+            "hot path",
+            "allocation",
+            "latency",
+            "throughput",
+            "benchmark",
+            "compiled query",
+            "expression",
+            "reflection",
+            "dispatcher",
+            "pipeline behavior",
+            "cache",
+            "async",
+            "concurrency",
+            "lock",
+            "pool",
+            "span"
+          ],
+          "paths": [
+            "*Benchmarks*/*",
+            "*Compiled*",
+            "*Dispatcher*",
+            "*Behavior*",
+            "*Expression*"
+          ]
+        }
+      },
+      "rev-api-dx": {
+        "prefix": "API",
+        "phases": [
+          "macro",
+          "micro",
+          "code"
+        ],
+        "triggers": {
+          "keywords": [
+            "public api",
+            "public surface",
+            "publicapi",
+            "interface",
+            "extension method",
+            "adddsr",
+            "breaking",
+            "additive",
+            "obsolete",
+            "deprecat",
+            "naming",
+            "ergonom",
+            "ai usability",
+            "consumer",
+            "readme",
+            "xml doc",
+            "template"
+          ],
+          "paths": [
+            "*PublicAPI*.txt",
+            "*Extensions.cs",
+            "*/I[A-Z]*.cs",
+            "README*.md",
+            "DEPRECATIONS.md",
+            "templates/*"
+          ]
+        }
+      },
+      "rev-ux-ui": {
+        "prefix": "UX",
+        "phases": [
+          "macro",
+          "micro",
+          "code"
+        ],
+        "triggers": {
+          "keywords": [
+            "frontend",
+            "front-end",
+            "ui",
+            "ux",
+            "user interface",
+            "screen",
+            "page",
+            "component",
+            "blazor",
+            "razor",
+            "react",
+            "angular",
+            "css",
+            "accessibility",
+            "a11y",
+            "wcag"
+          ],
+          "paths": [
+            "*.razor",
+            "*.cshtml",
+            "*.tsx",
+            "*.jsx",
+            "*.vue",
+            "*.svelte",
+            "*.css",
+            "*.scss",
+            "*.html",
+            "wwwroot/*"
+          ]
+        }
+      }
+    }
+  }
+}
