@@ -931,3 +931,30 @@ target version, and status.
 - **Next step:** make Gate 5 run every out-of-solution test project (or at least the `Category=FitnessFunction`
   tests) regardless of the Micro Plan.
 - **Status:** Resolved (PR #21: Gate 5 discovers every git-tracked out-of-solution test project and always runs it; skips live in `GATE5_SKIP_PROJECTS` with a reason)
+
+### DISPATCH-001: Split `UseCaseInvokerRegistry` into its own file
+- **Priority:** Low (Tier 2 advisory, CLAUDE.md §D.1)
+- **Category:** Code organization (api-design-standards rule 5)
+- **Finding:** `src/Dsr.Architecture.Application/Dispatching/UseCaseInvoker.cs` declares three internal types:
+  `UseCaseInvoker<TResponse>`, `UseCaseInvoker<TUseCase, TResponse>` and `UseCaseInvokerRegistry`
+  (FS-DR-MEDIATR audit, T2).
+- **Next step:** move `UseCaseInvokerRegistry` to `Dispatching/UseCaseInvokerRegistry.cs`. Internal only, no surface change.
+- **Status:** Open
+
+### DISPATCH-002: `LoggerMessage` for the CA1848 sites in `UseCaseConsumerDispatcher`
+- **Priority:** Low (Tier 2 advisory)
+- **Category:** Hot-path performance / observability
+- **Finding:** `src/Dsr.Architecture.Infrastructure.EDA/Consumers/UseCaseConsumerDispatcher.cs` keeps the `ILogger.LogX(...)` calls
+  carried over from `MediatorConsumerDispatcher` (CA1848, non-failing; FS-DR-MEDIATR audit, T2). Same class of item as SIMPLIFICATION-002.
+- **Next step:** convert to `[LoggerMessage]` source generation, keeping the message templates unchanged; can be folded into SIMPLIFICATION-002.
+- **Status:** Open
+
+### TESTING-DISPATCH-001: Observe ExceptionHandlingBehavior directly in the dispatcher composition test
+- **Priority:** Low (Tier 2 advisory)
+- **Category:** Testing (behavior order)
+- **Finding:** `tests/Dsr.Architecture.Application.Tests/Dispatching/UseCaseDispatcherCompositionTests.cs` records Validation,
+  Authorization, Logging, Metrics, Idempotency, Transaction and DomainEventDispatch, but ExceptionHandling's position is only
+  inferred (Metrics records a failure outcome, Logging records `end`, not `threw`). The full 8-type order is pinned by
+  `BehaviorOrderingFitnessTests` through registration descriptors (FS-DR-MEDIATR audit, T2).
+- **Next step:** add a direct ExceptionHandling observation (for example a recording `IErrorPolicy`) to the composition test.
+- **Status:** Open

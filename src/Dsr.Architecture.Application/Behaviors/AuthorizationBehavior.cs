@@ -1,4 +1,3 @@
-using MediatR;
 using Microsoft.Extensions.Logging;
 using Dsr.Architecture.Application.Results;
 using Dsr.Architecture.Application.UseCases;
@@ -15,20 +14,21 @@ namespace Dsr.Architecture.Application.Behaviors;
 public sealed class AuthorizationBehavior<TRequest, TResponse>(
     AuthorizerCache<TRequest> authorizerCache,
     ILogger<AuthorizationBehavior<TRequest, TResponse>> logger)
-    : IPipelineBehavior<TRequest, TResponse>
+    : IUseCaseBehavior<TRequest, TResponse>
     where TRequest  : IUseCase<TResponse>
     where TResponse : IResult
 {
-    public async Task<TResponse> Handle(
-        TRequest request,
-        RequestHandlerDelegate<TResponse> next,
+    /// <inheritdoc />
+    public async Task<TResponse> HandleAsync(
+        TRequest useCase,
+        Func<CancellationToken, Task<TResponse>> next,
         CancellationToken cancellationToken)
     {
         var authorizer = authorizerCache.Authorizer;
         if (authorizer is null)
             return await next(cancellationToken).ConfigureAwait(false);
 
-        var outcome = await authorizer.AuthorizeAsync(request, cancellationToken).ConfigureAwait(false);
+        var outcome = await authorizer.AuthorizeAsync(useCase, cancellationToken).ConfigureAwait(false);
         if (outcome.IsSuccess)
             return await next(cancellationToken).ConfigureAwait(false);
 

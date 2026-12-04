@@ -6,7 +6,7 @@ namespace Dsr.Architecture.Observability.Outcome;
 /// <summary>
 /// Owns the framework-wide V2 outcome <see cref="Meter"/> and the
 /// <c>dsr.application.outcome</c> counter. Every V2 pipeline (Application
-/// MediatR, EDA consumer, API edge) emits through this single seam.
+/// use-case pipeline, EDA consumer, API edge) emits through this single seam.
 /// </summary>
 public sealed class OutcomeMetrics : IDisposable
 {

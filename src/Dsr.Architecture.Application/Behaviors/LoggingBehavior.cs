@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using MediatR;
 using Microsoft.Extensions.Logging;
 using Dsr.Architecture.Application.Abstractions;
 using Dsr.Architecture.Application.Telemetry;
@@ -17,13 +16,14 @@ public sealed class LoggingBehavior<TRequest, TResponse>(
     ApplicationTelemetry telemetry,
     IRequestSanitizer sanitizer,
     ICorrelationContext correlation)
-    : IPipelineBehavior<TRequest, TResponse>
+    : IUseCaseBehavior<TRequest, TResponse>
     where TRequest  : IUseCase<TResponse>
     where TResponse : IResult
 {
-    public async Task<TResponse> Handle(
-        TRequest request,
-        RequestHandlerDelegate<TResponse> next,
+    /// <inheritdoc />
+    public async Task<TResponse> HandleAsync(
+        TRequest useCase,
+        Func<CancellationToken, Task<TResponse>> next,
         CancellationToken cancellationToken)
     {
         var sw = Stopwatch.StartNew();
@@ -32,7 +32,7 @@ public sealed class LoggingBehavior<TRequest, TResponse>(
         if (logger.IsEnabled(LogLevel.Information))
             logger.LogInformation(
                 "→ {Request} correlationId={CorrelationId} payload={Payload}",
-                typeof(TRequest).Name, correlationId, sanitizer.Redact(request));
+                typeof(TRequest).Name, correlationId, sanitizer.Redact(useCase));
 
         using var activity = telemetry.Source.StartActivity($"usecase.{typeof(TRequest).Name}");
         activity?.SetTag("usecase.name", typeof(TRequest).Name);

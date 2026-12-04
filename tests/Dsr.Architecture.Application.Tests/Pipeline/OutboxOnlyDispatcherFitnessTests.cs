@@ -1,8 +1,8 @@
 using FluentAssertions;
-using MediatR;
 using Xunit;
 using Dsr.Architecture.Application.Abstractions;
 using Dsr.Architecture.Application.Behaviors;
+using Dsr.Architecture.Application.UseCases;
 
 namespace Dsr.Architecture.Application.Tests.Pipeline;
 
@@ -29,7 +29,7 @@ public sealed class OutboxOnlyDispatcherFitnessTests
 
         var behaviorTypes = behaviorAssembly.GetTypes()
             .Where(t => t.GetInterfaces()
-                .Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IPipelineBehavior<,>)))
+                .Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IUseCaseBehavior<,>)))
             .ToArray();
 
         behaviorTypes.Should().NotBeEmpty("the Application assembly must declare pipeline behaviors");

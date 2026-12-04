@@ -5,15 +5,17 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace Dsr.Architecture.Analyzers;
 
 /// <summary>
-/// DSR0005 — Any named type that implements <c>MediatR.IPipelineBehavior&lt;,&gt;</c>
-/// is forbidden from referencing <c>IEventPublisher</c> anywhere in its
-/// declaration — ctor, fields, properties, method bodies. Published
-/// broker calls inside the MediatR pipeline violate the outbox-only
-/// invariant.
+/// DSR0005 — Any named type that implements a use-case pipeline behavior
+/// interface (<c>IUseCaseBehavior&lt;,&gt;</c> or MediatR's
+/// <c>IPipelineBehavior&lt;,&gt;</c>) is forbidden from referencing
+/// <c>IEventPublisher</c> anywhere in its declaration — ctor, fields,
+/// properties, method bodies. Published broker calls inside the use-case
+/// pipeline violate the outbox-only invariant.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class DSR0005_EventPublisherInPipelineBehaviorAnalyzer : DiagnosticAnalyzer
 {
+    private const string UseCaseBehaviorFullName  = "Dsr.Architecture.Application.UseCases.IUseCaseBehavior`2";
     private const string PipelineBehaviorFullName = "MediatR.IPipelineBehavior`2";
     private const string EventPublisherFullName   = "Dsr.Architecture.Application.Abstractions.IEventPublisher";
 
@@ -27,24 +29,27 @@ public sealed class DSR0005_EventPublisherInPipelineBehaviorAnalyzer : Diagnosti
 
         context.RegisterCompilationStartAction(start =>
         {
+            var useCaseBehavior  = start.Compilation.GetTypeByMetadataName(UseCaseBehaviorFullName);
             var pipelineBehavior = start.Compilation.GetTypeByMetadataName(PipelineBehaviorFullName);
             var eventPublisher   = start.Compilation.GetTypeByMetadataName(EventPublisherFullName);
-            if (pipelineBehavior is null || eventPublisher is null) return;
+            if (eventPublisher is null || (useCaseBehavior is null && pipelineBehavior is null)) return;
 
-            start.RegisterSymbolAction(ctx => AnalyzeType(ctx, pipelineBehavior, eventPublisher),
+            start.RegisterSymbolAction(ctx => AnalyzeType(ctx, useCaseBehavior, pipelineBehavior, eventPublisher),
                 SymbolKind.NamedType);
         });
     }
 
     private static void AnalyzeType(
         SymbolAnalysisContext context,
-        INamedTypeSymbol pipelineBehavior,
+        INamedTypeSymbol? useCaseBehavior,
+        INamedTypeSymbol? pipelineBehavior,
         INamedTypeSymbol eventPublisher)
     {
         var type = (INamedTypeSymbol)context.Symbol;
         if (type.TypeKind != TypeKind.Class) return;
 
-        if (!ImplementsOpenGeneric(type, pipelineBehavior)) return;
+        if (!ImplementsOpenGeneric(type, useCaseBehavior) &&
+            !ImplementsOpenGeneric(type, pipelineBehavior)) return;
 
         // Scan declared members for IEventPublisher references in signatures
         // (fields, properties, ctor/method parameter types). Body references
@@ -134,8 +139,9 @@ public sealed class DSR0005_EventPublisherInPipelineBehaviorAnalyzer : Diagnosti
         => SymbolEqualityComparer.Default.Equals(type, eventPublisher) ||
            type.AllInterfaces.Any(i => SymbolEqualityComparer.Default.Equals(i, eventPublisher));
 
-    private static bool ImplementsOpenGeneric(INamedTypeSymbol type, INamedTypeSymbol openGeneric)
+    private static bool ImplementsOpenGeneric(INamedTypeSymbol type, INamedTypeSymbol? openGeneric)
     {
+        if (openGeneric is null) return false;
         foreach (var iface in type.AllInterfaces)
         {
             if (SymbolEqualityComparer.Default.Equals(iface.OriginalDefinition, openGeneric))

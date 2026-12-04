@@ -1,7 +1,7 @@
-using MediatR;
 using Microsoft.Extensions.Logging;
 using Dsr.Architecture.Application.Abstractions;
 using Dsr.Architecture.Application.Messaging;
+using Dsr.Architecture.Application.UseCases;
 using Dsr.Architecture.Infrastructure.EDA.Abstractions.Contracts;
 using Dsr.Architecture.Infrastructure.EDA.Abstractions.Reliability.V2;
 using Dsr.Architecture.Result;
@@ -9,17 +9,18 @@ using Dsr.Architecture.Result;
 namespace Dsr.Architecture.Infrastructure.EDA.Consumers;
 
 /// <summary>
-/// Translates a decoded EDA envelope into a MediatR request. The only bridge
+/// Translates a decoded EDA envelope into a use case sent through <see cref="IUseCaseDispatcher"/>. The only bridge
 /// between transport and Application. No direct handler invocation.
 /// Failure outcomes are routed through <see cref="IConsumerRetryPolicy"/> —
 /// the dispatcher never bypasses retry classification.
 /// </summary>
-public sealed class MediatorConsumerDispatcher(
-    IMediator mediator,
+public sealed class UseCaseConsumerDispatcher(
+    IUseCaseDispatcher dispatcher,
     ICorrelationContextInitializer correlation,
     IConsumerRetryPolicy retryPolicy,
-    ILogger<MediatorConsumerDispatcher> logger)
+    ILogger<UseCaseConsumerDispatcher> logger)
 {
+    /// <summary>Wraps the decoded message in an envelope, sends it through the use case dispatcher and maps the outcome to a <see cref="MessageDispatchResult"/>.</summary>
     public async Task<MessageDispatchResult> DispatchAsync<TMessage>(
         TMessage message,
         IMessageContext context,
@@ -36,7 +37,7 @@ public sealed class MediatorConsumerDispatcher(
         Outcome<MessageDispatchResult> outcome;
         try
         {
-            outcome = await mediator.Send(envelope, cancellationToken).ConfigureAwait(false);
+            outcome = await dispatcher.SendAsync(envelope, cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -45,7 +46,7 @@ public sealed class MediatorConsumerDispatcher(
         catch (Exception ex)
         {
             logger.LogError(ex,
-                "Mediator dispatch threw for {MessageType} id={MessageId}.",
+                "Use case dispatch threw for {MessageType} id={MessageId}.",
                 typeof(TMessage).Name, context.MessageId);
 
             // Surface the exception as a Critical failure outcome and route

@@ -721,3 +721,36 @@ Run `feat-f788285592da` (Macro Plan v2 approved by the maintainer; Micro Plan v1
 ### Orchestrator-owned (maintainer-directed)
 - `ARCHITECTURE_BACKLOG.md`: TESTING-DEPS-004 cause confirmed and closed; BUILD-DEPS-002, PLATFORM-NET11, TESTING-HARNESS-003 added.
 <!-- /run:exec-3253b70d-dd6a-40f0-91d4-c4fd1ff25d06 -->
+
+<!-- run:exec-e54942cb-0b78-4c1b-bacd-ce9c768c5517 -->
+## Run FS-DR-MEDIATR — Implementer Summaries
+
+Run `feat-bb9203a99b1d` (Macro Plan R2 `88310adf…` approved by the maintainer at manual Gate 1; Micro Plan v1 `888106ff…`, six steps; remediation Micro Plan v2 `3322f807…`, two steps).
+
+### Step 1 (Application, Observability)
+- New public contracts: `IUseCaseHandler<TUseCase,TResponse>` (`Task<TResponse> HandleAsync(TUseCase, CancellationToken)`), `IUseCaseBehavior<TUseCase,TResponse>` (`HandleAsync(TUseCase, Func<CancellationToken, Task<TResponse>> next, CancellationToken)`), `IUseCaseDispatcher` (`SendAsync<TResponse>(IUseCase<TResponse>, CancellationToken = default) where TResponse : IResult`; the constraint is compiler-required). `IUseCase<out TResponse>` loses its `IRequest<TResponse>` base.
+- Internal `UseCaseDispatcher` (registry lookup only; InvalidOperationException naming the use case and `AddDsrApplication(configuration, assemblies)`), `UseCaseInvoker` (behaviors outermost first, handler resolved at the innermost step), `UseCaseHandlerRegistration` (RUC/RDC scan, startup fail-fast on missing/duplicate handlers, registry built at registration and merged on repeated calls).
+- `AddDsrApplication`: AddMediatR removed; scan, dispatcher and the 8 behaviors in the pinned order; RUC/RDC. Behaviors migrated mechanically (`Handle` → `HandleAsync`, Func continuation). `IIntegrationEventHandler<T>` now derives from `IUseCaseHandler<,>`. MediatR wording removed from docs/messages (Application, Observability `OutcomeMetrics`).
+
+### Step 2 (EDA, Greenfield sample)
+- `MediatorConsumerDispatcher` renamed (git mv) to `UseCaseConsumerDispatcher`, takes `IUseCaseDispatcher`; cancellation, Critical mapping and retry classification unchanged; no framework registration (FS-REL-02d).
+- `samples/GreenfieldOutcomeService`: `GetOrderById` → `IUseCaseHandler`/`HandleAsync`; `Program.cs` → `IUseCaseDispatcher.SendAsync`; README line 10 neutral wording (other V2 content left for FS-DR-02/AIX-612).
+
+### Step 3 (Analyzers)
+- DSR0005 matches `Dsr.Architecture.Application.UseCases.IUseCaseBehavior`2` and `MediatR.IPipelineBehavior`2` by metadata name; active when either resolves; descriptor title/message, AnalyzerReleases.Unshipped.md and package Description dispatcher-neutral. ID/category/severity unchanged; DSR0007 untouched.
+
+### Step 4 (tester only)
+- Quarantined harnesses (Persistence.Conformance, Conformance.Eda) migrated by type swap only; no assertion or trait changed.
+
+### Step 5
+- MediatR removed from `src/Directory.Packages.props` and the Application and Infrastructure.EDA csproj files.
+
+### Step 6 (evidence and docs)
+- `benchmarks/Dsr.Architecture.Benchmarks` (framework-only, BenchmarkDotNet 0.15.8, outside src/ and the solution, not packed; seed for FS-DR-13).
+- Evidence: `docs/Refactors/Reliability/Evidence/FS-DR-MEDIATR/` (MediatR 14 baseline run outside the repo on ed0db43; new-dispatcher run; package validation).
+- ADR-REL-020 implementation section; ContractMatrix dispatcher row; 2.0 RELEASE-NOTES "IRequest → IUseCase" section (after snippets marked for compilation, before snippets illustrative); DECISIONS.md §8 (DEBT-306/GAP-408 resolved). FeatureSpec edits (FS-DR-MEDIATR summary and criteria 4–7, 9, §5.6; FS-REL-01c DONE) verified.
+
+### Remediation step 2 (audit Required Actions 1 and 3)
+- `AddDsrApplication`: `TryAddTransient` for the dispatcher, `TryAddEnumerable` for the 8 behaviors in pinned order (repeated calls register each once). MediatR 14.0.0 on ed0db43 confirmed by execution outside the repo: 8 behavior descriptors after 1 call and after 2; recorded in ADR-REL-020.
+- `/// <inheritdoc />` on the public `HandleAsync` of the 8 behaviors.
+<!-- /run:exec-e54942cb-0b78-4c1b-bacd-ce9c768c5517 -->

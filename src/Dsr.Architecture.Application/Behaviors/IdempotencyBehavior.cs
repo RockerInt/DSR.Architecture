@@ -1,6 +1,5 @@
 using System.Security.Cryptography;
 using System.Text;
-using MediatR;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Dsr.Architecture.Application.Abstractions;
@@ -24,7 +23,7 @@ public sealed class IdempotencyBehavior<TRequest, TResponse>(
     ApplicationTelemetry telemetry,
     ILogger<IdempotencyBehavior<TRequest, TResponse>> logger,
     IOptions<LoggingRedactionOptions> redactionOptions)
-    : IPipelineBehavior<TRequest, TResponse>
+    : IUseCaseBehavior<TRequest, TResponse>
     where TRequest  : ICommand<TResponse>, IIdempotentCommand
     where TResponse : IResult
 {
@@ -35,12 +34,13 @@ public sealed class IdempotencyBehavior<TRequest, TResponse>(
 
     private readonly LoggingRedactionOptions _redaction = redactionOptions.Value;
 
-    public async Task<TResponse> Handle(
-        TRequest request,
-        RequestHandlerDelegate<TResponse> next,
+    /// <inheritdoc />
+    public async Task<TResponse> HandleAsync(
+        TRequest useCase,
+        Func<CancellationToken, Task<TResponse>> next,
         CancellationToken cancellationToken)
     {
-        var key = request.IdempotencyKey;
+        var key = useCase.IdempotencyKey;
         if (string.IsNullOrWhiteSpace(key))
             throw new InvalidOperationException(
                 $"{typeof(TRequest).Name}.IdempotencyKey must be non-empty.");
@@ -53,7 +53,7 @@ public sealed class IdempotencyBehavior<TRequest, TResponse>(
             try
             {
                 reservation = await store
-                    .TryBeginAsync(key, request.IdempotencyTtl, cancellationToken)
+                    .TryBeginAsync(key, useCase.IdempotencyTtl, cancellationToken)
                     .ConfigureAwait(false);
 
                 if (!reservation.IsOwner)

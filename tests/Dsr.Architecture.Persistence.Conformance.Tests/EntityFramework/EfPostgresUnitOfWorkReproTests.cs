@@ -1,13 +1,13 @@
 using System.Security.Cryptography;
 using System.Text;
 using Dapper;
+using Dsr.Architecture.Application.UseCases;
 using Dsr.Architecture.Infrastructure.Persistence.EntityFramework;
 using Dsr.Architecture.Persistence.Abstractions;
 using Dsr.Architecture.Persistence.Conformance.Tests.Composition;
 using Dsr.Architecture.Persistence.Conformance.Tests.Infrastructure;
 using Dsr.Architecture.Result;
 using FluentAssertions;
-using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -20,7 +20,7 @@ namespace Dsr.Architecture.Persistence.Conformance.Tests.EntityFramework;
 /// REL-056 and REL-058 repros plus a Contract control, on PostgreSQL 16 (Testcontainers), through the public
 /// <c>AddEfPersistence</c> and <c>AddDsrApplication</c> registrations and the real <c>TransactionBehavior</c>
 /// (ValidateOnBuild and ValidateScopes on). Imported from the deep-review harness XCHK-A a10 (commit 8149ea4).
-/// The handlers resolve their repositories from the scoped provider inside <c>Handle</c>, which is the moment MediatR
+/// The handlers resolve their repositories from the scoped provider inside <c>HandleAsync</c>, which is the moment the use case dispatcher
 /// resolves a constructor-injected repository (after the transaction opened); this keeps them from breaking the
 /// container validation of the other pipeline tests, which scan this assembly.
 /// </summary>
@@ -103,7 +103,7 @@ public sealed class EfPostgresUnitOfWorkReproTests(PostgresFixture postgres, ITe
         using (var scope = provider.CreateScope())
         {
             _ = scope.ServiceProvider.GetRequiredService<IRepository<Guid, Order>>();
-            result = await scope.ServiceProvider.GetRequiredService<ISender>().Send(new EfCreateOrderCommand(OrderId));
+            result = await scope.ServiceProvider.GetRequiredService<IUseCaseDispatcher>().SendAsync(new EfCreateOrderCommand(OrderId));
         }
 
         var orders = await CountAsync(cs, "Orders");
@@ -142,7 +142,7 @@ public sealed class EfPostgresUnitOfWorkReproTests(PostgresFixture postgres, ITe
         using (var scope = provider.CreateScope())
         {
             _ = scope.ServiceProvider.GetRequiredService<IRepository<Guid, Order>>();
-            result = await scope.ServiceProvider.GetRequiredService<ISender>().Send(new EfCreateBothCommand(OrderId));
+            result = await scope.ServiceProvider.GetRequiredService<IUseCaseDispatcher>().SendAsync(new EfCreateBothCommand(OrderId));
         }
 
         var orders = await CountAsync(cs, "Orders");
@@ -167,7 +167,7 @@ public sealed class EfPostgresUnitOfWorkReproTests(PostgresFixture postgres, ITe
         {
             _ = scope.ServiceProvider.GetRequiredService<IRepository<Guid, Order>>();
             _ = scope.ServiceProvider.GetRequiredService<IRepository<Guid, Report>>();
-            result = await scope.ServiceProvider.GetRequiredService<ISender>().Send(new EfCreateBothCommand(OrderId));
+            result = await scope.ServiceProvider.GetRequiredService<IUseCaseDispatcher>().SendAsync(new EfCreateBothCommand(OrderId));
         }
 
         var orders = await CountAsync(cs, "Orders");
@@ -182,9 +182,9 @@ public sealed class EfPostgresUnitOfWorkReproTests(PostgresFixture postgres, ITe
 
 internal sealed record EfCreateOrderCommand(Guid Id) : Dsr.Architecture.Application.UseCases.ICommand<Outcome<Guid>>;
 
-internal sealed class EfCreateOrderCommandHandler(IServiceProvider services) : IRequestHandler<EfCreateOrderCommand, Outcome<Guid>>
+internal sealed class EfCreateOrderCommandHandler(IServiceProvider services) : IUseCaseHandler<EfCreateOrderCommand, Outcome<Guid>>
 {
-    public async Task<Outcome<Guid>> Handle(EfCreateOrderCommand request, CancellationToken cancellationToken)
+    public async Task<Outcome<Guid>> HandleAsync(EfCreateOrderCommand request, CancellationToken cancellationToken)
     {
         var orders = services.GetRequiredService<IRepository<Guid, Order>>();
         var added = await orders.AddAsync(new Order(request.Id, "A", 1, true), cancellationToken).ConfigureAwait(false);
@@ -194,9 +194,9 @@ internal sealed class EfCreateOrderCommandHandler(IServiceProvider services) : I
 
 internal sealed record EfCreateBothCommand(Guid Id) : Dsr.Architecture.Application.UseCases.ICommand<Outcome<Guid>>;
 
-internal sealed class EfCreateBothCommandHandler(IServiceProvider services) : IRequestHandler<EfCreateBothCommand, Outcome<Guid>>
+internal sealed class EfCreateBothCommandHandler(IServiceProvider services) : IUseCaseHandler<EfCreateBothCommand, Outcome<Guid>>
 {
-    public async Task<Outcome<Guid>> Handle(EfCreateBothCommand request, CancellationToken cancellationToken)
+    public async Task<Outcome<Guid>> HandleAsync(EfCreateBothCommand request, CancellationToken cancellationToken)
     {
         var orders = services.GetRequiredService<IRepository<Guid, Order>>();
         var reports = services.GetRequiredService<IRepository<Guid, Report>>();

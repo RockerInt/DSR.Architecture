@@ -11,15 +11,15 @@ internal static class DiagnosticDescriptors
     private const string CategoryEnforcement = "DsrArchitecture.Enforcement";
 
     /// <summary>
-    /// DSR0005 — Pipeline behaviors must not reference <c>IEventPublisher</c>.
+    /// DSR0005 — Use-case pipeline behaviors must not reference <c>IEventPublisher</c>.
     /// Broker publication is post-commit work performed by the outbox relay.
     /// </summary>
     public static readonly DiagnosticDescriptor DSR0005_EventPublisherInBehavior = new(
         id:                 "DSR0005",
-        title:              "IEventPublisher is forbidden inside IPipelineBehavior implementations",
+        title:              "IEventPublisher is forbidden inside use-case pipeline behavior implementations",
         messageFormat:      "Pipeline behavior '{0}' references IEventPublisher. " +
                             "External publication must happen post-commit via the outbox relay, " +
-                            "never inside the MediatR pipeline.",
+                            "never inside the use-case pipeline.",
         category:           CategoryEnforcement,
         defaultSeverity:    DiagnosticSeverity.Error,
         isEnabledByDefault: true,

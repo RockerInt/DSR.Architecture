@@ -6,7 +6,7 @@ namespace Dsr.Architecture.Application.Messaging;
 
 /// <summary>
 /// Internal command adapter for inbound integration events. Produced by the
-/// consumer dispatcher and routed through <c>IMediator.Send</c>. Flows
+/// consumer dispatcher and routed through <c>IUseCaseDispatcher.SendAsync</c>. Flows
 /// through every pipeline behavior — validation, authorization, logging,
 /// metrics, exception handling, idempotency, transaction, domain event
 /// dispatch — identical to an HTTP-originated command.

@@ -39,7 +39,7 @@
 | D1 | `docs/Refactors/Reliability/DefectRegister.md`: REL-053 … REL-073 (21 entries: 5 CRITICAL, 16 HIGH, one per CRITICAL/HIGH candidate), and the 02 §3 updates to REL-005, 025, 037, 041, 043, 046, 047, 049; `ContractMatrix.md` §4 and `ResidualRisks.md` §7 | Applied |
 | D2 | ADR-REL-014 (duplicate interfaces), ADR-REL-015 (`PublishOptions` schedule/TTL), ADR-REL-016 (Outcome construction and nullability), ADR-REL-017 (EventSourcing contracts and `.sln`), ADR-REL-018 (typed-aggregation parity) | Drafted, **Proposed** (see §3, items 2, 10, 11, 13) |
 | D3 | ADR-REL-019 (aggregate contract: ADR-REL-004 option C + IMP-304) | Drafted, Proposed |
-| D4 | ADR-REL-020 (MediatR dependency, with the `src/` inventory) | Drafted, Proposed |
+| D4 | ADR-REL-020 (MediatR dependency, with the `src/` inventory) | Accepted 2026-12-03 (§7); implemented by FS-DR-MEDIATR (§8) |
 | D5 | `CLAUDE.md` §A carve-out, §I and Commands (Wiki marked historical), Commands (DSR_RES_001/002 claim corrected) | Applied |
 | D6 | ADR-REL-021 (rename to `Messaging.Abstractions`); `docs/Claude/featurespecs/FS-ARCH-C.json` fixed | ADR Proposed; draft fixed |
 | D7 | ADR-REL-022 (multi-context transactions rejected at composition) | Drafted, Proposed |
@@ -273,3 +273,13 @@ and is in no published package, so no consumer is affected.
   `.UseAsTransactionalContext(...)`) and the S2 test requirement. ADR-REL-013 amendments (5) and (6) accepted. FS-REL-02c criteria
   1, 8 and 10 amended. FS-DR-08 drafted.
 - FS-DR-04-FIX3 criterion (a) states the exact pin ruled at its Gate 1.
+
+## 8. FS-DR-MEDIATR resolves DEBT-306 and GAP-408 (2026-12-04)
+
+DEBT-306 (`03-Debt-and-Architecture.md`) and GAP-408 (`04-Architectural-Range.md`, the same finding: MediatR 14.0.0 is RPL-1.5 or commercial with
+`requireLicenseAcceptance`, and was a mandatory transitive dependency of Application and Infrastructure.EDA) are **resolved** by FS-DR-MEDIATR,
+which implements ADR-REL-020 option (c) (accepted 2026-12-03, §7). Application and Infrastructure.EDA no longer reference MediatR, the `MediatR`
+entry is removed from `src/Directory.Packages.props`, and no project in the tree references the package. The 2.0 release notes carry the
+"IRequest → IUseCase" migration section, which records that Application 1.0.5 depended on MediatR 14.0.0. PR: the FS-DR-MEDIATR pull request from branch
+`feat/fs-dr-mediatr` (number to be filled in at merge). Evidence: `docs/Refactors/Reliability/Evidence/FS-DR-MEDIATR/` and the implementation section of
+ADR-REL-020. No backlog entries are created for these items.

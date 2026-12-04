@@ -1,6 +1,5 @@
 using System.Text.Json;
 using FluentAssertions;
-using MediatR;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Xunit;
@@ -39,12 +38,12 @@ public sealed class IdempotencyBehaviorEnvelopeStabilityTests
             NullLogger<IdempotencyBehavior<TestCmd, Outcome<string>>>.Instance,
             Options.Create(new LoggingRedactionOptions()));
 
-        RequestHandlerDelegate<Outcome<string>> ownerNext = _ =>
+        Func<CancellationToken, Task<Outcome<string>>> ownerNext = _ =>
             Task.FromResult(Outcome<string>.Success("order-42"));
 
         // First delivery — owner path.
         var owner = await behavior
-            .Handle(new TestCmd("key-A"), ownerNext, default)
+            .HandleAsync(new TestCmd("key-A"), ownerNext, default)
             .ConfigureAwait(false);
 
         // Flip store to serve the captured response as a replay.
@@ -52,14 +51,14 @@ public sealed class IdempotencyBehaviorEnvelopeStabilityTests
 
         // Second delivery — replay path. Handler MUST NOT be invoked.
         bool handlerCalled = false;
-        RequestHandlerDelegate<Outcome<string>> replayNext = _ =>
+        Func<CancellationToken, Task<Outcome<string>>> replayNext = _ =>
         {
             handlerCalled = true;
             return Task.FromResult(Outcome<string>.Success("should-not-run"));
         };
 
         var replay = await behavior
-            .Handle(new TestCmd("key-A"), replayNext, default)
+            .HandleAsync(new TestCmd("key-A"), replayNext, default)
             .ConfigureAwait(false);
 
         handlerCalled.Should().BeFalse(
@@ -83,17 +82,17 @@ public sealed class IdempotencyBehaviorEnvelopeStabilityTests
             NullLogger<IdempotencyBehavior<TestCmd, Outcome<string>>>.Instance,
             Options.Create(new LoggingRedactionOptions()));
 
-        RequestHandlerDelegate<Outcome<string>> ownerNext = _ =>
+        Func<CancellationToken, Task<Outcome<string>>> ownerNext = _ =>
             Task.FromResult(Outcome<string>.Success("payload"));
 
-        _ = await behavior.Handle(new TestCmd("k"), ownerNext, default).ConfigureAwait(false);
+        _ = await behavior.HandleAsync(new TestCmd("k"), ownerNext, default).ConfigureAwait(false);
         store.FlipToReplay();
 
         byte[]? baseline = null;
         for (var i = 0; i < 5; i++)
         {
             var response = await behavior
-                .Handle(new TestCmd("k"), _ => throw new InvalidOperationException("handler must not run on replay"), default)
+                .HandleAsync(new TestCmd("k"), _ => throw new InvalidOperationException("handler must not run on replay"), default)
                 .ConfigureAwait(false);
 
             var bytes = JsonSerializer.SerializeToUtf8Bytes((object)response, CanonicalJson);
@@ -105,6 +104,12 @@ public sealed class IdempotencyBehaviorEnvelopeStabilityTests
 
     private sealed record TestCmd(string IdempotencyKey)
         : ICommand<Outcome<string>>, IIdempotentCommand;
+
+    private sealed class TestCmdHandler : IUseCaseHandler<TestCmd, Outcome<string>>
+    {
+        public Task<Outcome<string>> HandleAsync(TestCmd useCase, CancellationToken cancellationToken) =>
+            Task.FromResult(Outcome<string>.Success("ok"));
+    }
 
     private sealed class CapturingStore : IIdempotencyStore
     {

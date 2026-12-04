@@ -8,7 +8,6 @@ using Dsr.Architecture.Persistence.Abstractions;
 using Dsr.Architecture.Result;
 using Dsr.Architecture.Result.Paging;
 using FluentValidation;
-using MediatR;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -49,10 +48,11 @@ internal static class ApplicationPipelineHarness
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
     }
 
-    public static async Task<T> SendAsync<T>(ServiceProvider provider, IRequest<T> request)
+    public static async Task<T> SendAsync<T>(ServiceProvider provider, IUseCase<T> request)
+        where T : Dsr.Architecture.Result.IResult
     {
         using var scope = provider.CreateScope();
-        return await scope.ServiceProvider.GetRequiredService<ISender>().Send(request).ConfigureAwait(false);
+        return await scope.ServiceProvider.GetRequiredService<IUseCaseDispatcher>().SendAsync(request).ConfigureAwait(false);
     }
 
     public static string Describe(Dsr.Architecture.Result.IResult result) =>
@@ -106,10 +106,10 @@ internal sealed class ConflictEverythingPolicy : IErrorPolicy
 
 internal sealed record FlakyCommand(string IdempotencyKey) : ICommand<Outcome<string>>, IIdempotentCommand;
 
-internal sealed class FlakyCommandHandler(HandlerProbe probe) : IRequestHandler<FlakyCommand, Outcome<string>>
+internal sealed class FlakyCommandHandler(HandlerProbe probe) : IUseCaseHandler<FlakyCommand, Outcome<string>>
 {
     // First run fails with a transient Unavailable error, later runs succeed (deterministic injection, K.2.14).
-    public Task<Outcome<string>> Handle(FlakyCommand request, CancellationToken cancellationToken)
+    public Task<Outcome<string>> HandleAsync(FlakyCommand request, CancellationToken cancellationToken)
     {
         var run = probe.Increment(nameof(FlakyCommand));
         return Task.FromResult(run == 1
@@ -120,9 +120,9 @@ internal sealed class FlakyCommandHandler(HandlerProbe probe) : IRequestHandler<
 
 internal sealed record CommandA(string IdempotencyKey) : ICommand<Outcome<string>>, IIdempotentCommand;
 
-internal sealed class CommandAHandler(HandlerProbe probe) : IRequestHandler<CommandA, Outcome<string>>
+internal sealed class CommandAHandler(HandlerProbe probe) : IUseCaseHandler<CommandA, Outcome<string>>
 {
-    public Task<Outcome<string>> Handle(CommandA request, CancellationToken cancellationToken)
+    public Task<Outcome<string>> HandleAsync(CommandA request, CancellationToken cancellationToken)
     {
         probe.Increment(nameof(CommandA));
         return Task.FromResult(Outcome<string>.Success("A-result"));
@@ -131,9 +131,9 @@ internal sealed class CommandAHandler(HandlerProbe probe) : IRequestHandler<Comm
 
 internal sealed record CommandB(string IdempotencyKey) : ICommand<Outcome<string>>, IIdempotentCommand;
 
-internal sealed class CommandBHandler(HandlerProbe probe) : IRequestHandler<CommandB, Outcome<string>>
+internal sealed class CommandBHandler(HandlerProbe probe) : IUseCaseHandler<CommandB, Outcome<string>>
 {
-    public Task<Outcome<string>> Handle(CommandB request, CancellationToken cancellationToken)
+    public Task<Outcome<string>> HandleAsync(CommandB request, CancellationToken cancellationToken)
     {
         probe.Increment(nameof(CommandB));
         return Task.FromResult(Outcome<string>.Success("B-result"));
@@ -142,9 +142,9 @@ internal sealed class CommandBHandler(HandlerProbe probe) : IRequestHandler<Comm
 
 internal sealed record CommandC(string IdempotencyKey) : ICommand<Outcome<int>>, IIdempotentCommand;
 
-internal sealed class CommandCHandler : IRequestHandler<CommandC, Outcome<int>>
+internal sealed class CommandCHandler : IUseCaseHandler<CommandC, Outcome<int>>
 {
-    public Task<Outcome<int>> Handle(CommandC request, CancellationToken cancellationToken) => Task.FromResult(Outcome<int>.Success(42));
+    public Task<Outcome<int>> HandleAsync(CommandC request, CancellationToken cancellationToken) => Task.FromResult(Outcome<int>.Success(42));
 }
 
 internal sealed record PagedQuery(int Page) : IQuery<PagedOutcome<int>>;
@@ -154,9 +154,9 @@ internal sealed class PagedQueryValidator : AbstractValidator<PagedQuery>
     public PagedQueryValidator() => RuleFor(x => x.Page).GreaterThan(0);
 }
 
-internal sealed class PagedQueryHandler : IRequestHandler<PagedQuery, PagedOutcome<int>>
+internal sealed class PagedQueryHandler : IUseCaseHandler<PagedQuery, PagedOutcome<int>>
 {
-    public Task<PagedOutcome<int>> Handle(PagedQuery request, CancellationToken cancellationToken) =>
+    public Task<PagedOutcome<int>> HandleAsync(PagedQuery request, CancellationToken cancellationToken) =>
         Task.FromResult(PagedOutcome<int>.Success([1, 2], new PageInfo(request.Page, 2, 2)));
 }
 
@@ -167,32 +167,32 @@ internal sealed class ValidatedCommandValidator : AbstractValidator<ValidatedCom
     public ValidatedCommandValidator() => RuleFor(x => x.Number).GreaterThan(0);
 }
 
-internal sealed class ValidatedCommandHandler : IRequestHandler<ValidatedCommand, Outcome<string>>
+internal sealed class ValidatedCommandHandler : IUseCaseHandler<ValidatedCommand, Outcome<string>>
 {
-    public Task<Outcome<string>> Handle(ValidatedCommand request, CancellationToken cancellationToken) =>
+    public Task<Outcome<string>> HandleAsync(ValidatedCommand request, CancellationToken cancellationToken) =>
         Task.FromResult(Outcome<string>.Success("handled"));
 }
 
 internal sealed record ThrowingCommand(string Message) : ICommand<Outcome<string>>;
 
-internal sealed class ThrowingCommandHandler : IRequestHandler<ThrowingCommand, Outcome<string>>
+internal sealed class ThrowingCommandHandler : IUseCaseHandler<ThrowingCommand, Outcome<string>>
 {
-    public Task<Outcome<string>> Handle(ThrowingCommand request, CancellationToken cancellationToken) =>
+    public Task<Outcome<string>> HandleAsync(ThrowingCommand request, CancellationToken cancellationToken) =>
         throw new TimeoutException(request.Message);
 }
 
 internal sealed record ThrowingQuery(string Message) : IQuery<Outcome<string>>;
 
-internal sealed class ThrowingQueryHandler : IRequestHandler<ThrowingQuery, Outcome<string>>
+internal sealed class ThrowingQueryHandler : IUseCaseHandler<ThrowingQuery, Outcome<string>>
 {
-    public Task<Outcome<string>> Handle(ThrowingQuery request, CancellationToken cancellationToken) =>
+    public Task<Outcome<string>> HandleAsync(ThrowingQuery request, CancellationToken cancellationToken) =>
         throw new TimeoutException(request.Message);
 }
 
 internal sealed record LeakingQuery(string Message) : IQuery<Outcome<string>>;
 
-internal sealed class LeakingQueryHandler : IRequestHandler<LeakingQuery, Outcome<string>>
+internal sealed class LeakingQueryHandler : IUseCaseHandler<LeakingQuery, Outcome<string>>
 {
-    public Task<Outcome<string>> Handle(LeakingQuery request, CancellationToken cancellationToken) =>
+    public Task<Outcome<string>> HandleAsync(LeakingQuery request, CancellationToken cancellationToken) =>
         throw new InvalidOperationException(request.Message);
 }

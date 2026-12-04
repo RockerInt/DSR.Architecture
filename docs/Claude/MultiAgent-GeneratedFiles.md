@@ -386,3 +386,31 @@ Run `feat-f788285592da`, Micro Plan v1 rows with change_type `new`:
 - `tests/Dsr.Architecture.Infrastructure.Persistence.Mongo.Tests/Packaging/ProviderDependencyFidelityRuleTests.cs`
 - `tests/Dsr.Architecture.Persistence.Conformance.Tests/Packaging/ProviderDependencyFidelityRuleTests.cs`
 <!-- /run:exec-3253b70d-dd6a-40f0-91d4-c4fd1ff25d06 -->
+
+<!-- run:exec-e54942cb-0b78-4c1b-bacd-ce9c768c5517 -->
+## Run FS-DR-MEDIATR — Generated Files
+
+Run `feat-bb9203a99b1d`, Micro Plan rows with change_type `new`, plus new test files:
+
+- `src/Dsr.Architecture.Application/UseCases/IUseCaseHandler.cs`
+- `src/Dsr.Architecture.Application/UseCases/IUseCaseBehavior.cs`
+- `src/Dsr.Architecture.Application/UseCases/IUseCaseDispatcher.cs`
+- `src/Dsr.Architecture.Application/Dispatching/UseCaseDispatcher.cs`
+- `src/Dsr.Architecture.Application/Dispatching/UseCaseHandlerRegistration.cs`
+- `src/Dsr.Architecture.Application/Dispatching/UseCaseInvoker.cs`
+- `src/Dsr.Architecture.Infrastructure.EDA/Consumers/UseCaseConsumerDispatcher.cs` (rename of MediatorConsumerDispatcher.cs)
+- `benchmarks/Dsr.Architecture.Benchmarks/Dsr.Architecture.Benchmarks.csproj`
+- `benchmarks/Dsr.Architecture.Benchmarks/Program.cs`
+- `benchmarks/Dsr.Architecture.Benchmarks/UseCaseDispatchBenchmarks.cs`
+- `docs/Refactors/Reliability/Evidence/FS-DR-MEDIATR/benchmark-mediatr-14-baseline.md`
+- `docs/Refactors/Reliability/Evidence/FS-DR-MEDIATR/benchmark-usecase-dispatcher.md`
+- `docs/Refactors/Reliability/Evidence/FS-DR-MEDIATR/package-validation.md`
+- `tests/Dsr.Architecture.Application.Tests/Dispatching/UseCaseContractFitnessTests.cs`
+- `tests/Dsr.Architecture.Application.Tests/Dispatching/UseCaseDispatcherCompositionTests.cs`
+- `tests/Dsr.Architecture.Application.Tests/Dispatching/UseCaseHandlerRegistrationTests.cs`
+- `tests/Dsr.Architecture.Application.Tests/Infrastructure/InMemoryAssemblyCompiler.cs`
+- `tests/Dsr.Architecture.Application.Tests/Infrastructure/PipelineOrderRecorder.cs`
+- `tests/Dsr.Architecture.Application.Tests/Infrastructure/ReleaseNotesSnippetExtractor.cs`
+- `tests/Dsr.Architecture.Application.Tests/ReleaseNotes/ReleaseNotesSnippetTests.cs`
+- `tests/Dsr.Architecture.Eda.Tests/Consumers/UseCaseConsumerDispatcherTests.cs`
+<!-- /run:exec-e54942cb-0b78-4c1b-bacd-ce9c768c5517 -->

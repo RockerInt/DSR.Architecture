@@ -919,3 +919,44 @@ None.
 20. Gate 5: PASS — READY — PASS: no regressions vs baseline
 21. [done] stage_changed — advance
 <!-- /run:exec-3253b70d-dd6a-40f0-91d4-c4fd1ff25d06 -->
+
+---
+
+<!-- run:exec-e54942cb-0b78-4c1b-bacd-ce9c768c5517 -->
+## Run feat-bb9203a99b1d — Replace MediatR with an internal use-case dispatcher (ADR-REL-020 option c)
+
+- feature: Replace MediatR with an internal use-case dispatcher (ADR-REL-020 option c) (feat-bb9203a99b1d)
+- executionId: exec-e54942cb-0b78-4c1b-bacd-ce9c768c5517
+- final stage: done
+
+### Events
+
+1. [macro] context_initialized
+2. [macro_refinement] stage_changed — macro plan v1 recorded
+3. [macro_refinement] macro_plan_recorded
+4. Gate 1: PASS — literal APPROVED MACRO PLAN received
+5. [micro] stage_changed — Gate 1 passed
+6. [micro] micro_plan_recorded
+7. Gate 2: PASS — 72 rows, 8 columns filled; each file in exactly one of steps 1-6; interim rows valid; all modules in Macro Plan R2 §2
+8. Gate 3: PASS — every LOW/NONE row carries a justification bullet
+9. [implementation] stage_changed — advance
+10. [implementation] step_completed
+11. [implementation] step_completed
+12. [implementation] step_completed
+13. [implementation] step_completed
+14. [implementation] step_completed
+15. [implementation] step_completed
+16. [governance] stage_changed — advance
+17. Gate 4: HALT — Auditor CONDITIONAL_APPROVE with 3 open Required Actions: idempotent behavior/dispatcher registration on repeated AddDsrApplication (TryAddEnumerable/TryAddTransient), a red-first regression fact, XML docs on the 8 behaviors' HandleAsync. Remediation within the approved Macro Plan.
+18. [micro] stage_changed — advance
+19. [micro] micro_plan_recorded
+20. Gate 2: PASS — Remediation plan: 11 rows, 8 columns; each file in exactly one of steps 1-2; interim rows step1->2; RA1-RA3 mapped; modules in Macro §2
+21. Gate 3: PASS — LOW/NONE rows (ADR, test file) carry justification
+22. [implementation] stage_changed — advance
+23. [implementation] step_completed
+24. [implementation] step_completed
+25. [governance] stage_changed — advance
+26. Gate 4: PASS — APPROVE
+27. Gate 5: PASS — READY — PASS: no regressions vs baseline
+28. [done] stage_changed — advance
+<!-- /run:exec-e54942cb-0b78-4c1b-bacd-ce9c768c5517 -->

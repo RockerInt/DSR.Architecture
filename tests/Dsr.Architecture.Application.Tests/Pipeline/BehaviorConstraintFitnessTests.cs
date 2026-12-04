@@ -1,5 +1,4 @@
 using FluentAssertions;
-using MediatR;
 using Xunit;
 using Dsr.Architecture.Application.Behaviors;
 using Dsr.Architecture.Application.UseCases;

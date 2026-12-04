@@ -10,7 +10,7 @@ namespace Dsr.Architecture.Analyzers.Tests;
 /// <summary>
 /// Minimal host-free analyzer harness. Builds an in-memory compilation with
 /// just enough stub symbols to exercise each analyzer without dragging in the
-/// full MediatR + framework dependency graph. The stubs intentionally
+/// full framework dependency graph. The stubs intentionally
 /// mirror the production symbol names and namespaces — diagnostic predicates
 /// match by metadata name only.
 /// </summary>
@@ -93,18 +93,6 @@ internal static class AnalyzerTestHarness
             public interface IOutboxWriter
             {
                 Task WriteAsync(IReadOnlyCollection<IDomainEvent> events, CancellationToken ct = default);
-            }
-        }
-        namespace MediatR
-        {
-            using System.Threading;
-            using System.Threading.Tasks;
-
-            public delegate Task<TResponse> RequestHandlerDelegate<TResponse>(CancellationToken ct = default);
-
-            public interface IPipelineBehavior<TRequest, TResponse>
-            {
-                Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken);
             }
         }
         """;

@@ -1,9 +1,9 @@
-using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Dsr.Architecture.Api.DependencyInjection;
 using Dsr.Architecture.Api.ProblemDetails;
 using Dsr.Architecture.Application;
 using Dsr.Architecture.Application.Abstractions;
+using Dsr.Architecture.Application.UseCases;
 using AppIDomainEventDispatcher = Dsr.Architecture.Application.Abstractions.IDomainEventDispatcher;
 using Dsr.Architecture.Domain.Events;
 using Dsr.Architecture.Infrastructure.EDA.Idempotency;
@@ -41,9 +41,9 @@ app.UseStatusCodePages();
 // are registered and resolvable; exercising them requires an ICommand
 // handler — out of scope for this 20-line sample.
 
-app.MapGet("/orders/{id}", async ([FromRoute] string id, IMediator mediator, CancellationToken ct) =>
+app.MapGet("/orders/{id}", async ([FromRoute] string id, IUseCaseDispatcher dispatcher, CancellationToken ct) =>
 {
-    var outcome = await mediator.Send(new GetOrderById(id), ct);
+    var outcome = await dispatcher.SendAsync(new GetOrderById(id), ct);
     return outcome.ToHttpResult();
 });
 

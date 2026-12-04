@@ -6,7 +6,7 @@
 
 Rule ID     | Category                    | Severity | Notes
 ------------|-----------------------------|----------|-------------------------------------------------------------------
-DSR0005     | DsrArchitecture.Enforcement | Error    | IEventPublisher used inside an IPipelineBehavior implementation.
+DSR0005     | DsrArchitecture.Enforcement | Error    | IEventPublisher used inside a use-case pipeline behavior: IUseCaseBehavior or MediatR IPipelineBehavior.
 DSR0007     | DsrArchitecture.Enforcement | Error    | IDomainEventDispatcher implementation reaches a broker/IO type.
 DSR_DOM_001 | DsrArchitecture.Enforcement | Warning  | New DomainException throws are forbidden in Domain code.
 DSR_RES_001 | DsrArchitecture.Enforcement | Error    | ErrorCode namespace 'dsr.*' is reserved for the framework.

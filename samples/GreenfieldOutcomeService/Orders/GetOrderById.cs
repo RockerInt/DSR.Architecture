@@ -1,5 +1,4 @@
 using FluentValidation;
-using MediatR;
 using Dsr.Architecture.Application.Abstractions;
 using Dsr.Architecture.Application.UseCases;
 using Dsr.Architecture.Result;
@@ -26,9 +25,9 @@ public sealed class GetOrderByIdValidator : AbstractValidator<GetOrderById>
 /// NotFound outcome for id "missing"; throws for id "boom" to exercise
 /// ExceptionHandlingBehavior.
 /// </summary>
-public sealed class GetOrderByIdHandler : IRequestHandler<GetOrderById, Outcome<OrderDto>>
+public sealed class GetOrderByIdHandler : IUseCaseHandler<GetOrderById, Outcome<OrderDto>>
 {
-    public Task<Outcome<OrderDto>> Handle(GetOrderById request, CancellationToken cancellationToken)
+    public Task<Outcome<OrderDto>> HandleAsync(GetOrderById request, CancellationToken cancellationToken)
     {
         if (request.OrderId == "missing")
             return Task.FromResult(Outcome<OrderDto>.Failure(

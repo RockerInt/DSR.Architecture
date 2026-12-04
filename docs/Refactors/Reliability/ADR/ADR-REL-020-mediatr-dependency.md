@@ -123,3 +123,103 @@ FS-REL-02c-APPLICATION depends.
 2. (c): source generator now, or reflection scan now and a generator later? Recommended: reflection scan at startup now (no new
    tooling); decided at FS-DR-MEDIATR's Gate 1.
 3. ~~Should `IUseCaseDispatcher` be public?~~ Settled at acceptance: public, one interface, one `SendAsync` method (decision 1).
+
+## Implementation (FS-DR-MEDIATR, 2026-12-04)
+
+Added after the decision text above; the accepted decision is unchanged. FS-DR-MEDIATR (L3, manual Gate 1) implemented option (c). The maintainer's rulings at its Gate 1 (2026-12-03) are
+recorded here, because decision 1 deferred the exact signatures to that gate.
+
+### Final contract (Application, namespace `Dsr.Architecture.Application.UseCases`)
+
+```csharp
+public interface IUseCase<out TResponse> where TResponse : IResult;   // no longer derives from MediatR.IRequest<TResponse>
+
+public interface IUseCaseHandler<TUseCase, TResponse>
+    where TUseCase : IUseCase<TResponse>
+    where TResponse : IResult
+{
+    Task<TResponse> HandleAsync(TUseCase useCase, CancellationToken cancellationToken);
+}
+
+public interface IUseCaseBehavior<TUseCase, TResponse>
+    where TUseCase : IUseCase<TResponse>
+    where TResponse : IResult
+{
+    Task<TResponse> HandleAsync(
+        TUseCase useCase,
+        Func<CancellationToken, Task<TResponse>> next,
+        CancellationToken cancellationToken);
+}
+
+public interface IUseCaseDispatcher
+{
+    Task<TResponse> SendAsync<TResponse>(
+        IUseCase<TResponse> useCase,
+        CancellationToken cancellationToken = default)
+        where TResponse : IResult;
+}
+```
+
+- `IUseCaseDispatcher.SendAsync` carries `where TResponse : IResult`. The compiler requires it: `IUseCase<out TResponse>` is constrained to `IResult`, so a method that accepts `IUseCase<TResponse>` must
+  carry the same constraint. This is the one difference from the signature quoted in decision 1.
+- **CancellationToken rule (decision 1).** The token is the last parameter of every method. It is defaulted only on the consumer-facing `SendAsync`; the handler and behavior methods require it. A behavior receives
+  the token and must pass it to `next`.
+- **Continuation.** The behavior continuation is `Func<CancellationToken, Task<TResponse>>`, not a public delegate type (maintainer ruling at Gate 1): no new named type and nothing to maintain beside MediatR's `RequestHandlerDelegate<TResponse>`.
+  The token is a parameter of the `Func`, so a behavior can hand `next` a linked or timeout token.
+- `IIntegrationEventHandler<TMessage>` derives from `IUseCaseHandler<MessageEnvelope<TMessage>, Outcome<MessageDispatchResult>>`; `MessageEnvelope<T>` is an `IUseCase<Outcome<MessageDispatchResult>>`.
+
+### Registration (decision on open question 2)
+
+`AddDsrApplication(configuration, assemblies)` is rewired in place (maintainer ruling: `AddApplicationPipeline` stays with FS-REL-02c).
+
+- **Reflection scan at startup, no source generator** (open question 2 settled as recommended). It scans the assemblies passed (default: the Application assembly) for concrete closed types, finds every `IUseCaseHandler<,>`
+  implementation (including `IIntegrationEventHandler<T>` implementers) and every use-case type, and registers the handlers as transient.
+- **Fail fast at startup.** A use case in the scanned assemblies with no handler, or with more than one, makes `AddDsrApplication` throw `InvalidOperationException`; the message names the use case and, for duplicates,
+  the handler types sorted by full name. A message with several problems is sorted, so it is deterministic.
+- **`RequiresUnreferencedCode` and `RequiresDynamicCode`** are on `AddDsrApplication` (the scan uses reflection and builds closed generic invokers). The no-assemblies startup gap stays with FS-REL-02c criterion (e).
+- **Registry built at registration.** The scan builds one closed invoker per use case type and publishes them as a singleton `UseCaseInvokerRegistry`. `SendAsync` only looks the invoker up by the use case's runtime type: no reflection on the
+  hot path. Repeated registration merges the registries.
+- **Repeated registration is idempotent for the pipeline.** Calling `AddDsrApplication` more than once registers `IUseCaseDispatcher` once (`TryAddTransient`) and each of the 8 open behaviors once
+  (`TryAddEnumerable`, pinned order). This matches MediatR 14.0.0, whose `AddMediatR` did not duplicate pipeline behaviors. Confirmed by execution (not by reading): a throwaway console project outside the repository
+  referenced the Application project of parent commit ed0db43 (MediatR 14.0.0), called `AddDsrApplication` twice on one `ServiceCollection`, and counted descriptors with
+  `ServiceType == typeof(MediatR.IPipelineBehavior<,>)`: 8 after one call and 8 after two calls (Validation, Authorization, Logging, Metrics, ExceptionHandling, Idempotency, Transaction, DomainEventDispatch).
+  The regression facts `UseCaseDispatcherCompositionTests.Repeated_Registration_Registers_Each_Behavior_Once_In_Pinned_Order` and `Repeated_Registration_Runs_Each_Behavior_Once_Per_Dispatch` prove the same
+  outcome on the new registration through the real container.
+- The eight default behaviors are registered as open generic `IUseCaseBehavior<,>` transients in the pinned order (Validation, Authorization, Logging, Metrics, ExceptionHandling, Idempotency, Transaction, DomainEventDispatch). The change is
+  behavior-preserving; the IMP-311 reorder stays with FS-REL-02c. `IUseCaseDispatcher` is registered as a transient over the scope's provider; `IMediator` and `ISender` are no longer in the container.
+
+### Handler resolution timing (decision 13)
+
+The invoker resolves the behaviors from the scope, composes the chain outermost-first, and resolves `IUseCaseHandler<,>` **only at the innermost step, after every behavior has run**. A handler is therefore constructed inside
+`TransactionBehavior`'s unit of work, as MediatR did. REL-056 and REL-058 depend on this timing, and the composition test pins it. Resolving the handler up front would change what those defects observe.
+
+### Hand-registered handlers (decision 14)
+
+The dispatcher finds a handler only through the registry that the scan built. A handler registered by hand outside the scan (or in an assembly that was not scanned) is not dispatched: `SendAsync` throws `InvalidOperationException`
+whose message names the use case's full type name and the call to use, `AddDsrApplication(configuration, assemblies)`, passing the assembly that contains the use case and its handler. The same applies to a use case whose
+handler was never registered. The XML docs of `IUseCaseDispatcher.SendAsync` and the release notes state this.
+
+### Other changes
+
+- **`UseCaseConsumerDispatcher`.** Infrastructure.EDA's `MediatorConsumerDispatcher` is renamed `UseCaseConsumerDispatcher` and dispatches through `IUseCaseDispatcher` (decision 9; EDA was never published, so there is no 1.x consumer).
+  Registering the bridge in the framework stays with FS-REL-02d.
+- **DSR0005 dual match (decision 5, maintainer ruling at Gate 1).** The analyzer matches `IUseCaseBehavior<,>` and still matches `MediatR.IPipelineBehavior<,>` by metadata name for consumers who keep MediatR. Its title and message no longer name MediatR;
+  ID, category and severity are unchanged.
+- **Central package versions (decision 6).** The `MediatR` entry is removed from `src/Directory.Packages.props` and from the two `PackageReference`s. No project in the tree references MediatR, and no CI job restores it. The MediatR 14.0.0 benchmark
+  baseline ran locally outside the repository; the release notes' "before" snippets are illustrative and not compiled.
+
+### Evidence
+
+- **Benchmark (decision 2): PASS.** BenchmarkDotNet 0.15.8, Release defaults, `[MemoryDiagnoser]`, Apple M1 Pro, .NET 10.0.15, back to back, same scenario (one command and one query through the eight default behaviors, in-memory seams):
+  command 1,990.1 ns / 6,056 B against 2,088.1 ns / 6,232 B for MediatR 14.0.0 (95.3% of the mean, 176 B fewer); query 848.2 ns / 3,712 B against 929.3 ns / 3,888 B (91.3%, 176 B fewer). Thresholds: at most 110% and no more bytes.
+  Reports: `docs/Refactors/Reliability/Evidence/FS-DR-MEDIATR/benchmark-mediatr-14-baseline.md` and `benchmark-usecase-dispatcher.md`. The harness is `benchmarks/Dsr.Architecture.Benchmarks/` (framework-only, outside the solution, never packed, not in CI).
+- **Package validation.** `package-validation.md` in the same folder. Application was compared with published 1.0.5 (which depended on MediatR 14.0.0): breaking deltas, expected and accepted under §R.1 through this ADR; the packed 2.0.0 nuspec has no
+  MediatR dependency. Analyzers and Infrastructure.EDA were **never published on nuget.org**, so there is no baseline (the version in the EDA csproj is not a publication); the DSR0005 descriptor delta is described by hand.
+- **Release notes.** `docs/Releases/2.0/RELEASE-NOTES.md`, section "IRequest → IUseCase": states that Application 1.0.5 depended on MediatR 14.0.0; the "after" snippets are compiled in the required Application test job.
+- **Contract matrix.** `ContractMatrix.md` §6 gains the dispatcher-contract row.
+
+### Resolved findings
+
+DEBT-306 and GAP-408 (MediatR 14 license: RPL-1.5 or commercial, license acceptance required, mandatory transitive dependency) are **resolved** by this implementation: no `src/` package depends on MediatR any longer. Recorded in
+`docs/Reviews/2026-12-DeepReview/DECISIONS.md` §8. IMP-310's narrow-use assumption was confirmed by the inventory above and is moot.
+

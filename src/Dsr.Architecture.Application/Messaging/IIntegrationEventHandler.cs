@@ -1,4 +1,4 @@
-using MediatR;
+using Dsr.Architecture.Application.UseCases;
 using Dsr.Architecture.Infrastructure.EDA.Abstractions.Contracts;
 using Dsr.Architecture.Result;
 
@@ -10,5 +10,5 @@ namespace Dsr.Architecture.Application.Messaging;
 /// (which does not exist in this framework).
 /// </summary>
 public interface IIntegrationEventHandler<TMessage>
-    : IRequestHandler<MessageEnvelope<TMessage>, Outcome<MessageDispatchResult>>
+    : IUseCaseHandler<MessageEnvelope<TMessage>, Outcome<MessageDispatchResult>>
     where TMessage : IIntegrationEvent;

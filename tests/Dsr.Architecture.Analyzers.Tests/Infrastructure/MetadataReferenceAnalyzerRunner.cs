@@ -16,11 +16,15 @@ internal static class MetadataReferenceAnalyzerRunner
     private const string TrustedPlatformAssembliesKey = "TRUSTED_PLATFORM_ASSEMBLIES";
 
     public static ImmutableArray<Diagnostic> Run(DiagnosticAnalyzer analyzer, string consumerSource)
+        => RunCore(analyzer, consumerSource, BuildReferences());
+
+    private static ImmutableArray<Diagnostic> RunCore(
+        DiagnosticAnalyzer analyzer, string consumerSource, IReadOnlyList<MetadataReference> references)
     {
         var compilation = CSharpCompilation.Create(
             assemblyName: "ConsumerAssembly",
             syntaxTrees: new[] { CSharpSyntaxTree.ParseText(consumerSource) },
-            references: BuildReferences(),
+            references: references,
             options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
         var compileErrors = compilation.GetDiagnostics()
@@ -39,6 +43,55 @@ internal static class MetadataReferenceAnalyzerRunner
             .GetAnalyzerDiagnosticsAsync()
             .GetAwaiter()
             .GetResult();
+    }
+
+    /// <summary>
+    /// Like <see cref="Run(DiagnosticAnalyzer, string)"/>, but first compiles each entry of
+    /// <paramref name="stubAssemblies"/> (assembly name to source) into its own in-memory
+    /// metadata assembly and references it from the consumer compilation. Trusted-platform
+    /// entries with the same assembly name are dropped, so the stub is the only definition
+    /// of that assembly regardless of which packages the test project restores.
+    /// </summary>
+    public static ImmutableArray<Diagnostic> Run(
+        DiagnosticAnalyzer analyzer,
+        string consumerSource,
+        IReadOnlyDictionary<string, string> stubAssemblies)
+    {
+        var references = BuildReferences()
+            .Where(r => !(r is PortableExecutableReference pe
+                && pe.FilePath is { } path
+                && stubAssemblies.ContainsKey(Path.GetFileNameWithoutExtension(path))))
+            .ToList();
+
+        var stubReferences = new List<MetadataReference>();
+        foreach (var (assemblyName, stubSource) in stubAssemblies)
+        {
+            stubReferences.Add(CompileStubAssembly(assemblyName, stubSource, references));
+        }
+
+        references.AddRange(stubReferences);
+        return RunCore(analyzer, consumerSource, references);
+    }
+
+    private static MetadataReference CompileStubAssembly(
+        string assemblyName, string stubSource, IReadOnlyList<MetadataReference> references)
+    {
+        var stubCompilation = CSharpCompilation.Create(
+            assemblyName,
+            new[] { CSharpSyntaxTree.ParseText(stubSource) },
+            references,
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+
+        using var stream = new MemoryStream();
+        var emit = stubCompilation.Emit(stream);
+        if (!emit.Success)
+        {
+            throw new InvalidOperationException(
+                $"Stub assembly '{assemblyName}' did not compile: "
+                + string.Join(Environment.NewLine, emit.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error)));
+        }
+
+        return MetadataReference.CreateFromImage(stream.ToArray());
     }
 
     // The test process's own trusted platform assemblies: the runtime plus the built

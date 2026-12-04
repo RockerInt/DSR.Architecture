@@ -1,7 +1,6 @@
 using System.Collections.Immutable;
 using FluentValidation;
 using FluentValidation.Results;
-using MediatR;
 using Microsoft.Extensions.Logging;
 using Dsr.Architecture.Application.Results;
 using Dsr.Architecture.Application.UseCases;
@@ -19,20 +18,21 @@ namespace Dsr.Architecture.Application.Behaviors;
 public sealed class ValidationBehavior<TRequest, TResponse>(
     ValidatorCache<TRequest> validatorCache,
     ILogger<ValidationBehavior<TRequest, TResponse>> logger)
-    : IPipelineBehavior<TRequest, TResponse>
+    : IUseCaseBehavior<TRequest, TResponse>
     where TRequest  : IUseCase<TResponse>
     where TResponse : IResult
 {
-    public async Task<TResponse> Handle(
-        TRequest request,
-        RequestHandlerDelegate<TResponse> next,
+    /// <inheritdoc />
+    public async Task<TResponse> HandleAsync(
+        TRequest useCase,
+        Func<CancellationToken, Task<TResponse>> next,
         CancellationToken cancellationToken)
     {
         var validators = validatorCache.Validators;
         if (validators.Count == 0)
             return await next(cancellationToken).ConfigureAwait(false);
 
-        var ctx = new ValidationContext<TRequest>(request);
+        var ctx = new ValidationContext<TRequest>(useCase);
         var failures = ImmutableArray.CreateBuilder<ValidationFailure>();
         foreach (var validator in validators)
         {

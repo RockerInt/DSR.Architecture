@@ -669,3 +669,25 @@ Run `feat-f788285592da`. Exact SDK pin 10.0.404, release preflight reads ApiDump
 - BUILD-DEPS-002, PLATFORM-NET11, TESTING-HARNESS-003 (backlog).
 - Temp-dir dotnet invocations not pinned (FS-DR-04-FIX2 gap).
 <!-- /run:exec-3253b70d-dd6a-40f0-91d4-c4fd1ff25d06 -->
+
+<!-- run:exec-e54942cb-0b78-4c1b-bacd-ce9c768c5517 -->
+## Run FS-DR-MEDIATR — Safety Summary
+
+Run `feat-bb9203a99b1d`. Replaces MediatR 14.0.0 with an internal use-case dispatcher (ADR-REL-020 option c). Change level L3, public_surface_delta breaking (covered by §R.1: accepted ADR-REL-020 plus the 2.0 release-notes section).
+
+### Gates
+- Gate 1 (manual, maintainer): Macro Plan v1 → maintainer feedback (R1: AddDsrApplication rewired, current order pinned, Func continuation, UseCaseConsumerDispatcher, DSR0005 dual match, no MediatR in tree or CI, package validation scope) → approved; Micro Planner found samples/GreenfieldOutcomeService outside Modules Involved (Gate 2 HALT) → maintainer feedback (R2: Greenfield sample, handler timing, hand-registered handler failure, FeatureSpec housekeeping) → maintainer OK to reset on the amended spec → APPROVED MACRO PLAN bound to `88310adf…`.
+- Gates 2–3 PASS on Micro Plan v1 (`888106ff…`, 72 rows, six steps, Expected Interim Failures for the cross-project compile break resolved by steps 2 and 4).
+- Stage 3: pre-change known-defects baseline captured (verdict OK, 126 quarantined tests failing). Each step's listed interim failures resolved on schedule. After step 4 the known-defects run matched the baseline test by test (same 126, all Failed, normalized failure messages unchanged; one race-count difference in an untouched outbox repro).
+- Gate 4 (first audit): CONDITIONAL_APPROVE. Required: idempotent registration (repeated AddDsrApplication duplicated the 8 behaviors; MediatR used TryAddEnumerable), a red-first regression test, XML docs on the behaviors' HandleAsync. Remediation Micro Plan v2 (`3322f807…`, Gates 2–3 PASS): regression facts shown RED (16 descriptors; pipeline nested twice), then fixed; MediatR 14 parity confirmed by execution on ed0db43 (8 descriptors after 1 and 2 calls). Re-verification green; known-defects verdict OK, unchanged.
+- Gate 4 (re-audit): APPROVE, all Required Actions DONE.
+  - T0: no Cardinal Rule violation; §R.5 satisfied (real MS.DI container, failing-first regression facts, no weakened assertions, no skips, quarantined repros unchanged).
+  - T1: surface growth limited to the 3 interfaces approved at Gate 1 (net surface shrinks: 6 MediatR types gone); no performance regression; repeated-registration and XML-doc items resolved.
+  - T2 (advisory, open): split internal UseCaseInvokerRegistry into its own file; LoggerMessage for CA1848 in UseCaseConsumerDispatcher; observe ExceptionHandling directly in a composition test; state the Decision 13 discrimination argument and the K.3.3 justification in the PR; move the stale CLAUDE.md §J "Directory.Packages.props missing" entry to the backlog; correct FeatureSpec criterion 9 ("published Analyzers": Analyzers was never published); optionally re-run the benchmark baseline with SDK 10.0.404.
+- Gate 5: run 27 PASS — READY, no regressions vs baseline (strict). gate.json: outcome PASS; counts high 42, medium 153, low 94, none 140, failures 0; no newNone, downgrades or new failures. The IEG step itself exited 2 ("Some mappings scored below LOW threshold"), as against the stored baseline; QGS judged no regression.
+
+### Evidence
+- Benchmark (BenchmarkDotNet 0.15.8, MemoryDiagnoser, same machine, runtime 10.0.15): command 1,990.1 ns / 6,056 B vs MediatR 14 2,088.1 ns / 6,232 B (95.3%); query 848.2 ns / 3,712 B vs 929.3 ns / 3,888 B (91.3%). PASS. Baseline project built with SDK 11.0.100 (preinstalled; outside global.json), disclosed.
+- Package validation: Application vs published 1.0.5 nupkg, 89 breaking errors, attributed (MediatR part plus earlier 2.0 work). Analyzers and Infrastructure.EDA were never published on nuget.org; recorded, deltas described in ADR-REL-020.
+- After merge no project or package references MediatR and no CI job restores it.
+<!-- /run:exec-e54942cb-0b78-4c1b-bacd-ce9c768c5517 -->
