@@ -83,6 +83,218 @@ _Pending._
 ## Application (WP-02c, FS-REL-02c-APPLICATION)
 _Pending._
 
+### IRequest → IUseCase (FS-DR-MEDIATR, ADR-REL-020)
+
+`Dsr.Architecture.Application` 1.0.5 (the latest published 1.x version) depended on **MediatR 14.0.0**: `IUseCase<TResponse>` derived
+from MediatR's `IRequest<TResponse>`, handlers implemented `IRequestHandler<,>`, behaviors implemented `IPipelineBehavior<,>`, and
+`AddDsrApplication` called `AddMediatR`. In 2.0 the framework dispatches use cases itself and no `src/` package depends on MediatR
+(ADR-REL-020, option c). This is a breaking change for Application (accepted under CLAUDE.md §R.1). `Dsr.Architecture.Infrastructure.EDA`
+was never published on nuget.org, so it has no 1.x migration. Consumers who still want MediatR keep it in their own application.
+
+Use cases that derive from `ICommand<T>`, `IQuery<T>` or `IIdempotentCommand` keep their declaration; only use cases that derive
+straight from `IRequest<T>` change. The "before" blocks below show 1.0.5 code and are illustrative: they are not compiled, so the
+repository never restores MediatR. The "after" blocks are compiled verbatim by the Application test suite.
+
+**IRequest → IUseCase.** Use `IUseCase<TResponse>` (or `ICommand<TResponse>` / `IQuery<TResponse>`). `MessageEnvelope<T>` is an `IUseCase<Outcome<MessageDispatchResult>>`.
+
+<!-- dsr:illustrative -->
+```csharp
+// before (1.0.5, MediatR 14.0.0)
+using MediatR;
+
+public sealed record GetOrder(Guid OrderId) : IRequest<Outcome<OrderDto>>;
+```
+
+<!-- dsr:release-notes-snippet -->
+```csharp
+// after (2.0)
+using System;
+using Dsr.Architecture.Application.UseCases;
+using Dsr.Architecture.Result;
+
+namespace Contoso.Orders;
+
+public sealed record OrderDto(Guid Id, string Sku);
+
+public sealed record GetOrder(Guid OrderId) : IQuery<Outcome<OrderDto>>;
+```
+
+**IRequestHandler → IUseCaseHandler (`Handle` → `HandleAsync`).** The method is named `HandleAsync` and takes the use case and a `CancellationToken`.
+`IIntegrationEventHandler<T>` now derives from `IUseCaseHandler<MessageEnvelope<T>, Outcome<MessageDispatchResult>>`, so its
+implementations rename `Handle` to `HandleAsync` too.
+
+<!-- dsr:illustrative -->
+```csharp
+// before (1.0.5, MediatR 14.0.0)
+using MediatR;
+
+public sealed class GetOrderHandler : IRequestHandler<GetOrder, Outcome<OrderDto>>
+{
+    public Task<Outcome<OrderDto>> Handle(GetOrder request, CancellationToken cancellationToken) =>
+        Task.FromResult(Outcome<OrderDto>.Success(new OrderDto(request.OrderId, "sku-1")));
+}
+```
+
+<!-- dsr:release-notes-snippet -->
+```csharp
+// after (2.0)
+using System.Threading;
+using System.Threading.Tasks;
+using Dsr.Architecture.Application.UseCases;
+using Dsr.Architecture.Result;
+
+namespace Contoso.Orders;
+
+public sealed class GetOrderHandler : IUseCaseHandler<GetOrder, Outcome<OrderDto>>
+{
+    public Task<Outcome<OrderDto>> HandleAsync(GetOrder useCase, CancellationToken cancellationToken) =>
+        Task.FromResult(Outcome<OrderDto>.Success(new OrderDto(useCase.OrderId, "sku-1")));
+}
+```
+
+Exactly one handler per use case type is required, counted across every scanned assembly of every `AddDsrApplication` call on the same container. Where a violation surfaces, and with which exception type:
+- **Duplicate handlers:** `InvalidOperationException` at the `AddDsrApplication` call that introduces the second handler. The message names the use case, both handler types and the scanned assemblies of both calls.
+- **Missing handler, in a generic host:** `OptionsValidationException` at host start, before any hosted service starts and before any request.
+- **Missing handler, without a host:** `InvalidOperationException` at the first resolution of `IUseCaseDispatcher`.
+
+The exception type depends on which check point fires first; the message text is the same. `ValidateOnBuild` alone does not run the missing-handler check.
+
+**IPipelineBehavior → IUseCaseBehavior (`RequestHandlerDelegate<TResponse>` → `Func<CancellationToken, Task<TResponse>>`).** The continuation
+is a plain `Func` that takes the cancellation token: pass your token to `next`. Behaviors run outermost-first in registration order. A behavior
+registered after `AddDsrApplication` runs innermost, after the eight default behaviors; one registered before it runs outermost.
+
+**Warning: a 1.x `IPipelineBehavior<,>` still compiles but is no longer executed.** If your application references MediatR directly, a custom `IPipelineBehavior<,>` keeps compiling,
+but the framework dispatcher never runs it, and nothing fails at startup. Convert each one to `IUseCaseBehavior<,>` with the before/after pair below. Migration checklist: search your code for
+`IPipelineBehavior`, `IRequestHandler` and `IMediator`, and convert or remove every hit.
+
+<!-- dsr:illustrative -->
+```csharp
+// before (1.0.5, MediatR 14.0.0)
+using MediatR;
+
+public sealed class TimingBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
+    where TRequest : notnull
+{
+    public async Task<TResponse> Handle(
+        TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
+    {
+        var started = Stopwatch.GetTimestamp();
+        try { return await next(); }
+        finally { Console.WriteLine(Stopwatch.GetElapsedTime(started)); }
+    }
+}
+```
+
+<!-- dsr:release-notes-snippet -->
+```csharp
+// after (2.0)
+using System;
+using System.Diagnostics;
+using System.Threading;
+using System.Threading.Tasks;
+using Dsr.Architecture.Application.UseCases;
+using Dsr.Architecture.Result;
+
+namespace Contoso.Orders;
+
+public sealed class TimingBehavior<TUseCase, TResponse> : IUseCaseBehavior<TUseCase, TResponse>
+    where TUseCase : IUseCase<TResponse>
+    where TResponse : IResult
+{
+    public async Task<TResponse> HandleAsync(
+        TUseCase useCase, Func<CancellationToken, Task<TResponse>> next, CancellationToken cancellationToken)
+    {
+        var started = Stopwatch.GetTimestamp();
+        try
+        {
+            return await next(cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            Console.WriteLine(Stopwatch.GetElapsedTime(started));
+        }
+    }
+}
+```
+
+**IMediator.Send → IUseCaseDispatcher.SendAsync.** Inject `IUseCaseDispatcher` (public, one method). `SendAsync<TResponse>` carries
+`where TResponse : IResult`, because `IUseCase<out TResponse>` has that constraint. `IMediator` and `ISender` are no longer registered in the container.
+
+<!-- dsr:illustrative -->
+```csharp
+// before (1.0.5, MediatR 14.0.0)
+using MediatR;
+
+public sealed class OrderService(IMediator mediator)
+{
+    public Task<Outcome<OrderDto>> GetAsync(Guid id, CancellationToken ct) =>
+        mediator.Send(new GetOrder(id), ct);
+}
+```
+
+<!-- dsr:release-notes-snippet -->
+```csharp
+// after (2.0)
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using Dsr.Architecture.Application.UseCases;
+using Dsr.Architecture.Result;
+
+namespace Contoso.Orders;
+
+public sealed class OrderService(IUseCaseDispatcher dispatcher)
+{
+    public Task<Outcome<OrderDto>> GetAsync(Guid id, CancellationToken ct) =>
+        dispatcher.SendAsync(new GetOrder(id), ct);
+}
+```
+
+**Registration.** The `AddDsrApplication(configuration, assemblies)` call is unchanged, but it no longer calls `AddMediatR`. It scans the
+assemblies you pass (default: the Application assembly) for use cases and `IUseCaseHandler<,>` implementations, registers the handlers
+as transient, builds the dispatch registry at registration, registers `IUseCaseDispatcher`, and registers the eight default behaviors in
+the same order as before (Validation, Authorization, Logging, Metrics, ExceptionHandling, Idempotency, Transaction, DomainEventDispatch).
+The method carries `RequiresUnreferencedCode` and `RequiresDynamicCode` because the scan uses reflection. Remove your own `AddMediatR` call.
+Add custom behaviors with `services.AddTransient(typeof(IUseCaseBehavior<,>), typeof(TimingBehavior<,>))`.
+
+<!-- dsr:illustrative -->
+```csharp
+// before (1.0.5, MediatR 14.0.0)
+services.AddDsrApplication(configuration, typeof(Program).Assembly);
+services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(Program).Assembly)); // consumers who registered their own handlers
+```
+
+<!-- dsr:release-notes-snippet -->
+```csharp
+// after (2.0)
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Dsr.Architecture.Application;
+using Dsr.Architecture.Application.UseCases;
+
+namespace Contoso.Orders;
+
+public static class OrdersRegistration
+{
+    public static IServiceCollection AddOrders(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddDsrApplication(configuration, typeof(OrdersRegistration).Assembly);
+        services.AddTransient(typeof(IUseCaseBehavior<,>), typeof(TimingBehavior<,>));
+        return services;
+    }
+}
+```
+
+**A handler registered by hand is not dispatched.** The dispatcher finds handlers only through the assembly scan of `AddDsrApplication`.
+A handler that you add with `services.AddTransient<IUseCaseHandler<TUseCase, TResponse>, THandler>()`, or whose assembly was not passed to the scan,
+is not dispatched: `SendAsync` throws `InvalidOperationException`, and the message names the use case type and says to register it through
+`AddDsrApplication(configuration, assemblies)`, passing the assembly that contains the use case and its handler.
+
+**Other changes in this section.** `Dsr.Architecture.Infrastructure.EDA`'s `MediatorConsumerDispatcher` is now `UseCaseConsumerDispatcher` and dispatches
+through `IUseCaseDispatcher` (the package was never published). Analyzer `DSR0005` (event publisher in a pipeline behavior) now matches
+`IUseCaseBehavior<,>` and still matches `MediatR.IPipelineBehavior<,>` for consumers who keep MediatR; its title and message no longer name MediatR
+(ID, category and severity are unchanged). The `MediatR` package reference is removed from `src/Directory.Packages.props`.
+
 ## EDA (WP-02d, FS-REL-02d-EDA)
 _Pending._
 

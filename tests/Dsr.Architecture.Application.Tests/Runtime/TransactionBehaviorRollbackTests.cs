@@ -1,5 +1,4 @@
 using FluentAssertions;
-using MediatR;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 using Dsr.Architecture.Application.Abstractions;
@@ -30,10 +29,10 @@ public sealed class TransactionBehaviorRollbackTests
         var collector = new CountingCollector();
         var behavior  = Build(uow, collector);
 
-        RequestHandlerDelegate<Outcome<string>> next = _ => Task.FromResult(failure);
+        Func<CancellationToken, Task<Outcome<string>>> next = _ => Task.FromResult(failure);
 
         var response = await behavior
-            .Handle(new TestCmd(), next, default)
+            .HandleAsync(new TestCmd(), next, default)
             .ConfigureAwait(false);
 
         response.Should().NotBeNull(scenario);
@@ -52,11 +51,11 @@ public sealed class TransactionBehaviorRollbackTests
         var collector = new CountingCollector();
         var behavior  = Build(uow, collector);
 
-        RequestHandlerDelegate<Outcome<string>> next = _ =>
+        Func<CancellationToken, Task<Outcome<string>>> next = _ =>
             Task.FromResult(Outcome<string>.Success("ok"));
 
         var response = await behavior
-            .Handle(new TestCmd(), next, default)
+            .HandleAsync(new TestCmd(), next, default)
             .ConfigureAwait(false);
 
         response.IsSuccess.Should().BeTrue();
@@ -74,14 +73,14 @@ public sealed class TransactionBehaviorRollbackTests
         var behavior  = Build(uow, collector);
 
         using var cts = new CancellationTokenSource();
-        RequestHandlerDelegate<Outcome<string>> next = _ =>
+        Func<CancellationToken, Task<Outcome<string>>> next = _ =>
         {
             cts.Cancel();
             throw new OperationCanceledException(cts.Token);
         };
 
         var act = async () => await behavior
-            .Handle(new TestCmd(), next, cts.Token)
+            .HandleAsync(new TestCmd(), next, cts.Token)
             .ConfigureAwait(false);
 
         await act.Should().ThrowAsync<OperationCanceledException>();
@@ -98,11 +97,11 @@ public sealed class TransactionBehaviorRollbackTests
         var collector = new CountingCollector();
         var behavior  = Build(uow, collector);
 
-        RequestHandlerDelegate<Outcome<string>> next = _ =>
+        Func<CancellationToken, Task<Outcome<string>>> next = _ =>
             throw new ConcurrencyConflictException("optimistic-concurrency");
 
         var response = await behavior
-            .Handle(new TestCmd(), next, default)
+            .HandleAsync(new TestCmd(), next, default)
             .ConfigureAwait(false);
 
         response.IsSuccess.Should().BeFalse();
@@ -140,6 +139,12 @@ public sealed class TransactionBehaviorRollbackTests
             NullLogger<TransactionBehavior<TestCmd, Outcome<string>>>.Instance);
 
     private sealed record TestCmd : ICommand<Outcome<string>>;
+
+    private sealed class TestCmdHandler : IUseCaseHandler<TestCmd, Outcome<string>>
+    {
+        public Task<Outcome<string>> HandleAsync(TestCmd useCase, CancellationToken cancellationToken) =>
+            Task.FromResult(Outcome<string>.Success("ok"));
+    }
 
     private sealed class CountingUnitOfWork : ITransactionalUnitOfWork
     {

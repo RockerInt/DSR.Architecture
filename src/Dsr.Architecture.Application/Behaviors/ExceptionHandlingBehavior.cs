@@ -1,4 +1,3 @@
-using MediatR;
 using Microsoft.Extensions.Logging;
 using Dsr.Architecture.Application.Abstractions;
 using Dsr.Architecture.Application.Results;
@@ -19,13 +18,14 @@ public sealed class ExceptionHandlingBehavior<TRequest, TResponse>(
     ILogger<ExceptionHandlingBehavior<TRequest, TResponse>> logger,
     IErrorPolicy errorPolicy,
     ApplicationTelemetry telemetry)
-    : IPipelineBehavior<TRequest, TResponse>
+    : IUseCaseBehavior<TRequest, TResponse>
     where TRequest  : IUseCase<TResponse>
     where TResponse : IResult
 {
-    public async Task<TResponse> Handle(
-        TRequest request,
-        RequestHandlerDelegate<TResponse> next,
+    /// <inheritdoc />
+    public async Task<TResponse> HandleAsync(
+        TRequest useCase,
+        Func<CancellationToken, Task<TResponse>> next,
         CancellationToken cancellationToken)
     {
         try

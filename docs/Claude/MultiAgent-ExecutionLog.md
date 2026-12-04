@@ -919,3 +919,80 @@ None.
 20. Gate 5: PASS — READY — PASS: no regressions vs baseline
 21. [done] stage_changed — advance
 <!-- /run:exec-3253b70d-dd6a-40f0-91d4-c4fd1ff25d06 -->
+
+---
+
+<!-- run:exec-e54942cb-0b78-4c1b-bacd-ce9c768c5517 -->
+## Run feat-bb9203a99b1d — Replace MediatR with an internal use-case dispatcher (ADR-REL-020 option c)
+
+- feature: Replace MediatR with an internal use-case dispatcher (ADR-REL-020 option c) (feat-bb9203a99b1d)
+- executionId: exec-e54942cb-0b78-4c1b-bacd-ce9c768c5517
+- final stage: done
+
+### Events
+
+1. [macro] context_initialized
+2. [macro_refinement] stage_changed — macro plan v1 recorded
+3. [macro_refinement] macro_plan_recorded
+4. Gate 1: PASS — literal APPROVED MACRO PLAN received
+5. [micro] stage_changed — Gate 1 passed
+6. [micro] micro_plan_recorded
+7. Gate 2: PASS — 72 rows, 8 columns filled; each file in exactly one of steps 1-6; interim rows valid; all modules in Macro Plan R2 §2
+8. Gate 3: PASS — every LOW/NONE row carries a justification bullet
+9. [implementation] stage_changed — advance
+10. [implementation] step_completed
+11. [implementation] step_completed
+12. [implementation] step_completed
+13. [implementation] step_completed
+14. [implementation] step_completed
+15. [implementation] step_completed
+16. [governance] stage_changed — advance
+17. Gate 4: HALT — Auditor CONDITIONAL_APPROVE with 3 open Required Actions: idempotent behavior/dispatcher registration on repeated AddDsrApplication (TryAddEnumerable/TryAddTransient), a red-first regression fact, XML docs on the 8 behaviors' HandleAsync. Remediation within the approved Macro Plan.
+18. [micro] stage_changed — advance
+19. [micro] micro_plan_recorded
+20. Gate 2: PASS — Remediation plan: 11 rows, 8 columns; each file in exactly one of steps 1-2; interim rows step1->2; RA1-RA3 mapped; modules in Macro §2
+21. Gate 3: PASS — LOW/NONE rows (ADR, test file) carry justification
+22. [implementation] stage_changed — advance
+23. [implementation] step_completed
+24. [implementation] step_completed
+25. [governance] stage_changed — advance
+26. Gate 4: PASS — APPROVE
+27. Gate 5: PASS — READY — PASS: no regressions vs baseline
+28. [done] stage_changed — advance
+<!-- /run:exec-e54942cb-0b78-4c1b-bacd-ce9c768c5517 -->
+
+---
+
+<!-- run:exec-00aacd08-5b4c-4f6b-922d-5264c846039e -->
+## Run feat-3cc2dbe28c55 — Close the PR #44 review findings for the internal use-case dispatcher (FS-DR-MEDIATR follow-up)
+
+- feature: Close the PR #44 review findings for the internal use-case dispatcher (FS-DR-MEDIATR follow-up) (feat-3cc2dbe28c55)
+- executionId: exec-00aacd08-5b4c-4f6b-922d-5264c846039e
+- final stage: done
+
+### Events
+
+1. [macro] context_initialized
+2. [macro] gate1_delegated — max 3 reviewer iterations
+3. [macro_refinement] stage_changed — macro plan v1 recorded
+4. [macro_refinement] macro_plan_recorded
+5. Gate 1: HALT — macro-approver ESCALATE (iteration 1): L3, C.3 AT_RISK, ADR-REL-020 amendment without REL entry; maintainer decides
+6. [macro_refinement] macro_plan_recorded
+7. Gate 1: HALT — Macro Plan v2 per maintainer feedback; awaiting maintainer decision on criterion 1 package conflict
+8. [macro_refinement] macro_plan_recorded
+9. Gate 1: HALT — Macro Plan v3 (Options ValidateOnStart) awaiting maintainer approval
+10. Gate 1: PASS — literal APPROVED MACRO PLAN received
+11. [micro] stage_changed — Gate 1 passed
+12. [micro] micro_plan_recorded
+13. Gate 2: PASS — 20 rows, 8 columns, steps 1-4 contiguous, interim failures step1->2 valid; E-1 resolved by maintainer ruling
+14. Gate 3: PASS — all LOW/NONE rows carry justification
+15. [implementation] stage_changed — advance
+16. [implementation] step_completed
+17. [implementation] step_completed
+18. [implementation] step_completed
+19. [implementation] step_completed
+20. [governance] stage_changed — advance
+21. Gate 4: PASS — APPROVE
+22. Gate 5: PASS — READY — PASS: no regressions vs baseline
+23. [done] stage_changed — advance
+<!-- /run:exec-00aacd08-5b4c-4f6b-922d-5264c846039e -->

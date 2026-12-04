@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using MediatR;
 using Dsr.Architecture.Application.Abstractions;
 using Dsr.Architecture.Application.Telemetry;
 using Dsr.Architecture.Application.UseCases;
@@ -18,15 +17,16 @@ public sealed class MetricsBehavior<TRequest, TResponse>(
     OutcomeMetrics outcomeMetrics,
     MetricsSinkCache sinkCache,
     ApplicationTelemetry telemetry)
-    : IPipelineBehavior<TRequest, TResponse>
+    : IUseCaseBehavior<TRequest, TResponse>
     where TRequest  : IUseCase<TResponse>
     where TResponse : IResult
 {
     private readonly IUseCaseMetrics[] _sinks = sinkCache.Items;
 
-    public async Task<TResponse> Handle(
-        TRequest request,
-        RequestHandlerDelegate<TResponse> next,
+    /// <inheritdoc />
+    public async Task<TResponse> HandleAsync(
+        TRequest useCase,
+        Func<CancellationToken, Task<TResponse>> next,
         CancellationToken cancellationToken)
     {
         var requestName = typeof(TRequest).Name;

@@ -1,5 +1,4 @@
 using FluentAssertions;
-using MediatR;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 using Dsr.Architecture.Application.Abstractions;
@@ -16,7 +15,7 @@ namespace Dsr.Architecture.Application.Tests.Runtime;
 /// Fix H-2 regression guard. The previous V3 implementation stored the
 /// response in an outer local initialized to <c>default!</c>; any future
 /// refactor that moved the assignment after the rollback signal would have
-/// silently returned <c>null</c> to MediatR. The new signal carries the
+/// silently returned <c>null</c> to the dispatcher. The new signal carries the
 /// response across the UoW boundary so the outer <c>catch</c> cannot return
 /// <c>default(TResponse)</c>.
 /// </summary>
@@ -35,9 +34,9 @@ public sealed class TransactionRollbackTests
             NullLogger<TransactionBehavior<TestCmd, Outcome<string>>>.Instance);
 
         var failureFromHandler = Outcome<string>.Failure(new Error(ErrorCatalog.BusinessRuleViolated, ErrorCategory.BusinessRule, "domain-rule-violated"));
-        RequestHandlerDelegate<Outcome<string>> next = _ => Task.FromResult(failureFromHandler);
+        Func<CancellationToken, Task<Outcome<string>>> next = _ => Task.FromResult(failureFromHandler);
 
-        var response = await behavior.Handle(new TestCmd(), next, default).ConfigureAwait(false);
+        var response = await behavior.HandleAsync(new TestCmd(), next, default).ConfigureAwait(false);
 
         response.Should().NotBeNull();
         response.IsSuccess.Should().BeFalse();
@@ -59,16 +58,22 @@ public sealed class TransactionRollbackTests
             uow, collector, telemetry, correlation,
             NullLogger<TransactionBehavior<TestCmd, Outcome<string>>>.Instance);
 
-        RequestHandlerDelegate<Outcome<string>> next = _ =>
+        Func<CancellationToken, Task<Outcome<string>>> next = _ =>
             Task.FromResult(Outcome<string>.Success("ok"));
 
-        var response = await behavior.Handle(new TestCmd(), next, default).ConfigureAwait(false);
+        var response = await behavior.HandleAsync(new TestCmd(), next, default).ConfigureAwait(false);
 
         response.IsSuccess.Should().BeTrue();
         response.Value.Should().Be("ok");
     }
 
     private sealed record TestCmd : ICommand<Outcome<string>>;
+
+    private sealed class TestCmdHandler : IUseCaseHandler<TestCmd, Outcome<string>>
+    {
+        public Task<Outcome<string>> HandleAsync(TestCmd useCase, CancellationToken cancellationToken) =>
+            Task.FromResult(Outcome<string>.Success("ok"));
+    }
 
     private sealed class FakeUnitOfWork : ITransactionalUnitOfWork
     {

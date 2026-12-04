@@ -39,7 +39,7 @@
 | D1 | `docs/Refactors/Reliability/DefectRegister.md`: REL-053 … REL-073 (21 entries: 5 CRITICAL, 16 HIGH, one per CRITICAL/HIGH candidate), and the 02 §3 updates to REL-005, 025, 037, 041, 043, 046, 047, 049; `ContractMatrix.md` §4 and `ResidualRisks.md` §7 | Applied |
 | D2 | ADR-REL-014 (duplicate interfaces), ADR-REL-015 (`PublishOptions` schedule/TTL), ADR-REL-016 (Outcome construction and nullability), ADR-REL-017 (EventSourcing contracts and `.sln`), ADR-REL-018 (typed-aggregation parity) | Drafted, **Proposed** (see §3, items 2, 10, 11, 13) |
 | D3 | ADR-REL-019 (aggregate contract: ADR-REL-004 option C + IMP-304) | Drafted, Proposed |
-| D4 | ADR-REL-020 (MediatR dependency, with the `src/` inventory) | Drafted, Proposed |
+| D4 | ADR-REL-020 (MediatR dependency, with the `src/` inventory) | Accepted 2026-12-03 (§7); implemented by FS-DR-MEDIATR (§8) |
 | D5 | `CLAUDE.md` §A carve-out, §I and Commands (Wiki marked historical), Commands (DSR_RES_001/002 claim corrected) | Applied |
 | D6 | ADR-REL-021 (rename to `Messaging.Abstractions`); `docs/Claude/featurespecs/FS-ARCH-C.json` fixed | ADR Proposed; draft fixed |
 | D7 | ADR-REL-022 (multi-context transactions rejected at composition) | Drafted, Proposed |
@@ -273,3 +273,40 @@ and is in no published package, so no consumer is affected.
   `.UseAsTransactionalContext(...)`) and the S2 test requirement. ADR-REL-013 amendments (5) and (6) accepted. FS-REL-02c criteria
   1, 8 and 10 amended. FS-DR-08 drafted.
 - FS-DR-04-FIX3 criterion (a) states the exact pin ruled at its Gate 1.
+
+## 8. FS-DR-MEDIATR resolves DEBT-306 and GAP-408 (2026-12-04)
+
+DEBT-306 (`03-Debt-and-Architecture.md`) and GAP-408 (`04-Architectural-Range.md`, the same finding: MediatR 14.0.0 is RPL-1.5 or commercial with
+`requireLicenseAcceptance`, and was a mandatory transitive dependency of Application and Infrastructure.EDA) are **resolved** by FS-DR-MEDIATR,
+which implements ADR-REL-020 option (c) (accepted 2026-12-03, §7). Application and Infrastructure.EDA no longer reference MediatR, the `MediatR`
+entry is removed from `src/Directory.Packages.props`, and no project in the tree references the package. The 2.0 release notes carry the
+"IRequest → IUseCase" migration section, which records that Application 1.0.5 depended on MediatR 14.0.0. PR: #44 (FS-DR-MEDIATR, branch
+`feat/fs-dr-mediatr`). Evidence: `docs/Refactors/Reliability/Evidence/FS-DR-MEDIATR/` and the implementation section of
+ADR-REL-020. No backlog entries are created for these items.
+
+## 9. ADR-REL-020 amendment: container-wide one-handler guarantee (2026-12-04)
+
+Raised by the independent review of PR #44 (finding C-1: INFRA-01, with ARCH-01, DATA-01, SEC-03 and QA-05). Maintainer rulings, recorded here and in the amendment section of
+`docs/Refactors/Reliability/ADR/ADR-REL-020-mediatr-dependency.md`:
+
+1. **L3 amendment to ADR-REL-020, approved by the maintainer at Gate 1 (2026-12-04).** The one-handler guarantee is container-wide, not per `AddDsrApplication` call. No `DefectRegister.md` REL entry is needed.
+   Check points and exception types:
+   - Duplicate handlers: `InvalidOperationException` at the `AddDsrApplication` call that introduces the duplicate (names the use case, both handlers and both scanned-assembly sources).
+   - Missing handlers: `OptionsValidationException` at host start (Options startup validation), before any hosted service starts and before any request. Without a host: `InvalidOperationException` with the same text at the first resolution of `IUseCaseDispatcher`.
+   - The exception type depends on which check point fires first; the text does not. `ValidateOnBuild` alone does not run the missing-handler check.
+2. **Ruling E-1 (verbatim intent).** The test `Missing_Handler_Fails_At_Startup_And_Names_The_Use_Case` was introduced by this PR (9277aba) and was never on main, so criterion 2(c) is not violated in spirit. Its Act moves to the new failure
+   point (register, build with `ValidateOnBuild`/`ValidateScopes`, resolve `IUseCaseDispatcher`). The assertion stays identical (`InvalidOperationException`, message naming `Fx.Orphan`), and it adds the assertion that `AddDsrApplication` itself does not throw.
+3. PERF-01 (benchmark wording) is restated in the ADR as: threshold met in one run per side, different SDKs, same 10.0.15 runtime, allocations lower (−176 B per Send, reproduced).
+
+Open LOW findings of the review are tracked in `ARCHITECTURE_BACKLOG.md` (section "PR #44 review follow-ups").
+
+## 10. PR #44 round-2 review rulings (2026-12-04)
+
+Maintainer rulings after the round-2 re-review of PR #44 (Infrastructure Architect, Quality and Consumer DX reviewers, head `24d4a38`). They close the review cycle for PR #44; no further pipeline run on it.
+
+1. **QA-02 is closed per the approved plan.** The reachable response-type-mismatch branch is tested; the innermost-step handler guard is documented as unreachable, by design (FS-DR-MEDIATR-FIX criterion 9, Macro Plan A.5).
+2. **DX-201 is accepted as a tracked before-2.0 item, folded into FS-DR-02's scope.** README and release-notes wording becomes "before the first `AddDsrApplication` call", and the README snippet registers its behavior with `TryAddEnumerable`. The same FS-DR-02 item notes the host-start exception-type caveats INFRA-201 (`InvalidOperationException` when a hosted service's constructor resolves the dispatcher) and DX-202 (`AggregateException` when another startup validation also fails). Backlog: PR44-DX-201.
+3. **All other new LOW findings go to the backlog with their IDs:** INFRA-201, INFRA-202, DX-202, QA-201, QA-202, QA-203, DX-203, DX-204, DX-205 (`ARCHITECTURE_BACKLOG.md`, section "PR #44 Review Follow-ups").
+4. **TESTING-DEPS-003** (central package management for `tests/`) is the correct reference for the test-only `Microsoft.Extensions.Hosting` 10.0.15 vs 10.0.3 split; it stays as cited in the PR description.
+
+With these rulings the reviewer merge condition for PR #44 is satisfied.

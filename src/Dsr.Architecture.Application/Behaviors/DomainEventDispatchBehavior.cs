@@ -1,4 +1,3 @@
-using MediatR;
 using Microsoft.Extensions.Logging;
 using Dsr.Architecture.Application.Abstractions;
 using Dsr.Architecture.Application.Telemetry;
@@ -18,13 +17,14 @@ public sealed class DomainEventDispatchBehavior<TRequest, TResponse>(
     ApplicationTelemetry telemetry,
     ICorrelationContext correlation,
     ILogger<DomainEventDispatchBehavior<TRequest, TResponse>> logger)
-    : IPipelineBehavior<TRequest, TResponse>
+    : IUseCaseBehavior<TRequest, TResponse>
     where TRequest  : ICommand<TResponse>
     where TResponse : IResult
 {
-    public async Task<TResponse> Handle(
-        TRequest request,
-        RequestHandlerDelegate<TResponse> next,
+    /// <inheritdoc />
+    public async Task<TResponse> HandleAsync(
+        TRequest useCase,
+        Func<CancellationToken, Task<TResponse>> next,
         CancellationToken cancellationToken)
     {
         var response = await next(cancellationToken).ConfigureAwait(false);

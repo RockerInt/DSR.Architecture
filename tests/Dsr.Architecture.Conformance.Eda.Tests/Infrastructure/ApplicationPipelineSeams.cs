@@ -3,7 +3,6 @@ using Dsr.Architecture.Application.UseCases;
 using Dsr.Architecture.Domain.Events;
 using Dsr.Architecture.Persistence.Abstractions;
 using Dsr.Architecture.Result;
-using MediatR;
 
 namespace Dsr.Architecture.Conformance.Eda.Tests.Infrastructure;
 
@@ -55,9 +54,9 @@ internal sealed class InFlightGateProbe
 
 internal sealed record InFlightCommand(string IdempotencyKey) : ICommand<Outcome<string>>, IIdempotentCommand;
 
-internal sealed class InFlightCommandHandler(InFlightGateProbe probe) : IRequestHandler<InFlightCommand, Outcome<string>>
+internal sealed class InFlightCommandHandler(InFlightGateProbe probe) : IUseCaseHandler<InFlightCommand, Outcome<string>>
 {
-    public async Task<Outcome<string>> Handle(InFlightCommand request, CancellationToken cancellationToken)
+    public async Task<Outcome<string>> HandleAsync(InFlightCommand request, CancellationToken cancellationToken)
     {
         probe.RecordRun();
         probe.Entered.TrySetResult();

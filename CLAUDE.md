@@ -594,7 +594,6 @@ Claude MUST always resolve to one of these outcomes.
 - `IReadRepository` at 8 methods (ISP violation, surface closed until the split; F.4)
 - Mandatory `AggregateRoot<TId>` inheritance (adoption blocker)
 - Dapper provider at alpha quality (parity gap)
-- No centralized package versioning (`Directory.Packages.props` missing)
 - Verified reliability defects: `docs/Refactors/Reliability/DefectRegister.md`
 
 ---

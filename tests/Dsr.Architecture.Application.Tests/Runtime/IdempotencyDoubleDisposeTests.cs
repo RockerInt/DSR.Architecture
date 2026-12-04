@@ -1,5 +1,4 @@
 using FluentAssertions;
-using MediatR;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Xunit;
@@ -37,7 +36,7 @@ public sealed class IdempotencyDoubleDisposeTests
             Options.Create(new LoggingRedactionOptions()));
 
         int call = 0;
-        RequestHandlerDelegate<Outcome<string>> next = _ =>
+        Func<CancellationToken, Task<Outcome<string>>> next = _ =>
         {
             call++;
             if (call <= 2)
@@ -46,7 +45,7 @@ public sealed class IdempotencyDoubleDisposeTests
         };
 
         // Act
-        var result = await behavior.Handle(new TestCmd("key-1"), next, default);
+        var result = await behavior.HandleAsync(new TestCmd("key-1"), next, default);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -61,6 +60,12 @@ public sealed class IdempotencyDoubleDisposeTests
 
     private sealed record TestCmd(string IdempotencyKey)
         : ICommand<Outcome<string>>, IIdempotentCommand;
+
+    private sealed class TestCmdHandler : IUseCaseHandler<TestCmd, Outcome<string>>
+    {
+        public Task<Outcome<string>> HandleAsync(TestCmd useCase, CancellationToken cancellationToken) =>
+            Task.FromResult(Outcome<string>.Success("ok"));
+    }
 
     private sealed class IssuingStore : IIdempotencyStore
     {

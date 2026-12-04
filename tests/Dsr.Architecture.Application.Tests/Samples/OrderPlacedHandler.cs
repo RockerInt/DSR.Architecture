@@ -7,13 +7,13 @@ namespace Dsr.Architecture.Application.Tests.Samples;
 /// <summary>
 /// THE ONLY legal shape for inbound integration-event handling in V3.
 /// No IMessageHandler&lt;T&gt; surface — handlers implement
-/// IIntegrationEventHandler&lt;TMessage&gt; (which is a MediatR
-/// IRequestHandler&lt;MessageEnvelope&lt;TMessage&gt;, Result&lt;MessageDispatchResult&gt;&gt;).
+/// IIntegrationEventHandler&lt;TMessage&gt; (which is an
+/// IUseCaseHandler&lt;MessageEnvelope&lt;TMessage&gt;, Outcome&lt;MessageDispatchResult&gt;&gt;).
 /// </summary>
 public sealed class OrderPlacedHandler(ILogger<OrderPlacedHandler> logger)
     : IIntegrationEventHandler<OrderPlaced>
 {
-    public async Task<Outcome<MessageDispatchResult>> Handle(
+    public async Task<Outcome<MessageDispatchResult>> HandleAsync(
         MessageEnvelope<OrderPlaced> envelope,
         CancellationToken cancellationToken)
     {

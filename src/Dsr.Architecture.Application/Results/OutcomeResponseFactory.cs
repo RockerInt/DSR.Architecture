@@ -48,7 +48,7 @@ public static class OutcomeResponseFactory
 
     [UnconditionalSuppressMessage(
         "Trimming", "IL2070",
-        Justification = "Response types flow from IRequest<TResponse> closed generics and are " +
+        Justification = "Response types flow from IUseCase<TResponse> closed generics and are " +
                         "preserved by the framework's hard contract; consumers that trim them cannot " +
                         "use the pipeline at all.")]
     private static FailureFactory BuildFailureFactory(Type tresponse)
@@ -64,7 +64,7 @@ public static class OutcomeResponseFactory
             throw new InvalidOperationException(
                 $"Type '{tresponse.FullName}' has no public static " +
                 "Failure(IReadOnlyList<Error>, string) factory. Every response type " +
-                "that flows through the MediatR pipeline must expose one.");
+                "that flows through the use-case pipeline must expose one.");
 
         return (errs, cid) => (IResult)method.Invoke(null, [errs, cid])!;
     }

@@ -1,5 +1,4 @@
 using System.Reflection;
-using MediatR;
 using Microsoft.Extensions.Logging;
 using Dsr.Architecture.Application.Abstractions;
 using Dsr.Architecture.Application.Results;
@@ -15,7 +14,7 @@ namespace Dsr.Architecture.Application.Behaviors;
 /// Transaction behavior. Commits iff the handler's response
 /// <see cref="IResult.IsSuccess"/>; otherwise rolls back, carrying the
 /// concrete failure response across the UoW boundary via a typed signal so
-/// MediatR never sees <c>default(TResponse)</c>.
+/// the pipeline never sees <c>default(TResponse)</c>.
 /// </summary>
 public sealed class TransactionBehavior<TRequest, TResponse>(
     ITransactionalUnitOfWork unitOfWork,
@@ -23,13 +22,14 @@ public sealed class TransactionBehavior<TRequest, TResponse>(
     ApplicationTelemetry telemetry,
     ICorrelationContext correlation,
     ILogger<TransactionBehavior<TRequest, TResponse>> logger)
-    : IPipelineBehavior<TRequest, TResponse>
+    : IUseCaseBehavior<TRequest, TResponse>
     where TRequest  : ICommand<TResponse>
     where TResponse : IResult
 {
-    public async Task<TResponse> Handle(
-        TRequest request,
-        RequestHandlerDelegate<TResponse> next,
+    /// <inheritdoc />
+    public async Task<TResponse> HandleAsync(
+        TRequest useCase,
+        Func<CancellationToken, Task<TResponse>> next,
         CancellationToken cancellationToken)
     {
         try

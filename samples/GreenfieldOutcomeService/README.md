@@ -7,7 +7,7 @@ Proves that every V2 foundation piece shipped in Phase 1 composes
 end-to-end under `UseV2Outcome=true`:
 
 - V2 command hierarchy (`IUseCaseV2` / `IQueryV2`).
-- V2 MediatR pipeline (`ValidationBehaviorV2` → `AuthorizationBehaviorV2`
+- V2 use-case pipeline (`ValidationBehaviorV2` → `AuthorizationBehaviorV2`
   → `LoggingBehaviorV2` → `MetricsBehaviorV2` → `ExceptionHandlingBehaviorV2`
   → `IdempotencyBehaviorV2` → `TransactionBehaviorV2` →
   `DomainEventDispatchBehaviorV2`).

@@ -24,7 +24,7 @@
     <Description>
       Roslyn analyzers that enforce DSR.Architecture invariants at compile time:
         DSR0003    — No direct (TResponse)(object) casts outside ResultFactory.
-        DSR0005    — IPipelineBehavior implementations must not reference IEventPublisher.
+        DSR0005    — Use-case pipeline behaviors (IUseCaseBehavior, or MediatR IPipelineBehavior) must not reference IEventPublisher.
         DSR0007    — IDomainEventDispatcher implementations must not reach broker/IO types.
         DSR_DOM_001 — New DomainException throws are forbidden in Domain code (RESULT-2026-Q2, info).
         DSR_RES_001 — Consumer assemblies must not use the reserved 'dsr.*' ErrorCode namespace (RESULT-2026-Q2, warning).

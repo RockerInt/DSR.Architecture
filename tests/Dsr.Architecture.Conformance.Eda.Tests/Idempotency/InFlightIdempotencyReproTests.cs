@@ -1,11 +1,11 @@
 using Dsr.Architecture.Application;
 using Dsr.Architecture.Application.Abstractions;
+using Dsr.Architecture.Application.UseCases;
 using Dsr.Architecture.Conformance.Eda.Tests.Infrastructure;
 using Dsr.Architecture.Infrastructure.EDA.Idempotency;
 using Dsr.Architecture.Persistence.Abstractions;
 using Dsr.Architecture.Result;
 using FluentAssertions;
-using MediatR;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -72,6 +72,6 @@ public sealed class InFlightIdempotencyReproTests(ITestOutputHelper output)
     private static async Task<Outcome<string>> SendAsync(ServiceProvider provider)
     {
         using var scope = provider.CreateScope();
-        return await scope.ServiceProvider.GetRequiredService<ISender>().Send(new InFlightCommand(Key)).ConfigureAwait(false);
+        return await scope.ServiceProvider.GetRequiredService<IUseCaseDispatcher>().SendAsync(new InFlightCommand(Key)).ConfigureAwait(false);
     }
 }

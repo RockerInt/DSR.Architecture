@@ -7,7 +7,7 @@ namespace Dsr.Architecture.Application.Behaviors;
 /// <summary>
 /// Per-request-type cache of the concrete FluentValidation validators.
 /// Registered as scoped so the cache is built once per request scope
-/// instead of on every MediatR behavior construction.
+/// instead of on every use-case pipeline behavior construction.
 /// </summary>
 public sealed class ValidatorCache<TRequest>
 {

@@ -1,11 +1,11 @@
-using MediatR;
+using Dsr.Architecture.Application.UseCases;
 using Dsr.Architecture.Result;
 
 namespace Dsr.Architecture.Application.Tests.Samples;
 
-public sealed class CreateOrderHandler : IRequestHandler<CreateOrder, Outcome<Guid>>
+public sealed class CreateOrderHandler : IUseCaseHandler<CreateOrder, Outcome<Guid>>
 {
-    public Task<Outcome<Guid>> Handle(CreateOrder request, CancellationToken cancellationToken)
+    public Task<Outcome<Guid>> HandleAsync(CreateOrder useCase, CancellationToken cancellationToken)
     {
         // In a real consumer: load aggregate via repository, mutate, persist
         // — all inside the ambient ITransactionalUnitOfWork opened by

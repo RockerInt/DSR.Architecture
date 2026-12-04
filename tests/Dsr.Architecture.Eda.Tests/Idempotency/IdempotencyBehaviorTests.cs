@@ -1,4 +1,3 @@
-using MediatR;
 using Dsr.Architecture.Application.Telemetry;
 
 namespace Dsr.Architecture.Eda.Tests.Idempotency;
@@ -28,13 +27,13 @@ public sealed class IdempotencyBehaviorTests
         var command = new TestIdempotentCommand(IdempotencyKey);
         var handlerCallCount = 0;
 
-        RequestHandlerDelegate<Outcome<string>> next = _ =>
+        Func<CancellationToken, Task<Outcome<string>>> next = _ =>
         {
             handlerCallCount++;
             return Task.FromResult(Outcome<string>.Success("order-created"));
         };
 
-        var result = await behavior.Handle(command, next, CancellationToken.None).ConfigureAwait(false);
+        var result = await behavior.HandleAsync(command, next, CancellationToken.None).ConfigureAwait(false);
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Should().Be("order-created");
@@ -50,14 +49,14 @@ public sealed class IdempotencyBehaviorTests
         var command = new TestIdempotentCommand(IdempotencyKey);
         var handlerCallCount = 0;
 
-        RequestHandlerDelegate<Outcome<string>> next = _ =>
+        Func<CancellationToken, Task<Outcome<string>>> next = _ =>
         {
             handlerCallCount++;
             return Task.FromResult(Outcome<string>.Success("order-created"));
         };
 
-        var result1 = await behavior.Handle(command, next, CancellationToken.None).ConfigureAwait(false);
-        var result2 = await behavior.Handle(command, next, CancellationToken.None).ConfigureAwait(false);
+        var result1 = await behavior.HandleAsync(command, next, CancellationToken.None).ConfigureAwait(false);
+        var result2 = await behavior.HandleAsync(command, next, CancellationToken.None).ConfigureAwait(false);
 
         result1.IsSuccess.Should().BeTrue();
         result2.IsSuccess.Should().BeTrue();
@@ -74,15 +73,15 @@ public sealed class IdempotencyBehaviorTests
         var command = new TestIdempotentCommand(IdempotencyKey);
         var handlerCallCount = 0;
 
-        RequestHandlerDelegate<Outcome<string>> next = _ =>
+        Func<CancellationToken, Task<Outcome<string>>> next = _ =>
         {
             handlerCallCount++;
             return Task.FromResult(Outcome<string>.Success("order-created"));
         };
 
-        var result1 = await behavior.Handle(command, next, CancellationToken.None).ConfigureAwait(false);
-        var result2 = await behavior.Handle(command, next, CancellationToken.None).ConfigureAwait(false);
-        var result3 = await behavior.Handle(command, next, CancellationToken.None).ConfigureAwait(false);
+        var result1 = await behavior.HandleAsync(command, next, CancellationToken.None).ConfigureAwait(false);
+        var result2 = await behavior.HandleAsync(command, next, CancellationToken.None).ConfigureAwait(false);
+        var result3 = await behavior.HandleAsync(command, next, CancellationToken.None).ConfigureAwait(false);
 
         result1.Value.Should().Be("order-created");
         result2.Value.Should().Be("order-created");
@@ -97,10 +96,10 @@ public sealed class IdempotencyBehaviorTests
         var behavior = CreateBehavior();
         var command = new TestIdempotentCommand(string.Empty);
 
-        RequestHandlerDelegate<Outcome<string>> next = _ => Task.FromResult(Outcome<string>.Success("x"));
+        Func<CancellationToken, Task<Outcome<string>>> next = _ => Task.FromResult(Outcome<string>.Success("x"));
 
         await FluentActions
-            .Awaiting(() => behavior.Handle(command, next, CancellationToken.None))
+            .Awaiting(() => behavior.HandleAsync(command, next, CancellationToken.None))
             .Should().ThrowAsync<InvalidOperationException>()
             .ConfigureAwait(false);
     }
@@ -113,14 +112,14 @@ public sealed class IdempotencyBehaviorTests
         var command2 = new TestIdempotentCommand("key-2");
         var handlerCallCount = 0;
 
-        RequestHandlerDelegate<Outcome<string>> next = _ =>
+        Func<CancellationToken, Task<Outcome<string>>> next = _ =>
         {
             handlerCallCount++;
             return Task.FromResult(Outcome<string>.Success($"result-{handlerCallCount}"));
         };
 
-        var result1 = await behavior.Handle(command1, next, CancellationToken.None).ConfigureAwait(false);
-        var result2 = await behavior.Handle(command2, next, CancellationToken.None).ConfigureAwait(false);
+        var result1 = await behavior.HandleAsync(command1, next, CancellationToken.None).ConfigureAwait(false);
+        var result2 = await behavior.HandleAsync(command2, next, CancellationToken.None).ConfigureAwait(false);
 
         handlerCallCount.Should().Be(2);
         result1.Value.Should().Be("result-1");
@@ -135,3 +134,14 @@ public sealed class IdempotencyBehaviorTests
 /// </summary>
 public sealed record TestIdempotentCommand(string IdempotencyKey)
     : ICommand<Outcome<string>>, IIdempotentCommand;
+
+/// <summary>
+/// Minimal handler for <see cref="TestIdempotentCommand"/>. Required because
+/// <c>AddDsrApplication</c> scans this assembly (bridge tests) and fails fast on a use case without a handler.
+/// The behavior tests above drive the behavior directly with their own continuation and never reach it.
+/// </summary>
+internal sealed class TestIdempotentCommandHandler : IUseCaseHandler<TestIdempotentCommand, Outcome<string>>
+{
+    public Task<Outcome<string>> HandleAsync(TestIdempotentCommand useCase, CancellationToken cancellationToken) =>
+        Task.FromResult(Outcome<string>.Success(useCase.IdempotencyKey));
+}
