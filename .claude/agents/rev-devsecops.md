@@ -37,7 +37,7 @@ Finding id prefix: **`DSO-`**.
 
 ## Checklist — `code` phase
 
-- Package references: exact versions, no floating ranges, no vulnerable transitive packages (run the read-only `dotnet list … --vulnerable`), test-only pins stay in test projects.
+- Package references: `src/` projects declare no `Version` (it lives in `src/Directory.Packages.props`; a `VersionOverride` only with its dated entry, `check.py cpm`); `tests/` and `tools/` use exact versions in their own `.csproj`. No floating ranges, no vulnerable transitive packages (run the read-only `dotnet list … --vulnerable`), test-only pins stay in test projects.
 - Workflows: least-privilege `permissions`, actions pinned, no secrets echoed, required jobs still required.
 - No secrets, connection strings or tokens committed (config, tests, fixtures).
 - Analyzer and warning suppressions are justified and scoped, not global.
