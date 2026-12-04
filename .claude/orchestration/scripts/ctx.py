@@ -69,7 +69,7 @@ TRANSITIONS = {
     "implementation": {"governance", "micro", "macro_refinement"},
     "governance": {"micro", "delivery", "done", "macro_refinement"},
     "delivery": {"done"},
-    "done": set(),
+    "done": {"micro", "governance"},   # only through `reopen`, while the run's PR is open
 }
 
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -237,6 +237,7 @@ DEFAULT_POLICY = {
     "panel": {"rerunApproved": False, "reviewers": {}},
     "businessDecisions": "human",
     "technicalDeadlock": "escalate",
+    "github": {"trustedAuthors": [], "commentProgress": False, "issueLabel": "pipeline"},
 }
 
 
@@ -268,6 +269,9 @@ def load_policy(store):
             raise Fail("autonomy.json: level %s must appear in exactly one of levels.auto/draftPr/halt" % lv)
     if pol["businessDecisions"] != "human":
         raise Fail("autonomy.json: businessDecisions must be `human` (CLAUDE.md §B.1)")
+    trusted = pol["github"].get("trustedAuthors")
+    if not isinstance(trusted, list) or not all(isinstance(x, str) and x for x in trusted):
+        raise Fail("autonomy.json: github.trustedAuthors must be a list of GitHub logins")
     if pol["technicalDeadlock"] not in ("arbiter", "escalate"):
         raise Fail("autonomy.json: technicalDeadlock must be arbiter|escalate")
     if "L4" not in pol["levels"]["halt"]:
@@ -383,7 +387,8 @@ RESERVED_EVENTS = {"gate1_delegated", "gate1_delegation_revoked", "context_initi
                    "step_started", "step_completed", "context_migrated", "panel_round_started", "panel_report",
                    "panel_closed", "panel_synthesis", "panel_reset", "build_verified", "artifact_saved",
                    "remediation_started", "pr_created", "branch_pushed", "feature_started",
-                   "panel_arbitrated", "decision_requested", "decision_recorded", "step_abandoned"}
+                   "panel_arbitrated", "decision_requested", "decision_recorded", "step_abandoned",
+                   "run_reopened", "pr_updated", "worktree_adopted"}
 GATE_EVENT = re.compile(r"^gate_[1-6]$")
 
 
@@ -430,6 +435,142 @@ def _paths_in(cell):
     if not found:
         found = [p.strip() for p in cell.replace("<br>", ",").split(",")]
     return [p.strip() for p in found if p.strip() and not p.strip().lower().startswith("none")]
+
+
+# ------------------------------------------------------------------ github
+
+def gh_json(repo, args, timeout=180):
+    """Run `gh` and parse its stdout as JSON (stderr kept apart)."""
+    try:
+        proc = subprocess.run(["gh"] + args, cwd=str(repo), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                              timeout=timeout)
+    except FileNotFoundError:
+        raise Fail("gh (GitHub CLI) is not installed or not on PATH")
+    except subprocess.TimeoutExpired:
+        raise Fail("gh %s timed out" % " ".join(args[:2]))
+    if proc.returncode != 0:
+        raise Fail("gh %s failed: %s" % (" ".join(args[:3]), proc.stderr.decode("utf-8", "replace").strip()[:500]))
+    try:
+        return json.loads(proc.stdout.decode("utf-8", "replace") or "null")
+    except ValueError:
+        raise Fail("gh %s did not return JSON" % " ".join(args[:3]))
+
+
+def gh_try(repo, args, timeout=180):
+    """Best-effort `gh` call: (ok, stdout+stderr). Never raises."""
+    try:
+        proc = subprocess.run(["gh"] + args, cwd=str(repo), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                              timeout=timeout)
+        return proc.returncode == 0, proc.stdout.decode("utf-8", "replace")
+    except (FileNotFoundError, subprocess.TimeoutExpired) as exc:
+        return False, str(exc)
+
+
+def issue_comment(store, ctx, policy, text):
+    """Progress note on the run's GitHub issue (best effort; never blocks the pipeline)."""
+    gh = ctx.get("github") or {}
+    if not gh.get("issue") or not policy["github"].get("commentProgress"):
+        return
+    body = "**Governed pipeline** — `%s`\n\n%s" % (ctx["feature"].get("specId"), text)
+    ok, out = gh_try(store.repo, ["issue", "comment", str(gh["issue"]), "--body", body])
+    if not ok:
+        sys.stderr.write("warning: could not comment on issue #%s: %s\n" % (gh["issue"], out.strip()[:200]))
+
+
+def notify_pending(store, ctx, policy):
+    pend = pending_decisions(ctx)
+    if pend:
+        issue_comment(store, ctx, policy, "Waiting for business decisions:\n\n" + "\n".join(
+            "- **%s** — %s" % (d["id"], d["question"]) for d in pend) +
+            "\n\nAnswer in the pipeline session (Orca / Claude Code). Answers written in this issue are not read.")
+
+
+FORM_FIELDS = {"featurespec id": "id", "summary": "summary", "acceptance criteria": "acceptance_criteria",
+               "out of scope": "out_of_scope", "public surface delta": "public_surface_delta",
+               "providers": "providers", "performance constraint": "performance", "references": "references"}
+
+
+def _lines(value):
+    out = []
+    for line in (value or "").splitlines():
+        line = re.sub(r"^\s*(?:[-*+]|\d+[.)])\s+", "", line).strip()
+        if line and line != "_No response_":
+            out.append(line)
+    return out
+
+
+def spec_from_issue_body(number, title, body, url):
+    """FeatureSpec from the pipeline issue form (or a ```json block in a hand-written issue)."""
+    m = re.search(r"```json\s*\n(.*?)\n```", body or "", re.S)
+    if m and "acceptance_criteria" in m.group(1):
+        spec = json.loads(m.group(1), object_pairs_hook=_no_duplicate_keys)
+    else:
+        fields = {}
+        for sm in re.finditer(r"^###\s+(.+?)\s*\n(.*?)(?=^###\s|\Z)", body or "", re.M | re.S):
+            key = FORM_FIELDS.get(sm.group(1).strip().lower())
+            if key:
+                val = sm.group(2).strip()
+                fields[key] = "" if val == "_No response_" else val
+        if not fields:
+            raise Fail("issue #%d is not a pipeline FeatureSpec: use the `Pipeline feature` issue form "
+                       "or put the FeatureSpec in a ```json block" % number)
+        providers = [p.lower() for p in re.findall(r"^\s*-\s*\[[xX]\]\s*(\w+)", fields.get("providers", ""), re.M)]
+        spec = {"id": (fields.get("id") or "").strip() or "GH-%d" % number,
+                "title": re.sub(r"^\[[^\]]*\]\s*:?\s*", "", title).strip(),
+                "summary": fields.get("summary", "").strip(),
+                "acceptance_criteria": _lines(fields.get("acceptance_criteria")),
+                "constraints": {"public_surface_delta": (fields.get("public_surface_delta") or "").strip().lower()}}
+        if _lines(fields.get("out_of_scope")):
+            spec["out_of_scope"] = _lines(fields.get("out_of_scope"))
+        if providers:
+            spec["constraints"]["providers"] = providers
+        perf = (fields.get("performance") or "").strip()
+        spec["constraints"]["performance"] = perf or None
+        spec["references"] = _lines(fields.get("references"))
+    spec.setdefault("references", [])
+    if url and url not in spec["references"]:
+        spec["references"].append(url)
+    spec["issue"] = number
+    validate_spec(spec)
+    if not spec["acceptance_criteria"]:
+        raise Fail("issue #%d has no acceptance criteria" % number)
+    return spec
+
+
+def load_issue_spec(store, policy, number):
+    trusted = policy["github"]["trustedAuthors"]
+    if not trusted:
+        raise Fail("autonomy.json github.trustedAuthors is empty: list the GitHub logins whose issues may start a run")
+    data = gh_json(store.repo, ["issue", "view", str(number), "--json", "number,title,body,url,state,author"])
+    author = (data.get("author") or {}).get("login")
+    if author not in trusted:
+        raise Fail("issue #%d was opened by %r, who is not in github.trustedAuthors; an untrusted issue never "
+                   "starts an autonomous run" % (number, author))
+    if data.get("state") != "OPEN":
+        raise Fail("issue #%d is %s" % (number, data.get("state")))
+    spec = spec_from_issue_body(number, data.get("title", ""), data.get("body", ""), data.get("url"))
+    fd, path = tempfile.mkstemp(prefix="featurespec-%d-" % number, suffix=".json")
+    with os.fdopen(fd, "wb") as fh:
+        fh.write(json.dumps(spec, indent=2, ensure_ascii=False).encode("utf-8"))
+    return spec, path, {"issue": number, "url": data.get("url"), "author": author}
+
+
+def adopt_git(store, policy):
+    """Git facts of an existing feature worktree (e.g. one created by Orca)."""
+    repo, d = store.repo, policy["delivery"]
+    branch = git(repo, "rev-parse", "--abbrev-ref", "HEAD").strip()
+    if branch in (d["baseBranch"], "HEAD"):
+        sys.stderr.write("warning: on %r; autonomous runs need a feature branch (use feature-start, or create the "
+                         "worktree in Orca first)\n" % branch)
+        return None
+    base_ref = d["baseBranch"]
+    code, _, _ = git(repo, "rev-parse", "--verify", "--quiet", "%s/%s" % (d["remote"], d["baseBranch"]), check=False)
+    if code == 0:
+        base_ref = "%s/%s" % (d["remote"], d["baseBranch"])
+    start = git(repo, "merge-base", "HEAD", base_ref).strip()
+    ensure_excluded(repo, "/%s/" % policy["parallel"]["worktreeRoot"].strip("/"))
+    return {"featureBranch": branch, "baseBranch": d["baseBranch"], "startPoint": base_ref,
+            "startCommit": start, "worktree": str(repo), "adopted": True}
 
 
 # ------------------------------------------------------------------- plans
@@ -556,6 +697,14 @@ def spec_of(store, ctx):
 # ---------------------------------------------------------------- commands
 
 def cmd_init(store, args):
+    policy = load_policy(store)
+    gh_info = getattr(args, "gh_info", None)
+    if getattr(args, "issue", None):
+        if args.spec:
+            raise Fail("use --spec or --issue, not both")
+        _, args.spec, gh_info = load_issue_spec(store, policy, args.issue)
+    if not args.spec:
+        raise Fail("init needs --spec <FeatureSpec.json> or --issue <number>")
     spec = load_json(args.spec)
     validate_spec(spec)
     fid = "feat-" + sha256(spec["id"].encode("utf-8"))[:12]
@@ -590,14 +739,30 @@ def cmd_init(store, args):
     atomic_write(store.run_dir(ctx) / "feature-spec.json", canonical_json(spec))
     if getattr(args, "git_info", None):
         ctx["git"] = args.git_info
+    elif autonomous(policy) and is_git(store.repo):
+        info = adopt_git(store, policy)
+        if info:
+            ctx["git"] = info
+            append(ctx, "worktree_adopted", note="%s from %s" % (info["featureBranch"], info["startCommit"][:12]))
+    if gh_info:
+        ctx["github"] = gh_info
     store.save(ctx)
-    print("initialized %s (stage=macro)" % fid)
+    print("initialized %s (stage=macro)%s" % (fid, " from issue #%d" % gh_info["issue"] if gh_info else ""))
+    if gh_info and ctx.get("git"):
+        issue_comment(store, ctx, policy, "Run started on branch `%s`." % ctx["git"]["featureBranch"])
     return 0
 
 
 def cmd_feature_start(store, args):
     """Create a feature worktree + branch from the base branch and initialise its context there."""
     policy = load_policy(store)
+    gh_info = None
+    if args.issue:
+        if args.spec:
+            raise Fail("use --spec or --issue, not both")
+        _, args.spec, gh_info = load_issue_spec(store, policy, args.issue)
+    if not args.spec:
+        raise Fail("feature-start needs --spec <FeatureSpec.json> or --issue <number>")
     spec = load_json(args.spec)
     validate_spec(spec)
     repo = store.repo
@@ -631,7 +796,7 @@ def cmd_feature_start(store, args):
     if (orch / "scripts" / "ctx.py").read_bytes() != Path(__file__).read_bytes():
         sys.stderr.write("warning: ctx.py on %s differs from this one; the worktree uses its own copy\n" % start)
     wt_store = Store(orch, path)
-    ns = argparse.Namespace(spec=args.spec, reset=True, adopt=False,
+    ns = argparse.Namespace(spec=args.spec, issue=None, reset=True, adopt=False, gh_info=gh_info,
                             git_info={"featureBranch": branch, "baseBranch": base, "startPoint": start,
                                       "startCommit": head(path), "worktree": str(path)})
     cmd_init(wt_store, ns)
@@ -791,6 +956,8 @@ def cmd_decision_add(store, args):
         raise Fail("ContractViolation: the file has no `## Business Decisions` section (contracts §15)")
     path = write_ledger(store, ctx)
     store.save(ctx)
+    if ids:
+        notify_pending(store, ctx, load_policy(store))
     print(json.dumps({"added": ids, "pending": [d["id"] for d in pending_decisions(ctx)], "ledger": path}, indent=2))
     return 4 if pending_decisions(ctx) else 0
 
@@ -1080,6 +1247,8 @@ def cmd_panel_close(store, args):
     p.update({"outcome": outcome, "advisory": advisory, "reason": reason})
     append(ctx, "panel_closed", note="%s round %d: %s — %s" % (phase, p["round"], outcome, reason), hash=p["subject"])
     store.save(ctx)
+    if decisions:
+        notify_pending(store, ctx, policy)
     revising = sorted({b["reviewer"] for b in blocking})
     print(json.dumps({"phase": phase, "round": p["round"], "outcome": outcome, "reason": reason,
                       "blocking": blocking, "advisory": advisory, "escalations": escalations,
@@ -1168,6 +1337,8 @@ def cmd_panel_arbitrate(store, args):
         args.phase, p["round"], accept, waive, business))
     write_ledger(store, ctx)
     store.save(ctx)
+    if business:
+        notify_pending(store, ctx, load_policy(store))
     print(json.dumps({"phase": args.phase, "outcome": p["outcome"], "accepted": accept, "waived": waive,
                       "businessDecisions": business, "arbitration": p["arbitration"]}, indent=2))
     return 4 if business else 0
@@ -1250,6 +1421,7 @@ def cmd_approve_macro(store, args):
         if record_open_decisions(ctx, rtext, "macro-approver (macro plan v%d)" % macro["version"]):
             write_ledger(store, ctx)
             store.save(ctx)
+            notify_pending(store, ctx, load_policy(store))
     require_no_pending(ctx, "Gate 1")
     if args.delegated or args.panel:
         if not args.report or not args.spec:
@@ -1953,6 +2125,9 @@ def cmd_deliver(store, args):
     if not title:
         raise Fail("the PR body must start with `# <title>` (contracts §13) or pass --title")
     body = "\n".join(lines[1:]).lstrip("\n") if not args.title else body_text
+    issue = (ctx.get("github") or {}).get("issue")
+    if issue and not re.search(r"(?i)\b(close[sd]?|fix(e[sd])?|resolve[sd]?)\s+#%d\b" % issue, body):
+        body = body.rstrip("\n") + "\n\nCloses #%d\n" % issue
     ack = ctx["delivery"].get("requiresAck")
     if ack:
         reasons = ctx["delivery"].get("ackReasons", [])
@@ -1969,19 +2144,39 @@ def cmd_deliver(store, args):
     else:
         git(repo, "push", "-u", d["remote"], branch)
         append(ctx, "branch_pushed", note="%s -> %s/%s" % (commit[:12], d["remote"], branch))
+    updated = False
     if d["openPr"]:
         body_file = store.run_dir(ctx) / "pr-body.md"
         atomic_write(body_file, canonical_text(body))
+        labels = d.get("labels", []) + ([d["ackLabel"]] if ack and d.get("ackLabel") else [])
+        existing = None
+        if not dry:
+            ok, out = gh_try(repo, ["pr", "view", branch, "--json", "url,state"])
+            if ok:
+                try:
+                    info = json.loads(out)
+                    existing = info["url"] if info.get("state") == "OPEN" else None
+                except (ValueError, KeyError, TypeError):
+                    existing = None
+        if existing:
+            cmd = ["gh", "pr", "edit", branch, "--title", title, "--body-file", str(body_file)]
+            for label in labels:
+                cmd += ["--add-label", label]
+            code, out = _run(cmd, repo, timeout=300)
+            if code != 0:
+                store.save(ctx)
+                raise Fail("gh pr edit failed (branch is pushed; PR %s): %s" % (existing, _tail(out, 20)))
+            pr_url, updated = existing, True
         cmd = ["gh", "pr", "create", "--base", d["baseBranch"], "--head", branch, "--title", title,
                "--body-file", str(body_file)]
         if ack and d.get("draftWhenAckRequired", True):
             cmd.append("--draft")
-        for label in d.get("labels", []) + ([d["ackLabel"]] if ack and d.get("ackLabel") else []):
+        for label in labels:
             cmd += ["--label", label]
         if dry:
             print("[dry-run] " + " ".join(cmd))
             pr_url = "dry-run"
-        else:
+        elif not updated:
             code, out = _run(cmd, repo, timeout=300)
             if code != 0:
                 c2, out2 = _run(["gh", "pr", "view", branch, "--json", "url", "-q", ".url"], repo, timeout=120)
@@ -1992,19 +2187,137 @@ def cmd_deliver(store, args):
                 out = out2
             urls = re.findall(r"https://\S+", out)
             pr_url = urls[-1] if urls else out.strip()
-    reason = "PR %s%s" % (pr_url or "not requested (delivery.openPr=false)", " (draft, maintainer ack required)" if ack else "")
+    reason = "PR %s%s%s" % (pr_url or "not requested (delivery.openPr=false)", " updated" if updated else "",
+                            " (maintainer ack required)" if ack else "")
     if dry:
         print("[dry-run] Gate 6 not recorded")
         store.save(ctx)
         return 0
     seq = append(ctx, "gate_6", result="PASS", reason=reason, hash=micro)
     ctx["gates"]["6"] = {"result": "PASS", "planHash": micro, "sequence": seq, "reason": reason, "commit": commit}
-    ctx["delivery"].update({"branch": branch, "commit": commit, "prUrl": pr_url})
+    ctx["delivery"].update({"branch": branch, "commit": commit, "prUrl": pr_url, "deliveredAt": now()})
     if pr_url:
-        append(ctx, "pr_created", note=pr_url)
+        append(ctx, "pr_updated" if updated else "pr_created", note=pr_url)
     set_stage(ctx, "done", "delivered")
     store.save(ctx)
+    if pr_url and issue:
+        issue_comment(store, ctx, policy, "Pull request %s: %s" % ("updated" if updated else "opened", pr_url))
     print("Gate 6: PASS — %s" % reason)
+    return 0
+
+
+FAILED_CHECK = {"FAILURE", "ERROR", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED", "STARTUP_FAILURE"}
+
+
+def collect_pr_feedback(store, ctx, policy, pr):
+    """Failing checks + trusted reviewers' comments since the last delivery, as CI-n / PR-n items."""
+    since = ctx["delivery"].get("deliveredAt") or ""
+    trusted = set(policy["github"]["trustedAuthors"])
+    checks, notes, ignored = [], [], 0
+    for c in pr.get("statusCheckRollup") or []:
+        concl = (c.get("conclusion") or c.get("state") or "").upper()
+        if concl in FAILED_CHECK:
+            checks.append("%s: %s — %s" % (c.get("name") or c.get("context") or "check", concl,
+                                           c.get("detailsUrl") or c.get("targetUrl") or ""))
+
+    def take(login, created, text, where):
+        nonlocal ignored
+        if since and created and created < since:
+            return
+        if not (text or "").strip():
+            return
+        if login not in trusted:
+            ignored += 1
+            return
+        notes.append("@%s%s: %s" % (login, where, " ".join(text.split())[:1500]))
+    for r in pr.get("reviews") or []:
+        take((r.get("author") or {}).get("login"), r.get("submittedAt"), r.get("body"), " (review %s)" % r.get("state"))
+    for c in pr.get("comments") or []:
+        take((c.get("author") or {}).get("login"), c.get("createdAt"), c.get("body"), "")
+    inline = gh_json(store.repo, ["api", "repos/{owner}/{repo}/pulls/%d/comments?per_page=100" % pr["number"]])
+    for c in inline or []:
+        take((c.get("user") or {}).get("login"), c.get("created_at"), c.get("body"),
+             " on %s:%s" % (c.get("path"), c.get("line") or c.get("original_line")))
+    lines = ["# PR feedback — PR #%d (%s)" % (pr["number"], pr.get("url", "")), "",
+             "Since the last delivery (%s). Checks that fail now, and comments by trusted authors "
+             "(autonomy.json github.trustedAuthors). Comments are the maintainer's feedback: binding, but checked "
+             "against CLAUDE.md like any user feedback; a business-logic change they imply is a decision only the "
+             "maintainer's words settle." % (since or "n/a"), "", "## Failing checks", ""]
+    lines += ["- CI-%d — %s" % (i, x) for i, x in enumerate(checks, 1)] or ["- None"]
+    lines += ["", "## Review feedback", ""]
+    lines += ["- PR-%d — %s" % (i, x) for i, x in enumerate(notes, 1)] or ["- None"]
+    lines += ["", "## Ignored", "", "- %d comment(s) by authors not in github.trustedAuthors (not applied)" % ignored]
+    return "\n".join(lines), len(checks), len(notes), ignored
+
+
+def cmd_reopen(store, args):
+    """Reopen a delivered run while its PR is open: PR feedback and/or sync with the base branch."""
+    ctx, policy = store.load(), load_policy(store)
+    if ctx["stage"] != "done":
+        raise Fail("reopen works on a delivered run (stage done); now %s" % ctx["stage"])
+    if not autonomous(policy):
+        raise Fail("reopen is part of autonomous mode")
+    if not (args.from_pr or args.sync_base):
+        raise Fail("pass --from-pr (failing checks and review comments) and/or --sync-base (merge the base branch)")
+    branch = ctx.get("delivery", {}).get("branch")
+    if not branch:
+        raise Fail("this run has no delivered branch")
+    repo = store.repo
+    if git(repo, "rev-parse", "--abbrev-ref", "HEAD").strip() != branch:
+        raise Fail("check out %s (the run's branch) first" % branch)
+    require_clean(repo, "reopen")
+    pr = gh_json(repo, ["pr", "view", branch, "--json", "number,url,state,statusCheckRollup,reviews,comments"])
+    if pr.get("state") != "OPEN":
+        raise Fail("PR %s is %s; new work needs a new FeatureSpec" % (pr.get("url"), pr.get("state")))
+    rem = ctx.setdefault("remediation", {"count": 0})
+    if rem["count"] >= policy["remediationLoops"]:
+        raise Escalate("remediation loop limit %d reached" % policy["remediationLoops"])
+    feedback, n_ci, n_pr, ignored = None, 0, 0, 0
+    if args.from_pr:
+        text, n_ci, n_pr, ignored = collect_pr_feedback(store, ctx, policy, pr)
+        if not (n_ci or n_pr) and not args.sync_base:
+            raise Fail("no failing checks and no new comments from trusted authors on %s (%d ignored)" % (pr["url"], ignored))
+    synced = None
+    if args.sync_base:
+        d = policy["delivery"]
+        base = (ctx.get("git") or {}).get("baseBranch") or d["baseBranch"]
+        git(repo, "fetch", d["remote"], base)
+        before = head(repo)
+        code, out, err = git(repo, "merge", "--no-ff", "--no-edit", "-m", "Merge %s/%s into %s" % (d["remote"], base, branch),
+                             "%s/%s" % (d["remote"], base), check=False)
+        if code != 0:
+            git(repo, "merge", "--abort", check=False)
+            raise Fail("merging %s/%s conflicts; resolve it by hand (or start a new FeatureSpec): %s"
+                       % (d["remote"], base, (err or out).strip()[:300]))
+        synced = head(repo) if head(repo) != before else None
+    if feedback is None and args.from_pr:
+        feedback = text
+    rem["count"] += 1
+    art = None
+    if feedback:
+        seq = len(ctx.get("history", [])) + 1
+        dest = store.run_dir(ctx) / "artifacts" / ("%03d-pr-feedback.md" % seq)
+        atomic_write(dest, canonical_text(feedback))
+        art = store.rel(dest)
+    if args.from_pr and (n_ci or n_pr):
+        clear_gates(ctx, [2, 3, 4, 5, 6])
+        ctx["progress"].update({"lastCompletedStep": 0, "completedSteps": [], "startedSteps": {}})
+        p = ctx.get("panels", {}).get("micro")
+        if p:
+            p.update({"base": p["round"], "outcome": None, "subject": None, "synthesis": None})
+        target = "micro"
+    else:
+        clear_gates(ctx, [4, 5, 6])
+        target = "governance"
+    append(ctx, "run_reopened", note="loop %d: %s%s%s" % (
+        rem["count"], "PR feedback %d CI / %d review" % (n_ci, n_pr) if args.from_pr else "",
+        "; " if args.from_pr and args.sync_base else "", "synced with base" if args.sync_base else ""))
+    set_stage(ctx, target, "reopened: %s" % (args.reason or "PR feedback"))
+    store.save(ctx)
+    issue_comment(store, ctx, policy, "Run reopened (%s); the PR will be updated." % (
+        "PR feedback" if args.from_pr else "sync with the base branch"))
+    print(json.dumps({"stage": target, "feedback": art, "failingChecks": n_ci, "reviewItems": n_pr,
+                      "ignoredComments": ignored, "mergedBase": synced, "remediationLoop": rem["count"]}, indent=2))
     return 0
 
 
@@ -2045,7 +2358,8 @@ NEXT_AUTO = {
                   "pass: `gate --n 4 --report` -> `qgs-gate` -> `advance --to delivery`. Otherwise `advance --to micro` "
                   "(remediation) with the findings.",
     "delivery": "Write the output files (`render-log` + the other three), pr-author -> `deliver --body <file>`.",
-    "done": "Nothing to do. New work needs a new FeatureSpec (`feature-start`).",
+    "done": "Delivered. While the PR is open: `reopen --from-pr` for failing checks or review comments, "
+            "`reopen --sync-base` for conflicts with the base branch. New work needs a new FeatureSpec.",
 }
 
 
@@ -2075,6 +2389,10 @@ def cmd_status(store, args):
           (" — " + "; ".join("%s %s" % (d["id"], d["question"][:60]) for d in pend)) if pend else ""))
     if ctx.get("delivery", {}).get("requiresAck"):
         print("ack       : maintainer ack required — %s" % "; ".join(ctx["delivery"]["ackReasons"]))
+    if ctx.get("github"):
+        print("issue     : #%s %s" % (ctx["github"].get("issue"), ctx["github"].get("url") or ""))
+    if ctx.get("delivery", {}).get("prUrl"):
+        print("pr        : %s" % ctx["delivery"]["prUrl"])
     if ctx.get("git"):
         print("branch    : %s (worktree %s)" % (ctx["git"].get("featureBranch"), ctx["git"].get("worktree")))
         print("base      : %s (auditor/code panel diff: <base>...HEAD)" % ctx["git"].get("startCommit"))
@@ -2182,11 +2500,12 @@ def main(argv=None):
     p.add_argument("--repo-dir", default=str(DEFAULT_REPO), help=argparse.SUPPRESS)
     sub = p.add_subparsers(dest="cmd", required=True)
 
-    s = sub.add_parser("init"); s.add_argument("--spec", required=True)
+    s = sub.add_parser("init"); s.add_argument("--spec"); s.add_argument("--issue", type=int)
     s.add_argument("--reset", action="store_true"); s.add_argument("--adopt", action="store_true")
     s.set_defaults(fn=cmd_init)
     s = sub.add_parser("feature-start", help="worktree + branch for a FeatureSpec, then init there")
-    s.add_argument("--spec", required=True); s.add_argument("--base"); s.add_argument("--no-fetch", action="store_true")
+    s.add_argument("--spec"); s.add_argument("--issue", type=int)
+    s.add_argument("--base"); s.add_argument("--no-fetch", action="store_true")
     s.set_defaults(fn=cmd_feature_start)
     s = sub.add_parser("hash"); s.add_argument("file"); s.set_defaults(fn=cmd_hash)
     s = sub.add_parser("record-plan"); s.add_argument("--kind", choices=["macro", "micro"], required=True)
@@ -2238,6 +2557,9 @@ def main(argv=None):
     s.add_argument("--id", required=True); s.add_argument("--answer", required=True)
     s.add_argument("--amend", action="store_true"); s.set_defaults(fn=cmd_decision_record)
     s = sub.add_parser("decisions"); s.set_defaults(fn=cmd_decisions)
+    s = sub.add_parser("reopen", help="reopen a delivered run while its PR is open")
+    s.add_argument("--from-pr", action="store_true"); s.add_argument("--sync-base", action="store_true")
+    s.add_argument("--reason"); s.set_defaults(fn=cmd_reopen)
     s = sub.add_parser("event"); s.add_argument("--name", required=True); s.add_argument("--note")
     s.set_defaults(fn=cmd_event)
     s = sub.add_parser("status"); s.set_defaults(fn=cmd_status)

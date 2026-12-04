@@ -1,0 +1,75 @@
+name: Pipeline feature
+description: A FeatureSpec for the governed autonomous pipeline (contracts.md §1). Start it with `ctx.py feature-start --issue <number>`.
+title: "[FS]: "
+labels: ["pipeline"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Este issue **es** el FeatureSpec: el pipeline lo lee tal cual. Solo los issues abiertos por un login de
+        `github.trustedAuthors` (autonomy.json) pueden iniciar una corrida.
+
+        Lo que escribas en **Acceptance criteria** queda decidido: el pipeline no te lo volverá a preguntar.
+        Sé preciso en lo que te importa del negocio (resultados, errores, valores por defecto, garantías).
+        No uses `|` dentro de los textos.
+  - type: input
+    id: featurespec_id
+    attributes:
+      label: FeatureSpec id
+      description: Identificador estable, p. ej. FS-REL-051. Sin él se usa GH-<número del issue>.
+      placeholder: FS-REL-051
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: Qué cambia y por qué, en 2–4 frases.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: Acceptance criteria
+      description: Un criterio verificable por línea (puedes empezar con "- "). Incluye las decisiones de negocio ya tomadas.
+      placeholder: |
+        - With the inbox disabled, the application pipeline runs without an IInboxStore registration
+        - With the inbox enabled and no IInboxStore, composition fails at build time with error code dsr.inbox.store_missing
+    validations:
+      required: true
+  - type: textarea
+    id: out_of_scope
+    attributes:
+      label: Out of scope
+      description: Una exclusión por línea.
+  - type: dropdown
+    id: public_surface_delta
+    attributes:
+      label: Public surface delta
+      description: Cambio esperado en la superficie pública (CLAUDE.md §C.3).
+      options:
+        - none
+        - additive
+        - breaking
+      default: 0
+    validations:
+      required: true
+  - type: checkboxes
+    id: providers
+    attributes:
+      label: Providers
+      description: Proveedores de persistencia afectados, si aplica.
+      options:
+        - label: ef
+        - label: mongo
+        - label: dapper
+  - type: input
+    id: performance
+    attributes:
+      label: Performance constraint
+      description: Restricción medible de rendimiento, si la hay.
+  - type: textarea
+    id: references
+    attributes:
+      label: References
+      description: REL-NNN, ADRs, issues o documentos relacionados; uno por línea. El enlace a este issue se agrega solo.

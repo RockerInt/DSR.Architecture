@@ -27,6 +27,7 @@ Format: JSON object.
 | `constraints.providers` | array of `"ef"` \| `"mongo"` \| `"dapper"` | no |
 | `constraints.performance` | string or `null` | no |
 | `references` | array of string | no |
+| `issue` | integer — the GitHub issue the FeatureSpec came from (set by `ctx.py` for `--issue`) | no |
 | `review_panel.include` / `review_panel.exclude` | array of reviewer names (§14) | no — forces a reviewer in or out of every panel; `always` reviewers cannot be excluded |
 
 Example:
@@ -48,6 +49,8 @@ Example:
 ```
 
 Duplicate keys are invalid. `ctx.py init` rejects a FeatureSpec that misses a required field.
+
+**From a GitHub issue.** `ctx.py feature-start --issue <n>` (or `init --issue <n>`) builds the FeatureSpec from an issue opened with the `Pipeline feature` form (`.github/ISSUE_TEMPLATE/pipeline-feature.yml`): each form section maps to one field (`FeatureSpec id` → `id`, issue title without its `[FS]:` prefix → `title`, one acceptance criterion / out-of-scope item / reference per line, checked providers, the dropdown → `constraints.public_surface_delta`); the issue URL is appended to `references` and `issue` is set. A hand-written issue may instead hold the whole FeatureSpec in a fenced json block. Only open issues whose author is in `autonomy.json` `github.trustedAuthors` are accepted: an issue is external text and never starts an autonomous run on its own.
 
 ---
 
@@ -140,7 +143,7 @@ Rules:
 - findings: SEC-2, QA-4, AUD-1, G5-1
 ```
 
-  A remediation plan is a **delta**: its `## Files` table holds only the files to change now. Every finding ID listed maps to at least one row (named in the row's `risk` cell as `fixes: <ids>`). Auditor Required Actions use the IDs `AUD-<n>` in their order in the report; Gate 5 failures use `G5-<n>`.
+  A remediation plan is a **delta**: its `## Files` table holds only the files to change now. Every finding ID listed maps to at least one row (named in the row's `risk` cell as `fixes: <ids>`). Auditor Required Actions use the IDs `AUD-<n>` in their order in the report; Gate 5 failures use `G5-<n>`; after `ctx.py reopen --from-pr`, failing PR checks are `CI-<n>` and review feedback is `PR-<n>` (the saved `pr-feedback` artifact).
 
 - `## Stage Gate Pre-Check` summarizing Gate 2 and Gate 3.
 
@@ -272,10 +275,11 @@ If any agent output fails its schema:
               "outcome": "OPEN_ROUND|PASS|REVISE|ESCALATE", "reports": {}, "latest": {}, "history": [], "synthesis": "path|null" } },
   "remediation": { "count": 0 },
   "build": { "commit": "sha", "result": "OK|FAILED" },
-  "delivery": { "requiresAck": false, "ackReasons": [], "branch": "string", "prUrl": "string" },
+  "delivery": { "requiresAck": false, "ackReasons": [], "branch": "string", "prUrl": "string", "deliveredAt": "ISO-8601" },
   "decisions": [ { "id": "BD-1", "status": "PENDING|DECIDED", "question": "string", "source": "string",
                    "options": "string|null", "recommended": "string|null", "answer": "the maintainer's words" } ],
-  "git": { "featureBranch": "string", "baseBranch": "string", "startCommit": "sha", "worktree": "abs path" },
+  "git": { "featureBranch": "string", "baseBranch": "string", "startCommit": "sha", "worktree": "abs path", "adopted": "bool" },
+  "github": { "issue": 123, "url": "string", "author": "login" },
   "gates": { "<n>": { "result": "PASS|HALT", "planHash": "sha256|null", "sequence": 0, "reason": "string",
                       "commit": "sha (Gates 4-6)", "reportPath": "string", "reportHash": "sha256" } },
   "history": [ { "sequence": 1, "ts": "ISO-8601 UTC", "stage": "string", "event": "string", "...": "event fields" } ],
@@ -319,7 +323,11 @@ delivery         → done                        (Gate 6 PASS, recorded by `deli
 implementation   → micro                       (re-plan after a Stage 3 halt; counts a remediation loop)
 governance       → micro                       (remediation; counts a remediation loop)
 micro | implementation | governance → macro_refinement   (Macro Plan changed; approval revoked)
+done             → micro                       (`reopen --from-pr`: PR feedback; counts a remediation loop)
+done             → governance                  (`reopen --sync-base` without feedback: re-verify after merging the base branch)
 ```
+
+`reopen` works only while the run's PR is open, on the run's branch with a clean tree; a merged or closed PR means new work needs a new FeatureSpec. A conflicting merge of the base branch is aborted and left to the maintainer.
 
 Any other transition is rejected. A different FeatureSpec (`specHash` mismatch) is a `FeatureSpecDrift`: `ctx.py init` refuses until it is re-run with `--reset`, which archives the old context to `archive/` and starts again at `macro`.
 
@@ -443,6 +451,8 @@ Committed in the repository; changing it is a maintainer decision. `ctx.py` read
 | `delivery.*` | Base branch, remote, branch prefix, whether to open the PR (`gh`), labels, ack label, draft when ack is required. |
 | `businessDecisions` | Must be `human`: business-logic decisions always go to the maintainer (CLAUDE.md §B.1). |
 | `technicalDeadlock` | `arbiter`: a technical deadlock gets binding arbitration (§12); `escalate`: it goes to the maintainer. |
+| `github.trustedAuthors` | GitHub logins whose issues may start a run and whose PR reviews and comments `reopen --from-pr` applies. Everyone else's text is counted and ignored. |
+| `github.commentProgress` | Post short progress notes on the run's issue (start, pending business decisions, PR opened or updated, reopen). Best effort; never blocks. |
 | `panel.rerunApproved` | `false`: later rounds re-run only reviewers that did not approve, `always` reviewers and newly triggered ones. |
 | `panel.reviewers.<name>` | `prefix` (finding ids), `phases`, `always`, `triggers.{modules,keywords,paths}`. Selection is deterministic (`ctx.py panel-start`): a reviewer joins when `always`, when a keyword/module matches the FeatureSpec or `## 2. Modules Involved` at a word start, or when a path glob matches a planned or changed file. |
 

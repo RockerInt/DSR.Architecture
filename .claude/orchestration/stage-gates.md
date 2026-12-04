@@ -303,7 +303,8 @@ Micro Plan; the branch is a feature branch, not the base branch; nothing changed
 Gate 5 commit outside `docs/Claude/`; the push succeeds; the PR is opened (or
 `delivery.openPr = false`). `deliver` commits the output files, pushes, opens the PR
 (draft + `ackLabel` when the run needs the maintainer's ack) and records Gate 6 PASS and
-stage `done`. It never merges.
+stage `done`. It never merges. A later delivery of the same run (after `reopen`) edits the open PR instead
+of opening a second one, and a run that came from an issue gets `Closes #<issue>` in the PR body.
 
 **If FALSE:** `deliver` exits non-zero and records nothing. A `gh` failure after the push
 leaves the branch pushed: fix `gh` (or open the PR by hand) and re-run `deliver`.

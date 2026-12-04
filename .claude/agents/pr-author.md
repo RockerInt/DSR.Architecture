@@ -30,6 +30,7 @@ accurate, short and traceable: every statement comes from an artifact you were g
 - **Governance**: auditor Final Decision and its Skill Decisions summarised in one line per non-APPROVE skill; panel rounds and outcome per phase; remediation loops; Gate 5 verdict.
 - **Business Decisions**: each ledger entry (question, the maintainer's answer verbatim, where it shaped the change), or "None asked".
 - **Advisory Findings**: open `MINOR`/`INFO` ids with one line each, grouped by reviewer; waived findings with the arbitration reason.
+- When the run came from a GitHub issue, `ctx.py deliver` adds `Closes #<issue>`; do not add or remove it yourself.
 - **Rollback**: how to revert (revert commit; data or configuration implications).
 - **Reviewer Checklist**: 3–6 checkboxes pointing the maintainer at the riskiest parts.
 

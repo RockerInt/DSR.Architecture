@@ -38,7 +38,8 @@ Technical deadlock ─► arbitration (review-synthesizer) ─► binding ruling
 
 1. Run `python3 .claude/orchestration/scripts/ctx.py status` (in the feature worktree).
 2. No context and the user gave a FeatureSpec:
-   - autonomous: save it to a file, run `ctx.py feature-start --spec <file>` from the main checkout, then work **inside the printed worktree** (all later `ctx.py` calls use the worktree's copy: `python3 <worktree>/.claude/orchestration/scripts/ctx.py`). For several features in parallel, start one Claude Code session per feature worktree (`cd <worktree> && claude`).
+   - autonomous: from the main checkout run `ctx.py feature-start --issue <n>` (a `Pipeline feature` issue, contracts §1) or `ctx.py feature-start --spec <file>`, then work **inside the printed worktree** (all later `ctx.py` calls use the worktree's copy: `python3 <worktree>/.claude/orchestration/scripts/ctx.py`). For several features in parallel, start one Claude Code session per feature worktree (`cd <worktree> && claude`), for example one Orca workspace each.
+   - autonomous, worktree already created (e.g. by Orca, linked to the issue): inside it, `ctx.py init --issue <n>` (or `--spec <file>`); `init` adopts the worktree's branch and records its merge-base with the base branch as the run's base commit.
    - *(manual)* `ctx.py init --spec <file>`.
    - `FeatureSpecDrift` (exit 3): stop and ask the user whether to start over (`--reset`).
 3. Run `ctx.py validate`; on any `PROBLEM`, report it and do not advance.
@@ -150,6 +151,17 @@ Then:
 2. `pr-author` — input: FeatureSpec path, Macro Plan path, Micro Plan lineage paths, saved implementer/tester artifact paths, the Gate 1 approver report path, the auditor report path, the final panel report paths of each phase, Gate 5 `summary.md` path, and the maintainer-ack reasons from `ctx.py status`. Save its output.
 3. `ctx.py deliver --body <pr.md>` (Gate 6): commits the output files, pushes the feature branch and opens the PR with `gh` (a draft, with the label set in `autonomy.json` `delivery.ackLabel`, when the run needs the maintainer's ack). It never merges.
 4. Report the PR URL to the user. The feature worktree can be removed after merge with `git worktree remove <path>`.
+
+## After the PR: feedback loop
+
+When the run came from a GitHub issue, `deliver` adds `Closes #<issue>` to the PR body and notes the PR on the issue. Day-to-day usage with Orca and GitHub Issues: `MANUAL.md` (in this folder).
+
+While the run's PR is open, the run can be reopened instead of starting over:
+
+- **Failing checks or review comments:** `ctx.py reopen --from-pr`. It collects the checks that fail now (`CI-<n>`) and the reviews and comments written since the last delivery by `github.trustedAuthors` (`PR-<n>`), saves them as a PR feedback artifact, counts a remediation loop and returns to `micro`. Then: `micro-planner` in remediation mode with that artifact → Gates 2, 3 → micro panel → Stage 3 → Stage 4 → Stage 5. `deliver` updates the **same** PR (body, labels) and notes it on the issue. Comments by anyone else are counted and ignored. A comment that asks to change business behavior is the maintainer's decision already: apply it; if it changes scope or modules, take the Macro Plan path of the Remediation Loop.
+- **Base branch moved or the PR has conflicts:** `ctx.py reopen --sync-base` merges the base branch into the feature branch. A clean merge returns to `governance` (auditor, code panel and Gate 5 re-verify the merged result, then `deliver`). A conflicting merge is aborted and left to the maintainer. Both flags together merge first, then remediate.
+
+A merged or closed PR cannot be reopened; new work needs a new FeatureSpec.
 
 ---
 
