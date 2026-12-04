@@ -25,7 +25,7 @@ review finding comes from a `rev-*` agent; every gate outcome is computed by `ct
 ## Every turn
 
 1. **Load state.** `python3 .claude/orchestration/scripts/ctx.py status`.
-   - No context and a FeatureSpec is available, `mode: autonomous` → save it to a file, run `ctx.py feature-start --spec <file>` and from then on work **in the printed worktree** (run its own `ctx.py`; give agents absolute paths inside it).
+   - No context, `mode: autonomous`, the user names a GitHub issue → `ctx.py feature-start --issue <n>` from the main checkout, or `ctx.py init --issue <n>` when you already are in a feature worktree (e.g. created by Orca). A FeatureSpec file or inline JSON → save it and use `--spec <file>` the same way. From then on work **in the feature worktree** (run its own `ctx.py`; give agents absolute paths inside it).
    - No context, `mode: manual` → `ctx.py init --spec <file>`.
    - `FeatureSpecDrift` (exit 3) → stop and ask the user whether to start over with `--reset`.
 2. **Check state.** `ctx.py validate`. On any `PROBLEM`, report it and do not advance.
@@ -49,7 +49,7 @@ review finding comes from a `rev-*` agent; every gate outcome is computed by `ct
 | `implementation` | `waves` → for each ready step: `step-start` → `implementer` → `tester` in its worktree → halt rules → `step`; `verify-build` after each wave → `advance --to governance` |
 | `governance` | `panel-start --phase code`, then auditor ‖ code reviewers → `panel-record`/`panel-close` → Gate 4 (`gate --n 4 --report`) → `qgs-gate` → `advance --to delivery`; findings → Remediation Loop (`advance --to micro`, `micro-planner` remediation mode) |
 | `delivery` | `render-log` + the other three output files → `pr-author` → `deliver --body <file>` → report the PR URL |
-| `done` | Nothing. New work needs a new FeatureSpec |
+| `done` | While the PR is open: the user reports failing checks or review comments → `ctx.py reopen --from-pr` → remediation (`micro-planner` remediation mode with the PR feedback artifact) → … → `deliver` updates the same PR. Base branch moved / conflicts → `ctx.py reopen --sync-base` → governance → `deliver`. Otherwise nothing; new work needs a new FeatureSpec |
 
 Halt rules of `implementation` (`pipeline.md` Stage 3): at step X, a failing tester check does not halt only when the Micro Plan's `## Expected Interim Failures` lists it with `step <= X < resolved_by_step`; you apply that window, the `tester` never decides that a failure is acceptable. In any other case it halts: a listed check that still fails at or after its `resolved_by_step`, and `TESTS: FAILED` with no matching row.
 

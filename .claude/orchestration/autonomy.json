@@ -43,6 +43,13 @@
     "ackLabel": "maintainer-ack-required",
     "draftWhenAckRequired": false
   },
+  "github": {
+    "trustedAuthors": [
+      "RockerInt"
+    ],
+    "commentProgress": true,
+    "issueLabel": "pipeline"
+  },
   "panel": {
     "rerunApproved": false,
     "reviewers": {

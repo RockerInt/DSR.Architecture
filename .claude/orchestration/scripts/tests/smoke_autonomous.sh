@@ -97,7 +97,12 @@ EOF
 cat > "$BIN/gh" <<'EOF'
 #!/bin/sh
 # Fake gh for the pipeline smoke test: records its arguments, prints a PR URL.
+# `pr view` fails as real gh does when the branch has no PR yet.
 echo "$*" >> "$(dirname "$0")/gh.log"
+if [ "$1" = "pr" ] && [ "$2" = "view" ]; then
+  echo "no pull requests found for branch \"$3\"" >&2
+  exit 1
+fi
 if [ "$1" = "pr" ] && [ "$2" = "create" ]; then
   echo "https://github.com/example/smoke/pull/1"
 fi
