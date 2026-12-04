@@ -8,7 +8,8 @@ documents of the repository and runs four checks with stable ids:
   ctx-cli       every `ctx.py <subcommand>` and `--flag` exists in ctx.py --help
   agent-names   agent names in SKILL.md, pipeline.md and contracts.md section 8
                 exist as `name:` front-matter of .claude/agents/*.md
-  repo-paths    every backticked repository path exists (placeholders skipped)
+  repo-paths    every backticked repository path exists (placeholders skipped,
+                RUNTIME_PATHS allowed)
 
 Known findings in documents outside the six interim-rule documents are listed
 in governance-docs-exceptions.txt (one line per distinct finding, matched
@@ -57,6 +58,15 @@ SIX_DOCS = (CONTRACTS, STAGE_GATES, PIPELINE, SKILL, MICRO_PLANNER, TESTER)
 
 PATH_PREFIXES = (".claude/", ".github/", "docs/", "src/", "tests/")
 PLACEHOLDER_CHARS = "<>{}*"
+# Paths the governed pipeline creates at run time and that are kept out of git on
+# purpose (.gitignore). repo-paths accepts exactly these, with their reason; the list
+# is explicit, not read from .gitignore. Not findings, so they are not exceptions.
+RUNTIME_PATHS = {
+    ".claude/orchestration/context.json":
+        "execution state written by ctx.py on every run; never committed (contracts.md §10.1)",
+    ".claude/orchestration/runs/":
+        "per-feature run artifacts written by ctx.py; never committed (contracts.md §10.3)",
+}
 HELP_TIMEOUT_SECONDS = 60
 
 Finding = Tuple[str, int, str, str, str]  # file, line, check id, message, key text
@@ -409,7 +419,7 @@ def path_findings(root: str, docs: Iterable[str]) -> List[Finding]:
                     if any(ch in token for ch in PLACEHOLDER_CHARS):
                         continue
                     target = clean_path(token)
-                    if not target or os.path.exists(os.path.join(root, target)):
+                    if not target or target in RUNTIME_PATHS or os.path.exists(os.path.join(root, target)):
                         continue
                     findings.append((rel, number, CHECK_PATHS, "path does not exist: %s" % token, token))
     return findings
@@ -555,6 +565,7 @@ REQUIRED_CASES = (
     "repo-paths-pass",
     "repo-paths-fail",
     "repo-paths-placeholder-skip",
+    "repo-paths-runtime-allow-list",
     "exception-suppresses-finding",
     "exception-stale",
     "exception-unknown-backlog",

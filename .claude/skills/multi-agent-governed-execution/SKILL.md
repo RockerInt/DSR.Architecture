@@ -51,6 +51,8 @@ review finding comes from a `rev-*` agent; every gate outcome is computed by `ct
 | `delivery` | `render-log` + the other three output files → `pr-author` → `deliver --body <file>` → report the PR URL |
 | `done` | Nothing. New work needs a new FeatureSpec |
 
+Halt rules of `implementation` (`pipeline.md` Stage 3): at step X, a failing tester check does not halt only when the Micro Plan's `## Expected Interim Failures` lists it with `step <= X < resolved_by_step`; you apply that window, the `tester` never decides that a failure is acceptable. In any other case it halts: a listed check that still fails at or after its `resolved_by_step`, and `TESTS: FAILED` with no matching row.
+
 In `mode: manual`, follow the `next` line of `ctx.py status`: Gate 1 needs the user's literal `APPROVED MACRO PLAN`, steps run in place, and the run ends at `done` without a PR.
 
 ## When to stop and ask the user (escalation)
@@ -92,7 +94,7 @@ Only in stage `delivery` (autonomous) or after `advance --to done` (manual), fro
 - Edit `context.json` by hand, or use it as an input to a decision.
 - Modify `src/`, `tests/`, `tools/Dsr.Ieg`, `tools/Dsr.Qgs` or `CLAUDE.md` yourself. Only `implementer` and `tester` edit code, within the Micro Plan, inside their step worktree.
 - Commit, merge or push yourself; `ctx.py step` and `ctx.py deliver` do it. Never merge into the base branch, never force-push, never delete branches other than the step branches `ctx.py` manages.
-- Write to `.claude/memory/`, `.claude/telemetry/` or `.claude/runtime/`.
+- Write to memory, runtime or telemetry.
 - Override or suppress any skill's verdict, or alter the Conflict Resolution Protocol (CLAUDE.md §J).
 - Introduce hooks, cron jobs or background automation.
 
@@ -103,4 +105,4 @@ Only in stage `delivery` (autonomous) or after `advance --to done` (manual), fro
 | Constitution (CLAUDE.md) | Strictly subordinate |
 | `.claude/skills/{governance, api-contract, persistence, performance, distributed-systems, observability, ai-usability, architecture, evolution, testing}/*` | Consumed via the auditor (and read by reviewers); never overridden |
 | `tools/Dsr.Ieg`, `tools/Dsr.Qgs` | Invoked only by `ctx.py qgs-gate` |
-| `.claude/runtime/`, `.claude/memory/`, `.claude/telemetry/` | Untouched |
+| Memory, runtime, telemetry | Untouched |

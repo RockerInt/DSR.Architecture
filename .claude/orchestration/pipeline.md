@@ -110,7 +110,7 @@ Halt rules (checked per step after both agents have finished it):
 
 - `implementer` returns `HALT` or `ERROR`.
 - `implementer` returns `BUILD: FAILED`, unless every build error is in a file that the same step assigns to the `tester`; then run the `tester` and re-run the CI-form build in the step worktree (`dotnet restore src/Dsr.Architecture.sln`, then `dotnet build src/Dsr.Architecture.sln -c Release --no-restore -p:TreatWarningsAsErrors=true`, plus each out-of-solution test project the step touches, by path). Still failing → halt.
-- `tester` returns `TESTS: FAILED` or any `DEGRADED` tier. A failing check is not a halt only when `## Expected Interim Failures` lists it with `step <= X < resolved_by_step`; the orchestrator, never the tester, applies this window. A listed check that still fails at or after its `resolved_by_step` halts.
+- `tester` returns `TESTS: FAILED` or any `DEGRADED` tier. A failing check is not a halt only when `## Expected Interim Failures` lists it with `step <= X < resolved_by_step`, where X is the current step. The `tester` reports such a check under `Interim failures (listed)` and the orchestrator, never the `tester`, applies this window. A listed check that still fails at or after its `resolved_by_step` halts.
 - `ctx.py step` reports a **SCOPE VIOLATION**: re-dispatch the agent that wrote the stray file once, telling it to revert it (the worktree is kept); a second violation halts.
 - Any agent output violates its contract (contracts §9).
 
@@ -141,7 +141,7 @@ Then:
 
 1. Write the output files (`ctx.py render-log`, then the other three; contracts §10.6).
 2. `pr-author` — input: FeatureSpec path, Macro Plan path, Micro Plan lineage paths, saved implementer/tester artifact paths, the Gate 1 approver report path, the auditor report path, the final panel report paths of each phase, Gate 5 `summary.md` path, and the maintainer-ack reasons from `ctx.py status`. Save its output.
-3. `ctx.py deliver --body <pr.md>` (Gate 6): commits the output files, pushes the feature branch and opens the PR with `gh` (draft + `maintainer-ack-required` label when the run needs the maintainer's ack). It never merges.
+3. `ctx.py deliver --body <pr.md>` (Gate 6): commits the output files, pushes the feature branch and opens the PR with `gh` (a draft, with the label set in `autonomy.json` `delivery.ackLabel`, when the run needs the maintainer's ack). It never merges.
 4. Report the PR URL to the user. The feature worktree can be removed after merge with `git worktree remove <path>`.
 
 ---

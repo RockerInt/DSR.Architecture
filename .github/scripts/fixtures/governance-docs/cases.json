@@ -165,6 +165,18 @@
    }
   },
   {
+   "name": "repo-paths-runtime-allow-list",
+   "overrides": {
+    ".claude/orchestration/pipeline.md": "# Pipeline\n\nAgents: `implementer`, `tester`.\n\nRun `ctx.py step --n X` per step.\n\nHalt unless `## Expected Interim Failures` lists the check with `step <= X < resolved_by_step`; the tester reports it as `Interim failures (listed)`.\n\nState lives in `.claude/orchestration/context.json` and `.claude/orchestration/runs/`; snapshots in `.claude/orchestration/archive/`.\n"
+   },
+   "expect": {
+    "exit": 1,
+    "findings": [
+     ".claude/orchestration/pipeline.md|repo-paths|path does not exist: .claude/orchestration/archive/"
+    ]
+   }
+  },
+  {
    "name": "exception-suppresses-finding",
    "overrides": {
     "CLAUDE.md": "# Fake\nSee `docs/Wiki/guide.md`.\nAlso `docs/Wiki/missing.md`.\n"
